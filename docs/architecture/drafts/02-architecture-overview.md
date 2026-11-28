@@ -1,0 +1,203 @@
+# 02 — Architecture Overview
+
+| Field        | Value      |
+|--------------|------------|
+| Version      | 0.1.0      |
+| Status       | Draft      |
+| Last updated | 2026-11-28 |
+
+## 1. Design principles
+
+1. **Fine-grained reactivity.** Signals track their dependents. An update writes to the exact text node, attribute, or list item that depends on it. No component re-render is needed for local state.
+2. **One component model, many renderers.** Components describe a view tree. A renderer (DOM, string for SSR, or native backend) turns that tree into output.
+3. **Layers with one-way dependencies.** Lower layers never import higher layers. The reactive core knows nothing about the DOM.
+4. **Opt-in everything.** Each capability is a crate or a feature flag. Projects can use the full stack or a subset.
+5. **Explicit boundaries.** Platform access goes through traits. Tests can run with a fake platform. Native and web differ only in the backend.
+6. **Zero-cost abstractions where it matters.** Macros expand to plain Rust. No runtime template parsing in release builds.
+
+## 2. Layered architecture
+
+```mermaid
+flowchart TB
+    subgraph App["Application"]
+        A1[Pages and routes]
+        A2[Components]
+        A3[Server functions]
+    end
+
+    subgraph Kit["Component kit (copy-in + crate)"]
+        K1[penoos-ui-components]
+        K2[Tokens and themes]
+    end
+
+    subgraph Framework["Framework"]
+        F1[penoos-router]
+        F2[penoos-view / macros]
+        F3[penoos-ssr / penoos-ssg]
+        F4[penoos-pwa]
+        F5[penoos-validate]
+    end
+
+    subgraph Core["Core"]
+        C1[penoos-reactive<br/>signals, memos, effects, stores]
+        C2[penoos-runtime<br/>scheduler, owners, context, errors]
+        C3[penoos-platform<br/>traits: Renderer, Storage, Net, Clock]
+    end
+
+    subgraph Backends["Backends (one per target)"]
+        B1[penoos-web<br/>DOM via web-sys]
+        B2[penoos-ssr-render<br/>HTML string]
+        B3[penoos-native-gtk]
+        B4[penoos-native-desktop<br/>webview or native]
+        B5[penoos-native-android<br/>JNI]
+        B6[penoos-native-ios<br/>UIKit bridge]
+    end
+
+    subgraph Platform["Platform APIs (low-level, typed)"]
+        P1[penoos-web-api<br/>DOM, fetch, WebSocket, WebRTC, storage]
+        P2[penoos-json, penoos-validate]
+    end
+
+    App --> Kit
+    App --> Framework
+    Kit --> Framework
+    Framework --> Core
+    Framework --> Platform
+    Core --> C3
+    B1 -.implements.-> C3
+    B2 -.implements.-> C3
+    B3 -.implements.-> C3
+    B4 -.implements.-> C3
+    B5 -.implements.-> C3
+    B6 -.implements.-> C3
+    B1 --> P1
+    Platform --> Core
+```
+
+### 2.1 Layer responsibilities
+
+| Layer        | Responsibility                                                                 | Depends on              |
+|--------------|--------------------------------------------------------------------------------|-------------------------|
+| Core         | Reactive graph, scheduling, ownership and cleanup, context, error propagation | Nothing (std only)      |
+| Platform traits | Abstract capabilities the renderer and app need (DOM-like tree, events, timers, storage, network) | Core |
+| Backends     | Concrete implementation of platform traits per target                          | Platform traits, native SDK bindings |
+| Platform APIs | Typed, low-level access to browser APIs and JSON/validation utilities         | `wasm-bindgen`, `web-sys` (web only) |
+| Framework    | View macro, router, SSR/SSG, PWA, validation integration                       | Core, Platform APIs     |
+| Component kit | Ready-made UI components built on the framework                               | Framework               |
+| Application  | User code                                                                       | Everything above        |
+
+## 3. Core model
+
+### 3.1 Reactive graph
+
+- **Signal**: a readable and writable value. Reads inside an effect or memo register a dependency.
+- **Memo**: a cached derived value. Recomputes only when its sources change, and only if the value actually changed.
+- **Effect**: a side effect that runs after its dependencies change. Effects are batched per microtask (web) or per frame (native).
+- **Resource**: an async value tied to a signal of inputs, with loading and error states.
+- **Store**: a nested object whose fields are individually tracked.
+
+### 3.2 Ownership and cleanup
+
+Every reactive node is owned by a scope (`Owner`). When a scope is disposed, its effects, memos, and listeners are dropped. Components create a scope on mount. Router transitions dispose the scope of the outgoing route. This prevents leaks and makes cleanup deterministic.
+
+### 3.3 Views
+
+A view is a tree of nodes produced by the `view!` macro. The macro creates the static structure once, and binds reactive parts (text, attributes, conditional and keyed list blocks) to signals. There is no re-render of the whole tree on update.
+
+```text
+view! {
+    <button class:active=is_active on:click=move |_| count.update(|c| *c += 1)>
+        "Clicks: " {count}
+    </button>
+}
+```
+
+Only the text node for `count` and the `active` class are updated when the signal changes.
+
+### 3.4 Components
+
+A component is a function that receives typed props and returns a view. Props are plain Rust structs generated by a derive or attribute macro. Children and slots are typed values, not magic strings.
+
+## 4. Rendering pipeline
+
+```mermaid
+flowchart LR
+    V[view! tree] --> IR[Static template plus<br/>dynamic bindings]
+    IR --> R{Renderer}
+    R -->|CSR| D[DOM nodes via web-sys]
+    R -->|SSR| S[HTML string + hydration data]
+    R -->|SSG| G[Static HTML files]
+    R -->|Native| N[Native widgets via backend]
+    S --> H[Browser loads wasm]
+    H --> HY[Hydrate: attach bindings<br/>to existing DOM]
+```
+
+- The **template** is the static part of a view. It is created once per component definition.
+- **Bindings** connect dynamic parts to reactive nodes. They are the only runtime cost on updates.
+- **Hydration** reuses server-rendered DOM and attaches bindings without recreating nodes.
+
+## 5. Dependency rules
+
+| Rule | Statement                                                                                  |
+|------|--------------------------------------------------------------------------------------------|
+| D1   | `penoos-reactive` depends on no other Penoos crate and no third-party crate.               |
+| D2   | `penoos-platform` (traits) depends only on core.                                           |
+| D3   | Backends depend on platform traits and their own SDK bindings. No backend depends on another backend. |
+| D4   | Framework crates never depend on a specific backend. They are generic over the platform traits. |
+| D5   | Application code depends on the framework facade crate (`penoos`), not on internal crates. |
+| D6   | Component kit depends on the framework, never on backends directly.                         |
+| D7   | Cycles are forbidden. Enforced by `cargo deny` and a workspace lint script in CI.          |
+
+## 6. Renderer abstraction
+
+The platform trait set is the contract between core and backends. Sketch:
+
+```text
+trait Renderer {
+    type Node;
+    fn create_element(&mut self, tag: &str) -> Self::Node;
+    fn create_text(&mut self, text: &str) -> Self::Node;
+    fn insert(&mut self, parent: &Self::Node, child: &Self::Node, anchor: Option<&Self::Node>);
+    fn remove(&mut self, node: &Self::Node);
+    fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
+    fn set_text(&mut self, node: &Self::Node, text: &str);
+    fn listen(&mut self, node: &Self::Node, event: &str, handler: Box<dyn FnMut(Event)>) -> ListenerId;
+    fn unlisten(&mut self, id: ListenerId);
+}
+```
+
+Other traits: `Clock` (timers, frames), `Storage`, `Network` (fetch, WebSocket), `Platform` (capabilities such as clipboard, notifications, and safe areas). The web backend implements all of them; the SSR backend implements a subset and rejects effects that need a browser.
+
+Native backends implement the same `Renderer` for their widget toolkit. Where a native toolkit has no equivalent of a DOM concept, the backend maps it to the closest widget and documents the difference.
+
+## 7. Extension points
+
+| Extension point      | Mechanism                                                              |
+|----------------------|------------------------------------------------------------------------|
+| Components           | Copy-in source (kit) or crate dependency.                              |
+| Renderers            | Implement platform traits in a new crate.                              |
+| Macros               | Procedural macros in plugin crates, registered through the plugin API. |
+| CLI commands         | `penoos-plugin-*` binaries discovered by name, or registered in config. |
+| Build steps          | Hooks in the build pipeline (before/after compile, after SSG).         |
+| Middleware           | Request and response middleware for SSR and server functions.          |
+| Storage backends     | Trait implementations for custom persistence.                          |
+| Validation rules     | Trait `Rule` with registration.                                        |
+
+Details are in [09-extensibility-testing-docs.md](./09-extensibility-testing-docs.md).
+
+## 8. Cross-cutting concerns
+
+- **Errors**: typed error enums per crate, with a shared `penoos::Error` at the facade. Panics are reserved for programmer errors. Error boundaries catch component panics on web.
+- **Logging and tracing**: a `log`-like facade implemented in core with no dependency. Optional `tracing` integration behind a feature.
+- **Configuration**: one file (`penoos.toml`) for project settings. Environment overrides use `PENOOS_` prefix.
+- **Security**: escaping in SSR by default, CSRF guidance for server functions, no `eval`, CSP-compatible output.
+- **Internationalization**: text is passed through a `t!` macro hook. Direction (LTR/RTL) is a context value. See [07-ui-components-and-styling.md](./07-ui-components-and-styling.md).
+
+## 9. Key trade-offs (summary)
+
+| Topic               | Choice                                    | Trade-off                                                                      |
+|---------------------|-------------------------------------------|--------------------------------------------------------------------------------|
+| Reactivity          | Fine-grained signals                      | Less familiar to React developers; much cheaper updates. Recorded as D1 in 11. |
+| Native rendering    | Backend per target, webview first         | Platform widgets differ; webview first gives fastest coverage. Recorded as D2. |
+| Dependencies        | Minimal core, opt-in integrations         | More feature flags to maintain. Recorded as D3.                                 |
+| Styling             | Tokens plus Tailwind or plain CSS         | Two paths to test. Recorded as D4.                                              |

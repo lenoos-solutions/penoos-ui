@@ -1,0 +1,148 @@
+# 06 — Rendering Modes and Targets
+
+| Field        | Value      |
+|--------------|------------|
+| Version      | 0.1.0      |
+| Status       | Draft      |
+| Last updated | 2026-11-28 |
+
+## 1. Rendering modes overview
+
+| Mode  | When HTML is produced           | Wasm on client | Typical use                          | Priority |
+|-------|---------------------------------|----------------|--------------------------------------|----------|
+| CSR   | Browser, at runtime             | Yes            | Dashboards, internal tools, SPAs      | P0       |
+| SSR   | Server, per request             | Yes (hydrate)  | SEO-sensitive apps, personalized pages | P0      |
+| SSG   | Build time, to static files     | Optional       | Docs, blogs, marketing sites          | P0       |
+| Hydration | Attaches bindings to SSR/SSG HTML | Yes         | Combined with SSR or SSG              | P0       |
+| PWA   | Any web mode plus service worker | Yes           | Installable, offline apps             | P1       |
+| Native | Platform UI toolkit             | No (native)    | Android, iOS, GTK, desktop apps       | P1       |
+
+A single project may mix modes per route, for example SSG for marketing pages, SSR for the account area, and CSR for an editor. Mode is declared per route with `render = ssg | ssr | csr`, and defaults to the project setting.
+
+## 2. CSR (client-side rendering)
+
+- The server returns a shell `index.html` with the wasm loader and a mount point.
+- The client creates the view tree and binds reactive nodes.
+- Build output: `dist/` with the `.wasm`, JS glue, CSS, and hashed assets.
+- SPA fallback: the server or static host returns `index.html` for unknown paths (documented per host: Netlify, Vercel, nginx, Caddy, GitHub Pages with 404 fallback).
+
+## 3. SSR (server-side rendering)
+
+### 3.1 Request flow
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Penoos server
+    participant A as App code
+    B->>S: GET /users/42
+    S->>A: match route, run loaders
+    A-->>S: data for route
+    S->>S: render view to HTML (escaped)
+    S->>S: serialize loader data into <script type="application/json">
+    S-->>B: HTML (streamed when enabled)
+    B->>B: load wasm, hydrate existing DOM
+    Note over B: No refetch of loader data on first load
+```
+
+### 3.2 Requirements
+
+- Escaping is on by default. Raw HTML needs an explicit `Html::trusted` wrapper.
+- Streaming: the shell is sent first, and suspended regions (resources) stream in as they resolve. Non-streaming mode is available for crawlers and simple hosts.
+- Serialized data uses a safe encoding (escapes `</script>` and U+2028/2029).
+- Hydration markers are minimal and documented. A mismatch between server and client output is detected in dev mode and reported with the DOM path.
+- Server adapters: a thin adapter per HTTP framework (for example `axum`, `hyper`, or a built-in minimal server for development). The core does not depend on any adapter.
+
+### 3.3 Hydration
+
+- Hydration walks the existing DOM in the same order the server produced it, and attaches bindings.
+- Mismatch policy: in dev, error with a diff. In production, fall back to a client render of the affected subtree and log a warning.
+- Event listeners attach after hydration. Before that, interactive elements show a readable server state.
+
+## 4. SSG (static site generation)
+
+- `penoos build --ssg` enumerates routes from the router's `Static` mode or a `paths()` function per dynamic route.
+- Each route is rendered to `dist/<path>/index.html`. Data loaders run at build time.
+- Incremental regeneration is a P2 feature. 1.0 supports full rebuilds.
+- Hydration is optional per route. A route with `hydrate = false` ships no wasm.
+- Asset hashing and sitemap generation are provided by the build pipeline (plugin for sitemap).
+
+## 5. PWA
+
+| Part              | Design                                                                                        |
+|-------------------|-----------------------------------------------------------------------------------------------|
+| Manifest          | Generated from `penoos.toml` (`name`, `icons`, `display`, `theme_color`, `start_url`).         |
+| Service worker    | Generated, with a precache list from the build output and a runtime cache strategy per route.  |
+| Strategies        | `cache-first` for assets, `network-first` for data, `stale-while-revalidate` for pages, configurable per route. |
+| Updates           | New worker waits; the app shows a "new version" signal. User decides when to reload.           |
+| Offline data      | Storage APIs (IndexedDB) through `penoos-web-api`. Sync is application-defined.                 |
+| Install           | `beforeinstallprompt` captured as a signal and exposed through a hook.                        |
+| Push and background sync | P2. Require a server endpoint and permission UX.                                       |
+
+The service worker is generated code. It is versioned with the build hash and tested with a headless browser for offline navigation.
+
+## 6. Native targets
+
+### 6.1 Common model
+
+Native apps use the same components, signals, router (memory mode), and styling tokens. Each backend translates the view tree into native widgets. A **capability layer** exposes platform features (clipboard, notifications, file picker, safe area, haptics, biometrics) through traits with a permission model.
+
+```mermaid
+flowchart LR
+    App[Penoos app code] --> Core[Reactive core and router]
+    Core --> Tree[View tree]
+    Tree --> BG{Backend}
+    BG --> GTK[GTK 4 widgets]
+    BG --> DSK[Desktop window<br/>webview or native]
+    BG --> AND[Android views<br/>via JNI]
+    BG --> IOS[UIKit views<br/>via Objective-C bridge]
+    Caps[Capability traits] -.-> BG
+```
+
+### 6.2 Per-target notes
+
+| Target       | Toolchain and packaging                         | Rendering approach (see D2)                  | Notes |
+|--------------|--------------------------------------------------|----------------------------------------------|-------|
+| GTK          | Rust with GTK 4 system libraries; Flatpak or distro packages | Native GTK widgets                          | Linux first. Good accessibility through AT-SPI. |
+| Desktop      | Rust binaries for Windows, macOS, and Linux     | System webview (phase 1), then native or GPU renderer (phase 3) | Webview gives fastest coverage. |
+| Android      | `cargo-ndk` or Gradle-integrated build, `.aab` output | Android views via JNI (phase 3), or webview (phase 1) | API level 26+. Needs an Activity host shell. |
+| iOS          | Xcode project generated by the CLI, static library from Rust | UIKit via Objective-C bridge (phase 3), or WKWebView (phase 1) | iOS 15+. App Store review rules apply to webview-only apps. |
+
+### 6.3 Platform rules
+
+- Each native target defines its lifecycle mapping: foreground, background, suspend, and resume are signals in the runtime.
+- Native shells are generated by the CLI from templates (`templates/native-*`). Users customize them, and the CLI never overwrites edited files without a prompt.
+- Native builds run in CI on matching hosts. Linux CI covers GTK and desktop. Android requires an SDK image. iOS requires macOS runners.
+
+## 7. Responsive design and form factors
+
+- **Breakpoints** are tokens (`xs`, `sm`, `md`, `lg`, `xl`, `2xl`), defined once and used by CSS and by Rust code (`use_breakpoint()`).
+- **Form factor signal**: `use_form_factor()` returns `Mobile`, `Tablet`, or `Desktop` from viewport, pointer type, and platform. Native targets report the device class directly.
+- **Layout primitives**: `Stack`, `Grid`, `Split`, `Adaptive` (renders different children per breakpoint). These are part of the component kit.
+- **Input**: touch targets have a minimum size token (44 px default). Pointer, touch, and keyboard events are normalized but still exposed separately when needed.
+- **Safe areas**: exposed through `env(safe-area-inset-*)` on web and through the platform capability on native.
+- **Orientation and resize**: layout reacts through signals and `ResizeObserver`, not through window-size polling.
+
+## 8. Performance budgets by target
+
+| Target        | Budget                                                                 |
+|---------------|------------------------------------------------------------------------|
+| Web CSR       | Hello app wasm under 60 KB gzipped. First contentful paint under 1.5 s on a simulated mid-range phone over 4G. |
+| Web SSR       | Time to first byte driven by server; hydration under 100 ms for a typical page. |
+| SSG           | Zero wasm for pages marked `hydrate = false`.                          |
+| Native        | Cold start under 1 s on reference hardware for the hello app; 60 fps for the list benchmark. |
+
+## 9. Testing per target
+
+| Target        | Test method                                                              |
+|---------------|--------------------------------------------------------------------------|
+| CSR           | `wasm-bindgen-test` and Playwright end-to-end.                           |
+| SSR           | Snapshot tests of HTML output; hydration tests with a DOM simulator.     |
+| SSG           | Build the example and compare the file tree and link check.              |
+| PWA           | Lighthouse-style checks in CI, offline navigation test.                  |
+| Native        | Backend contract tests against the platform trait; screenshot tests on reference emulators or hosts. |
+
+## 10. Open items
+
+- Choice of native rendering strategy (D2 in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md)).
+- Whether SSG incremental regeneration is part of 1.0 (currently P2).
