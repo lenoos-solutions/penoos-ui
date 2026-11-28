@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -31,6 +31,7 @@ penoos-ui/
 │   │   ├── penoos-ssr/           # server rendering, streaming, hydration data
 │   │   ├── penoos-ssg/           # static pre-rendering
 │   │   ├── penoos-pwa/           # manifest, service worker, offline strategies
+│   │   ├── penoos-state/         # store persistence, migrations, journal and recovery
 │   │   ├── penoos-server-fn/     # RPC functions over HTTP, typed codecs
 │   │   └── penoos/               # facade crate: re-exports with feature flags
 │   ├── backends/
@@ -94,6 +95,7 @@ Note: the current repository already uses `src/`, `modules/`, and `test/e2e/` pl
 | penoos-ssr                  | Framework     | yes    | off             | none                                   |
 | penoos-ssg                  | Framework     | yes    | off             | penoos-ssr                             |
 | penoos-pwa                  | Framework     | yes    | off             | penoos-web-api                         |
+| penoos-state                | Framework     | yes    | off             | penoos-reactive, penoos-platform (traits) |
 | penoos-server-fn            | Framework     | yes    | off             | optional HTTP server adapters          |
 | penoos (facade)             | Framework     | yes    | n/a             | feature-gated re-exports               |
 | penoos-backend-web          | Backend       | yes    | on (wasm)       | wasm-bindgen, web-sys                  |

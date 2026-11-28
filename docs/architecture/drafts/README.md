@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.3.0                     |
+| Version      | 0.4.0                     |
 | Last updated | 2026-11-28                |
 | Owner        | Architecture working group |
 
@@ -21,7 +21,7 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 02 | [Architecture overview](./02-architecture-overview.md)               | Layers, core model, dependency rules, extension points       |
 | 03 | [Workspace and scaffold](./03-workspace-and-scaffold.md)             | Repository layout, crate map, feature flags, project template |
 | 04 | [Platform and web APIs](./04-platform-and-web-apis.md)               | Low-level DOM, fetch, WebSocket, WebRTC, storage, JSON, validation |
-| 05 | [Reactivity, router and state](./05-reactivity-router-state.md)      | Signals, effects, stores, routing, data loading              |
+| 05 | [Reactivity, router and state](./05-reactivity-router-state.md)      | Signals, watchers, props and binding, slots, directives, hooks, stores, router concepts, durable state |
 | 06 | [Rendering modes and targets](./06-rendering-modes-and-targets.md)   | CSR, SSR, SSG, hydration, PWA, native backends, responsive   |
 | 07 | [UI components and styling](./07-ui-components-and-styling.md)       | Component system, copy-in registry, Tailwind and pure CSS    |
 | 08 | [Tooling, CLI and hot reload](./08-tooling-cli-devtools.md)          | CLI, dev server, hot reload, macros, devtools                |

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -65,7 +65,7 @@ Steps:
 1. Arena, signals, memos, effects, batching, and disposal.
 2. Owner tree, context, and error values.
 3. Property tests for glitch-freedom and disposal.
-4. Benchmark harness for propagation cost (baseline numbers recorded).
+4. Watchers (`watch`, `flush`) and Pinia-style stores with state, getters, actions, and reset (05 §1.1, §3.1).
 
 Exit gate: core test suite passes, no dependencies in `penoos-reactive` and `penoos-runtime`, baseline benchmark published in the repo.
 
@@ -94,6 +94,7 @@ Steps:
 4. Error boundary on web.
 5. `penoos-backend-web` and the `counter-csr` example.
 6. Macro `trybuild` tests and expansion snapshots.
+7. Props (one-way and validated), `model` two-way binding, default, named, and scoped slots, built-in directives, and hooks with lifecycle (05 §2, §9, §10).
 
 Exit gate: `counter-csr` and a 1000-row list benchmark run; update benchmark within target.
 
@@ -108,6 +109,7 @@ Steps:
 4. Hydration with mismatch detection in dev.
 5. `penoos-server-fn` and an HTTP adapter (one adapter first).
 6. `todo-ssr-hydrate` example and Playwright test.
+7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5).
 
 Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes.
 
@@ -121,6 +123,7 @@ Steps:
 3. P0 components (see [07](./07-ui-components-and-styling.md) §4) with quality bar.
 4. Registry format and index (static JSON).
 5. `responsive-dashboard` example.
+6. Custom directives with capability checks and the directive test suite (05 §9.3).
 
 Exit gate: all P0 components meet the quality bar; visual parity checks pass.
 
@@ -148,6 +151,7 @@ Steps:
 3. PWA manifest and service worker generation with precache and strategies.
 4. Update flow and install prompt hook.
 5. `pwa-offline` example with offline e2e test.
+6. Persisted and recoverable state in `penoos-state`: versioned persistence, migrations, journal, snapshots, and replay (05 §11).
 
 Exit gate: `blog-ssg` ships zero wasm when configured; `pwa-offline` passes offline navigation test.
 

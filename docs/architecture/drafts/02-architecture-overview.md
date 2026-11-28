@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -36,6 +36,7 @@ flowchart TB
         F3[penoos-ssr / penoos-ssg]
         F4[penoos-pwa]
         F5[penoos-validate]
+        F6[penoos-state<br/>persist, journal, recovery]
     end
 
     subgraph Core["Core"]

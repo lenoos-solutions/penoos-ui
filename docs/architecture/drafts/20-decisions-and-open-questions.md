@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -62,8 +62,11 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
-| OQ-CORE-01 | Resource and state | Should `resource` integrate with an external query cache? | Not in 1.0 | [05](./05-reactivity-router-state.md) §9 | Phase 4 |
-| OQ-CORE-02 | Router | Should router state persist across native app restarts? | Priority P2, after 1.0 | [05](./05-reactivity-router-state.md) §9 | Phase 8 |
+| OQ-CORE-01 | Resource and state | Should `resource` integrate with an external query cache? | Not in 1.0 | [05](./05-reactivity-router-state.md) §12 | Phase 4 |
+| OQ-CORE-02 | Router | Should router state persist across native app restarts? | Priority P2, after 1.0 | [05](./05-reactivity-router-state.md) §12 | Phase 8 |
+| OQ-CORE-03 | Recoverable state | How are journal replay conflicts and cross-tab write order resolved? | Last-write-wins by version; losing write logged | [05](./05-reactivity-router-state.md) §11.4, §11.5 | Phase 7 |
+| OQ-CORE-04 | Persisted state | How are keys for encrypted persisted secrets created, stored, and rotated? | Plain storage never holds secrets; encrypted adapter TBD | [05](./05-reactivity-router-state.md) §11.1 | Phase 10 |
+| OQ-CORE-05 | Directives | Which directive capabilities must each native backend provide (Android, iOS)? | Dev warning and no-op when missing | [05](./05-reactivity-router-state.md) §9.3 | Phase 9 |
 
 ### Epic 2 — Platform and web APIs
 
@@ -151,7 +154,7 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 
 | Epic | Decisions and R-items | Open questions |
 |------|-----------------------|----------------|
-| 1 Core, reactivity, router | R1, R2, R10 | 2 |
+| 1 Core, reactivity, router | R1, R2, R10 | 5 |
 | 2 Platform and web APIs | D3 | 3 |
 | 3 Rendering, displays, hosts | D2 | 6 |
 | 4 Rendering modes and server | R4 | 1 |
@@ -164,8 +167,9 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 11 Quality, security, a11y, energy | R6, R9, R15 | 2 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 34 open questions.
+Total: 4 decisions, 15 recommendations, 37 open questions.
 
 ## 5. Change log for this document
 
+- 0.2.0 (2026-11-28): OQ-CORE-03 to OQ-CORE-05 added for recoverable state, encrypted persisted secrets, and native directive capabilities. Epic 1 references moved from 05 §9 to §12. Total open questions 37.
 - 0.1.0 (2026-11-28): first register, merging D1–D4, R1–R15, and all open items from the draft set. Items from [18](./18-rendering-and-displays.md), [19](./19-theming-and-configuration.md), and [21](./21-component-catalog.md) are added.

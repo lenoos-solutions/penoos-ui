@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.1.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -14,7 +14,7 @@ This document extends [04-platform-and-web-apis.md](./04-platform-and-web-apis.m
 - **Capability first**: each call reports `Supported`, `Unsupported`, or `RequiresPermission`. No silent no-ops.
 - **Permission explicit**: APIs that need user consent (location, camera, microphone, notifications, speech recognition) take a `Permission` token that the app obtains through a visible UI step. The framework never requests permission on page load.
 - **Privacy by default**: no telemetry, no persistent identifiers, and cookies are never set by the framework itself.
-- **Backpressure and cleanup**: every subscription returns a handle tied to the reactive owner (see 05 §2.2), so it is released on unmount.
+- every subscription returns a handle tied to the reactive owner (see [05](./05-reactivity-router-state.md) §1.4), so it is released on unmount.
 - **Testable**: each module has a trait with a fake implementation in `penoos-test-utils`.
 
 ## 2. Module overview
@@ -166,4 +166,5 @@ Tracked in the single register, [20](./20-decisions-and-open-questions.md), and 
 
 ## 15. Change log for this document
 
+- 0.1.2 (2026-11-28): cleanup-on-unmount reference now points to the ownership section of 05 (§1.4). It previously pointed to §2.2, which is now one-way binding.
 - 0.1.1 (2026-11-28): open questions linked to the register (20). Document dates corrected.

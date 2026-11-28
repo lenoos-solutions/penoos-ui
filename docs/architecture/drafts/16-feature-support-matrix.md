@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -33,6 +33,18 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | CLI (new, dev, build, add, plugin)        | P0       | 6     | all            | 08        | Planned |
 | Devtools (component tree, signal graph, timeline) | P1 | 6, 10 | W           | 08        | Planned |
 | Plugin API                                | P1       | 9, 10 | all            | 09        | Planned |
+| Fine-grained watchers (`watch`, `flush`)  | P0       | 1     | all            | 05        | Planned |
+| Pinia-style stores (state, getters, actions, subscribe) | P0 | 1 | all         | 05        | Planned |
+| Props (one-way, validated, read-only)     | P0       | 3     | all            | 05        | Planned |
+| One-way and two-way binding, `model`, v-model pattern | P0 | 3 | all         | 05        | Planned |
+| Slots: default, named, scoped, fallback   | P0       | 3     | all            | 05        | Planned |
+| Built-in directives (if, show, for, bind, on, model, class, style, slot, ref, once, text) | P0 | 3 | all | 05 | Planned |
+| Hooks (`use_*`) and lifecycle             | P0       | 3     | all            | 05        | Planned |
+| Custom directives with capability checks  | P1       | 5     | all            | 05        | Planned |
+| Modular stores and store plugins          | P1       | 4     | all            | 05        | Planned |
+| Router concepts (typed meta, global guards, lazy routes, keep-alive) | P1 | 4 | all | 05 | Planned |
+| Persisted state (opt-in, versioned, migrations) | P1  | 7     | W, P, D, G, A, I | 05, penoos-state | Planned |
+| Recoverable state (journal, snapshot, replay) | P1 | 7, 10 | W, P, D, G, A, I | 05, penoos-state | Planned |
 
 ## 3. Platform APIs (typed, low level)
 
@@ -175,6 +187,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.3.0 (2026-11-28): rows added to section 2 for props, bindings, `model`, slots, directives, hooks, watchers, Pinia-style and modular stores, router concepts, and persisted and recoverable state (owner doc 05 and the new `penoos-state`).
 - 0.2.0 (2026-11-28): new section 7 for rendering, displays, theming, and catalog. Sections 7 and 8 renumbered to 8 and 9. Decisions now point to the register (20). Document dates corrected.
 - 0.1.0 (2026-11-29): first matrix for the 1.0 and 1.x scope.
 

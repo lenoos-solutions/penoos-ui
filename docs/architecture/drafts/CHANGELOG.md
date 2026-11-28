@@ -3,11 +3,35 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.3.0] - 2026-11-28
+## [0.4.0] - 2026-11-28
 
 ### Added
 
-- Rendering and displays (18): DOM, Canvas 2D, WebGL2, WebGPU, wgpu, and CPU backends; host selection; frame pacing; parallel tile and mesh work; HiDPI; multi-monitor; screen capture and sharing; shader validation.
+- Reactivity, props, and binding (05 §1.1, §2): `watch` and `flush` primitives, Vue-to-Penoos mapping table, one-way props with validation, events, two-way binding with `model`, and context and error boundaries.
+- Slots (05 §2.5): default, named, and scoped slots, plus slot directives.
+- Stores (05 §3.1 to §3.3): Pinia-style `define_store` with state, getters, actions, and reset; modular stores; store plugins.
+- Router concepts (05 §4.5): typed route meta, global and in-component guards, lazy routes, reactive params, keep-alive, and route-scoped store modules.
+- Template and directives (05 §9): built-in directive table and the custom `Directive` trait.
+- Hooks and lifecycle (05 §10): `on_mount`, `on_cleanup`, and watchers.
+- Durable state (05 §11): storage tiers, persist, hydration, migration, journal recovery, failure handling, scope and reset, and privacy.
+- `penoos-state` framework crate (02 F6, 03 crate tree and crate map) for persistence and recovery. It keeps `penoos-reactive` free of dependencies (D1).
+- Feature matrix rows for watchers, stores, props, binding, slots, directives, hooks, custom directives, modular stores, router concepts, and persisted and recoverable state (16 §2).
+- Open questions OQ-CORE-03 to OQ-CORE-05 for recoverable state, encrypted persisted secrets, and native directive capabilities (20).
+- Roadmap steps for the new concepts in phases 1, 3, 4, 5, and 7 (10).
+
+### Changed
+
+- Reactivity, router, and state (05): version 0.2.0. Sections 9 to 11 added, open items moved to §12, and changelog moved to §13.
+- Architecture overview (02): version 0.3.0.
+- Workspace and scaffold (03): version 0.3.0.
+- Feature matrix (16): version 0.3.0.
+- Decisions and open questions (20): version 0.2.0. Epic 1 now has 5 items and the total is 37. OQ-CORE-01 and OQ-CORE-02 cite 05 §12.
+- Component catalog (21): version 0.2.0. Hook mapping cites 05 §10 and gains `watch`.
+- Web APIs extended (12): version 0.1.2. Cleanup reference now points to 05 §1.4.
+- Roadmap (10): version 0.4.0.
+- README: set version 0.4.0, and the doc 05 index description.
+
+: DOM, Canvas 2D, WebGL2, WebGPU, wgpu, and CPU backends; host selection; frame pacing; parallel tile and mesh work; HiDPI; multi-monitor; screen capture and sharing; shader validation.
 - Theming and configuration (19): dark, light, and system modes; design token layers; theme definition; runtime switching; configuration scopes; customization safety; accessibility preferences.
 - Component catalog (21): 11 components, each with title, description, SVG preview, reactive hooks (useState, useMemo, useEffect, lifecycle), and an event matrix for keyboard, mouse, touch, network, upload, download, stream, file, storage, permission, and location.
 - Decisions and open questions register (20): D1 to D4, R1 to R15, and 34 open questions (OQ-*) grouped by 11 epics and features, with sources and decide-by phases. Other drafts point to these IDs.

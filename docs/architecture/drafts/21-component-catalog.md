@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -17,8 +17,9 @@ This catalog lists the built-in components, in the spirit of the copy-in compone
 | `useState` | `signal(value)` | Local reactive state; reads subscribe, writes notify | [05](./05-reactivity-router-state.md) |
 | `useMemo` | `memo(closure)` | Derived value, recomputed only when inputs change | [05](./05-reactivity-router-state.md) |
 | `useEffect` | `effect(closure)` | Side effect that re-runs when its signal reads change | [05](./05-reactivity-router-state.md) |
-| Lifecycle (mount) | `effect` with no dependencies (`on_mount` helper, proposed) | Runs once after the component is in the tree | [05](./05-reactivity-router-state.md) §1.1 |
-| Lifecycle (unmount) | `on_cleanup(closure)` (proposed) | Runs when the owner scope is disposed; releases listeners, timers, object URLs | [05](./05-reactivity-router-state.md) §1.4 |
+| Lifecycle (mount) | `on_mount(closure)` (proposed) | Runs once after the component is in the tree | [05](./05-reactivity-router-state.md) §10.2 |
+| Lifecycle (unmount) | `on_cleanup(closure)` (proposed) | Runs when the owner scope is disposed; releases listeners, timers, object URLs | [05](./05-reactivity-router-state.md) §10.2 |
+| Watch (explicit source) | `watch(source, handler, options)` | Observes one source and receives old and new values | [05](./05-reactivity-router-state.md) §10.3 |
 | `useContext` | `use_context::<T>()` | Reads a value from an ancestor provider | [05](./05-reactivity-router-state.md) §2 |
 | `useResource` (async) | `resource(source, fetcher)` | Async data with loading and error states | [05](./05-reactivity-router-state.md) |
 
@@ -271,4 +272,5 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 ## 7. Change log for this document
 
 - 0.1.0 (2026-11-28): first catalog with 11 components, hook mapping, event matrix, and SVG previews.
+- 0.2.0 (2026-11-28): hook mapping gains `watch`. Lifecycle rows now cite the hooks and lifecycle section of 05 (§10.2) and use the `on_mount` name.
 - 0.1.1 (2026-11-28): hook mapping lifecycle and context rows now cite the reactive core in 05 instead of 02, which has no lifecycle content. `on_mount` is marked as proposed.

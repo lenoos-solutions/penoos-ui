@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -13,12 +13,39 @@
 | Primitive  | Purpose                                                | Notes                                             |
 |------------|--------------------------------------------------------|---------------------------------------------------|
 | `signal`   | Mutable source of truth                                | `get`, `set`, `update`, `with`; `Copy` handles via arena |
-| `memo`     | Cached derived value                                   | Recomputes lazily; skips propagation if value equal |
-| `effect`   | Side effect tied to dependencies                       | Runs after batch flush; disposed with owner        |
+| `memo`     | Cached derived value (computed)                        | Recomputes lazily; skips propagation if value equal |
+| `effect`   | Side effect tied to dependencies (auto-tracked)        | Runs after batch flush; disposed with owner        |
+| `watch`    | Side effect on an explicit source, with old and new values | `immediate` option; runs after batch flush by default |
 | `resource` | Async source keyed by a signal                         | States: `Idle`, `Loading`, `Ready(T)`, `Failed(E)` |
-| `store`    | Nested reactive object                                 | Derive macro creates per-field signals             |
+| `store`    | Nested reactive object                                 | Derive macro creates per-field signals; see §3     |
 | `batch`    | Groups writes into one flush                           | Used by event handlers and router transitions      |
+| `flush`    | Runs pending effects and watchers now, then returns    | Used in tests and after programmatic writes        |
 | `untrack`  | Reads without subscribing                              | For side reads inside effects                      |
+
+### 1.5 Vue-style concept mapping
+
+The framework keeps Vue's mental model (reactive refs, computed values, props down and events up, directives, slots, Pinia-style stores) with Rust types and compile-time checks. Each row names the concept and where this document defines it.
+
+| Vue concept                 | Penoos concept                          | Section |
+|-----------------------------|-----------------------------------------|---------|
+| `ref`                       | `signal`                                | 1.1     |
+| `reactive`                  | `store` (field-level signals)           | 3       |
+| `computed`                  | `memo`                                  | 1.1     |
+| `watch`, `watchEffect`      | `watch`, `effect`                       | 1.1, 10 |
+| `nextTick`                  | `flush()`                               | 1.1     |
+| `defineProps`              | `#[derive(Props)]`                      | 2.1     |
+| `emit`                      | typed event callbacks                   | 2.3     |
+| `v-bind`, `:attr`           | `bind:attr`, `attr={expr}`              | 2.2, 9  |
+| `v-model`                   | `model:prop`                            | 2.4     |
+| `v-on`, `@event`            | `on:event`                              | 9.2     |
+| `v-if`, `v-show`, `v-for`   | `if`, `show`, `for`                     | 9.2     |
+| `v-slot`, `<slot>`          | `slot:name`, `Slot`, `ScopedSlot<T>`    | 2.5     |
+| `v-*` custom directive      | `Directive` trait with `use:name`       | 9.3     |
+| `provide` / `inject`        | `provide_context` / `use_context`       | 2       |
+| `onMounted`, `onUnmounted`  | `on_mount`, `on_cleanup`                | 10      |
+| `defineStore` (Pinia)       | `define_store`                          | 3.1     |
+| Pinia modules                | `StoreModule` and `Stores` registry     | 3.2     |
+| `pinia-plugin-persistedstate` | `persist` (`penoos-state`)            | 11      |
 
 ### 1.2 Propagation algorithm
 
@@ -43,10 +70,44 @@ fn Counter() -> View {
 
 Scopes are a tree. Disposing a parent disposes all children. The router, error boundaries, and `Show`/`For` blocks create child scopes.
 
-## 2. Components and context
+## 2. Components, props, bindings and slots
 
-- Props: typed struct with `#[derive(Props)]`, with optional fields and defaults.
-- Children and slots: `children: View` or named slots as typed fields.
+### 2.1 Props
+
+- Declared with `#[derive(Props)]` on a typed struct. A field is required unless it is `Option<T>` or has `#[prop(default = ...)]`.
+- Each prop reaches the child as a read-only `Prop<T>` handle (`get`, `with`). It has no `set`, so a child cannot write a prop. This is the compile-time form of one-way data flow.
+- Props are reactive. When the parent's value changes, only the bindings that read the prop update; the child is not re-created.
+- `#[prop(validate = rule)]` uses the rules in `penoos-validate`. In dev, a failed rule logs a warning with the component name. In release, a declared default is used; without a default, the error goes to the nearest error boundary.
+
+### 2.2 One-way binding (parent to child)
+
+- In `view!`, `title={expr}` (or `bind:title={expr}`) passes an expression. Every signal read in `expr` is tracked, and only the bound attribute or prop updates.
+- Data flows down. A child reads its props and never writes to parent state. Changes travel back only as events (2.3) or two-way model updates (2.4).
+
+### 2.3 Events (child to parent)
+
+- Events are typed callbacks declared on the component, for example `#[emits] save: Event<Draft>`. The parent listens with `on:save=handler`.
+- The child calls `emit.save(payload)`. Event names are checked at compile time; there are no string names.
+
+### 2.4 Two-way binding and `v-model`
+
+Two-way binding is a one-way binding plus a write-back event. It is not a shared mutable reference.
+
+- **Element**: `model:value=name`, where `name` is an `RwSignal<String>`. It expands to a one-way `bind:value` read plus an `on:input` write. Modifiers: `.trim`, `.number`, `.lazy` (write on change instead of on input).
+- **Component**: `<TextField model=name />` expands to a `value` prop plus an `update:value` event. A component can choose its own model with `#[model(prop = "checked", event = "update:checked")]`.
+- **Several models**: `model:title=title model:body=body` on one component, each with its own prop and event.
+- The parent must pass a writable handle (`RwSignal<T>`). Passing a read-only `Signal<T>` to `model` is a compile error.
+
+### 2.5 Slots
+
+- **Default slot**: `children: Slot`. A `Slot` is a closure that returns a `View`. The content is written between the component's tags.
+- **Named slots**: `#[slot] header: Slot`. The parent targets it with `slot:header` on a child element.
+- **Scoped slots**: `#[slot] row: ScopedSlot<User>`. The child supplies data and the parent binds it with `slot:row="user"`.
+- **Fallback**: `#[slot(fallback = view!{...})]` renders when the parent gives no content. `Slot::is_provided()` lets a component branch on whether a slot was filled.
+- **Scope**: reactive reads inside slot content belong to the parent's owner scope. Disposing the parent disposes them. A child changes parent state only through events or `model`.
+
+### 2.6 Context and error boundary
+
 - Context: `provide_context::<T>(value)` and `use_context::<T>()`, resolved through the owner tree. Missing context returns a typed error, not a panic.
 - Error boundary: a component that catches errors from its subtree and renders a fallback. Web catches panics through `catch_unwind` where the target supports it, and always catches errors returned from `Result`-based resources.
 
@@ -60,7 +121,7 @@ Three levels of state, chosen by scope:
 | Shared     | `store` provided via context   | Current user, cart                   |
 | Global     | `global_store` (singleton, lazily created per runtime) | Theme, feature flags, locale |
 
-Persistence is an adapter, not part of the store. A store can be bound to `KeyValueStore` (see [04-platform-and-web-apis.md](./04-platform-and-web-apis.md) §3.6) to persist and restore state, with a version and migration hook.
+Persistence is an adapter, not part of the store. Section 11 defines how a store is bound to `KeyValueStore` (see [04-platform-and-web-apis.md](./04-platform-and-web-apis.md) §3.6) to persist, restore, and recover state, with a version and migration hook.
 
 Stores support:
 
@@ -69,6 +130,51 @@ Stores support:
 - Devtools snapshots (dev only) for time-travel debugging (P2).
 
 No hidden global state. A global store must be registered explicitly, and tests can create an isolated runtime per test.
+
+### 3.1 Store definition (Pinia-style)
+
+A store has four parts: `state` (signals), `getters` (memos), `actions` (the only way to write), and an identifier. Stores are defined once and used through a typed handle.
+
+```text
+#[derive(Default, Clone, Store)]
+struct CartState {
+    items: Vec<CartItem>,
+    coupon: Option<String>,
+}
+
+let cart = define_store("cart", CartState::default)
+    .getter("total", |s| s.items.iter().map(|i| i.price).sum::<Money>())   // memo
+    .action("add", |s, item: CartItem| s.items.push(item))                 // batched write
+    .action_async("checkout", |s, api: Api| async move {                   // may return Result
+        api.submit(&s.items).await
+    });
+
+// Use in any component, anywhere under the registry:
+let cart = use_store::<CartState>("cart");
+cart.total();                 // reactive read
+cart.add(item);               // action
+cart.patch(|s| s.coupon = None);   // multi-field transaction (one flush)
+cart.reset();                 // back to the definition's default
+cart.subscribe(|s| log(s));   // observe every committed change
+```
+
+- Getters are memos. They cache their result and re-run only when a field they read changes.
+- Actions are the single write path. Each action runs in one `batch`, so subscribers see one committed change. Every action is named, which lets plugins, persistence (section 11), and devtools refer to it.
+- Components read state through getters or field handles and write through actions. Direct field writes from outside the store are not allowed.
+
+### 3.2 Modular stores
+
+- A **`StoreModule`** is a unit of state with its own id namespace (`cart/items`, `auth/session`). A module exposes only its getters and actions, not its fields.
+- The root **`Stores`** registry composes modules: `stores.register(cart::module())`. Modules can be registered lazily, for example when a route loads (see §4.5), and removed when no longer needed.
+- Modules depend on each other only through public getters and actions. A module that needs data from another module calls its action or getter through `use_store`. Two modules never write each other's fields.
+- Each module can declare its own persistence and migration policy (section 11).
+- The registry is an explicit value. Tests create an isolated registry per test, as in section 3.
+
+### 3.3 Store plugins
+
+- A `StorePlugin` observes the store lifecycle with `on_init`, `on_action(name, args)`, `on_commit(snapshot)`, and `on_reset`.
+- Persistence, recovery (section 11), and devtools snapshots (P2) are plugins. A plugin cannot change state directly; it can only observe or request an action.
+- Plugins are registered on the registry, so a store gets the same plugins in the app, in SSR, and in tests unless a test opts out.
 
 ## 4. Router (`penoos-router`)
 
@@ -114,6 +220,16 @@ let routes = routes! {
 
 Native targets use memory routing and map platform back gestures to `back()`.
 
+### 4.5 Vue-style router concepts
+
+- **Outlet and links**: `RouterView` is the outlet from §4.1, and `RouterLink` is the `Link` from §4.2 with an active-state signal (`is_active`) for styling.
+- **Typed route meta**: each route declares a typed `meta` struct (title, layout, required role). Guards and layouts read `meta` without string keys.
+- **Global and per-route guards**: `before_each` and `after_each` run for every navigation. Per-route guards from §4.3 run after them. A leaving component can register `on_before_leave` (for example, to ask about unsaved changes) and cancel the navigation.
+- **Lazy components**: `component = lazy(|| import_chunk())` loads a route's code on demand. The outlet shows a `Loading` state until the chunk is ready, and a failed load goes to the route's error view.
+- **Reactive params**: when only params change (`/users/1` to `/users/2`), the same component stays mounted and its params are signals. Components use `watch(params.id, ...)` to reload data rather than remounting.
+- **Keep-alive**: a route marked `keep_alive` keeps its owner scope and state when the user navigates away. The cache is bounded (default 5 routes, least recently used evicted). Evicted scopes are disposed.
+- **Route-scoped store modules**: a route can register store modules on enter and remove them on leave (§3.2), unless the module is marked `persist` (§11). This keeps route-only state out of memory after the user leaves.
+
 ## 5. Data loading and server functions
 
 - `resource(source, fetcher)` for client-side async data. It handles loading state, cancellation on source change, and error state.
@@ -140,10 +256,179 @@ Native targets use memory routing and map platform back gestures to `back()`.
 - Router is tested with the memory mode and a table of route cases (match, params, guards, redirects).
 - Loader and SSR hydration tests verify that serialized data equals client-side data.
 - Race tests: rapid navigation and source changes must not show stale data.
+- Binding tests: one-way props cannot be written (compile-fail tests), `model` writes reach the parent signal once per input, and two-way updates do not loop.
+- Slot tests: default, named, and scoped slots render; fallbacks render only when the slot is empty; slot reads are disposed with the parent.
+- Directive tests: `if` and `show` differ in scope lifetime, keyed `for` keeps nodes by key, custom directives receive `mounted`, `updated`, and `unmounted` in order, and cleanup runs on dispose.
+- Store tests: actions commit once per call, getters are memoized, modules cannot write each other's fields, and `reset` restores the definition default.
+- Persistence tests: round-trip equals the live state, migrations run in order, a corrupt payload falls back to defaults with a backup, and journal replay after a simulated crash reproduces the last committed state.
 
-## 9. Open items
+## 9. Template and directives
 
-Register IDs: OQ-CORE-01 and OQ-CORE-02 in [20](./20-decisions-and-open-questions.md).
+### 9.1 Template model
 
-- Whether `resource` should integrate with an external query cache (decide later, not in 1.0).
-- Persistence of router state across native app restarts (P2).
+- `view!` compiles to fine-grained bindings: each bound attribute, text node, or directive is one effect that updates only its target when its signals change.
+- Directive names, prefixes (`on:`, `bind:`, `model:`, `use:`, `slot:`), and modifier names are checked at compile time. An unknown name is a compile error with a suggestion.
+- Text is escaped by default. Raw HTML needs the `html` directive and a sanitizer (see [15](./15-quality-security-accessibility.md), OWASP A03).
+
+### 9.2 Built-in directives
+
+| Directive | Syntax | Behavior |
+|-----------|--------|----------|
+| `if` / `else` | `if={cond}` | Creates and disposes the node and its scope when `cond` changes |
+| `show` | `show={cond}` | Keeps the node and its scope; toggles visibility only |
+| `for` | `for={item in items key=item.id}` | Keyed list; nodes are reused by key. Unkeyed lists warn in dev |
+| `bind:attr` | `bind:attr={expr}` or `attr={expr}` | One-way attribute or prop binding (§2.2) |
+| `on:event` | `on:click={handler}` | Event listener with modifiers `.prevent`, `.stop`, `.once`, `.passive` |
+| `model:prop` | `model:value={signal}` | Two-way binding (§2.4) |
+| `class:name` | `class:active={cond}` | Adds or removes a class by condition |
+| `style:prop` | `style:width={expr}` | Sets one style property; values are typed, not raw strings |
+| `slot:name` | `slot:header` or `slot:row="user"` | Targets a named or scoped slot (§2.5) |
+| `ref` | `ref={handle}` | Stores a platform-neutral element handle (see [06](./06-rendering-modes-and-targets.md)) |
+| `once` | `once` | Renders the bound value once and never updates it |
+| `text` / `html` | `text={expr}` / `html={expr}` | `text` is the default. `html` is off unless a sanitizer is configured |
+
+### 9.3 Custom directives
+
+A custom directive attaches behavior to an element. The element is a platform-neutral handle, so directives work on every backend that supports their capabilities.
+
+```text
+trait Directive {
+    type Value;
+    fn mounted(&self, el: ElementRef, value: Self::Value, cx: &DirectiveCtx) {}
+    fn updated(&self, el: ElementRef, value: Self::Value, cx: &DirectiveCtx) {}
+    fn unmounted(&self, el: ElementRef, cx: &DirectiveCtx) {}
+}
+
+struct Tooltip;
+impl Directive for Tooltip {
+    type Value = Signal<String>;              // reactive value
+    fn mounted(&self, el: ElementRef, text: Self::Value, cx: &DirectiveCtx) {
+        let tip = cx.tooltip_layer().attach(el, text);
+        cx.on_cleanup(move || tip.detach());
+    }
+}
+
+app.directive("tooltip", Tooltip);            // global
+// or: directives! { "tooltip" => Tooltip }   // local to one component
+// usage: <button use:tooltip={hint}>Save</button>
+```
+
+- **Hooks**: `mounted` runs after the element is attached, `updated` runs when the bound value changes, and `unmounted` runs when the owner scope is disposed. `cx.on_cleanup` registers extra cleanup that runs in the same order.
+- **Capabilities**: a directive declares the capabilities it needs (for example `Focus`, `Hover`, `Resize`). On a backend without a capability, the directive is a no-op with a dev warning, and the build fails if the target is known at compile time.
+- **Safety**: directives set attributes and properties only through the typed `ElementRef` API. They have no raw HTML or script access.
+
+## 10. Composable hooks and lifecycle
+
+### 10.1 Hooks
+
+- A hook is a function named `use_*` that creates signals, registers lifecycle callbacks, reads context, or starts listeners. It returns values, not components.
+- A hook must run during setup, while an owner is active. Calling one outside setup returns a typed `NoActiveOwner` error.
+- Hooks are called at the top level of setup, never inside conditionals or loops. A `penoos-macros` lint enforces this, the same rule React uses for its hooks.
+
+```text
+fn use_mouse() -> (Signal<f64>, Signal<f64>) {
+    let x = signal(0.0);
+    let y = signal(0.0);
+    let listener = listen(window(), "mousemove", move |e| {
+        x.set(e.x());
+        y.set(e.y());
+    });
+    on_cleanup(move || listener.remove());
+    (x.read_only(), y.read_only())
+}
+```
+
+### 10.2 Lifecycle
+
+| Stage | Registration | When it runs |
+|-------|--------------|--------------|
+| Setup | the component function | Once, before the first render |
+| Mounted | `on_mount(closure)` (proposed, see [21](./21-component-catalog.md)) | Once, after nodes are in the tree |
+| Updated | `watch` or `effect` on a source | After a batch that changes the source |
+| Unmounted | `on_cleanup(closure)` | When the owner scope is disposed |
+| Error | error boundary (§2.6) | When a descendant fails |
+
+### 10.3 Watchers
+
+- `watch(source, |new, old| ..., WatchOptions { immediate, flush })` observes one explicit source and receives old and new values. This is the choice when the handler needs the previous value.
+- `effect(|| ...)` tracks its reads automatically. This is the choice when the handler only needs the current values.
+- `flush` is `Post` by default (after the batch, so the observer sees a consistent state) or `Sync` for the rare case that must run before the next write.
+- Watching a store field (`watch(cart.coupon, ...)`) subscribes to that field only, following §3.
+
+## 11. Durable, persisted and recoverable state
+
+State has three tiers, and each store declares one:
+
+| Tier | Survives reload | Survives crash | Typical use |
+|------|-----------------|----------------|-------------|
+| Ephemeral | no | no | Dropdown open state, hover |
+| Persisted | yes | last complete write | Theme, draft form, filters |
+| Recoverable | yes | yes, by replay | Cart, offline edits, in-progress document |
+
+The engine lives in a framework crate, `penoos-state` (see [03](./03-workspace-and-scaffold.md)). It depends on `penoos-reactive` (the store API) and on the storage traits in `penoos-platform`. The reactive core stays dependency-free (rule D1 in [02](./02-architecture-overview.md)).
+
+### 11.1 Persist
+
+```text
+persist(cart, PersistOptions {
+    key: "cart",                       // namespaced by scope, see §11.6
+    storage: Storage::Local,           // KeyValueStore, IndexedDB, or native file
+    include: &["items", "coupon"],     // fields to write; default is none
+    serializer: Json,
+    debounce: Millis(100),             // coalesce rapid writes
+    version: 2,
+    migrate: migrations![1 => v1_to_v2],
+});
+```
+
+- **Opt-in**: a store persists nothing unless `persist` is called. Fields are chosen with `include` or `exclude`.
+- **Secrets**: tokens and keys are never written to plain storage. They need an encrypted storage adapter, and that adapter's key handling is an open question (OQ-CORE-04).
+- **Writes**: a write happens after the debounce, and also on `pagehide`, on app background, and before shutdown. Each write is atomic: a temp file and rename on native, one transaction on IndexedDB.
+
+### 11.2 Hydration on startup
+
+- The store has a status: `Hydrating`, then `Ready`, `Recovered` (a migration or replay ran), or `Failed` (the store runs on defaults and reports the error).
+- `store.ready()` returns a future. Route guards and loaders await it, so the first render never shows defaults for persisted data.
+- **SSR**: state serialized into the HTML (see [06](./06-rendering-modes-and-targets.md)) wins over local storage during hydration. A mismatch between the two is reported in dev, not silently overwritten.
+
+### 11.3 Versioning and migration
+
+- `version` is an integer stored with the payload. On load, `migrations!` runs each step in order (`1 => v1_to_v2`, `2 => v2_to_v3`) and writes the result.
+- If a migration fails or the payload cannot be parsed, the raw payload is copied to a backup key (`key#backup-<version>`), the store loads its defaults, and its status is `Recovered`. Data is never deleted before the backup exists.
+
+### 11.4 Recoverable state (journal)
+
+- A recoverable store writes a **journal** before it applies an action: each entry is `{seq, action, args, checksum}`. The write completes before the in-memory change is committed.
+- A **snapshot** is written every N actions (default 100) and when idle. The journal is trimmed after a snapshot is committed.
+- On startup, the engine loads the last snapshot and replays journal entries after it. Replay runs the same named actions, so actions used in recoverable stores must be deterministic or declare their arguments as serializable (`#[journaled]`).
+- A journal entry with a bad checksum ends replay. Entries after it are discarded, and the engine reports a `RecoveryReport { replayed, discarded }`. The user can review the report before the data is used.
+
+### 11.5 Failure handling
+
+- **Quota exceeded**: the store keeps working in memory, its status becomes `Degraded`, and writes retry with backoff. Nothing is dropped silently.
+- **Cross-tab sync** (web, optional): changes are broadcast with a version counter. Conflicts resolve as last-write-wins by version, and the losing write is logged.
+
+### 11.6 Scope, reset and sign-out
+
+- Keys are namespaced by scope (`user:<id>/cart`). When the user signs out, `clear_persisted(scope)` removes that scope's data. A second user on the same device cannot read the first user's state.
+- `store.reset()` returns the store to its default and clears its key. Reset is an action, so it is also journaled.
+
+### 11.7 Performance and privacy
+
+- Writes are per store and per field set, not one blob for the whole app. Debouncing keeps write volume low.
+- Persisted data is part of the privacy review in [15](./15-quality-security-accessibility.md). It is listed in the data inventory and cleared by the scope rules above.
+
+## 12. Open items
+
+Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions.md).
+
+- Whether `resource` should integrate with an external query cache (decide later, not in 1.0). OQ-CORE-01.
+- Persistence of router state across native app restarts (P2). OQ-CORE-02.
+- Journal replay conflicts and cross-tab ordering for recoverable stores. OQ-CORE-03.
+- Key management for encrypted persisted secrets. OQ-CORE-04.
+- Which directive capabilities each native backend must provide (Android and iOS). OQ-CORE-05.
+
+## 13. Change log for this document
+
+- 0.2.0 (2026-11-28): Vue-style concepts added. Props, one-way and two-way binding, `model`, slots, and events (§2). Pinia-style stores, modules, and plugins (§3). Router concepts: meta, guards, lazy routes, keep-alive, route-scoped modules (§4.5). Template and directives, including custom directives (§9). Hooks and lifecycle (§10). Durable, persisted, and recoverable state (§11). Test plan extended (§8). Open items moved to §12 with OQ-CORE-03 to OQ-CORE-05.
+
