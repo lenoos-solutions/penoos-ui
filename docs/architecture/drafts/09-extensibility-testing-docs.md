@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -97,6 +97,12 @@ Dev-only test dependencies are allowed. Runtime dependencies stay minimal (see t
 | Bundle size                  | Hello-world wasm budget checked; growth above 5 percent needs a justification |
 | Performance                  | Benchmark regression above 10 percent blocks merge (nightly for full suite) |
 | Examples                     | Every example builds and its e2e test passes                              |
+| Accessibility                | `penoos-a11y-check` rules pass on every component and example; axe-core run in browser tests; zero critical violations. Manual screen-reader script per component (see [17](./17-component-behavior.md) §8) |
+| Security (OWASP)             | Security test suite covers all OWASP Top 10 categories; no open high-severity finding; SSR escaping and CSP tests pass (see [15](./15-quality-security-accessibility.md) §3) |
+| Benchmarks and profiling     | Benchmark suite runs; regression above 10 percent blocks merge; per-release budgets for first paint, INP, memory, and frame time are recorded (see [15](./15-quality-security-accessibility.md) §4) |
+| Energy                       | Idle and hidden-tab tests show no timers or frames running; animation budget under reduced motion is tested (see [15](./15-quality-security-accessibility.md) §5) |
+| Safety                       | Consent tests for sensors, AI models, and media; error paths tested for fail-closed behavior (see [15](./15-quality-security-accessibility.md) §6) |
+| PDF and 3D conformance       | PDF corpus tests and 3D loader fixtures pass for the supported feature set (see [13](./13-pdf-subsystem.md) §11 and [14](./14-model-3d-renderer.md) §13) |
 
 Coverage is measured, not targeted. Target is to keep core crates above 85 percent line coverage, with reviews for uncovered critical paths.
 
@@ -155,6 +161,8 @@ Examples are the first place users look. The repository ships at least:
 - Licenses: dual license is decided by the project owner, not in this draft. Dependencies must have licenses compatible with the chosen license (enforced by `cargo deny`).
 
 ## 5. Open items
+
+Register IDs: OQ-EXT-01 and OQ-EXT-02 in [20](./20-decisions-and-open-questions.md).
 
 - Plugin sandboxing beyond declared permissions (P2, probably out of 1.0).
 - Whether plugins can be written in languages other than Rust (out of scope for 1.0).

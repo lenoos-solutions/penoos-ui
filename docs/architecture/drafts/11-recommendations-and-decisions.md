@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -27,6 +27,9 @@ This document has two parts:
 | R10  | Add `#![forbid(unsafe_code)]` to all crates that do not need `unsafe`, and document each `unsafe` block that remains (for FFI backends). | Limits risk to the few places that need it.                       |
 | R11  | Treat the CLI's file writes as a safety boundary: diff before overwrite, checksum tracking, never write outside the project. | Prevents data loss in user projects.                              |
 | R12  | Write an ADR for every decision in this draft set once accepted, and link it from the affected documents. | Keeps the reasoning traceable.                                    |
+| R13  | Put the local AI runtime behind an `InferenceBackend` trait. Default to candle (pure Rust, smaller dependency graph) and offer ONNX Runtime as an opt-in feature. Confirm in the phase 9 spike. | Matches the lowest-dependency goal; keeps model support open.     |
+| R14  | Treat PDF input as hostile: parse in a worker with memory and time limits, run no embedded scripts, make no network requests from documents by default, and verify signatures only with audited crates. | PDF is a common attack vector; defaults must be safe without user action. |
+| R15  | Budget energy and frame cost per feature: pause off-screen or hidden animation and 3D rendering, honour `prefers-reduced-motion`, and report energy in benchmarks. | Keeps the green-energy and performance principles measurable.      |
 
 ## 2. Open decisions
 
@@ -81,5 +84,5 @@ This document has two parts:
 
 - **Architecture**: layered core (reactive, runtime, platform traits), platform APIs (typed web and JSON and validation), framework (view, router, SSR, SSG, PWA, server functions), UI kit (copy-in registry), and tooling (CLI, dev server, hot reload).
 - **Feature set**: CSR, SSR, SSG, hydration, PWA, GTK, desktop, Android, and iOS, with responsive form-factor support and Tailwind or pure CSS styling.
-- **Roadmap**: ten phases, with a web product first and native targets after the platform traits are stable.
-- **Decisions**: D1 reactive model (recommend fine-grained), D2 native strategy (recommend phased webview first, GTK native), D3 dependency policy (recommend mixed rule), D4 styling (recommend tokens with both paths and copy-in components).
+- **Roadmap**: ten phases for 1.0, with a web product first and native targets after the platform traits are stable. Phases 11 to 14 form the 1.x feature train (PDF, 3D, extended web APIs, speech, and local AI).
+- **Decisions**: D1 reactive model (recommend fine-grained), D2 native strategy (recommend phased webview first, GTK native), D3 dependency policy (recommend mixed rule), D4 styling (recommend tokens with both paths and copy-in components). The local AI runtime is a recommendation (R13), not a fifth decision, to stay within the 3 to 4 decision limit.

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Carousel preview</title>
+  <desc id="d1">A carousel showing one slide with previous and next controls, slide dots, and a pause control. Auto-advance is off by default.</desc>
+  <rect width="480" height="280" fill="#f8fafc"/>
+  <rect x="24" y="30" width="432" height="180" rx="10" fill="#dbeafe"/>
+  <rect x="210" y="110" width="60" height="60" rx="8" fill="#2563eb" opacity="0.6"/>
+  <text x="240" y="150" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#0f172a">Slide 2 of 5</text>
+  <circle cx="44" cy="120" r="18" fill="#ffffff" stroke="#334155"/>
+  <text x="44" y="125" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#0f172a">‹</text>
+  <circle cx="436" cy="120" r="18" fill="#ffffff" stroke="#334155"/>
+  <text x="436" y="125" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#0f172a">›</text>
+  <circle cx="200" cy="232" r="5" fill="#94a3b8"/>
+  <circle cx="220" cy="232" r="5" fill="#1e3a8a"/>
+  <circle cx="240" cy="232" r="5" fill="#94a3b8"/>
+  <circle cx="260" cy="232" r="5" fill="#94a3b8"/>
+  <circle cx="280" cy="232" r="5" fill="#94a3b8"/>
+  <text x="330" y="237" font-family="sans-serif" font-size="12" fill="#334155">Pause</text>
+</svg>

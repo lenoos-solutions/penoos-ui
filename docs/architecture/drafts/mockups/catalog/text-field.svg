@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Text field preview</title>
+  <desc id="d1">A labelled text field with helper text, and a second field in an error state with an inline message.</desc>
+  <rect width="480" height="280" fill="#f8fafc"/>
+  <text x="24" y="36" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0f172a">Text field</text>
+  <text x="24" y="72" font-family="sans-serif" font-size="13" fill="#0f172a">Email</text>
+  <rect x="24" y="80" width="300" height="40" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <text x="36" y="105" font-family="sans-serif" font-size="14" fill="#334155">you@example.com</text>
+  <text x="24" y="140" font-family="sans-serif" font-size="12" fill="#64748b">We never share this address.</text>
+  <text x="24" y="172" font-family="sans-serif" font-size="13" fill="#0f172a">Password</text>
+  <rect x="24" y="180" width="300" height="40" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+  <text x="36" y="205" font-family="sans-serif" font-size="14" fill="#334155">••••</text>
+  <text x="24" y="238" font-family="sans-serif" font-size="12" fill="#b91c1c">Use at least 12 characters.</text>
+</svg>

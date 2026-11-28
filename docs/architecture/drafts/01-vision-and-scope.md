@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -35,6 +35,13 @@ or only the DOM/web-API layer) inside an existing project.
 | G11  | Pluggable and extendable: plugins can add macros, components, renderers, middleware, and CLI commands | P1  |
 | G12  | Best-in-class documentation, tests, and runnable examples for each rendering mode                 | P0       |
 | G13  | Good runtime performance: small wasm bundles, fast first paint, and low update cost               | P0       |
+| G14  | Extended platform APIs behind opt-in features: canvas, cookies, SVG, location, navigation, speech (TTS and ASR), local AI, and storage (local, session, IndexedDB) | P1 |
+| G15  | Full PDF subsystem: parsing, rendering, layers, forms, signatures, annotations, and reading modes (see [13](./13-pdf-subsystem.md)) | P1 |
+| G16  | 3D model and scene renderer with camera, loaders, and animation (see [14](./14-model-3d-renderer.md)) | P2 |
+| G17  | Accessibility as a gate: WCAG 2.2 AA conformance for every component, with automated and manual checks | P0 |
+| G18  | Security as a gate: OWASP Top 10 controls and tests in CI, secure defaults, and no unsafe output paths | P0 |
+| G19  | Performance and energy budgets: profiling, tracing, and benchmarks on every release, with green-energy practices | P0 |
+| G20  | Safety: predictable behavior under failure, safe defaults for AI and media features, and user control over sensors and data | P0 |
 
 ## 3. Non-goals (for 1.0)
 
@@ -92,6 +99,36 @@ or only the DOM/web-API layer) inside an existing project.
 - FR-20 (P1): Plugin API for CLI commands, build steps, macros, components, and renderers.
 - FR-21 (P1): Feature flags so projects enable only the modules they use.
 
+### 5.6 Extended platform APIs (see [12](./12-web-apis-extended.md))
+
+- FR-22 (P1): Canvas 2D and WebGL/WebGPU surfaces with typed drawing calls and a frame loop.
+- FR-23 (P1): Cookie access with typed attributes (`Secure`, `HttpOnly`, `SameSite`) and the Cookie Store API when available.
+- FR-24 (P1): SVG API: create, query, and animate SVG elements, with sanitization for untrusted input.
+- FR-25 (P1): Location API (geolocation, watch, permissions) and Navigation API (history, intercept, transitions).
+- FR-26 (P2): Speech: text-to-speech and automatic speech recognition, with fallbacks and user consent.
+- FR-27 (P2): Local AI model execution (embedded or local runtime) behind a trait, with explicit model consent and offline use.
+
+### 5.7 PDF and 3D (see [13](./13-pdf-subsystem.md) and [14](./14-model-3d-renderer.md))
+
+- FR-28 (P1): PDF viewer with layers, attachments, forms, annotations, highlights, shapes, search, watermarks, and digital signing and verification.
+- FR-29 (P1): PDF view modes: continuous vertical and horizontal, single and dual pages, book, flip book (single and dual), presentation, slide, card, notebook, and reading modes.
+- FR-30 (P2): 3D renderer with camera, glTF, OBJ, and STL loading, animation, picking, and integration with storage, file, and streaming.
+
+### 5.8 Quality and sustainability
+
+- FR-31 (P0): Accessibility checks for WCAG 2.2 (AA) in tests and in dev-mode warnings (see [15](./15-quality-security-accessibility.md)).
+- FR-32 (P0): Security test suite covering OWASP Top 10 categories, run in CI.
+- FR-33 (P1): Profiling, tracing, and benchmark tooling with performance budgets per release.
+- FR-34 (P1): Energy-aware defaults: no background work when hidden, throttled animation, and power-aware media.
+
+### 5.9 Rendering, displays, theming, and catalog (see [18](./18-rendering-and-displays.md), [19](./19-theming-and-configuration.md), and [21](./21-component-catalog.md))
+
+- FR-35 (P0): Render backends (DOM, Canvas 2D, WebGL2, WebGPU, native GPU, and CPU) chosen by capability, with a documented fallback order and no silent loss of features.
+- FR-36 (P1): HiDPI scaling, high-resolution output, multi-monitor placement, frame pacing without key-frame stalls, parallel tile and mesh work, screen capture and sharing with user consent, and build-time validation of shaders.
+- FR-37 (P0): Dark, light, and system themes from design tokens, with high-contrast and reduced-motion variants and customizable, configurable interfaces.
+- FR-38 (P0): A component catalog where every component has a title, description, preview image, reactive hook use, and event handling.
+- FR-39 (P0): Keyboard, mouse, touch, network, upload, download, stream, file, storage, permission, and location events are handled by components and documented in the catalog.
+
 ## 6. Non-functional requirements (quality attributes)
 
 | Attribute       | Target (1.0)                                                                                 |
@@ -101,7 +138,11 @@ or only the DOM/web-API layer) inside an existing project.
 | Dependencies    | Core crates: at most `wasm-bindgen` and `web-sys` on web targets. Other dependencies are optional features. |
 | Compatibility   | Rust stable, the last two stable releases minimum. Modern evergreen browsers. Android API 26+, iOS 15+, GTK 4.10+. |
 | Security        | No `unsafe` in public API surface without review. SSR escapes output by default. CSP-friendly output (no inline script without nonce). |
-| Accessibility   | Components follow WAI-ARIA patterns. Focus management is tested.                              |
+| Accessibility   | Components follow WAI-ARIA patterns. Focus management is tested. WCAG 2.2 AA is the release bar (see [15](./15-quality-security-accessibility.md)). |
+| Security        | OWASP Top 10 (2025) controls are tested in CI. The security test suite must pass before release. |
+| Performance budgets | Per release: first paint, interaction latency (INP), wasm size, memory, and frame time budgets are recorded and compared to the last release. |
+| Energy          | No background rendering when hidden. Animations and media respect reduced motion and power state. |
+| Safety          | Sensors, AI models, and media need explicit user consent. Errors fail closed and are reported without leaking data. |
 | Reliability     | Panics in one component subtree are isolated by error boundaries on web.                      |
 | Observability   | Structured dev logs; optional tracing hooks behind a feature flag.                            |
 | Maintainability | Crates have a single responsibility, documented public APIs, and semver discipline.           |

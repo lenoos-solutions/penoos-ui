@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -134,6 +134,8 @@ A component is "done" when it has:
 - Each icon set is a separate, optional package to keep the default bundle small.
 
 ## 11. Open items
+
+Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md).
 
 - Whether the Tailwind path should be the default for the component kit (decide with D4 in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md)).
 - Native component mapping: which components are required on native at 1.0 (for example data table is web-only at first).

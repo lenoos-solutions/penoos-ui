@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -35,7 +35,8 @@ This document defines the low-level, typed Rust API for browser and platform cap
 | `geolocation`, `notification`, `clipboard`, `share` | Permissioned device APIs                       | P2       |
 | `service_worker`      | Registration, messaging, update flow (used by PWA)                         | P1       |
 | `history`             | `pushState`, `replaceState`, `popstate` (used by router)                   | P0       |
-| `performance`         | `performance.now`, marks, measures                                         | P1       |
+| `performance`         | `performance.now`, marks, measures (see [15](./15-quality-security-accessibility.md) §4 for profiling and tracing) | P1 |
+| `canvas`, `svg`, `cookie`, `location`, `navigation`, `speech`, `ai-local` | Extended APIs, each behind its own feature flag (see [12](./12-web-apis-extended.md)) | P1–P2 |
 
 ## 3. Design of key APIs
 
@@ -108,6 +109,7 @@ trait KeyValueStore {
 - Implementations: `LocalStorage`, `SessionStorage`, `IndexedDb` (async), `CacheStorage` (async, used by PWA), and `MemoryStore` (tests and SSR).
 - Quota errors are typed (`StorageError::QuotaExceeded`).
 - Versioned values: an optional schema version with a migration hook.
+- Storage for personal data follows the consent and retention rules in [12](./12-web-apis-extended.md) §1 and §4. Cookies and storage are never written before the user consents where the law requires it.
 
 ### 3.7 JSON
 
@@ -161,6 +163,8 @@ Each module defines its own error enum. The facade crate exposes `penoos::Error`
 - Validation errors never echo raw secrets back to the client.
 
 ## 8. Open items
+
+Register IDs: OQ-WEB-01 and OQ-WEB-02 in [20](./20-decisions-and-open-questions.md).
 
 - Whether `penoos-web-api` should expose a generic `Element` trait or only concrete element types (decide with D2 and D4 outcomes).
 - Scope of WebRTC signalling helpers in 1.0.

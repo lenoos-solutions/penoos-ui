@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -142,6 +142,8 @@ Native targets use memory routing and map platform back gestures to `back()`.
 - Race tests: rapid navigation and source changes must not show stale data.
 
 ## 9. Open items
+
+Register IDs: OQ-CORE-01 and OQ-CORE-02 in [20](./20-decisions-and-open-questions.md).
 
 - Whether `resource` should integrate with an external query cache (decide later, not in 1.0).
 - Persistence of router state across native app restarts (P2).

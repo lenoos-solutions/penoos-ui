@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="t1 d1">
+  <title id="t1">3D model viewer mockup</title>
+  <desc id="d1">Viewer canvas with an orbit gizmo, a selected node outlined and labeled, a keyboard hint bar, and a scene outline list that mirrors the scene for screen reader and keyboard users.</desc>
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0e7ff"/>
+      <stop offset="1" stop-color="#c7d2fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="560" fill="#f8fafc"/>
+  <rect x="0" y="0" width="240" height="560" fill="#ffffff" stroke="#e2e8f0"/>
+  <g font-family="Inter, Arial, sans-serif" font-size="13" fill="#0f172a">
+    <text x="16" y="34" font-weight="bold">Scene outline</text>
+    <text x="16" y="62">Root</text>
+    <text x="28" y="84">Chassis</text>
+    <rect x="18" y="94" width="200" height="26" fill="#dbeafe"/>
+    <text x="28" y="112" font-weight="bold">Wheel front left (selected)</text>
+    <text x="28" y="134">Wheel front right</text>
+    <text x="28" y="156">Light key</text>
+    <text x="16" y="200" fill="#475569" font-size="12">Use arrow keys to move between nodes.</text>
+  </g>
+  <rect x="260" y="24" width="680" height="440" rx="10" fill="url(#floor)" stroke="#94a3b8"/>
+  <polygon points="420,250 600,200 720,250 540,300" fill="#60a5fa" stroke="#1e3a8a"/>
+  <polygon points="420,250 420,310 540,360 540,300" fill="#2563eb" stroke="#1e3a8a"/>
+  <polygon points="540,300 540,360 720,310 720,250" fill="#1d4ed8" stroke="#1e3a8a"/>
+  <ellipse cx="450" cy="352" rx="34" ry="34" fill="#111827"/>
+  <ellipse cx="450" cy="352" rx="42" ry="42" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="6 4"/>
+  <rect x="330" y="290" width="150" height="26" rx="4" fill="#111827"/>
+  <text x="340" y="308" font-family="Inter, Arial, sans-serif" font-size="12" fill="#ffffff">Wheel front left</text>
+  <ellipse cx="680" cy="330" rx="30" ry="30" fill="#111827"/>
+  <g transform="translate(860 80)">
+    <circle r="36" fill="#ffffff" stroke="#94a3b8"/>
+    <line x1="0" y1="0" x2="26" y2="-10" stroke="#ef4444" stroke-width="3"/>
+    <line x1="0" y1="0" x2="0" y2="-30" stroke="#22c55e" stroke-width="3"/>
+    <line x1="0" y1="0" x2="-20" y2="16" stroke="#3b82f6" stroke-width="3"/>
+  </g>
+  <rect x="260" y="476" width="680" height="44" rx="8" fill="#0f172a"/>
+  <g font-family="Inter, Arial, sans-serif" font-size="13" fill="#ffffff">
+    <text x="280" y="503">Reset (R)</text>
+    <text x="370" y="503">Pause animation (Space)</text>
+    <text x="560" y="503">Zoom (+ / -)</text>
+    <text x="660" y="503">Wireframe</text>
+    <text x="770" y="503">Snapshot</text>
+  </g>
+  <text x="260" y="545" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Alt text: "Electric car model, selected wheel front left". Animation is paused under reduced motion.</text>
+</svg>

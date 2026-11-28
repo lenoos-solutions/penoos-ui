@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -56,13 +56,29 @@ flowchart TB
     subgraph Platform["Platform APIs (low-level, typed)"]
         P1[penoos-web-api<br/>DOM, fetch, WebSocket, WebRTC, storage]
         P2[penoos-json, penoos-validate]
+        P3[penoos-web-ext<br/>canvas, svg, cookies, location, navigation, speech, storage-idb]
+        P4[penoos-ai-local<br/>local model runtime]
+    end
+
+    subgraph Domain["Domain modules (opt-in)"]
+        D1[penoos-pdf-*<br/>parse, render, annotate, sign, viewer]
+        D2[penoos-3d-*<br/>scene, loaders, gfx, view]
+    end
+
+    subgraph Quality["Quality (build and CI)"]
+        Q1[penoos-a11y-check]
+        Q2[penoos-security-tests]
+        Q3[penoos-bench and profiling]
     end
 
     App --> Kit
     App --> Framework
+    App --> Domain
     Kit --> Framework
     Framework --> Core
     Framework --> Platform
+    Domain --> Platform
+    Domain --> Core
     Core --> C3
     B1 -.implements.-> C3
     B2 -.implements.-> C3
@@ -72,6 +88,8 @@ flowchart TB
     B6 -.implements.-> C3
     B1 --> P1
     Platform --> Core
+    Quality -.checks.-> Framework
+    Quality -.checks.-> Domain
 ```
 
 ### 2.1 Layer responsibilities
@@ -82,9 +100,14 @@ flowchart TB
 | Platform traits | Abstract capabilities the renderer and app need (DOM-like tree, events, timers, storage, network) | Core |
 | Backends     | Concrete implementation of platform traits per target                          | Platform traits, native SDK bindings |
 | Platform APIs | Typed, low-level access to browser APIs and JSON/validation utilities         | `wasm-bindgen`, `web-sys` (web only) |
+| Extended platform APIs | Canvas, SVG, cookies, location, navigation, speech, IndexedDB, and local AI behind feature flags (see [12](./12-web-apis-extended.md)) | Platform APIs, optional runtimes |
+| Domain modules | PDF subsystem ([13](./13-pdf-subsystem.md)) and 3D renderer ([14](./14-model-3d-renderer.md)), each usable alone | Platform APIs, Core |
 | Framework    | View macro, router, SSR/SSG, PWA, validation integration                       | Core, Platform APIs     |
-| Component kit | Ready-made UI components built on the framework                               | Framework               |
+| Component kit | Ready-made UI components built on the framework (behavior in [17](./17-component-behavior.md)) | Framework               |
+| Quality      | Accessibility checks, security tests, benchmarks, and profiling, run in CI and in dev mode | Any layer (test-time) |
 | Application  | User code                                                                       | Everything above        |
+
+Domain modules and the extended platform APIs are opt-in. A project that uses only the reactive core and the router does not compile them (see [03](./03-workspace-and-scaffold.md) §3).
 
 ## 3. Core model
 
@@ -182,6 +205,9 @@ Native backends implement the same `Renderer` for their widget toolkit. Where a 
 | Middleware           | Request and response middleware for SSR and server functions.          |
 | Storage backends     | Trait implementations for custom persistence.                          |
 | Validation rules     | Trait `Rule` with registration.                                        |
+| Accessibility rules  | Trait `A11yRule` run by the dev-mode checker and the test suite (see [15](./15-quality-security-accessibility.md)). |
+| Sensors and AI models | Trait `Capability` for camera, location, and model runtimes, with consent hooks. |
+| Domain loaders       | Trait `Loader` for PDF, font, image, and 3D formats (see [13](./13-pdf-subsystem.md), [14](./14-model-3d-renderer.md)). |
 
 Details are in [09-extensibility-testing-docs.md](./09-extensibility-testing-docs.md).
 
@@ -192,6 +218,9 @@ Details are in [09-extensibility-testing-docs.md](./09-extensibility-testing-doc
 - **Configuration**: one file (`penoos.toml`) for project settings. Environment overrides use `PENOOS_` prefix.
 - **Security**: escaping in SSR by default, CSRF guidance for server functions, no `eval`, CSP-compatible output.
 - **Internationalization**: text is passed through a `t!` macro hook. Direction (LTR/RTL) is a context value. See [07-ui-components-and-styling.md](./07-ui-components-and-styling.md).
+- **Accessibility**: WCAG 2.2 AA is checked in three places: at build time (lint for missing labels and alt text), in dev mode (live checker overlay), and in CI (automated and manual gates). See [15](./15-quality-security-accessibility.md).
+- **Performance and energy**: budgets are recorded per release. Background work stops when the page or app is hidden. Animations respect reduced motion (see [15](./15-quality-security-accessibility.md) §4 and §5).
+- **Safety**: sensors, AI models, and media require explicit consent. Failures fail closed and are logged without personal data.
 
 ## 9. Key trade-offs (summary)
 

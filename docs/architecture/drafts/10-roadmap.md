@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -30,9 +30,17 @@ gantt
     P9 Android and iOS             :p9, after p8, 8w
     section Release
     P10 Hardening, docs, 1.0 RC    :p10, after p9, 5w
+    section 1.x feature train
+    P11 PDF core and extended web APIs :p11, after p10, 6w
+    P12 PDF interactive and 3D core    :p12, after p11, 6w
+    P13 PDF signing and 3D animation   :p13, after p12, 6w
+    P14 Local AI, speech, native 3D    :p14, after p13, 6w
+    P15 Rendering and theming tests    :p15, after p14, 4w
 ```
 
 The web product (P3 to P7) can run in parallel with early native spikes (P8) once the platform traits are stable.
+
+Phases 11 to 15 are the 1.x feature train. They start after the 1.0 release candidate and do not block 1.0, except where a feature is listed as P0 in [01](./01-vision-and-scope.md). Durations are estimates. Phase 14 covers native 3D on desktop, and WebXR and AR or VR remain post-1.0 (see [14](./14-model-3d-renderer.md) §14). Phase 15 completes the rendering, display, and theming test suite (see [18](./18-rendering-and-displays.md) §10 and [19](./19-theming-and-configuration.md)).
 
 ## 2. Phases
 
@@ -168,8 +176,9 @@ Steps:
 5. Lifecycle signals, safe areas, and form factor detection on both.
 6. `native-android-hello` and `native-ios-hello`.
 7. Device and emulator test runs in CI (where hosts are available).
+8. Dependency spikes recorded as ADRs: WGSL to GLSL translation tool (D3, see [14](./14-model-3d-renderer.md) §2.3), signature crates (D3, see [13](./13-pdf-subsystem.md) §3.3), and local AI runtime comparison, ONNX Runtime versus candle (R13, see [12](./12-web-apis-extended.md) §9).
 
-Exit gate: both hello apps run on emulator or simulator; lifecycle test passes.
+Exit gate: both hello apps run on emulator or simulator; lifecycle test passes; dependency spikes recorded.
 
 ### Phase 10: Hardening and 1.0 release candidate (5 weeks)
 
@@ -185,6 +194,71 @@ Steps:
 
 Exit gate: all P0 and P1 requirements in [01](./01-vision-and-scope.md) are met or formally deferred; security review has no open high-severity findings.
 
+### Phase 11: PDF core and extended web APIs (6 weeks, 1.x)
+
+**Goal**: open, render, and read PDF documents, and ship the first extended web APIs.
+
+Steps:
+1. `penoos-pdf-core` parser with resource limits and fuzz targets (see [13](./13-pdf-subsystem.md) §2.2 and §8). Fonts for the standard 14 and embedded TrueType and CFF.
+2. Canvas 2D render, vertical continuous mode, text layer, and search.
+3. Horizontal, single, dual, book, and presentation modes. Table of contents, links, thumbnails, and read-only forms.
+4. Extended web APIs in priority order: cookie, navigation, location, canvas, and svg modules (see [12](./12-web-apis-extended.md) §2).
+5. Parser fuzzing in CI with a corpus of valid and malicious files.
+
+Exit gate: a public PDF test corpus renders with no crashes; fuzzing runs clean for the agreed time budget; the viewer passes keyboard and screen-reader checks in [17](./17-component-behavior.md) §1.
+
+### Phase 12: PDF interactive and 3D core (6 weeks, 1.x)
+
+**Goal**: flip book, annotations, and first 3D models.
+
+Steps:
+1. Flip engine for single and dual pages, with shadow, pointer, touch, and keyboard events (see [13](./13-pdf-subsystem.md) §4).
+2. Slide and card modes, transitions, and reduced-motion handling.
+3. Annotations (highlight, shapes, pop-ups), watermark, layers, and attachments.
+4. Signature verification (read only), form writing, notebook mode, GIF and media.
+5. 3D math, scene graph, primitives, PBR material, perspective camera, orbit controls, and WebGL2 backend.
+6. glTF (`.glb`) loader, picking, asset registry, WebGPU backend, and shadows (see [14](./14-model-3d-renderer.md) §14).
+
+Exit gate: flip interaction tests pass in headless browsers; a reference glTF set loads and renders on WebGL2 and WebGPU; keyboard and reduced-motion checks pass for the flip book and 3D viewer.
+
+### Phase 13: PDF signing and 3D animation (6 weeks, 1.x)
+
+**Goal**: signed and exported documents, animated and streamed 3D content.
+
+Steps:
+1. Digital signing with audited crates only, and encryption on write (see [13](./13-pdf-subsystem.md) §3.3).
+2. Print and export, CMYK and ICC refinement, and PDF/UA reflow.
+3. 3D animation clips, skinning, timeline, OBJ and STL, and progressive loading.
+4. Streaming updates, KTX2 textures, and post-processing (see [14](./14-model-3d-renderer.md) §8.1).
+5. Security review of signing, the parser, and model loaders before exit.
+
+Exit gate: signed output validates in a reference validator; signing test vectors pass; the security review has no open high-severity findings.
+
+### Phase 14: Local AI, speech, and native 3D (6 weeks, 1.x)
+
+**Goal**: speech input and output, embedded model inference, and desktop GPU rendering.
+
+Steps:
+1. Speech module: TTS and ASR per platform (see [12](./12-web-apis-extended.md) §8).
+2. Local AI module on the runtime chosen in R13 (see [12](./12-web-apis-extended.md) §9), with model budgets, consent flow, and a model licence check in the registry (see [15](./15-quality-security-accessibility.md) §6.1).
+3. Native GPU backend for 3D on desktop (see [14](./14-model-3d-renderer.md) §14, stage D).
+4. Energy and safety measurement for AI and 3D features (see [15](./15-quality-security-accessibility.md) §4.1 and §5).
+
+Exit gate: speech tests pass on web and one native target; a reference local model runs within the energy budget; the consent flow is tested; the native 3D backend passes the backend conformance tests.
+
+### Phase 15: Rendering and theming test suite (4 weeks, 1.x)
+
+**Goal**: prove that frame pacing, displays, themes, and the component catalog hold up across backends.
+
+Steps:
+1. Frame pacing tests: key-frame budget and dropped-frame counts on each backend (see [18](./18-rendering-and-displays.md) §5 and §10).
+2. Reference-image tests across Canvas 2D, WebGL2, WebGPU, and the native GPU backend, with the CPU rasterizer as the oracle where it ships (OQ-RND-02).
+3. Multi-monitor, HiDPI, and screen-share tests on the platforms in [18](./18-rendering-and-displays.md) §7 and §8.
+4. Theme tests: contrast build check, high-contrast and reduced-motion variants, and system mode switching (see [19](./19-theming-and-configuration.md) §9).
+5. Catalog checks: every component in [21](./21-component-catalog.md) has a title, description, preview, hook list, and event list, verified in CI.
+
+Exit gate: every catalog component passes the accessibility checks in [15](./15-quality-security-accessibility.md); frame budgets and contrast checks have no open failures on the reference devices.
+
 ## 3. Milestones summary
 
 | Milestone | Phase  | What users can do                                                  |
@@ -197,6 +271,11 @@ Exit gate: all P0 and P1 requirements in [01](./01-vision-and-scope.md) are met 
 | M6        | 8      | Run a native GTK or desktop app from the same components           |
 | M7        | 9      | Run Android and iOS apps                                           |
 | 1.0-rc    | 10     | Release candidate with docs and security review                    |
+| M8        | 11     | Open and read PDFs in page modes with search; cookie, navigation, location, canvas, and svg APIs |
+| M9        | 12     | Read a PDF as a flip book with annotations; view glTF models in 3D |
+| M10       | 13     | Sign and export PDFs; play animated and streamed 3D content        |
+| M11       | 14     | Use speech input and output, run a local model, and render 3D natively on desktop |
+| M12       | 15     | Ship rendering, display, and theme features with frame and contrast tests in CI   |
 
 ## 4. Risks and mitigations
 
@@ -209,6 +288,17 @@ Exit gate: all P0 and P1 requirements in [01](./01-vision-and-scope.md) are met 
 | Performance regressions in core                  | Medium     | High   | Benchmarks in CI from phase 1; regression gate                          |
 | Documentation falls behind code                  | High       | Medium | Doc tests and example builds in CI; docs are part of each phase's gate  |
 | Scope of "lowest dependency" is misread          | Medium     | Medium | Define the dependency budget explicitly (see [01](./01-vision-and-scope.md)) |
+| PDF parser exploited by malicious files          | High       | High   | Resource limits, fuzzing in CI, worker isolation (see [13](./13-pdf-subsystem.md) §8), security review in phase 13 |
+| 3D backend differences (WebGL2, WebGPU, native)  | High       | Medium | WebGL2 first; shared conformance scenes per backend; reference images in CI |
+| Local AI model size, licence, and energy cost    | High       | Medium | Model budgets and consent (see [15](./15-quality-security-accessibility.md) §4.1 and §6.1); runtime chosen by spike (R13) |
+| Incorrect digital signature handling             | Medium     | High   | Audited crates only, signing test vectors, security review; no legal-validity claims |
+| Accessibility effort for viewer and 3D content   | High       | High   | Per-component accessibility contract (see [17](./17-component-behavior.md)); a11y tests gate each phase |
+| Feature train grows faster than the team         | High       | High   | Priorities P0 to P2 per feature; phase gates; WebXR and AR or VR stay post-1.0 |
+| Frame drops and key-frame stalls on low-end hardware | High   | High   | Frame budgets per backend; tile and mesh work off the UI thread; CPU fallback (see [18](./18-rendering-and-displays.md) §5, §6) |
+| Backend parity drift (Canvas 2D, WebGL2, WebGPU, native) | High | Medium | Reference-image tests in phase 15; a documented fallback order with feature gaps listed (see [18](./18-rendering-and-displays.md) §3) |
+| Screen capture and sharing privacy misuse         | Medium     | High   | User gesture and consent on every capture; visible capture indicator; no silent capture (see [18](./18-rendering-and-displays.md) §8) |
+| Theme contrast failures for custom themes         | Medium     | High   | Build-time contrast check with a hard failure by default (OQ-THM-02); high-contrast variant (see [19](./19-theming-and-configuration.md) §4) |
+| Component catalog drifts from the code            | High       | Medium | Catalog checks in CI (phase 15); previews generated from examples (OQ-CAT-02) |
 
 ## 5. Steps for the next 30 days (proposal)
 

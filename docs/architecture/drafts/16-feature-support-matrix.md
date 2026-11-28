@@ -1,0 +1,181 @@
+# 16 — Feature Support Matrix
+
+| Field        | Value      |
+|--------------|------------|
+| Version      | 0.2.0      |
+| Status       | Draft      |
+| Last updated | 2026-11-28 |
+
+This matrix lists every feature in the draft set with its priority, target roadmap phase (see [10](./10-roadmap.md)), target platforms, and the document that owns the design. It is the single place to check what is planned for 1.0, what is later, and what is out of scope.
+
+## 1. Legend
+
+- **Priority**: P0 required for the first usable release, P1 required for 1.0, P2 later.
+- **Phase**: roadmap phase number, or "Post-1.0".
+- **Platforms**: W = web CSR, S = SSR and SSG, P = PWA, G = GTK, D = desktop, A = Android, I = iOS.
+- **Status**: Planned (design only), Spike (time-boxed prototype), Out of scope.
+
+## 2. Core and framework
+
+| Feature                                   | Priority | Phase | Platforms      | Owner doc | Status  |
+|-------------------------------------------|----------|-------|----------------|-----------|---------|
+| Fine-grained signals, memo, effect, resource, store | P0 | 1     | all            | 05        | Planned |
+| View macro with compile-time checks       | P0       | 3     | W, S, G, D, A, I | 08      | Planned |
+| Components, props, slots, context         | P0       | 3     | all            | 02, 07    | Planned |
+| Error boundaries                          | P0       | 3     | W, S           | 02        | Planned |
+| Router with nested routes and guards      | P0       | 4     | all            | 05        | Planned |
+| CSR, SSR, SSG, hydration                  | P0       | 4, 7  | W, S           | 06        | Planned |
+| Server functions                          | P0       | 4     | W, S           | 05, 06    | Planned |
+| PWA (manifest, service worker, offline)   | P1       | 7     | P              | 06        | Planned |
+| Native GTK and desktop                    | P1       | 8     | G, D           | 06        | Planned |
+| Android and iOS                           | P1       | 9     | A, I           | 06        | Planned |
+| Hot reload (view patch first)             | P0       | 6     | W, S           | 08        | Planned |
+| CLI (new, dev, build, add, plugin)        | P0       | 6     | all            | 08        | Planned |
+| Devtools (component tree, signal graph, timeline) | P1 | 6, 10 | W           | 08        | Planned |
+| Plugin API                                | P1       | 9, 10 | all            | 09        | Planned |
+
+## 3. Platform APIs (typed, low level)
+
+| Feature                                   | Priority | Phase | Platforms      | Owner doc | Status  |
+|-------------------------------------------|----------|-------|----------------|-----------|---------|
+| DOM access and events                     | P0       | 2     | W              | 04        | Planned |
+| Fetch (typed, streaming, abort, timeout)  | P0       | 2     | W, S           | 04        | Planned |
+| WebSocket (reconnect, typed messages)     | P0       | 2     | W, S           | 04        | Planned |
+| WebRTC (data channels, media, signalling) | P1       | 2 (spike), 10 | W      | 04        | Planned |
+| JSON with optional serde                  | P0       | 2     | all            | 04        | Planned |
+| Validation (client and server)            | P0       | 2     | all            | 04        | Planned |
+| Canvas 2D                                 | P1       | 10    | W              | 12        | Planned |
+| Canvas WebGL2 and WebGPU                  | P1       | 10    | W              | 12, 14    | Planned |
+| Cookies (secure defaults, consent hook)   | P0       | 2     | W, S           | 12        | Planned |
+| SVG (typed builder, sanitizer, geometry)  | P1       | 10    | W, S           | 12        | Planned |
+| Location (Geolocation, coarse default)    | P1       | 10    | W, A, I, G     | 12        | Planned |
+| Navigation (History and Navigation API)   | P0       | 2, 4  | W, S           | 12, 05    | Planned |
+| TTS (text to speech)                      | P1       | 10    | W, A, I, G     | 12        | Planned |
+| ASR (speech recognition)                  | P1       | 10    | W, A, I, D     | 12        | Planned |
+| Local AI model inference (embedded)       | P2       | 10 (spike), Post-1.0 | W, A, I, D | 12 | Spike   |
+| `localStorage` and `sessionStorage`       | P0       | 2     | W; in-memory on native | 04, 12 | Planned |
+| IndexedDB (typed stores, migrations)      | P0       | 2     | W; SQLite native | 04, 12  | Planned |
+| Cache Storage (offline assets)            | P0       | 7     | P              | 06, 12    | Planned |
+| Camera (media access)                     | P1       | 10    | W, A, I        | 14        | Planned |
+| File (picker, read, save)                 | P1       | 10    | all            | 14, 12    | Planned |
+| Streaming (chunked, WebSocket and WebRTC deltas) | P1 | 10   | W, S           | 14, 04    | Planned |
+
+## 4. PDF subsystem
+
+| Feature                                        | Priority | Phase | Platforms | Owner doc | Status  |
+|------------------------------------------------|----------|-------|-----------|-----------|---------|
+| Parser, xref, object streams, repair           | P0       | 11    | all       | 13        | Planned |
+| Fonts (standard 14, TrueType, CFF, Type 1)     | P0       | 11    | all       | 13        | Planned |
+| Image codecs (JPEG, JBIG2, CCITT, JPX optional) | P0      | 11    | all       | 13        | Planned |
+| Encryption (RC4, AES, passwords)               | P0       | 11    | all       | 13        | Planned |
+| Text layer and search                          | P0       | 11    | all       | 13        | Planned |
+| Layers (optional content)                      | P1       | 12    | all       | 13        | Planned |
+| Attachments (list, open with confirmation)     | P1       | 12    | all       | 13        | Planned |
+| Digital signature verification                 | P1       | 12    | all       | 13        | Planned |
+| Digital signing (pluggable signer)             | P1       | 13    | W, D, G, A, I | 13    | Planned |
+| Annotations (read and create)                  | P1       | 12    | all       | 13        | Planned |
+| Highlight, shapes, ink, notes                  | P1       | 12    | all       | 13        | Planned |
+| Watermark (view and export)                    | P1       | 12    | all       | 13        | Planned |
+| Forms (read, fill, validation)                 | P1       | 11, 12 | all      | 13        | Planned |
+| Table of contents, thumbnails, links           | P0       | 11    | all       | 13        | Planned |
+| Pop-ups and popovers                           | P1       | 12    | all       | 13, 07    | Planned |
+| Vertical and horizontal continuous modes       | P0       | 11    | all       | 13        | Planned |
+| Single, dual, book, and presentation modes     | P0       | 11    | all       | 13        | Planned |
+| Flip book single and dual (realistic, with shadow and events) | P1 | 12 | W, A, I, D | 13  | Planned |
+| Slide mode and card mode                       | P1       | 12    | all       | 13        | Planned |
+| Reading mode (vertical, horizontal)            | P1       | 11    | all       | 13        | Planned |
+| Notebook mode                                  | P1       | 12    | all       | 13        | Planned |
+| Carousel                                       | P1       | 12    | all       | 13        | Planned |
+| Transitions and animations                     | P1       | 12    | all       | 13        | Planned |
+| GIF, video, audio, slides in documents         | P1       | 12    | W, D      | 13        | Planned |
+| Print and export                               | P1       | 13    | W, D      | 13        | Planned |
+| JavaScript in PDF                              | n/a      | n/a   | n/a       | 13        | Out of scope |
+
+## 5. 3D and model rendering
+
+| Feature                                   | Priority | Phase | Platforms      | Owner doc | Status  |
+|-------------------------------------------|----------|-------|----------------|-----------|---------|
+| Scene graph, primitives, PBR materials    | P0       | 12    | W              | 14        | Planned |
+| Perspective and orthographic cameras      | P0       | 12    | W              | 14        | Planned |
+| Orbit, fly, first-person, and follow controls | P0   | 12    | W, D           | 14        | Planned |
+| glTF 2.0 (`.glb` and `.gltf`) loader      | P0       | 12    | W, D           | 14        | Planned |
+| Picking (ray, BVH)                        | P0       | 12    | W              | 14        | Planned |
+| Shadows (directional, spot)               | P1       | 12    | W              | 14        | Planned |
+| WebGPU and WebGL2 backends                | P0       | 12    | W              | 14        | Planned |
+| Animation (clips, skinning, morph)        | P1       | 13    | W              | 14        | Planned |
+| OBJ and STL import                        | P1       | 13    | W, D           | 14        | Planned |
+| Progressive loading and streaming updates | P1       | 13    | W              | 14        | Planned |
+| KTX2 textures and post-processing         | P1       | 13    | W, D           | 14        | Planned |
+| Native GPU backend (Vulkan, Metal, GL)    | P2       | 14    | D, A, I        | 14        | Planned |
+| WebXR and native AR and VR                | P2       | Post-1.0 | W, A, I     | 14        | Spike   |
+| Physics                                   | n/a      | Post-1.0 (plugin) | n/a | 14    | Out of scope in core |
+
+## 6. Quality, security, and sustainability
+
+| Feature                                       | Priority | Phase | Owner doc | Status  |
+|-----------------------------------------------|----------|-------|-----------|---------|
+| WCAG 2.2 AA conformance for components and viewers | P0  | 3 to 13 | 15, 17 | Planned |
+| Accessibility test suite (automated and keyboard) | P0 | 3 onward | 15   | Planned |
+| Screen reader test scripts (manual)           | P0       | 10    | 15        | Planned |
+| OWASP Top 10:2025 security test suite         | P0       | 4 onward, 10 review | 15 | Planned |
+| Fuzzing for parsers (PDF, glTF, JSON, SVG)   | P0       | 11    | 15, 13, 14 | Planned |
+| Profiling and tracing                          | P1       | 10    | 15, 08    | Planned |
+| Benchmarks and budgets in CI                   | P0       | 1 onward | 15     | Planned |
+| Energy checks (hidden page, wakeups)           | P1       | 10    | 15        | Planned |
+| Safety checks (flash, reduced motion, autoplay, permissions) | P0 | 5 onward | 15  | Planned |
+| AI output validation and labeling              | P1       | 10    | 15, 12    | Planned |
+
+## 7. Rendering, displays, theming, and catalog
+
+| Feature                                   | Priority | Phase | Platforms      | Owner doc | Status  |
+|-------------------------------------------|----------|-------|----------------|-----------|---------|
+| DOM and Canvas 2D render backends         | P0       | 3 to 4 | W             | 18        | Planned |
+| Frame pacing and HiDPI scaling            | P0       | 3 to 4 | W, D          | 18        | Planned |
+| WebGL2 backend with context-loss recovery | P0       | 8     | W              | 18, 14    | Planned |
+| WebGPU backend                            | P1       | 8 to 9 | W             | 18, 14    | Planned |
+| wgpu native backend                       | P1       | 8 to 9 | D, A, I       | 18, 14    | Planned |
+| Multi-monitor and per-monitor DPI         | P1       | 8 to 9 | D             | 18        | Planned |
+| Screen capture and sharing                | P1       | 9 to 10 | W, D, A, I   | 18        | Planned |
+| Shader validation pipeline                | P1       | 9 to 10 | W, D         | 18        | Planned |
+| CPU rasterizer (1.0 or 1.x, OQ-RND-02)    | P1       | 11 (1.x) | W, D, S     | 18, 13    | Spike   |
+| Parallel tile and mesh work (workers, threads) | P0 | 3 to 4 | W, D, A, I  | 18        | Planned |
+| Dark, light, and system themes            | P0       | 3 to 4 | W, D, A, I    | 19        | Planned |
+| Design tokens with CSS custom properties  | P0       | 3 to 4 | W             | 19        | Planned |
+| Tailwind preset                           | P1       | 5 to 7 | W             | 19, 07    | Planned |
+| High-contrast and reduced-motion themes   | P0       | 5 to 7 | W, D, A, I    | 19, 15    | Planned |
+| Contrast check at build time              | P0       | 5 to 7 | W, D, A, I    | 19, 15    | Planned |
+| Native paint theme table                  | P1       | 8 to 9 | D, A, I       | 19        | Planned |
+| Custom theme packages and theme devtools  | P1       | 10    | W, D, A, I     | 19, 08    | Planned |
+| Component catalog with previews and hook mapping | P0 | 3 onward, published in 10 | Docs | 21 | Planned |
+| Live WASM playground for the catalog      | P2       | Post-1.0 | Docs        | 21        | Spike   |
+| Rendering test suite (frame, theme, and contrast checks) | P0 | 15 | W, D, A, I | 18, 19 | Planned |
+
+## 8. Out of scope for 1.0
+
+- JavaScript execution inside PDF and 3D content.
+- XFA form rendering (read-only fallback considered for 1.x).
+- Physics engine in core.
+- WebXR and native AR or VR (research spike after 1.0).
+- Speech recognition engines not provided by the platform (no bundled cloud engine).
+- Bundled AI model weights.
+
+## 9. Dependency on decisions
+
+Open questions for these areas are in the single register, [20](./20-decisions-and-open-questions.md).
+
+| Feature area            | Decision needed                                              | Where |
+|-------------------------|--------------------------------------------------------------|-------|
+| Local AI inference      | Runtime choice: ONNX Runtime, candle, or both behind a trait (R13); OQ-AI-01 | [11](./11-recommendations-and-decisions.md) |
+| Digital signing and crypto | Audited crate set and PKCS#11 scope (D3 dependency policy); OQ-PDF-02 | [11](./11-recommendations-and-decisions.md) |
+| 3D shader translation   | WGSL to GLSL tool choice (D3); OQ-RND-05                      | [14](./14-model-3d-renderer.md) |
+| PDF CPU rasterizer      | In 1.0 or 1.x; OQ-RND-02                                      | [13](./13-pdf-subsystem.md) |
+| Default host and WebGPU | Webview or native default; WebGL2 baseline (OQ-RND-01, OQ-RND-03) | [18](./18-rendering-and-displays.md) |
+| Theme contrast and fonts | Hard failure or warning; font packages in 1.0 (OQ-THM-02, OQ-THM-01) | [19](./19-theming-and-configuration.md) |
+| Catalog playground and previews | Static docs in 1.0; generated previews (OQ-CAT-01, OQ-CAT-02) | [21](./21-component-catalog.md) |
+
+## 10. Change log for this document
+
+- 0.2.0 (2026-11-28): new section 7 for rendering, displays, theming, and catalog. Sections 7 and 8 renumbered to 8 and 9. Decisions now point to the register (20). Document dates corrected.
+- 0.1.0 (2026-11-29): first matrix for the 1.0 and 1.x scope.
+
+

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -159,6 +159,8 @@ flowchart LR
 - Macros: `trybuild` compile tests and expansion snapshots.
 
 ## 8. Open items
+
+Register IDs: OQ-TOOL-01 and OQ-TOOL-02 in [20](./20-decisions-and-open-questions.md).
 
 - Feasibility of module-swap logic hot reload (spike in phase 2). Fallback is full reload.
 - Whether the CLI should use `clap` or a custom parser (D3 scope).

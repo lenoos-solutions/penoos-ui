@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.1.0                     |
+| Version      | 0.3.0                     |
 | Last updated | 2026-11-28                |
 | Owner        | Architecture working group |
 
@@ -26,8 +26,18 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 07 | [UI components and styling](./07-ui-components-and-styling.md)       | Component system, copy-in registry, Tailwind and pure CSS    |
 | 08 | [Tooling, CLI and hot reload](./08-tooling-cli-devtools.md)          | CLI, dev server, hot reload, macros, devtools                |
 | 09 | [Extensibility, testing and docs](./09-extensibility-testing-docs.md) | Plugin model, test strategy, documentation standards        |
-| 10 | [Roadmap](./10-roadmap.md)                                           | Phases, milestones, steps, exit criteria                     |
-| 11 | [Recommendations and open decisions](./11-recommendations-and-decisions.md) | Best practices and four decisions to settle later     |
+| 10 | [Roadmap](./10-roadmap.md)                                           | Phases 0 to 15, milestones, steps, exit criteria             |
+| 11 | [Recommendations and open decisions](./11-recommendations-and-decisions.md) | Best practices (R1 to R15) and four decisions to settle later |
+| 12 | [Extended platform APIs](./12-web-apis-extended.md)                  | Canvas, cookie, SVG, location, navigation, speech, local AI, storage |
+| 13 | [PDF subsystem](./13-pdf-subsystem.md)                               | PDF parsing, viewer modes, flip book, forms, signatures, security |
+| 14 | [3D and model renderer](./14-model-3d-renderer.md)                   | Scene graph, cameras, glTF, animation, streaming, backends   |
+| 15 | [Quality, security and accessibility](./15-quality-security-accessibility.md) | WCAG 2.2, OWASP Top 10:2025, performance, energy, safety |
+| 16 | [Feature support matrix](./16-feature-support-matrix.md)             | Every feature, its priority, phase, and status               |
+| 17 | [Component behavior](./17-component-behavior.md)                     | Behavior, keyboard and accessibility contracts, mockups (`mockups/`) |
+| 18 | [Rendering and displays](./18-rendering-and-displays.md)             | WebGL, WebGPU, CPU rendering, parallelism, frame pacing, HiDPI, multi-monitor, screen sharing, shaders |
+| 19 | [Theming and configuration](./19-theming-and-configuration.md)       | Dark, light, and system themes, design tokens, customization, configuration scopes |
+| 20 | [Decisions and open questions](./20-decisions-and-open-questions.md) | Single register of D1 to D4, R1 to R15, and open questions (OQ-*) by epic and feature |
+| 21 | [Component catalog](./21-component-catalog.md)                       | Title, description, preview, reactive hooks, and events for each component (`mockups/catalog/`) |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 

@@ -1,0 +1,171 @@
+# 20 — Decisions and Open Questions
+
+| Field        | Value      |
+|--------------|------------|
+| Version      | 0.1.0      |
+| Status       | Draft      |
+| Last updated | 2026-11-28 |
+
+This is the single register of decisions, recommendations, and open questions for the draft set. Every item is listed once, grouped by epic and feature, with an ID, a default proposal, a source section, and the phase by which it must be decided. Other drafts refer to these IDs instead of keeping their own lists. The source sections are kept as the detailed context.
+
+Rules that keep the register authoritative:
+
+- The three to four decision cap in [11](./11-recommendations-and-decisions.md) still holds. The four decisions are D1 to D4. Everything else is a recommendation (R-items) or an open question (OQ-items). A new proposal is added as an OQ-item with a default, not as a new D-item.
+- Closing an item means writing an ADR (R12 in [11](./11-recommendations-and-decisions.md)), updating the source section to the next MAJOR version, and changing the status here to `Closed` with the ADR link.
+- IDs are never reused. A closed item keeps its ID.
+
+## 1. Legend
+
+| Status | Meaning |
+|--------|---------|
+| Open | No default chosen yet |
+| Leaning | A default is proposed and documented in the source |
+| Proposed | Recommended now, not yet adopted (R-items) |
+| Closed | Decided with an ADR |
+
+## 2. Decisions and recommendations
+
+### 2.1 Architecture and core decisions (D-items)
+
+| ID | Feature | Decision | Recommended option | Source | Status | Decide by |
+|----|---------|----------|--------------------|--------|--------|-----------|
+| D1 | Reactive core | Reactive model: fine-grained signals or virtual DOM | Option A, fine-grained signals | [11](./11-recommendations-and-decisions.md) §2 | Open (recommended) | Phase 1 |
+| D2 | Native and host strategy | Native rendering strategy: webview, native widgets, or own renderer | Phased hybrid: webview first, GTK native widgets, own renderer evaluated after 1.0 | [11](./11-recommendations-and-decisions.md) §2, [06](./06-rendering-modes-and-targets.md) §10 | Open (recommended) | Phase 8 |
+| D3 | Dependencies | Dependency policy for core and integrations | Option C, mixed: zero dependencies in runtime crates, well-known crates in tooling and opt-in features | [11](./11-recommendations-and-decisions.md) §2 | Open (recommended) | Phase 0 |
+| D4 | Styling and delivery | Styling strategy and component delivery | Option C, tokens with pure CSS and Tailwind paths, copy-in components | [11](./11-recommendations-and-decisions.md) §2, [19](./19-theming-and-configuration.md) §3 | Open (recommended) | Phase 3 |
+
+Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says application code depends on the facade crate `penoos`, not on internal crates.
+
+### 2.2 Recommendations (R-items)
+
+| ID | Epic | Recommendation | Status |
+|----|------|----------------|--------|
+| R1 | Core | Keep `penoos-reactive` free of third-party dependencies | Proposed |
+| R2 | Core | Put every platform capability behind a trait with a fake for tests | Proposed |
+| R3 | Process | Enforce layer dependencies in CI with a script and `cargo deny` | Proposed |
+| R4 | Web and SSR | Escape by default in SSR; validate on client and server with one schema | Proposed |
+| R5 | Process | Make every example a workspace member with an e2e test | Proposed |
+| R6 | Quality | Benchmark suite and bundle-size budget in CI from phase 1 | Proposed |
+| R7 | Process | Conventional Commits, per-crate changelogs, `cargo-semver-checks` before release | Proposed |
+| R8 | Tooling | Generated code is reproducible and checked by golden tests | Proposed |
+| R9 | Quality | Accessibility is a gate: keyboard and role checks on every interactive component | Proposed |
+| R10 | Core | `#![forbid(unsafe_code)]` where possible; document remaining `unsafe` | Proposed |
+| R11 | Tooling | CLI file writes are a safety boundary: diff before overwrite, checksums | Proposed |
+| R12 | Process | Write an ADR for every accepted decision | Proposed |
+| R13 | Local AI | `InferenceBackend` trait; candle by default, ONNX Runtime opt-in; confirm in phase 9 spike | Proposed |
+| R14 | PDF | Treat PDF input as hostile: worker sandbox, no scripts, no network by default | Proposed |
+| R15 | Quality | Budget energy and frame cost per feature; pause hidden rendering; honour reduced motion | Proposed |
+
+## 3. Open questions by epic and feature
+
+### Epic 1 — Core, reactivity, and router
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-CORE-01 | Resource and state | Should `resource` integrate with an external query cache? | Not in 1.0 | [05](./05-reactivity-router-state.md) §9 | Phase 4 |
+| OQ-CORE-02 | Router | Should router state persist across native app restarts? | Priority P2, after 1.0 | [05](./05-reactivity-router-state.md) §9 | Phase 8 |
+
+### Epic 2 — Platform and web APIs
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Decide with D2 and D4 outcomes | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
+| OQ-WEB-02 | WebRTC | Scope of WebRTC signalling helpers in 1.0 | Minimal helpers; signalling is app-owned | [04](./04-platform-and-web-apis.md) §8 | Phase 5 |
+| OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Use Cookie Store API when present, fallback otherwise | [12](./12-web-apis-extended.md) §14 | Phase 11 |
+
+### Epic 3 — Rendering, displays, and hosts
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-RND-01 | Host selection | Default host for a new project: `webview` or `native`? | `webview` for web-first, `native` for GTK-first | [18](./18-rendering-and-displays.md) §13 | Phase 8 |
+| OQ-RND-02 | CPU rasterizer | Does the CPU rasterizer ship in 1.0 or 1.x? (also in 13 §13 and 14 §15) | Ship in 1.0 for SSR thumbnails, as a test oracle at minimum | [18](./18-rendering-and-displays.md) §13, [13](./13-pdf-subsystem.md) §13, [14](./14-model-3d-renderer.md) §15 | Phase 8 |
+| OQ-RND-03 | WebGPU | Require WebGPU for new 3D features, or keep WebGL2 as the 1.0 baseline? | WebGL2 baseline; WebGPU preferred when present | [18](./18-rendering-and-displays.md) §13 | Phase 8 |
+| OQ-RND-04 | Threads | Web build defaults to threads (needs COOP and COEP) or single-threaded workers? | Single-threaded workers by default; threads opt-in | [18](./18-rendering-and-displays.md) §6, §13 | Phase 8 |
+| OQ-RND-05 | Shaders | WGSL to GLSL translation built in (naga) or external tool? (also 14 §15) | Built in via naga, build time only | [18](./18-rendering-and-displays.md) §13, [14](./14-model-3d-renderer.md) §15 | Phase 8 |
+| OQ-RND-06 | Capture | Does screen capture on iOS ship in 1.0 (ReplayKit broadcast needs an extension)? | Defer broadcast to 1.x | [18](./18-rendering-and-displays.md) §13 | Phase 9 |
+
+### Epic 4 — Rendering modes and server
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-SSR-01 | SSG | Is SSG incremental regeneration part of 1.0 (currently P2)? | Not in 1.0 | [06](./06-rendering-modes-and-targets.md) §10 | Phase 7 |
+
+### Epic 5 — UI kit, theming, and components
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-UI-01 | Styling | Should the Tailwind path be the default for the component kit? (decide with D4) | Pure CSS default; Tailwind one flag away | [07](./07-ui-components-and-styling.md) §11 | Phase 3 |
+| OQ-UI-02 | Native components | Which components are required on native at 1.0? (data table web-only at first) | Core set: button, text field, dialog, popover, tabs, list | [07](./07-ui-components-and-styling.md) §11 | Phase 8 |
+| OQ-THM-01 | Themes | Can custom theme packages ship their own font files in 1.0? | Only app-owned and system fonts in 1.0 | [19](./19-theming-and-configuration.md) §10 | Phase 10 |
+| OQ-THM-02 | Themes | Is the contrast check a hard build failure or a warning in 1.0? | Hard failure, with an explicit override | [19](./19-theming-and-configuration.md) §4, §10 | Phase 5 |
+| OQ-THM-03 | Themes | Is the native theme table generated per window or shared? | Shared, with per-window overrides | [19](./19-theming-and-configuration.md) §10 | Phase 9 |
+| OQ-CMP-01 | Presentation | Should Presentation mode use the Fullscreen API or stay in the viewer? (needs gesture and Escape path) | Fullscreen on user gesture with Escape exit | [17](./17-component-behavior.md) §9 | Phase 10 |
+| OQ-CMP-02 | Canvas | Is the application role ever acceptable for canvas, or must every interactive canvas use the action list? | Action list required; application role opt-in | [17](./17-component-behavior.md) §9 | Phase 10 |
+| OQ-CMP-03 | Carousel | Should the carousel auto-advance in 1.0? | Off by default | [17](./17-component-behavior.md) §9 | Phase 10 |
+| OQ-CAT-01 | Catalog | Does the catalog ship a live WASM playground in 1.0 or only static docs? | Static docs in 1.0 | [21](./21-component-catalog.md) §6 | Phase 10 |
+| OQ-CAT-02 | Catalog | Are preview images generated from examples or maintained by hand? | Generated from examples | [21](./21-component-catalog.md) §6 | Phase 10 |
+| OQ-CAT-03 | Catalog | Does `Location` get a built-in map picker in 1.x? | Not in 1.0 | [21](./21-component-catalog.md) §6 | Post-1.0 |
+
+### Epic 6 — Tooling, CLI, and devtools
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-TOOL-01 | Hot reload | Is module-swap logic hot reload feasible? (spike in phase 2) | Full reload fallback if the spike fails | [08](./08-tooling-cli-devtools.md) §8 | Phase 2 |
+| OQ-TOOL-02 | CLI | Use `clap` or a custom parser? (scope of D3) | Decide with D3; clap in tooling allowed | [08](./08-tooling-cli-devtools.md) §8 | Phase 0 |
+
+### Epic 7 — Extensibility, testing, and docs
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-EXT-01 | Plugins | Plugin sandboxing beyond declared permissions | Out of 1.0 (P2) | [09](./09-extensibility-testing-docs.md) §5 | Phase 9 |
+| OQ-EXT-02 | Plugins | Can plugins be written in languages other than Rust? | Out of scope for 1.0 | [09](./09-extensibility-testing-docs.md) §5 | Post-1.0 |
+
+### Epic 8 — PDF subsystem
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-PDF-01 | Forms | Do XFA forms get a read-only fallback in 1.x? | Read-only fallback in 1.x | [13](./13-pdf-subsystem.md) §13 | Phase 12 |
+| OQ-PDF-02 | Signing | Where are signing keys stored on desktop Linux without a keyring? (PKCS#11 only in 1.0) | PKCS#11 only in 1.0 | [13](./13-pdf-subsystem.md) §13 | Phase 11 |
+
+### Epic 9 — 3D renderer
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-3D-01 | glTF | Scope of glTF extensions in 1.0 beyond the list in §5 | Keep the §5 list; add on demand | [14](./14-model-3d-renderer.md) §15 | Phase 8 |
+
+### Epic 10 — Local AI, speech, and extended web APIs
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-AI-01 | Local AI | Single runtime or pluggable runtime trait? (see R13) | Trait plus candle default | [12](./12-web-apis-extended.md) §14, R13 | Phase 9 |
+| OQ-AI-02 | Speech | Which speech features ship in 1.0 on desktop, where no native engine is standard? | TTS and ASR on web and Android and iOS; desktop later | [12](./12-web-apis-extended.md) §14 | Phase 9 |
+
+### Epic 11 — Quality, security, accessibility, and energy
+
+| ID | Feature | Question | Default or leaning | Source | Decide by |
+|----|---------|----------|--------------------|--------|-----------|
+| OQ-QA-01 | Security | OWASP Top 10:2025 wording was written from memory and must be re-checked at each RC | Re-check at each RC | [15](./15-quality-security-accessibility.md) §9 | Each RC |
+| OQ-A11Y-01 | Accessibility | Which WCAG criteria depend on the app (content writing) and how are they documented? | Framework documents what it provides and what the app must do | [15](./15-quality-security-accessibility.md) §9 | Phase 10 |
+
+## 4. Summary
+
+| Epic | Decisions and R-items | Open questions |
+|------|-----------------------|----------------|
+| 1 Core, reactivity, router | R1, R2, R10 | 2 |
+| 2 Platform and web APIs | D3 | 3 |
+| 3 Rendering, displays, hosts | D2 | 6 |
+| 4 Rendering modes and server | R4 | 1 |
+| 5 UI kit, theming, components | D4 | 11 |
+| 6 Tooling and devtools | R8, R11 | 2 |
+| 7 Extensibility, testing, docs | R5, R12 | 2 |
+| 8 PDF subsystem | R14 | 2 |
+| 9 3D renderer | — | 1 |
+| 10 Local AI, speech, web APIs | R13 | 2 |
+| 11 Quality, security, a11y, energy | R6, R9, R15 | 2 |
+| Process | D1, R3, R7 | — |
+
+Total: 4 decisions, 15 recommendations, 34 open questions.
+
+## 5. Change log for this document
+
+- 0.1.0 (2026-11-28): first register, merging D1–D4, R1–R15, and all open items from the draft set. Items from [18](./18-rendering-and-displays.md), [19](./19-theming-and-configuration.md), and [21](./21-component-catalog.md) are added.

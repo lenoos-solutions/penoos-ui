@@ -3,6 +3,54 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- Rendering and displays (18): DOM, Canvas 2D, WebGL2, WebGPU, wgpu, and CPU backends; host selection; frame pacing; parallel tile and mesh work; HiDPI; multi-monitor; screen capture and sharing; shader validation.
+- Theming and configuration (19): dark, light, and system modes; design token layers; theme definition; runtime switching; configuration scopes; customization safety; accessibility preferences.
+- Component catalog (21): 11 components, each with title, description, SVG preview, reactive hooks (useState, useMemo, useEffect, lifecycle), and an event matrix for keyboard, mouse, touch, network, upload, download, stream, file, storage, permission, and location.
+- Decisions and open questions register (20): D1 to D4, R1 to R15, and 34 open questions (OQ-*) grouped by 11 epics and features, with sources and decide-by phases. Other drafts point to these IDs.
+- Eight catalog preview mockups under `mockups/catalog/`.
+- Display and HiDPI subsection in the PDF subsystem (13 §2.3.1).
+- Feature matrix section for rendering, displays, theming, and catalog (16 §7).
+- Requirements FR-35 to FR-39 (01 §5.9).
+- Roadmap phase 15 (rendering and theming test suite), milestone M12, and new risks (10).
+- README index rows for documents 18 to 21.
+
+### Changed
+
+- Roadmap (10): version 0.3.0, phases 11 to 15 in the 1.x train.
+- Feature matrix (16): sections 7 to 9 (sections 7 and 8 renumbered to 8 and 9); version 0.2.0.
+- Open-question sections of documents 04 to 09, 12, 13, 14, 15, and 17 now point to the register (20). Each document has a version bump (PATCH, or MINOR for doc 13 and 16).
+- Document dates corrected from 2026-11-29 to 2026-11-28 in the headers of documents 01 to 17 and the README, and in the 0.2.0 entry below. The 2026-11-29 dates in the change-log history of documents 13 and 16 are kept as records.
+
+## [0.2.0] - 2026-11-28
+
+### Added
+
+- Extended platform APIs: canvas, cookie, SVG, location, navigation, speech (TTS and ASR), local AI inference, and local, session, and IndexedDB storage (12).
+- PDF subsystem: parsing, all viewer modes, flip book, layers, attachments, forms, annotations, signatures, and security model (13).
+- 3D and model renderer: scene graph, cameras, glTF and OBJ or STL loaders, animation, streaming, and backends (14).
+- Quality, security, and accessibility: WCAG 2.2 criteria, OWASP Top 10:2025 mapping, performance budgets, profiling, benchmarks, energy, and safety (15).
+- Feature support matrix with priorities and phases (16).
+- Component behavior contracts with keyboard maps and accessibility notes (17).
+- SVG mockups for the PDF viewer modes, the flip book, and the model viewer under `mockups/`.
+- Roadmap phases 11 to 14 (1.x feature train), milestones M8 to M11, and new risks.
+- Recommendations R13 (local AI runtime behind a trait), R14 (PDF input security), and R15 (energy and frame budgets).
+- Goals G14 to G20 and functional requirements FR-22 to FR-34 (01).
+
+### Changed
+
+- Vision and scope (01): new goals, requirements, and NFRs for accessibility, security, performance, energy, and safety.
+- Architecture overview (02): layer diagram and table extended with the new crates, extension points, and cross-cutting concerns.
+- Workspace and scaffold (03): crate map and feature flags extended for the new modules.
+- Platform and web APIs (04): module table and storage consent note.
+- Extensibility, testing, and docs (09): quality gates for accessibility, security, benchmarks, energy, safety, PDF, and 3D.
+- Roadmap (10): version 0.2.0, phases 11 to 14, milestones, and risks. The local AI runtime reference now points to R13.
+- Recommendations (11): version 0.2.0 and R13 to R15. The four decisions D1 to D4 are unchanged.
+- README: version 0.2.0, index rows for documents 12 to 17.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

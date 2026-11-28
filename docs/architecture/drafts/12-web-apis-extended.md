@@ -1,0 +1,169 @@
+# 12 — Extended Platform APIs
+
+| Field        | Value      |
+|--------------|------------|
+| Version      | 0.1.1      |
+| Status       | Draft      |
+| Last updated | 2026-11-28 |
+
+This document extends [04-platform-and-web-apis.md](./04-platform-and-web-apis.md) with the second wave of typed platform APIs: canvas, cookies, SVG, location, navigation, speech (TTS and ASR), local AI inference, storage (local, session, IndexedDB), and their native equivalents. Every module follows the rules in 04: a typed Rust surface, one `PlatformError` model, a capability check before use, and a native fallback or an explicit `Unsupported` error.
+
+## 1. Design rules for every module
+
+- **Opt-in**: each module is a feature flag of `penoos-web-api` (see [03](./03-workspace-and-scaffold.md)). Unused modules must not reach the wasm bundle.
+- **Capability first**: each call reports `Supported`, `Unsupported`, or `RequiresPermission`. No silent no-ops.
+- **Permission explicit**: APIs that need user consent (location, camera, microphone, notifications, speech recognition) take a `Permission` token that the app obtains through a visible UI step. The framework never requests permission on page load.
+- **Privacy by default**: no telemetry, no persistent identifiers, and cookies are never set by the framework itself.
+- **Backpressure and cleanup**: every subscription returns a handle tied to the reactive owner (see 05 §2.2), so it is released on unmount.
+- **Testable**: each module has a trait with a fake implementation in `penoos-test-utils`.
+
+## 2. Module overview
+
+| Module          | Crate feature   | Web API used                                    | Native equivalent (later)                       | Priority |
+|-----------------|-----------------|-------------------------------------------------|--------------------------------------------------|----------|
+| `canvas`        | `canvas`        | Canvas 2D, WebGL2, WebGPU (optional)            | Cairo or Skia surface (GTK); Skia or Metal/Vulkan | P1       |
+| `cookie`        | `cookie`        | `document.cookie`, Cookie Store API             | Platform cookie jar via HTTP client              | P0       |
+| `svg`           | `svg`           | SVG DOM, `<use>`, `getBBox`, path builder       | Vector path to backend drawing                   | P1       |
+| `location`      | `location`      | Geolocation API, `window.location`, URL API     | Core Location (iOS), FusedLocation (Android), GeoClue (GTK) | P1 |
+| `navigation`    | `navigation`    | History API, Navigation API                     | Router-driven (no browser history)               | P0       |
+| `speech`        | `speech`        | Web Speech (TTS: `speechSynthesis`; ASR: `SpeechRecognition`) | Android TTS/SpeechRecognizer, AVSpeechSynthesizer, Speech framework, speech-dispatcher | P1 |
+| `ai-local`      | `ai-local`      | WebAssembly or WebGPU inference (embedded model) | ONNX Runtime or candle backends per target       | P2       |
+| `storage-local` | `storage`       | `localStorage`                                  | Key-value file under app data dir                | P0       |
+| `storage-session` | `storage`     | `sessionStorage`                                | In-memory map scoped to the app session          | P0       |
+| `storage-idb`   | `storage-idb`   | IndexedDB                                       | SQLite file (desktop, mobile)                    | P0       |
+
+The table is a planning view. Final API names are settled in phase 2 (see [10](./10-roadmap.md)).
+
+## 3. Canvas API
+
+- **Trait**: `CanvasContext2d` (paths, text, images, gradients, transforms, compositing) and `GpuSurface` (WebGL2 or WebGPU). Both share a `Surface` handle with size, pixel ratio, and `resize` events.
+- **Rendering model**: canvas drawing is imperative. The framework provides a `Canvas` component that owns a `RenderLoop` (`requestAnimationFrame`-driven, with an explicit `on_frame(&mut Frame, dt)` callback). The loop pauses when the element is off screen (IntersectionObserver) or the tab is hidden.
+- **Pixel ratio**: the component sizes the backing store from `devicePixelRatio` and a CSS size, and handles DPR changes with a `ResizeObserver`.
+- **Accessibility**: a canvas is not accessible by default. The component requires either an `aria-label` or a text alternative slot, and documents the fallback DOM for chart-like content.
+- **Limits**: a maximum backing store size is enforced (default 16 megapixels) to avoid memory exhaustion.
+
+## 4. Cookie API
+
+- **Read and write**: `cookie::get(name)`, `cookie::set(Cookie)`, `cookie::remove(name)`. A `Cookie` builder enforces `Secure`, `HttpOnly` (server side only), `SameSite` (default `Lax`), `Path`, and `Max-Age`.
+- **Browser**: uses `document.cookie` for non-HttpOnly cookies and the Cookie Store API where available (async, change events).
+- **Server (SSR)**: parses the `Cookie` request header with a strict parser. Set-Cookie output is generated by the same builder, so attribute defaults are identical on both sides.
+- **Security defaults**: `__Host-` and `__Secure-` prefixes are validated. Writing a cookie without `Secure` on an HTTPS origin is an error in strict mode (default in release builds).
+- **Consent**: the framework does not store anything by default. A consent hook can block non-essential cookie writes until the app records consent. This supports GDPR and ePrivacy rules.
+
+## 5. SVG API
+
+- **Typed element builder**: SVG elements share the `view` macro (see [08](./08-tooling-cli-devtools.md)) with an SVG namespace, so attribute names are checked at compile time.
+- **Geometry helpers**: a path builder (`move_to`, `line_to`, `cubic_to`, `arc_to`, `close`), with a text serializer and a parser for `d` strings.
+- **Measurement**: `bbox()` and `get_total_length()` read layout data through the DOM. They are async-safe and cached until the next layout invalidation.
+- **Sanitizing**: user-provided SVG (uploads, CMS content) passes through a sanitizer that removes `script`, `foreignObject` with HTML, event attributes, and external `href` values. This is part of the OWASP plan (see [15](./15-quality-security-accessibility.md)).
+- **Icons**: an icon set is compiled into a symbol sprite at build time, so `<use>` references stay small.
+
+## 6. Location API
+
+- **Browser**: Geolocation (`getCurrentPosition`, `watchPosition`) and the URL API for route-related location. Positions are typed with accuracy, timestamp, and optional altitude or heading.
+- **Permission**: `location::request(PrecisionMode::Coarse | Fine)`. Coarse mode is preferred and documented as the default for apps that only need a city.
+- **Native**: Android (fused provider), iOS (Core Location), GTK (GeoClue over D-Bus). Each backend reports the accuracy it actually delivers.
+- **Battery and energy**: watching position uses the lowest accuracy that satisfies the request. Watches are stopped automatically when the app is backgrounded (see §12).
+- **Testing**: a `FakeLocation` source replays recorded tracks for deterministic tests.
+
+## 7. Navigation API
+
+- **Two layers**: the router (see [05](./05-reactivity-router-state.md)) owns the route tree. The `navigation` module is the low-level adapter that connects the router to:
+  - the **History API** (`pushState`, `replaceState`, `popstate`), used on all browsers as the baseline;
+  - the **Navigation API** (`navigate`, `navigateevent`, intercepted navigation), used where available to handle transitions and scroll restoration.
+- **Interception**: link clicks and form submits can be intercepted to perform client navigation, with a fallback to a full load when JavaScript or wasm is not ready.
+- **Native**: no browser history. Navigation uses a back stack in the native backend, with a hardware back button mapped on Android.
+- **View transitions**: where the View Transitions API exists, route changes are wrapped in `startViewTransition`; otherwise a CSS class-based fallback runs.
+- **Safety**: `navigate` only accepts same-origin URLs or an explicit allowlist. Open redirects are rejected by default (see [15](./15-quality-security-accessibility.md)).
+
+## 8. Speech API (TTS and ASR)
+
+- **TTS (text to speech)**:
+  - `speech::tts::speak(Utterance { text, voice, rate, pitch, volume, lang })` returns a handle with `pause`, `resume`, `cancel`, and events (`start`, `boundary`, `end`, `error`).
+  - Voices are listed with `voices()`. Language is always set explicitly so screen readers and users are not surprised.
+  - Native: Android `TextToSpeech`, iOS `AVSpeechSynthesizer`, GTK via speech-dispatcher.
+- **ASR (speech recognition)**:
+  - `speech::asr::Recognizer::start(Options { lang, continuous, interim_results })` yields `Result` events with confidence and alternatives.
+  - Requires `Permission::Microphone`. Audio is processed by the platform engine. The framework does not upload audio itself.
+  - Native: Android `SpeechRecognizer`, iOS `Speech` framework, desktop through an optional local engine.
+- **Privacy notice**: the docs must state where recognition runs (on device or in the vendor cloud), because the browser or OS engine may send audio to a third party. The API exposes `processing_location()` when the platform reports it.
+- **Accessibility**: speech features are assistive tools and also must work with keyboard input. They never replace visible text.
+
+## 9. Local AI model inference (embedded)
+
+- **Goal**: run small models (for example, speech, classification, embeddings, small language models) locally inside the app, with no required network call.
+- **Runtime options** (evaluated in phase 9, one recommendation in [11](./11-recommendations-and-decisions.md)):
+  - ONNX Runtime (web via WebAssembly or WebGPU; native via shared library);
+  - a pure Rust runtime (for example `candle`) for small models, to keep the dependency tree lighter.
+- **Model packaging**: models are assets with a manifest (name, version, SHA-256, license, size, quantization, input and output schema). The build verifies the hash.
+- **Loading**: models load lazily, in a Web Worker on web, and on a background thread on native. Memory budget is declared per model.
+- **API**: `ai::Model::load(ModelRef)` then `model.run(Inputs) -> Outputs`, async, cancellable, with progress events.
+- **Energy and safety**: inference runs only on user action or an explicitly scheduled task. Budget rules are in [15](./15-quality-security-accessibility.md). Outputs are untrusted input and must be validated before use.
+- **Licensing**: the framework does not bundle model weights. The manifest records the license, and the CLI warns when a model license is unknown.
+
+## 10. Storage (local, session, IndexedDB)
+
+Extends FR-9 in [01](./01-vision-and-scope.md) and §3.6 of [04](./04-platform-and-web-apis.md).
+
+| Store          | Scope                     | Capacity (typical)     | Sync or async | Use for                                  |
+|----------------|---------------------------|------------------------|---------------|------------------------------------------|
+| `local`        | Origin, persistent        | about 5 MB             | sync          | small preferences, feature flags         |
+| `session`      | Origin and tab, ephemeral | about 5 MB             | sync          | wizard state, per-tab drafts             |
+| `idb`          | Origin, persistent        | large (quota-managed)  | async         | structured data, offline data, files as blobs |
+| `cache`        | Origin, service worker    | quota-managed          | async         | offline assets (see 06, PWA)             |
+
+- **One trait**: `KeyValueStore` (`get`, `set`, `remove`, `keys`, `clear`) for local and session, and `Store` for IndexedDB (typed object stores, indexes, transactions, versioned schema migrations).
+- **Typed values**: values are encoded through the JSON module (see 04). A schema version is stored with each value and migrated on read.
+- **IndexedDB**: transactions are scoped closures. A transaction cannot be held across `await` points that are not IndexedDB requests, which avoids the classic auto-commit bug. Upgrades run through an explicit migration list.
+- **Quota**: `storage::estimate()` reports usage. Writes that fail with `QuotaExceeded` return a typed error. Persistent storage is requested only through a user-visible action.
+- **Secrets**: no secrets in `local` or `session` storage. Tokens go in HttpOnly cookies (see §4) or in memory. A lint rule flags secret-like key names.
+- **Native**: `idb` maps to SQLite; `local` and `session` map to app data files and in-memory maps.
+
+## 11. Module interaction map
+
+```mermaid
+flowchart LR
+    App[Application code] --> Router[penoos-router]
+    App --> UI[Components]
+    Router --> NAV[navigation]
+    UI --> CANVAS[canvas]
+    UI --> SVG[svg]
+    App --> SPEECH[speech]
+    App --> AI[ai-local]
+    App --> LOC[location]
+    App --> COOK[cookie]
+    App --> STORE[storage]
+    SPEECH --> PERM[Permission gate]
+    LOC --> PERM
+    AI --> WORKER[Worker or background thread]
+    STORE --> IDB[(IndexedDB or SQLite)]
+    STORE --> LSTORE[(local and session)]
+    COOK --> HTTP[HTTP headers]
+    PERM --> CAP[Capability report]
+```
+
+## 12. Lifecycle and background behaviour
+
+- Subscriptions (location watch, speech recognition, canvas loop, sensors) are released when the owning reactive scope is disposed.
+- On web, `visibilitychange` pauses loops and location watches. On native, app lifecycle events do the same.
+- No module keeps a timer or watcher alive after the page is hidden unless the app declares a background capability (for example, music playback).
+
+## 13. Testing
+
+- Unit tests per module against fake implementations.
+- Browser tests (headless Chromium, `wasm-bindgen-test`) for canvas, storage, cookies, navigation, and speech stubs.
+- Property tests for the cookie parser, URL and navigation guards, and IndexedDB key encoding.
+- Permission flow tests: every permission-gated call has a test for allow, deny, and prompt-dismissed.
+- Accessibility and security tests as listed in [15](./15-quality-security-accessibility.md).
+
+## 14. Open questions
+
+Tracked in the single register, [20](./20-decisions-and-open-questions.md), and not repeated here:
+
+- Single runtime or pluggable runtime trait for `ai-local` (leaning to trait plus one default, see R13 in [11](./11-recommendations-and-decisions.md)): OQ-AI-01.
+- Cookie Store API only, or always the fallback: OQ-WEB-03.
+- Speech features in 1.0 on desktop: OQ-AI-02.
+
+## 15. Change log for this document
+
+- 0.1.1 (2026-11-28): open questions linked to the register (20). Document dates corrected.

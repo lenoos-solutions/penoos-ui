@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -143,6 +143,8 @@ flowchart LR
 | Native        | Backend contract tests against the platform trait; screenshot tests on reference emulators or hosts. |
 
 ## 10. Open items
+
+Register IDs: D2 (native strategy) and OQ-SSR-01 in [20](./20-decisions-and-open-questions.md).
 
 - Choice of native rendering strategy (D2 in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md)).
 - Whether SSG incremental regeneration is part of 1.0 (currently P2).

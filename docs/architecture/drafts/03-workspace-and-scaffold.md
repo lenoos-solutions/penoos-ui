@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -104,6 +104,22 @@ Note: the current repository already uses `src/`, `modules/`, and `test/e2e/` pl
 | penoos-backend-ios          | Backend       | yes    | off             | Objective-C bridge bindings            |
 | penoos-ui-tokens            | UI            | yes    | on              | none                                   |
 | penoos-ui-components        | UI            | yes    | off             | framework crates                       |
+| penoos-web-ext              | Platform API  | yes    | off             | wasm-bindgen, web-sys (see [12](./12-web-apis-extended.md)) |
+| penoos-ai-local             | Platform API  | yes    | off             | optional local runtime (see R13 in [11](./11-recommendations-and-decisions.md)) |
+| penoos-pdf-core             | Domain        | yes    | off             | none (std only)                        |
+| penoos-pdf-render           | Domain        | yes    | off             | penoos-pdf-core, rasterizer (see [13](./13-pdf-subsystem.md)) |
+| penoos-pdf-annot            | Domain        | yes    | off             | penoos-pdf-core                        |
+| penoos-pdf-sign             | Domain        | yes    | off             | crypto crate (optional, see [13](./13-pdf-subsystem.md) §3.3) |
+| penoos-pdf-viewer           | Domain        | yes    | off             | penoos-view, penoos-pdf-render         |
+| penoos-pdf-media            | Domain        | yes    | off             | penoos-web-ext (sandboxed media)       |
+| penoos-3d-math              | Domain        | yes    | off             | none                                   |
+| penoos-3d-scene             | Domain        | yes    | off             | penoos-3d-math                         |
+| penoos-3d-loaders           | Domain        | yes    | off             | penoos-3d-scene                        |
+| penoos-3d-gfx               | Domain        | yes    | off             | wgpu or WebGL bindings (see [14](./14-model-3d-renderer.md)) |
+| penoos-3d-view              | Domain        | yes    | off             | penoos-view, penoos-3d-gfx             |
+| penoos-a11y-check           | Quality       | yes    | dev and test    | none (rule engine in-house)            |
+| penoos-security-tests       | Quality       | no     | dev only        | none                                   |
+| penoos-bench                | Quality       | no     | dev only        | none (std timers)                      |
 | penoos-cli                  | Tooling       | binary | n/a             | clap-free argument parser (see §5)     |
 | penoos-devserver            | Tooling       | no     | n/a             | std networking, file watcher           |
 | penoos-hot-reload           | Tooling       | yes    | off (dev only)  | penoos-view                            |
@@ -144,12 +160,29 @@ penoos = { version = "0.1", default-features = false, features = ["csr", "router
 | `ios`          | iOS backend                                          |
 | `hot-reload`   | Dev-only hot reload runtime (never in release)       |
 | `devtools`     | Devtools hooks (dev only)                            |
+| `canvas`       | Canvas 2D and WebGL/WebGPU surfaces (requires `web-api`) |
+| `cookie`       | Cookie API with typed attributes and Cookie Store API |
+| `svg`          | SVG create, query, and animate helpers, with sanitization |
+| `location`     | Geolocation and location permission handling         |
+| `navigation`   | Navigation API integration and history helpers       |
+| `speech`       | Text-to-speech and speech recognition (consent required) |
+| `ai-local`     | Local model runtime behind a trait (consent required) |
+| `storage`      | Local, session, and Cache Storage behind one trait   |
+| `storage-idb`  | IndexedDB adapter (requires `storage`)               |
+| `pdf`          | PDF core, render, and viewer (default off in all presets) |
+| `pdf-sign`     | Digital signature verification and signing (requires `pdf`) |
+| `3d`           | 3D scene, loaders, and renderer (default off)        |
+| `a11y-check`   | Accessibility rule checks in dev and test builds     |
+| `security-tests` | OWASP test suite (test builds only)                |
+| `bench`        | Benchmark and profiling hooks (never in release)     |
 
 Rules:
 
 - The default feature set is empty for `penoos`, except what a project template selects.
 - Mutually exclusive backends are checked at compile time with `compile_error!` when two platform backends are enabled in one target.
 - CI tests a feature matrix generated from this table (see [09-extensibility-testing-docs.md](./09-extensibility-testing-docs.md)).
+- Heavy modules (`pdf`, `3d`, `ai-local`) must not be enabled by a preset. They are added explicitly.
+- Dev-only features (`hot-reload`, `devtools`, `a11y-check`, `bench`) fail the release build if they are enabled in a release profile.
 
 ## 4. Project template (scaffold)
 
