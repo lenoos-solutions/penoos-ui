@@ -1,2 +1,2 @@
 # penoos-ui
-Penoos UI is a framework for modern Rust based applications 
+Penoos UI is a framework for modern Rust based applications
