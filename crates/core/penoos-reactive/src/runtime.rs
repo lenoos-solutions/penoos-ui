@@ -54,6 +54,8 @@ pub(crate) struct Node {
     state: State,
     sources: Vec<NodeId>,
     subscribers: Vec<NodeId>,
+    /// Sync effects run as soon as a write marks them, instead of waiting for the flush.
+    sync: bool,
 }
 
 struct Slot<T> {
@@ -85,6 +87,7 @@ struct Inner {
     observer: Option<NodeId>,
     owner: Option<ScopeId>,
     queue: VecDeque<NodeId>,
+    sync_queue: VecDeque<NodeId>,
     batch_depth: u32,
     flushing: bool,
 }
@@ -165,6 +168,7 @@ pub(crate) fn create_node(kind: Kind, state: State) -> NodeId {
                 state,
                 sources: Vec::new(),
                 subscribers: Vec::new(),
+                sync: false,
             },
         );
         let id = NodeId { index, generation };
@@ -213,7 +217,11 @@ fn mark(rt: &mut Inner, id: NodeId, to: State) {
         return;
     }
     if matches!(node.kind, Kind::Effect(_)) {
-        rt.queue.push_back(id);
+        if node.sync {
+            rt.sync_queue.push_back(id);
+        } else {
+            rt.queue.push_back(id);
+        }
         return;
     }
     let subscribers = node.subscribers.clone();
@@ -222,7 +230,8 @@ fn mark(rt: &mut Inner, id: NodeId, to: State) {
     }
 }
 
-/// Marks the subscribers of a signal dirty, then flushes unless a batch is open.
+/// Marks the subscribers of a signal dirty, runs sync effects now, then flushes the rest unless
+/// a batch is open.
 pub(crate) fn notify(id: NodeId) {
     with_inner(|rt| {
         if let Some(node) = rt.node(id) {
@@ -232,7 +241,15 @@ pub(crate) fn notify(id: NodeId) {
             }
         }
     });
+    flush_sync();
     flush();
+}
+
+/// Runs queued sync effects. Unlike [`flush`], this also runs inside a batch.
+fn flush_sync() {
+    while let Some(id) = with_inner(|rt| rt.sync_queue.pop_front()) {
+        update(id);
+    }
 }
 
 fn unlink_sources(rt: &mut Inner, id: NodeId) {
@@ -461,9 +478,17 @@ fn run_effect(id: NodeId) {
     });
 }
 
-/// Creates an effect node and runs it once to collect its dependencies.
-pub(crate) fn create_effect(run: Box<dyn FnMut()>) {
+/// Creates an effect node and runs it once to collect its dependencies. A `sync` effect runs
+/// as soon as one of its sources is written, even inside a batch.
+pub(crate) fn create_effect(run: Box<dyn FnMut()>, sync: bool) {
     let id = create_node(Kind::Effect(Some(run)), State::Dirty);
+    if sync {
+        with_inner(|rt| {
+            if let Some(node) = rt.node_mut(id) {
+                node.sync = true;
+            }
+        });
+    }
     run_effect(id);
 }
 

@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.22.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 1 step 4 (part): `penoos-reactive` `watch` takes `WatchOptions::flush`. `Post` (default) runs once after the outermost batch ends. `Sync` runs on every write, including writes inside a batch.
+
+### Changed
+
+- Doc 05 §10: `flush` wording matches the implemented `Post` and `Sync` semantics. Version 0.6.2.
+- Index version 0.22.0.
+
 ## [0.21.0] - 2026-11-29
 
 ### Added

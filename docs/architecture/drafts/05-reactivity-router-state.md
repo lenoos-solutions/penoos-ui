@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.1      |
+| Version      | 0.6.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -457,7 +457,7 @@ fn use_mouse() -> (Signal<f64>, Signal<f64>) {
 
 - `watch(source, |new, old| ..., WatchOptions { immediate, flush })` observes one explicit source and receives old and new values. This is the choice when the handler needs the previous value.
 - `effect(|| ...)` tracks its reads automatically. This is the choice when the handler only needs the current values.
-- `flush` is `Post` by default (after the batch, so the observer sees a consistent state) or `Sync` for the rare case that must run before the next write.
+- `flush` is `Post` by default (runs once after the outermost batch ends, so the observer sees a consistent state) or `Sync` for the rare case that must run on every write, including each write inside a batch.
 - Watching a store field (`watch(cart.coupon, ...)`) subscribes to that field only, following §3.
 
 ## 11. Durable, persisted and recoverable state

@@ -32,7 +32,7 @@ add.call(4); // total.get() == 4
 | `Signal` | Writable value. `get` and `with` track reads. `set` and `update` notify subscribers. |
 | `Memo` | Lazy derived value. It recomputes only after a source changes and is read. It notifies subscribers only when the value differs (`PartialEq`). |
 | `effect` | Runs once immediately, then again when a dependency changes. Dependencies are rebuilt on each run. |
-| `watch` | Calls `callback(new, old)` on change. `old` is `None` only for the `immediate` call (`WatchOptions { immediate: true }`). Without it, the first run only records the value. |
+| `watch` | Calls `callback(new, old)` on change. `old` is `None` only for the `immediate` call (`WatchOptions { immediate: true }`). Without it, the first run only records the value. `flush: WatchFlush::Post` (default) runs after the batch or write. `WatchFlush::Sync` runs during the write, even inside a `batch`. |
 | `batch` | Defers effect runs until the closure returns. |
 | `untrack` | Runs a closure without subscribing to its reads. |
 | `Scope` | Owns the nodes created inside `run`. `dispose` stops their effects and frees their storage. |
@@ -41,7 +41,7 @@ add.call(4); // total.get() == 4
 
 Errors are panics with clear messages: reading a disposed value, a memo that reads itself, and effects that write their own dependencies in an endless loop (capped at 100,000 runs per flush). Owner and context misuse returns `ReactiveError` values instead.
 
-Not yet implemented: the `flush` option of `WatchOptions`, and the module registry (doc 05 §3.2, Phase 4).
+Not yet implemented: the module registry (doc 05 §3.2, Phase 4).
 
 ## Testing and benchmarks
 

@@ -27,7 +27,7 @@ mod signal;
 mod store;
 
 pub use context::{provide, use_context};
-pub use effect::{batch, effect, untrack, watch, WatchOptions};
+pub use effect::{batch, effect, untrack, watch, WatchFlush, WatchOptions};
 pub use error::ReactiveError;
 pub use scope::Scope;
 pub use signal::{Memo, Signal};

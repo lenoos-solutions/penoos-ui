@@ -3,7 +3,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_reactive::{batch, effect, untrack, watch, Memo, Scope, Signal, WatchOptions};
+use penoos_reactive::{
+    batch, effect, untrack, watch, Memo, Scope, Signal, WatchFlush, WatchOptions,
+};
 
 #[test]
 fn effect_reruns_when_signal_changes() {
@@ -214,11 +216,69 @@ fn watch_immediate_calls_once_with_no_old_value() {
     watch(
         move || source.get(),
         move |new, old| sink.borrow_mut().push((*new, old.copied())),
-        WatchOptions { immediate: true },
+        WatchOptions {
+            immediate: true,
+            ..WatchOptions::default()
+        },
     );
     assert_eq!(*calls.borrow(), vec![(7, None)]);
     source.set(8);
     assert_eq!(*calls.borrow(), vec![(7, None), (8, Some(7))]);
+}
+
+#[test]
+fn sync_watch_runs_inside_a_batch_and_post_watch_waits_for_it() {
+    let source = Signal::new(0);
+    let sync_seen = Rc::new(RefCell::new(Vec::new()));
+    let pre_seen = Rc::new(RefCell::new(Vec::new()));
+    let sync_sink = sync_seen.clone();
+    let pre_sink = pre_seen.clone();
+    watch(
+        move || source.get(),
+        move |new, _| sync_sink.borrow_mut().push(*new),
+        WatchOptions {
+            flush: WatchFlush::Sync,
+            ..WatchOptions::default()
+        },
+    );
+    watch(
+        move || source.get(),
+        move |new, _| pre_sink.borrow_mut().push(*new),
+        WatchOptions::default(),
+    );
+    batch(|| {
+        source.set(1);
+        assert_eq!(
+            *sync_seen.borrow(),
+            vec![1],
+            "sync watcher runs on the write"
+        );
+        assert!(
+            pre_seen.borrow().is_empty(),
+            "pre watcher waits for the batch"
+        );
+    });
+    assert_eq!(*pre_seen.borrow(), vec![1]);
+}
+
+#[test]
+fn sync_watch_sees_every_intermediate_write_in_a_batch() {
+    let source = Signal::new(0);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    watch(
+        move || source.get(),
+        move |new, _| sink.borrow_mut().push(*new),
+        WatchOptions {
+            flush: WatchFlush::Sync,
+            ..WatchOptions::default()
+        },
+    );
+    batch(|| {
+        source.set(1);
+        source.set(2);
+    });
+    assert_eq!(*seen.borrow(), vec![1, 2]);
 }
 
 /// Deterministic linear congruential generator, so the randomized test needs no dependencies.
