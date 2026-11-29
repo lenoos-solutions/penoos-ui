@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -94,7 +94,7 @@ Rules:
 
 ## 5. Runtime switching
 
-- `ThemeProvider` holds the active mode and the active theme as signals (see [05](./05-reactivity-router-state.md)). Switching the mode updates only the signal. Components that read a token subscribe to that token, so unrelated components do not re-render.
+- `ThemeProvider` holds the active mode and the active theme as signals (see [05](./05-reactivity-router-state.md)). Switching the mode updates only the signal. Components that read a token subscribe to that token, so unrelated components do not re-render. The handle that components read (`use_theme`) is defined in [22](./22-providers-i18n-and-access.md) §3.
 - On the web the theme writes custom properties on the root element in one batch. Native applies the table in one batch between frames (see [18](./18-rendering-and-displays.md) §5).
 - Transitions between themes use a short fade on the root opacity or color properties, and are skipped under reduced motion.
 - A theme change is an event that can be observed (for example to update a chart color). It is not a navigation event and does not reset the route.
@@ -155,4 +155,5 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 11. Change log for this document
 
+- 0.1.1 (2026-11-28): runtime switching points to the `use_theme` handle in [22](./22-providers-i18n-and-access.md) §3.
 - 0.1.0 (2026-11-28): first draft covering theme modes, token layers, theme definition, runtime switching, configuration scopes, customization safety, and accessibility preferences.

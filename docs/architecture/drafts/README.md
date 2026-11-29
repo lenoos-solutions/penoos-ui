@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.4.0                     |
+| Version      | 0.5.0                     |
 | Last updated | 2026-11-28                |
 | Owner        | Architecture working group |
 
@@ -38,6 +38,7 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 19 | [Theming and configuration](./19-theming-and-configuration.md)       | Dark, light, and system themes, design tokens, customization, configuration scopes |
 | 20 | [Decisions and open questions](./20-decisions-and-open-questions.md) | Single register of D1 to D4, R1 to R15, and open questions (OQ-*) by epic and feature |
 | 21 | [Component catalog](./21-component-catalog.md)                       | Title, description, preview, reactive hooks, and events for each component (`mockups/catalog/`) |
+| 22 | [Providers, localization and access control](./22-providers-i18n-and-access.md) | Theme, locale, layout, and ACL providers, i18n and formatting, `can:` directive, route and action authorization |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 

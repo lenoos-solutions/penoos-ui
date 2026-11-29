@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -229,6 +229,7 @@ Native targets use memory routing and map platform back gestures to `back()`.
 - **Reactive params**: when only params change (`/users/1` to `/users/2`), the same component stays mounted and its params are signals. Components use `watch(params.id, ...)` to reload data rather than remounting.
 - **Keep-alive**: a route marked `keep_alive` keeps its owner scope and state when the user navigates away. The cache is bounded (default 5 routes, least recently used evicted). Evicted scopes are disposed.
 - **Route-scoped store modules**: a route can register store modules on enter and remove them on leave (§3.2), unless the module is marked `persist` (§11). This keeps route-only state out of memory after the user leaves.
+- **Route access**: `meta.access` is checked by a guard before the route is entered. A denied route redirects to its fallback. See [22](./22-providers-i18n-and-access.md) §6.2.
 
 ## 5. Data loading and server functions
 
@@ -283,6 +284,7 @@ Native targets use memory routing and map platform back gestures to `back()`.
 | `class:name` | `class:active={cond}` | Adds or removes a class by condition |
 | `style:prop` | `style:width={expr}` | Sets one style property; values are typed, not raw strings |
 | `slot:name` | `slot:header` or `slot:row="user"` | Targets a named or scoped slot (§2.5) |
+| `can:action` | `can:delete={post}` | Shows, disables, or removes an element by an authorization decision (see [22](./22-providers-i18n-and-access.md) §6.3). Not a `v-` prefix form |
 | `ref` | `ref={handle}` | Stores a platform-neutral element handle (see [06](./06-rendering-modes-and-targets.md)) |
 | `once` | `once` | Renders the bound value once and never updates it |
 | `text` / `html` | `text={expr}` / `html={expr}` | `text` is the default. `html` is off unless a sanitizer is configured |
@@ -430,5 +432,6 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.3.0 (2026-11-28): route access (`meta.access`) cross-link to [22](./22-providers-i18n-and-access.md). `can:action` added to the built-in directive table (§9.2).
 - 0.2.0 (2026-11-28): Vue-style concepts added. Props, one-way and two-way binding, `model`, slots, and events (§2). Pinia-style stores, modules, and plugins (§3). Router concepts: meta, guards, lazy routes, keep-alive, route-scoped modules (§4.5). Template and directives, including custom directives (§9). Hooks and lifecycle (§10). Durable, persisted, and recoverable state (§11). Test plan extended (§8). Open items moved to §12 with OQ-CORE-03 to OQ-CORE-05.
 

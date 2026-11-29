@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -108,6 +108,9 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-CAT-01 | Catalog | Does the catalog ship a live WASM playground in 1.0 or only static docs? | Static docs in 1.0 | [21](./21-component-catalog.md) §6 | Phase 10 |
 | OQ-CAT-02 | Catalog | Are preview images generated from examples or maintained by hand? | Generated from examples | [21](./21-component-catalog.md) §6 | Phase 10 |
 | OQ-CAT-03 | Catalog | Does `Location` get a built-in map picker in 1.x? | Not in 1.0 | [21](./21-component-catalog.md) §6 | Post-1.0 |
+| OQ-I18N-01 | Localization | Which formatter provides numbers, dates, and plural rules on native and SSR, where `Intl` may be missing? | ICU4X behind the opt-in feature `i18n-icu`; `Intl` on the web | [22](./22-providers-i18n-and-access.md) §8 | Phase 8–9 |
+| OQ-I18N-02 | Localization | Is the Persian (Jalali) calendar part of core or an app-supplied formatter? | App-supplied formatter in 1.0 | [22](./22-providers-i18n-and-access.md) §8 | Phase 5 |
+| OQ-LAYOUT-01 | Layout | Should the sidebar open state persist across sessions? | Session-scoped by default; the app opts into persistence | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
 
 ### Epic 6 — Tooling, CLI, and devtools
 
@@ -149,6 +152,8 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 |----|---------|----------|--------------------|--------|-----------|
 | OQ-QA-01 | Security | OWASP Top 10:2025 wording was written from memory and must be re-checked at each RC | Re-check at each RC | [15](./15-quality-security-accessibility.md) §9 | Each RC |
 | OQ-A11Y-01 | Accessibility | Which WCAG criteria depend on the app (content writing) and how are they documented? | Framework documents what it provides and what the app must do | [15](./15-quality-security-accessibility.md) §9 | Phase 10 |
+| OQ-ACL-01 | Authorization | What is the UI for a pending async access check? | Disabled with `aria-busy="true"`; the app can choose to hide it | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
+| OQ-ACL-02 | Authorization | Do the client and server use the same compiled sync rules, or are server checks generated? | Same code in a shared crate; async rules on the server only | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
 
 ## 4. Summary
 
@@ -158,18 +163,19 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 2 Platform and web APIs | D3 | 3 |
 | 3 Rendering, displays, hosts | D2 | 6 |
 | 4 Rendering modes and server | R4 | 1 |
-| 5 UI kit, theming, components | D4 | 11 |
+| 5 UI kit, theming, components | D4 | 14 |
 | 6 Tooling and devtools | R8, R11 | 2 |
 | 7 Extensibility, testing, docs | R5, R12 | 2 |
 | 8 PDF subsystem | R14 | 2 |
 | 9 3D renderer | — | 1 |
 | 10 Local AI, speech, web APIs | R13 | 2 |
-| 11 Quality, security, a11y, energy | R6, R9, R15 | 2 |
+| 11 Quality, security, a11y, energy | R6, R9, R15 | 4 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 37 open questions.
+Total: 4 decisions, 15 recommendations, 42 open questions.
 
 ## 5. Change log for this document
 
+- 0.3.0 (2026-11-28): OQ-I18N-01 and OQ-I18N-02 added for formatting and the Jalali calendar. OQ-LAYOUT-01 added for sidebar persistence. OQ-ACL-01 and OQ-ACL-02 added for pending access checks and shared rules. Total open questions 42.
 - 0.2.0 (2026-11-28): OQ-CORE-03 to OQ-CORE-05 added for recoverable state, encrypted persisted secrets, and native directive capabilities. Epic 1 references moved from 05 §9 to §12. Total open questions 37.
 - 0.1.0 (2026-11-28): first register, merging D1–D4, R1–R15, and all open items from the draft set. Items from [18](./18-rendering-and-displays.md), [19](./19-theming-and-configuration.md), and [21](./21-component-catalog.md) are added.

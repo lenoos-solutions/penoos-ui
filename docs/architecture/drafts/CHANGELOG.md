@@ -3,6 +3,26 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] - 2026-11-28
+
+### Added
+
+- Providers, localization, and access control (22, new): provider model for theme, locale, layout, and ACL; theme handle `use_theme`; i18n with TOML catalogs, typed keys, fallback chains, `Intl` and ICU4X formatting, direction, and `penoos i18n check`; layout provider with named shells; `can:` directive (Vue `v-can`) with `.disable` and `.hide` modifiers; route, feature, and action authorization; sync and async ACL rules with caching and server enforcement.
+- Feature matrix rows for providers, i18n, formatting, layout, `can:`, route and feature authorization, ACL sync and async, and server parity (16 §2).
+- Cross-links to doc 22 from reactivity, router, and state (05 §4.5, §9.2) and theming (19 §5).
+- Open questions OQ-I18N-01, OQ-I18N-02, and OQ-LAYOUT-01 (Epic 5), and OQ-ACL-01 and OQ-ACL-02 (Epic 11) (20).
+- Roadmap steps for providers, the `can` directive, ACL, i18n, `penoos i18n check`, and ICU4X formatting in phases 4 to 6 and 8 (10).
+- README index row for doc 22.
+
+### Changed
+
+- Reactivity, router, and state (05): version 0.3.0. Route-access bullet in §4.5 and `can:action` row in §9.2.
+- Feature matrix (16): version 0.4.0.
+- Theming and configuration (19): version 0.1.1. Link to the `use_theme` handle.
+- Decisions and open questions (20): version 0.3.0. Epic 5 now has 14 items, Epic 11 has 4, and the total is 42.
+- Roadmap (10): version 0.5.0.
+- README: set version 0.5.0.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

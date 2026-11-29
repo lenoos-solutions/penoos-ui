@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.5.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -110,6 +110,11 @@ Steps:
 5. `penoos-server-fn` and an HTTP adapter (one adapter first).
 6. `todo-ssr-hydrate` example and Playwright test.
 7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5).
+8. Provider contract for theme, locale, layout, and ACL, with nesting rules (22 §2).
+9. Layout provider with named shells and `meta.layout` (22 §5).
+10. `can:action` directive and route and feature access checks (05 §9.2, 22 §6.2, §6.3, §6.5).
+11. ACL provider with sync and async rules, caching, and timeouts (22 §6.4).
+12. Server-side re-check of access in server functions, returning 403 (22 §6.6).
 
 Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes.
 
@@ -124,6 +129,8 @@ Steps:
 4. Registry format and index (static JSON).
 5. `responsive-dashboard` example.
 6. Custom directives with capability checks and the directive test suite (05 §9.3).
+7. `LocaleProvider`, typed message catalogs from TOML, and the `t!` macro, with fallback chains (22 §4).
+8. Theme handle `use_theme` on top of the theme provider (22 §3).
 
 Exit gate: all P0 components meet the quality bar; visual parity checks pass.
 
@@ -138,6 +145,7 @@ Steps:
 4. View hot patch protocol and client runtime support.
 5. CSS hot swap and component remount.
 6. Error overlay.
+7. `penoos i18n check` for missing keys, unused keys, and placeholder mismatches across locales (22 §4).
 
 Exit gate: edit-to-screen under 1 second for view and style changes on the reference project; protocol tests pass.
 
@@ -165,6 +173,7 @@ Steps:
 3. Capability layer: clipboard, file dialog, notifications.
 4. `native-gtk-hello` and a desktop example.
 5. Packaging helper (Flatpak manifest template).
+6. Native number, date, and plural formatting through ICU4X behind the opt-in feature `i18n-icu`, since `Intl` is not available on native targets (22 §4, OQ-I18N-01).
 
 Exit gate: `native-gtk-hello` runs on Linux CI; backend contract tests pass.
 

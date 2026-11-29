@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -45,6 +45,14 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Router concepts (typed meta, global guards, lazy routes, keep-alive) | P1 | 4 | all | 05 | Planned |
 | Persisted state (opt-in, versioned, migrations) | P1  | 7     | W, P, D, G, A, I | 05, penoos-state | Planned |
 | Recoverable state (journal, snapshot, replay) | P1 | 7, 10 | W, P, D, G, A, I | 05, penoos-state | Planned |
+| Providers for theme, layout, locale, and access (shared contract) | P1 | 4, 5 | all | 22 | Planned |
+| Localization: typed catalogs, plural and select, fallback, direction | P1 | 5 | all | 22 | Planned |
+| Locale formatting (numbers, dates, currency) with `Intl`; ICU4X opt-in on native | P1 | 5, 8 | W on `Intl`; P, D, G, A, I opt-in | 22 | Planned |
+| Layout provider (named shells, slots, adaptive sidebar) | P1 | 4 | all | 22 | Planned |
+| `can:` directive (action authorization, remove, disable, or hide) | P1 | 4 | all | 22, 05 | Planned |
+| Route and feature authorization (`meta.access`, `Gate`) | P1 | 4 | all | 22 | Planned |
+| ACL rules, sync and async, with cache and race handling | P1 | 4 | all | 22 | Planned |
+| Server-side authorization parity (same rules, deny by default) | P0 | 4 | all | 22 | Planned |
 
 ## 3. Platform APIs (typed, low level)
 
@@ -187,6 +195,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.4.0 (2026-11-28): rows added to section 2 for providers, localization, locale formatting, layout provider, the `can:` directive, route and feature authorization, sync and async ACL rules, and server-side authorization parity (owner doc 22).
 - 0.3.0 (2026-11-28): rows added to section 2 for props, bindings, `model`, slots, directives, hooks, watchers, Pinia-style and modular stores, router concepts, and persisted and recoverable state (owner doc 05 and the new `penoos-state`).
 - 0.2.0 (2026-11-28): new section 7 for rendering, displays, theming, and catalog. Sections 7 and 8 renumbered to 8 and 9. Decisions now point to the register (20). Document dates corrected.
 - 0.1.0 (2026-11-29): first matrix for the 1.0 and 1.x scope.
