@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.1.2      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 ## 1. Rendering modes overview
 
@@ -52,6 +52,18 @@ sequenceDiagram
 - Serialized data uses a safe encoding (escapes `</script>` and U+2028/2029).
 - Hydration markers are minimal and documented. A mismatch between server and client output is detected in dev mode and reported with the DOM path.
 - Server adapters: a thin adapter per HTTP framework (for example `axum`, `hyper`, or a built-in minimal server for development). The core does not depend on any adapter.
+
+### 3.2.1 Implementation status (Phase 4 step 3)
+
+`penoos-ssr` (`crates/framework/penoos-ssr`) implements:
+
+- `SsrRenderer`, a `penoos_view::Renderer` over an in-memory tree, so `view!` code renders on the server unchanged. `render_to_string` builds in its own scope, writes the HTML, drops queued `on_mount` hooks (they are for the browser), and disposes the scope, also when the build panics.
+- Escaping by context (text, double-quoted attributes). Names are validated: a bad tag becomes `div`, and a bad attribute name is dropped. `on*` attributes are refused, URL attributes with `javascript:`, `vbscript:`, or non-image `data:` are refused (whitespace and control characters inside the scheme are ignored, as browsers do), and CSS values cannot carry `;`, braces, comments, `expression(`, or `javascript:`. `script` and `style` text that could close the element is dropped. Every refusal is listed in `Rendered::warnings`. This covers OWASP A03 for the server path.
+- Hydration markers: an empty text node (a block's position) is `<!---->`, and adjacent text nodes are separated by `<!--s-->`.
+- `Document` writes the page: doctype, language, title, stylesheets, the app element (`id="app"`), loader data in `<script type="application/json" id="penoos-data">`, and module scripts, with an optional CSP nonce. Data JSON escapes `<`, `>`, `&`, U+2028 and U+2029, and still parses to the same value. `Document::parts` returns the shell and the tail apart, so a server can stream between them.
+- Tests: 28 (exact HTML snapshots, hostile input, panic safety, a 20,000-deep tree, and a routed page through `Outlet`).
+
+Not yet: async loaders and suspended regions, a server adapter, and hydration (§3.3).
 
 ### 3.3 Hydration
 

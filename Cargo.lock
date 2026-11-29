@@ -241,6 +241,17 @@ name = "penoos-runtime"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-ssr"
+version = "0.1.0"
+dependencies = [
+ "penoos-json",
+ "penoos-macros",
+ "penoos-reactive",
+ "penoos-router",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-validate"
 version = "0.1.0"
 dependencies = [

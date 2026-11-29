@@ -74,6 +74,13 @@ impl Drop for BuildGuard {
     }
 }
 
+/// Drops queued hooks without running them. A server render calls it, because `on_mount` is for
+/// the browser and a stale hook must not run during a later request on the same thread.
+pub(crate) fn discard_pending() {
+    let dropped = PENDING.with(|p| std::mem::take(&mut p.borrow_mut().hooks));
+    drop(dropped);
+}
+
 /// Runs queued hooks in registration order until none remain. Hooks run with no borrow held,
 /// so they may register further hooks or write signals.
 pub(crate) fn run_pending() {

@@ -226,6 +226,14 @@ pub struct Mounted<R: Renderer> {
 }
 
 impl<R: Renderer> Mounted<R> {
+    /// Drops the `on_mount` hooks queued while building this view, without running them.
+    ///
+    /// A server render calls it: mount hooks belong to the browser, and a hook left in the queue
+    /// would run during a later build on the same thread.
+    pub fn discard_mount_hooks(&self) {
+        mount::discard_pending();
+    }
+
     /// Runs the `on_mount` hooks queued while building this view.
     ///
     /// Call it after attaching [`Mounted::root`] to the document. Hooks that are still queued

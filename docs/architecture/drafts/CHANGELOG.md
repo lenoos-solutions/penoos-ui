@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 4 step 3 (rendering part): new crate `penoos-ssr` with `SsrRenderer`, `render_to_string`, `Document` (shell, loader data, scripts, CSP nonce), and the `escape` rules. `penoos-view` gained `Mounted::discard_mount_hooks`. 28 tests, including hostile input for OWASP A03.
+
+### Changed
+
+- Roadmap (v0.32.0): Phase 4 step 3 status. Doc 06 (v0.1.2): new §3.2.1. Index version 0.45.0.
+
 ## [0.44.0] - 2026-11-29
 
 ### Added
