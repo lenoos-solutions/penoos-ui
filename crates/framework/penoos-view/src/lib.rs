@@ -21,11 +21,25 @@ pub mod testing;
 
 pub use block::{for_each, show, switch, Branch};
 pub use boundary::boundary;
-pub use directive::{use_directive, Directive, NodeRef};
+pub use directive::{use_directive, Directive, NodeRef, UnsupportedCapability};
 pub use mount::on_mount;
 pub use prop::{Model, Prop};
 pub use props::PropsError;
 pub use slot::{ScopedSlot, Slot};
+
+/// A platform feature that a directive may need. A backend says which it supports, so a
+/// directive that cannot work there is skipped instead of failing at run time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Capability {
+    /// Moving keyboard focus to an element.
+    Focus,
+    /// Overlay layers above the page, for tooltips and popovers.
+    Layers,
+    /// Reading from and writing to the clipboard.
+    Clipboard,
+    /// A pointer device, such as a mouse or a touch screen.
+    Pointer,
+}
 
 /// Identifies one registered event listener, so that it can be removed again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -89,6 +103,11 @@ pub trait Renderer: 'static {
     }
     /// Removes a listener. An id that is already gone is ignored.
     fn remove_listener(&mut self, id: ListenerId);
+    /// Returns whether this backend supports `capability`. The default is yes. A server renderer
+    /// says no to all of them, because nothing there can focus an element or show a layer.
+    fn supports(&self, _capability: Capability) -> bool {
+        true
+    }
     /// Appends `child` as the last child of `parent`.
     fn append_child(&mut self, parent: &Self::Node, child: &Self::Node);
     /// Inserts `child` into `parent` before `anchor`, or at the end when `anchor` is `None`.

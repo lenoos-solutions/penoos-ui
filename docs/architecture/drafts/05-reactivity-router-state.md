@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.14     |
+| Version      | 0.6.15     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -407,6 +407,8 @@ app.unregister(handle);
 
 Implemented in `view!` (Phase 3): `class:`, `on:`, `model:value`, `style:prop`, `show`, `ref`, and `use:`. `if`, `for` and `can` use the `<Show>`/`<For>` tags and the ACL provider, so they are not separate attributes yet.
 
+Capability checks (Phase 5 step 6): `Directive::requires()` lists the `Capability` values it needs (`Focus`, `Layers`, `Clipboard`, `Pointer`), and `Renderer::supports` says which a backend has. `use_directive` applies nothing and returns `UnsupportedCapability` when one is missing. The `view!` macro drops that error on purpose: the server renderer supports none, so browser-only directives are skipped on the server, and the element is still rendered. The directive test suite covers `mounted`, `updated`, and `unmounted` order, cleanup on dispose, and the capability skip.
+
 ### 9.3 Custom directives
 
 A custom directive attaches behavior to an element. The element is a platform-neutral handle, so directives work on every backend that supports their capabilities.
@@ -428,7 +430,7 @@ impl Directive for Tooltip {
     }
 }
 
-app.directive("tooltip", Tooltip);            // global (registry: Phase 5)
+app.directive("tooltip", Tooltip);            // global (registry: later)
 // or: directives! { "tooltip" => Tooltip }   // local to one component
 // usage: <button use:tooltip={hint}>Save</button>
 ```
@@ -560,6 +562,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.6.15 (2026-11-29): capability checks for directives (§9.3).
 - 0.6.14 (2026-11-29): `penoos-state` implementation notes in §3.2.
 - 0.6.13 (2026-11-29): router implementation notes (§4.9). Implementation notes for slots, directives, and lifecycle hooks are in §2.5, §9.2, and §10.2 (0.6.2 to 0.6.12).
 - 0.6.1 (2026-11-29): OQ-CORE-04 accepted (platform keystore, non-extractable WebCrypto keys on web, key IDs for rotation). Register status is Accepted (20 v0.10.0).

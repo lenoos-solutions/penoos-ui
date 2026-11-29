@@ -13,7 +13,7 @@
 //! block) is written as `<!---->`, and two text nodes next to each other are separated by
 //! `<!--s-->`, so the browser parses the same node boundaries the view built.
 
-use penoos_view::{ListenerId, Renderer};
+use penoos_view::{Capability, ListenerId, Renderer};
 
 use crate::escape::{
     escape_attr, escape_text, is_dangerous_url, is_url_attr, is_valid_attr_name, is_valid_tag,
@@ -306,6 +306,12 @@ impl Renderer for SsrRenderer {
         self.next_listener += 1;
         self.listeners.push(id);
         id
+    }
+
+    /// The server cannot focus an element, show a layer, or read a clipboard, so directives that
+    /// need those are skipped during a server render.
+    fn supports(&self, _capability: Capability) -> bool {
+        false
     }
 
     fn remove_listener(&mut self, id: ListenerId) {

@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::{Renderer, Shared};
+use crate::{Capability, Renderer, Shared};
 
 /// A slot that receives the node of the element carrying `ref={handle}`.
 ///
@@ -57,6 +57,12 @@ pub trait Directive<R: Renderer>: 'static {
     /// The value the template passes to the directive.
     type Value: 'static;
 
+    /// The capabilities the directive needs. When the backend lacks one, the directive is not
+    /// applied at all and [`use_directive`] reports which one. The default needs none.
+    fn requires(&self) -> &'static [Capability] {
+        &[]
+    }
+
     /// Called once, after the element has been built, with the first value.
     fn mounted(&self, r: &Shared<R>, node: &R::Node, value: &Self::Value);
 
@@ -71,12 +77,28 @@ pub trait Directive<R: Renderer>: 'static {
 ///
 /// `value` is tracked: the directive gets `mounted` on the first run and `updated` on each
 /// change after it.
-pub fn use_directive<R, D, V>(r: &Shared<R>, node: &R::Node, directive: D, value: V)
+///
+/// # Errors
+///
+/// Returns [`UnsupportedCapability`] and applies nothing when the backend lacks a capability the
+/// directive requires. The `view!` macro drops that error on purpose: a server render skips
+/// browser-only directives, and a client that lacks one shows the element without the behavior.
+pub fn use_directive<R, D, V>(
+    r: &Shared<R>,
+    node: &R::Node,
+    directive: D,
+    value: V,
+) -> Result<(), UnsupportedCapability>
 where
     R: Renderer,
     D: Directive<R>,
     V: Fn() -> D::Value + 'static,
 {
+    for capability in directive.requires() {
+        if !r.borrow().supports(*capability) {
+            return Err(UnsupportedCapability(*capability));
+        }
+    }
     let directive = Rc::new(directive);
     {
         let (directive, r, node) = (Rc::clone(&directive), Rc::clone(r), node.clone());
@@ -97,4 +119,17 @@ where
             }
         });
     });
+    Ok(())
 }
+
+/// A directive was not applied because the backend lacks a capability it needs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnsupportedCapability(pub Capability);
+
+impl std::fmt::Display for UnsupportedCapability {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the backend does not support {:?}", self.0)
+    }
+}
+
+impl std::error::Error for UnsupportedCapability {}

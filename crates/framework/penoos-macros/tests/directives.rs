@@ -127,3 +127,68 @@ fn event_modifiers_become_listener_options() {
         "no modifiers, no options"
     );
 }
+
+/// A directive that needs overlay layers, like a tooltip.
+struct NeedsLayers(Log);
+
+impl Directive<RecordingRenderer> for NeedsLayers {
+    type Value = i32;
+
+    fn requires(&self) -> &'static [penoos_view::Capability] {
+        &[penoos_view::Capability::Layers]
+    }
+
+    fn mounted(&self, _: &Shared<RecordingRenderer>, _: &RecordedNode, value: &i32) {
+        self.0.borrow_mut().push(format!("mounted {value}"));
+    }
+
+    fn unmounted(&self, _: &Shared<RecordingRenderer>, _: &RecordedNode) {
+        self.0.borrow_mut().push("unmounted".to_owned());
+    }
+}
+
+#[test]
+fn a_directive_runs_only_where_its_capabilities_exist() {
+    use penoos_view::{use_directive, Capability, UnsupportedCapability};
+    let log: Log = Rc::default();
+
+    let with = mount(
+        |r| {
+            let node = penoos_view::create_element(r, "button");
+            use_directive(r, &node, NeedsLayers(Rc::clone(&log)), || 1).expect("supported");
+            node
+        },
+        RecordingRenderer::new(),
+    );
+    assert_eq!(*log.borrow(), ["mounted 1"]);
+    drop(with);
+
+    log.borrow_mut().clear();
+    let mut result = None;
+    let _without = mount(
+        |r| {
+            let node = penoos_view::create_element(r, "button");
+            result = Some(use_directive(r, &node, NeedsLayers(Rc::clone(&log)), || 1));
+            node
+        },
+        RecordingRenderer::new().without(Capability::Layers),
+    );
+    assert_eq!(result, Some(Err(UnsupportedCapability(Capability::Layers))));
+    assert!(
+        log.borrow().is_empty(),
+        "nothing ran without the capability"
+    );
+}
+
+#[test]
+fn the_template_skips_a_directive_the_backend_cannot_run() {
+    let log: Log = Rc::default();
+    let value = Signal::new(5);
+    let needs = NeedsLayers(Rc::clone(&log));
+    let _m = mount(
+        view! { <div use:needs={value.get()}></div> },
+        RecordingRenderer::new().without(penoos_view::Capability::Layers),
+    );
+    value.set(6);
+    assert!(log.borrow().is_empty());
+}

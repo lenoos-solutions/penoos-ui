@@ -239,7 +239,7 @@ impl Gen {
             }
             AttrKind::Use { directive, value } => {
                 self.stmts.push(quote! {
-                    ::penoos_view::use_directive(__r, &#node, #directive, move || (#value));
+                    let _ = ::penoos_view::use_directive(__r, &#node, #directive, move || (#value));
                 });
             }
             AttrKind::Model { value } => {

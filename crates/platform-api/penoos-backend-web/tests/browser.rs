@@ -352,3 +352,23 @@ fn browser_history_pushes_replaces_and_follows_popstate() {
     // Put the test page's own URL back for the other tests.
     router.replace(&start);
 }
+
+#[wasm_bindgen_test]
+fn media_queries_become_signals_and_clean_up() {
+    use penoos_backend_web::WebMedia;
+    use penoos_providers::{use_media_query, MediaSource};
+    use std::rc::Rc;
+
+    let media: Rc<dyn MediaSource> = Rc::new(WebMedia);
+    let scope = Scope::new();
+    let (wide, never) = scope.run(|| {
+        (
+            use_media_query(&media, "(min-width: 1px)"),
+            use_media_query(&media, "(min-width: 100000px)"),
+        )
+    });
+    assert!(wide.get());
+    assert!(!never.get());
+    assert!(!media.matches("(min-width: 100000px)"));
+    scope.dispose();
+}

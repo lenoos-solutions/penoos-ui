@@ -19,7 +19,7 @@ use std::fmt;
 use std::path::{Component as PathPart, Path};
 
 use penoos_json::{parse, to_json_string, Value};
-use penoos_ui_tokens::toml::{parse as parse_toml, Value as Toml};
+use penoos_toml::{parse as parse_toml, Value as Toml};
 use penoos_ui_tokens::{Mode, Theme};
 
 pub use sha256::sha256_hex;

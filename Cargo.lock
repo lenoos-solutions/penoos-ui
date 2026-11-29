@@ -177,6 +177,7 @@ dependencies = [
  "js-sys",
  "penoos-json",
  "penoos-macros",
+ "penoos-providers",
  "penoos-reactive",
  "penoos-router",
  "penoos-ssr",
@@ -197,6 +198,15 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-test",
  "web-sys",
+]
+
+[[package]]
+name = "penoos-i18n"
+version = "0.1.0"
+dependencies = [
+ "penoos-providers",
+ "penoos-reactive",
+ "penoos-toml",
 ]
 
 [[package]]
@@ -257,6 +267,7 @@ name = "penoos-registry"
 version = "0.1.0"
 dependencies = [
  "penoos-json",
+ "penoos-toml",
  "penoos-ui-tokens",
 ]
 
@@ -319,6 +330,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-toml"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-ui-components"
 version = "0.1.0"
 dependencies = [
@@ -335,6 +350,9 @@ dependencies = [
 [[package]]
 name = "penoos-ui-tokens"
 version = "0.1.0"
+dependencies = [
+ "penoos-toml",
+]
 
 [[package]]
 name = "penoos-validate"

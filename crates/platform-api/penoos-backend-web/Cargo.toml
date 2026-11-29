@@ -11,6 +11,7 @@ publish.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3.107"
 penoos-json = { path = "../penoos-json", version = "0.1.0" }
+penoos-providers = { path = "../../framework/penoos-providers", version = "0.1.0" }
 penoos-router = { path = "../../framework/penoos-router", version = "0.1.0" }
 penoos-ssr = { path = "../../framework/penoos-ssr", version = "0.1.0" }
 penoos-view = { path = "../../framework/penoos-view", version = "0.1.0" }
@@ -18,7 +19,7 @@ wasm-bindgen = "0.2"
 web-sys = { version = "0.3.107", features = [
     "Window", "Document", "Node", "Element", "HtmlElement", "HtmlInputElement",
     "HtmlTextAreaElement", "HtmlSelectElement", "Text", "EventTarget", "DomTokenList",
-    "CssStyleDeclaration", "NodeList", "console", "Event", "AddEventListenerOptions", "History", "Location", "PopStateEvent",
+    "CssStyleDeclaration", "MediaQueryList", "NodeList", "console", "Event", "AddEventListenerOptions", "History", "Location", "PopStateEvent",
 ] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

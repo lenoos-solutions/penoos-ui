@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.50.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 5 steps 6 to 9: `penoos-i18n` (ICU-subset messages, CLDR plurals including Arabic, TOML catalogs, locale resolution and fallback, `LocaleProvider`, `t!`, typed key constants, and the `i18n check` engine), media queries as signals and the responsive primitive in `penoos-providers` (`use_media_query`, `Responsive`, `layout_switch`, `follow_system`, `follow_media`), `WebMedia` in `penoos-backend-web`, breakpoint tokens, and directive capability checks (`Capability`, `Directive::requires`, `Renderer::supports`).
+- New crate `penoos-toml`, the TOML reader moved out of `penoos-ui-tokens` so the i18n and registry crates can use it without depending on the UI layer. It now reads one-line arrays.
+
+### Changed
+
+- Roadmap (v0.37.0): Phase 5 steps 6 to 9. Doc 22 (v0.2.3): §3.1 and §4.8. Doc 05 (v0.6.15): §9.3 notes. Index version 0.50.0.
+
 ## [0.49.0] - 2026-11-29
 
 ### Added

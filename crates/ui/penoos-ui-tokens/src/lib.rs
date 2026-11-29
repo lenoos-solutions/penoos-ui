@@ -1,6 +1,6 @@
 //! Design tokens for Penoos UI (doc 19 §3 and §4).
 //!
-//! - [`toml::parse`] reads the TOML subset a theme needs.
+//! - Themes are read with `penoos-toml`, a small TOML subset reader.
 //! - [`Theme`] holds the layers. [`Theme::builtin`] is `penoos-default`, and
 //!   [`Theme::from_toml`] reads a theme that extends it. Unknown tokens, unsafe values, and
 //!   non-hex colors are errors.
@@ -22,7 +22,6 @@
 pub mod contrast;
 mod emit;
 mod theme;
-pub mod toml;
 
 pub use emit::{const_name, css_var, to_css, to_rust_constants, to_tailwind_preset};
 pub use theme::{is_safe_css_value, ContrastIssue, Layer, Mode, Theme, ThemeError, CONTRAST_PAIRS};

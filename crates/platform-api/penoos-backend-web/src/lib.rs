@@ -13,9 +13,11 @@
 
 mod history;
 mod hydrate;
+mod media;
 
 pub use history::{follow_popstate, BrowserHistory, PopListener};
 pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
+pub use media::WebMedia;
 
 use js_sys::Function;
 use penoos_view::{ListenerId, ListenerOptions, Renderer};

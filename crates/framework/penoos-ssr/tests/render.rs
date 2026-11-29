@@ -277,3 +277,29 @@ fn renderer_reads_back_written_values() {
     assert_eq!(r.read_value(&input), "typed");
     assert_eq!(r.to_html(input), r#"<input value="typed">"#);
 }
+
+#[test]
+fn the_server_skips_directives_that_need_a_browser() {
+    use penoos_view::{use_directive, Capability, Directive};
+
+    struct Tooltip(Rc<Cell<bool>>);
+    impl Directive<SsrRenderer> for Tooltip {
+        type Value = ();
+        fn requires(&self) -> &'static [Capability] {
+            &[Capability::Layers]
+        }
+        fn mounted(&self, _: &penoos_view::Shared<SsrRenderer>, _: &penoos_ssr::SsrNode, _: &()) {
+            self.0.set(true);
+        }
+    }
+
+    let ran = Rc::new(Cell::new(false));
+    let flag = Rc::clone(&ran);
+    let page = html(move |r| {
+        let button = create_element(r, "button");
+        assert!(use_directive(r, &button, Tooltip(flag), || ()).is_err());
+        button
+    });
+    assert_eq!(page, "<button></button>");
+    assert!(!ran.get());
+}

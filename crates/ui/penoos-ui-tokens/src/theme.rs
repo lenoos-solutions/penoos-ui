@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::contrast::{contrast_ratio, parse_hex};
-use crate::toml::{parse as parse_toml, TomlError, Value};
+use penoos_toml::{parse as parse_toml, TomlError, Value};
 
 /// One token layer: path to value, such as `color.accent` to `#2563eb`.
 pub type Layer = BTreeMap<String, String>;
@@ -365,6 +365,8 @@ const BASE: &[(&str, &str)] = &[
     ("font.size.small", "0.875rem"),
     ("font.size.heading", "1.5rem"),
     ("font.line-height.body", "1.5"),
+    ("breakpoint.medium", "600px"),
+    ("breakpoint.expanded", "840px"),
     ("space.1", "0.25rem"),
     ("space.2", "0.5rem"),
     ("space.3", "0.75rem"),

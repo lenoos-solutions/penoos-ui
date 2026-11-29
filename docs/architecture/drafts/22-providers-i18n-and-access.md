@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.2      |
+| Version      | 0.2.3      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -71,6 +71,10 @@ struct ThemeHandle {
 - Reduced motion and contrast preferences are signals in the same provider (19 §8).
 - The chosen mode is persisted under the key `penoos.theme.mode` through the durable state rules in [05](./05-reactivity-router-state.md) §11.
 
+### 3.1 Implementation status (Phase 5 steps 8 and 9)
+
+`ThemeProvider` in `penoos-providers` is the handle (`use_theme`): mode, system preference, resolved theme, and `bind` for `data-theme` and `color-scheme`. `follow_system` keeps the system preference in step with `prefers-color-scheme` through a `MediaSource`. The responsive primitive is in the same crate: `use_media_query` (a signal per query, removed with its scope), `LayoutProvider::follow_media` (form factor from 600 px and 840 px, the `breakpoint.medium` and `breakpoint.expanded` tokens), `Responsive` (one value per form factor, mobile first), and `layout_switch` (one view per form factor, and only the current one is built). `WebMedia` in `penoos-backend-web` wraps `matchMedia`, and `FakeMedia` is the test double. Persisting the user's choice needs the storage layer and is not done.
+
 ## 4. Localization (i18n)
 
 ### 4.1 Catalogs and keys
@@ -136,6 +140,19 @@ The server resolves the locale for each request and renders with it. The client 
 - A plural category is not valid for the locale.
 
 It also reports unused keys and the untranslated count per locale.
+
+### 4.8 Implementation status (Phase 5 step 7)
+
+`penoos-i18n` (`crates/framework/penoos-i18n`) implements:
+
+- **Messages**: the ICU subset in §4.1: `{name}`, `plural` (with `=N`, `offset:N`, and `#`), `select`, typed tags (`<b>..</b>`, `<br/>`), and `'` quoting. `other` is required. Limits: 4096 bytes and 8 levels. `format` gives plain text, and `format_rich` keeps tags as structure. An argument is always text, never markup.
+- **Plurals**: CLDR categories for English-like languages, French, Portuguese, Persian, Arabic (all six), Russian, Ukrainian, Polish, Hebrew, and the languages with only `other`. Tests cover all six Arabic categories. Fractional counts are `other` until the number formatter exists.
+- **Catalogs** from TOML (flat quoted keys or tables), with keys validated. `typed_keys` writes a constant per key. The compile-time `Key` enum from §4.1 is a build step that the CLI will run, so for now code uses `t!(i18n, "key", arg = value)` with plain keys, and `penoos i18n check` finds typos.
+- **Resolution**: `resolve` follows §4.2 (user, URL, cookie, `Accept-Language`, `navigator.languages`, default). Tags are normalized, `Accept-Language` is ordered by `q` and bounded, and only a locale from the supported list can win, so untrusted text never becomes the locale.
+- **Provider**: `LocaleProvider` holds the locale and the direction as signals. `t` follows the fallback chain (`fa-IR`, `fa`, default), and updates when the locale changes or a catalog is added. A missing key is reported once per locale and key. Production shows nothing and development shows `[missing: key]`, so a raw key never reaches a user. Namespaces are separate catalogs searched in order.
+- **Checks**: `check` (the engine of `penoos i18n check`) reports missing keys, extra keys, placeholder mismatches, and plural categories that do not belong to the language as failures, and missing categories and unused keys as warnings, with an untranslated count per locale.
+
+Not yet: `Intl` number, date, and relative-time formatting, the ICU4X formatter (OQ-I18N-01), lazy catalog loading with a route chunk, the CLI command, and the Jalali calendar.
 
 ## 5. Layout provider
 
@@ -331,6 +348,7 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 9. Change log for this document
 
+- 0.2.3 (2026-11-29): implementation status for localization (§4.8) and the theme handle and responsive primitive (§3.1).
 - 0.2.2 (2026-11-29): implementation status (§7.1) for stages A and B.
 - 0.2.1 (2026-11-29): OQ-I18N-01, OQ-I18N-02, OQ-LAYOUT-01, OQ-ACL-01, and OQ-ACL-02 accepted. Their defaults in §8 are decisions (register 20 v0.10.0).
 - 0.2.0 (2026-11-29): OQ-I18N-02 leaning changed to a bundled Jalali calendar plug-in in 1.0. This removes the mismatch with the Persian date picker in [25](./25-ui-components-catalog.md) and the matrix in [16](./16-feature-support-matrix.md). Leaning, not Accepted.

@@ -1,4 +1,6 @@
-//! A small TOML reader for theme files.
+//! A small TOML reader for theme, catalog, and manifest files.
+//!
+//! It has no dependencies (ADR-003). Themes, message catalogs, and registry manifests all use it.
 //!
 //! It reads the subset a theme needs and nothing more: comments, `[table.path]` headers, bare
 //! and quoted keys (with dots), string, integer, float, and boolean values, and one-line arrays of

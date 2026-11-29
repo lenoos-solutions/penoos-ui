@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{ListenerId, ListenerOptions, Renderer, Shared};
+use crate::{Capability, ListenerId, ListenerOptions, Renderer, Shared};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,12 +30,20 @@ struct Record {
 pub struct RecordingRenderer {
     nodes: Vec<Record>,
     next_listener: u64,
+    unsupported: Vec<Capability>,
 }
 
 impl RecordingRenderer {
     /// Creates an empty recorder.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Creates a recorder that does not support `capability`, to test how a directive copes.
+    #[must_use]
+    pub fn without(mut self, capability: Capability) -> Self {
+        self.unsupported.push(capability);
+        self
     }
 
     /// Returns the tag of an element, or `None` for a text node.
@@ -198,6 +206,10 @@ impl Renderer for RecordingRenderer {
         let id = self.add_listener(node, event, handler);
         self.nodes[node.0].options.push((id, options));
         id
+    }
+
+    fn supports(&self, capability: Capability) -> bool {
+        !self.unsupported.contains(&capability)
     }
 
     fn remove_listener(&mut self, id: ListenerId) {

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.36.0      |
+| Version      | 0.37.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -132,10 +132,10 @@ Steps:
 3. P0 components (see [07](./07-ui-components-and-styling.md) §4) with quality bar. Partly done: 11 of 25 (07 §8.1). Dialog, Sheet, Popover, Select, Tabs, Tooltip, Toast, Radio group, Textarea, Avatar, Form and Field, and Table are open.
 4. Registry format and index (static JSON). Done: `registry/`, `penoos-registry` (07 §8.1). `penoos add` and `update` are Phase 6.
 5. `responsive-dashboard` example.
-6. Custom directives with capability checks and the directive test suite (05 §9.3).
-7. `LocaleProvider`, typed message catalogs from TOML, and the `t!` macro, with fallback chains (22 §4).
-8. Theme handle `use_theme` on top of the theme provider (22 §3).
-9. Responsive primitive: breakpoint tokens, the layout switch, and the Penoos `useMediaQuery` composable (not a Quasar composable; see [25](./25-ui-components-catalog.md) Responsive and [27](./27-ui-directives-and-composables.md) §4).
+6. Custom directives with capability checks and the directive test suite (05 §9.3). Done: `Capability`, `Directive::requires`, `Renderer::supports`; the server skips browser-only directives. The app-wide `app.directive("name", ..)` registry is open.
+7. `LocaleProvider`, typed message catalogs from TOML, and the `t!` macro, with fallback chains (22 §4). Done (22 §4.8), except that typed keys are constants and not yet a generated `Key` enum.
+8. Theme handle `use_theme` on top of the theme provider (22 §3). Done (22 §3.1).
+9. Responsive primitive: breakpoint tokens, the layout switch, and the Penoos `useMediaQuery` composable. Done (22 §3.1) (not a Quasar composable; see [25](./25-ui-components-catalog.md) Responsive and [27](./27-ui-directives-and-composables.md) §4).
 
 Exit gate: all P0 components meet the quality bar; visual parity checks pass.
 
