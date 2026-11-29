@@ -712,6 +712,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-plugin-api"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-providers"
 version = "0.1.0"
 dependencies = [
@@ -772,6 +776,10 @@ dependencies = [
 
 [[package]]
 name = "penoos-runtime"
+version = "0.1.0"
+
+[[package]]
+name = "penoos-security-tests"
 version = "0.1.0"
 
 [[package]]

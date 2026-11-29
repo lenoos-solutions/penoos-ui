@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.44.0      |
+| Version      | 0.45.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -204,11 +204,11 @@ Exit gate: both hello apps run on emulator or simulator; lifecycle test passes; 
 **Goal**: stable, documented, and secure release.
 
 Steps:
-1. Public API review and semver freeze for 1.0 crates.
+1. Public API review and semver freeze for 1.0 crates. Started: all shipped crates keep 0.1.0 and patch SemVer until release, as recorded in the root README and the drafts.
 2. Documentation completion: guides per rendering mode, cookbook, migration notes.
-3. Security review of SSR escaping, server functions, storage, and plugin permissions.
+3. Security review of SSR escaping, server functions, storage, and plugin permissions. Partly done: OWASP-mapped test helpers and a permissioned plugin registry are implemented; the final security review remains.
 4. Performance pass on bundle size and update cost.
-5. Plugin API documentation and one sample plugin.
+5. Plugin API documentation and one sample plugin. Partly done: `penoos-plugin-api` and tests are implemented; the sample plugin and host protocol are open.
 6. Release candidate, feedback period, final fixes.
 
 Exit gate: all P0 and P1 requirements in [01](./01-vision-and-scope.md) are met or formally deferred; security review has no open high-severity findings.

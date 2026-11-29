@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.58.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 10 hardening first part: `penoos-plugin-api` with permissions, lifecycle, mount failure and unregister cleanup, and `penoos-security-tests` with OWASP Top 10 helpers for HTML injection, paths, response headers, same-origin server calls, secrets and script JSON safety.
+
+### Changed
+
+- Roadmap (v0.45.0): Phase 10 status. Public API freeze, final security review and the sample plugin remain. Index version 0.58.0.
+
 ## [0.57.0] - 2026-11-29
 
 ### Added
