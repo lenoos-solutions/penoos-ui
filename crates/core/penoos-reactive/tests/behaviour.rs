@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_reactive::{batch, effect, untrack, watch, Memo, Scope, Signal};
+use penoos_reactive::{batch, effect, untrack, watch, Memo, Scope, Signal, WatchOptions};
 
 #[test]
 fn effect_reruns_when_signal_changes() {
@@ -192,7 +192,8 @@ fn watch_reports_new_and_old_values_only_on_change() {
     let sink = changes.clone();
     watch(
         move || source.get(),
-        move |new, old| sink.borrow_mut().push((*new, *old)),
+        move |new, old| sink.borrow_mut().push((*new, old.copied())),
+        WatchOptions::default(),
     );
     assert!(
         changes.borrow().is_empty(),
@@ -202,7 +203,22 @@ fn watch_reports_new_and_old_values_only_on_change() {
     assert!(changes.borrow().is_empty());
     source.set(2);
     source.set(3);
-    assert_eq!(*changes.borrow(), vec![(2, 1), (3, 2)]);
+    assert_eq!(*changes.borrow(), vec![(2, Some(1)), (3, Some(2))]);
+}
+
+#[test]
+fn watch_immediate_calls_once_with_no_old_value() {
+    let source = Signal::new(7);
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let sink = calls.clone();
+    watch(
+        move || source.get(),
+        move |new, old| sink.borrow_mut().push((*new, old.copied())),
+        WatchOptions { immediate: true },
+    );
+    assert_eq!(*calls.borrow(), vec![(7, None)]);
+    source.set(8);
+    assert_eq!(*calls.borrow(), vec![(7, None), (8, Some(7))]);
 }
 
 /// Deterministic linear congruential generator, so the randomized test needs no dependencies.

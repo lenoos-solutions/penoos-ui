@@ -9,22 +9,36 @@ pub fn effect(f: impl FnMut() + 'static) {
     create_effect(Box::new(f));
 }
 
+/// Options for [`watch`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WatchOptions {
+    /// Call the callback once with the initial value and no old value.
+    pub immediate: bool,
+}
+
 /// Watches `source` and calls `callback(new, old)` when its value changes.
 ///
-/// The first run only records the value. `callback` runs untracked, so reads inside it do not
-/// subscribe the watcher.
-pub fn watch<T, S, F>(mut source: S, mut callback: F)
+/// `old` is `None` only for the immediate call (see [`WatchOptions::immediate`]). Without
+/// `immediate`, the first run only records the value. `callback` runs untracked, so reads inside
+/// it do not subscribe the watcher.
+pub fn watch<T, S, F>(mut source: S, mut callback: F, options: WatchOptions)
 where
     T: PartialEq + 'static,
     S: FnMut() -> T + 'static,
-    F: FnMut(&T, &T) + 'static,
+    F: FnMut(&T, Option<&T>) + 'static,
 {
     let mut previous: Option<T> = None;
+    let mut first = true;
     effect(move || {
         let next = source();
-        if let Some(prev) = previous.take() {
+        if first {
+            first = false;
+            if options.immediate {
+                run_untracked(|| callback(&next, None));
+            }
+        } else if let Some(prev) = previous.take() {
             if prev != next {
-                run_untracked(|| callback(&next, &prev));
+                run_untracked(|| callback(&next, Some(&prev)));
             }
         }
         previous = Some(next);

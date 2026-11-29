@@ -22,7 +22,9 @@ mod effect;
 mod runtime;
 mod scope;
 mod signal;
+mod store;
 
-pub use effect::{batch, effect, untrack, watch};
+pub use effect::{batch, effect, untrack, watch, WatchOptions};
 pub use scope::Scope;
 pub use signal::{Memo, Signal};
+pub use store::{define_store, Action, Store};

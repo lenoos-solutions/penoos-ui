@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.19.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 1 gate (doc 10): `penoos-reactive` Pinia-style stores (`define_store`, getters, named actions, `patch`, `reset`, `subscribe`; doc 05 §3.1), `watch` with `WatchOptions { immediate }`, and a std-only baseline benchmark (`cargo bench -p penoos-reactive`).
+
+### Changed
+
+- `watch` callback receives `Option<&T>` for the old value (`None` only on the immediate call). The `flush` option of doc 05 §4 is not implemented yet.
+- README index version 0.19.0.
+
 ## [0.18.0] - 2026-11-29
 
 ### Changed
