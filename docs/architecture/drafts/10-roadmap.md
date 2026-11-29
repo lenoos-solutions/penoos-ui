@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.39.0      |
+| Version      | 0.40.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -160,14 +160,14 @@ Exit gate: edit-to-screen under 1 second for view and style changes on the refer
 **Goal**: static output and installable offline apps.
 
 Steps:
-1. SSG pre-render with dynamic path enumeration and `hydrate = false` option.
-2. `blog-ssg` example.
+1. SSG pre-render with dynamic path enumeration and `hydrate = false` option. Done (06 §4.1).
+2. `blog-ssg` example. Done.
 3. PWA manifest and service worker generation with precache and strategies.
 4. Update flow and install prompt hook.
 5. `pwa-offline` example with offline e2e test.
 6. Persisted and recoverable state in `penoos-state`: versioned persistence, migrations, journal, snapshots, and replay (05 §11).
 
-Exit gate: `blog-ssg` ships zero wasm when configured; `pwa-offline` passes offline navigation test.
+Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passes offline navigation test (open, steps 3 to 6).
 
 ### Phase 8: Native GTK and desktop (6 weeks)
 

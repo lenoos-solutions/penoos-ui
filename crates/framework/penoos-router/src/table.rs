@@ -131,6 +131,17 @@ struct Entry<M> {
     guard: Option<Guard<M>>,
 }
 
+/// A route as listed by [`RouteTable::routes`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RouteInfo {
+    /// The route's name, if it has one.
+    pub name: Option<String>,
+    /// The full path pattern.
+    pub path: String,
+    /// True when the pattern has no parameters, globs, or rest, so it is one fixed path.
+    pub is_static: bool,
+}
+
 /// The routes that match a location.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Match<M> {
@@ -378,6 +389,19 @@ impl<M: Clone> RouteTable<M> {
         chain
             .iter()
             .filter_map(|id| self.entry(*id)?.guard.clone())
+            .collect()
+    }
+
+    /// Every registered route, in registration order. A static site generator walks this list to
+    /// find the pages it can render without parameters.
+    pub fn routes(&self) -> Vec<RouteInfo> {
+        self.entries
+            .iter()
+            .map(|e| RouteInfo {
+                name: e.name.clone(),
+                path: e.path.clone(),
+                is_static: e.pattern.is_static(),
+            })
             .collect()
     }
 

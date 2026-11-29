@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.3      |
+| Version      | 0.1.4      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -89,6 +89,17 @@ One `View` definition (`fn build<R: Renderer>(&self, r)`) serves the server and 
 - Incremental regeneration is a P2 feature. 1.0 supports full rebuilds.
 - Hydration is optional per route. A route with `hydrate = false` ships no wasm.
 - Asset hashing and sitemap generation are provided by the build pipeline (plugin for sitemap).
+
+### 4.1 Implementation status (Phase 7 steps 1 and 2)
+
+`penoos-ssg` (`crates/framework/penoos-ssg`) implements the pre-render. `Site::new(&table, base_url)` lists the static routes of the route table (`RouteTable::routes` marks a pattern static when it has no parameter, glob, or rest) and the parameter sets given with `paths(name, pages)` for dynamic routes. `build(render, not_found)` renders each page, wraps it in a `Document`, and returns the files: `<path>/index.html` per page, `404.html`, and `sitemap.xml`.
+
+- `Page::hydrate()` loads the client script on that page, and a page without it ships no script, so a site where no page hydrates has no wasm. A page can also leave the sitemap.
+- Output paths are checked twice (when the page is mapped and again in `write_to`): a decoded segment that is empty, starts with `.`, or contains a path separator, a colon, or a control character is refused, so a parameter value cannot write outside the output folder. Two pages that map to one file are an error.
+- The sitemap is XML-escaped and URLs are built with the route table's percent-encoding.
+- `hashed_name` makes cache-busting names (`app.<hash>.js`) with FNV-1a, which is not a security hash.
+
+`examples/blog-ssg` is the example, and its test is the gate for "ships zero wasm". Not yet: reading dynamic paths from a data source other than a list, incremental regeneration (P2), and wiring `penoos build --ssg` into the CLI.
 
 ## 5. PWA
 

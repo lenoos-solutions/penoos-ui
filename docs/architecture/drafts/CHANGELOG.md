@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.53.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 7 steps 1 and 2: new crate `penoos-ssg` (pre-render to files, sitemap, 404, per-page hydration choice, safe output paths, hashed names) and `examples/blog-ssg`, whose test checks that the site has no script and no wasm. `RouteTable::routes` and `Pattern::is_static` in `penoos-router`.
+
+### Changed
+
+- Roadmap (v0.40.0): Phase 7 steps 1 and 2. Doc 06 (v0.1.4): new §4.1. Index version 0.53.0.
+
 ## [0.52.0] - 2026-11-29
 
 ### Added

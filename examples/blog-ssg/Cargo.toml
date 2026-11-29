@@ -1,0 +1,18 @@
+[package]
+name = "penoos-blog-ssg"
+description = "Phase 7 example: a blog generated as static files, with no wasm."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-router = { path = "../../crates/framework/penoos-router", version = "0.1.0" }
+penoos-ssg = { path = "../../crates/framework/penoos-ssg", version = "0.1.0" }
+penoos-ssr = { path = "../../crates/framework/penoos-ssr", version = "0.1.0" }
+penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+
+[lints]
+workspace = true

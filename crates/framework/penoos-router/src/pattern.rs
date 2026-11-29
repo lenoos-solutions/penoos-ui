@@ -243,6 +243,13 @@ impl Pattern {
         })
     }
 
+    /// Returns true when the pattern has only static segments, so it matches exactly one path.
+    pub fn is_static(&self) -> bool {
+        self.segments
+            .iter()
+            .all(|s| matches!(s, Segment::Static(_)))
+    }
+
     /// The pattern text as it was written.
     pub fn source(&self) -> &str {
         &self.source

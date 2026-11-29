@@ -39,6 +39,8 @@ pub use guard::{Guard, Redirect, RouteContext};
 pub use history::{History, MemoryHistory};
 pub use pattern::{BuildError, Matched, ParamError, ParamType, Params, Pattern, PatternError};
 pub use router::{Current, HookId, Outcome, Router};
-pub use table::{Match, Resolution, RouteError, RouteId, RouteSpec, RouteTable, UrlError};
+pub use table::{
+    Match, Resolution, RouteError, RouteId, RouteInfo, RouteSpec, RouteTable, UrlError,
+};
 pub use url::{decode, encode, Location, Query};
 pub use view::{link, Outlet};

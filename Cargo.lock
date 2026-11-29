@@ -188,6 +188,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-blog-ssg"
+version = "0.1.0"
+dependencies = [
+ "penoos-router",
+ "penoos-ssg",
+ "penoos-ssr",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-cli"
 version = "0.1.0"
 dependencies = [
@@ -314,6 +324,15 @@ dependencies = [
  "penoos-json",
  "penoos-platform",
  "penoos-runtime",
+]
+
+[[package]]
+name = "penoos-ssg"
+version = "0.1.0"
+dependencies = [
+ "penoos-router",
+ "penoos-ssr",
+ "penoos-view",
 ]
 
 [[package]]
