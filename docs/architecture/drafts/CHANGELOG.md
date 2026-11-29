@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.18.0] - 2026-11-29
+
+### Changed
+
+- [29 — Project structure plan](./29-project-structure-plan.md) v0.2.0: records that crates are created per phase, not as stubs. PS-01 moved to the first example or template phase.
+- README index version 0.18.0.
+
+### Added
+
+- Implementation: Cargo workspace (`Cargo.toml`, `rust-toolchain.toml`, `deny.toml`) and `penoos-reactive` (Phase 1 step 1, doc 05 §1). Lint, test, doc, and deny checks pass.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

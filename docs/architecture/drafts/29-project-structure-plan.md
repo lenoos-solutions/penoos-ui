@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -125,7 +125,7 @@ Each row is a MAJOR-scale structural change for the first implementation milesto
 
 | ID       | Item                                                                 | Owner  |
 |----------|----------------------------------------------------------------------|--------|
-| PS-01    | Confirm `examples/README.md` and `templates/README.md` are created in Phase 0. | Architect |
+| PS-01    | `examples/README.md` and `templates/README.md` are created in the first phase that adds an example or template, not in Phase 0 (no empty placeholders). | Architect |
 | PS-02    | Decide whether `modules/` holds first-party module packages or is removed. Default: keep as reserved. | Owner |
 
 ## 8. Change log
@@ -133,3 +133,4 @@ Each row is a MAJOR-scale structural change for the first implementation milesto
 | Version | Date       | Change |
 |---------|------------|--------|
 | 0.1.0   | 2026-11-29 | Created. Agent-readable tree, layer rules, locations table, migration from placeholders. |
+| 0.2.0   | 2026-11-29 | Phase 0/1 scaffold. The workspace contains only `crates/core/penoos-reactive`. Other crates in §2 are created in the phase that implements them (doc 10), not as empty stubs. PS-01 deferred accordingly. |

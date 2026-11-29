@@ -4,7 +4,7 @@ This is the single source of truth for AI agents (Claude, GitHub Copilot, and ot
 
 ## 1. Project
 
-Penoos UI is a Rust-first UI framework for CSR, SSR, SSG, PWA, GTK, desktop, Android, and iOS. Architecture is in [docs/architecture/drafts/](docs/architecture/drafts/README.md). The repository is in draft architecture. No Cargo workspace exists yet (Phase 0 of [10-roadmap](docs/architecture/drafts/10-roadmap.md)).
+Penoos UI is a Rust-first UI framework for CSR, SSR, SSG, PWA, GTK, desktop, Android, and iOS. Architecture is in [docs/architecture/drafts/](docs/architecture/drafts/README.md). The Cargo workspace exists and currently contains only `crates/core/penoos-reactive` (Phase 1 of [10-roadmap](docs/architecture/drafts/10-roadmap.md)). Other crates are added in the phase that implements them.
 
 Read first, in this order:
 1. [02-architecture-overview](docs/architecture/drafts/02-architecture-overview.md)
@@ -72,7 +72,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 cargo deny check
 ```
 
-Before the Cargo workspace exists, the hooks skip the Rust checks and still run the commit-message and drafts checks. Never remove a check to make a commit pass. Fix the cause.
+The hooks run the commit-message and drafts checks always, and the Rust checks whenever `Cargo.toml` exists (it does now). Never remove a check to make a commit pass. Fix the cause.
 
 ## 5. Commits and versioning
 
