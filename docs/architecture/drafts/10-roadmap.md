@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.35.0      |
+| Version      | 0.36.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -127,10 +127,10 @@ Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2
 **Goal**: usable component kit with both styling paths.
 
 Steps:
-1. Token pipeline: TOML to CSS variables and Rust constants, plus Tailwind preset.
-2. Pure CSS path and Tailwind path, with visual parity test.
-3. P0 components (see [07](./07-ui-components-and-styling.md) §4) with quality bar.
-4. Registry format and index (static JSON).
+1. Token pipeline: TOML to CSS variables and Rust constants, plus Tailwind preset. Done: `penoos-ui-tokens` (19 §4.1).
+2. Pure CSS path and Tailwind path, with visual parity test. Partly done: the pure CSS path is complete and tested in Chrome. The Tailwind preset exists, but components have no Tailwind classes yet, so there is no parity test (07 §8.1).
+3. P0 components (see [07](./07-ui-components-and-styling.md) §4) with quality bar. Partly done: 11 of 25 (07 §8.1). Dialog, Sheet, Popover, Select, Tabs, Tooltip, Toast, Radio group, Textarea, Avatar, Form and Field, and Table are open.
+4. Registry format and index (static JSON). Done: `registry/`, `penoos-registry` (07 §8.1). `penoos add` and `update` are Phase 6.
 5. `responsive-dashboard` example.
 6. Custom directives with capability checks and the directive test suite (05 §9.3).
 7. `LocaleProvider`, typed message catalogs from TOML, and the `t!` macro, with fallback chains (22 §4).

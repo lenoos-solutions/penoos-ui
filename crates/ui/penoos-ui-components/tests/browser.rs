@@ -1,0 +1,197 @@
+//! The components in a real browser: the token stylesheet and the component stylesheet are
+//! loaded, and computed styles are checked. This is the visual check for dark mode, right-to-left,
+//! focus, and contrast that host tests cannot do.
+#![cfg(target_arch = "wasm32")]
+
+use penoos_backend_web::WebRenderer;
+use penoos_reactive::Signal;
+use penoos_ui_components::{button, switch, ButtonProps, ButtonVariant, ToggleProps, CSS};
+use penoos_ui_tokens::{to_css, Theme};
+use penoos_view::{mount, Model};
+use wasm_bindgen::JsCast;
+use wasm_bindgen_test::*;
+use web_sys::{Element, HtmlElement};
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+fn document() -> web_sys::Document {
+    web_sys::window().unwrap().document().unwrap()
+}
+
+/// Loads the token and component stylesheets once per test page.
+fn load_styles() {
+    let document = document();
+    if document.get_element_by_id("penoos-test-styles").is_some() {
+        return;
+    }
+    let style = document.create_element("style").unwrap();
+    style.set_id("penoos-test-styles");
+    style.set_text_content(Some(&format!("{}\n{}", to_css(&Theme::builtin()), CSS)));
+    document.body().unwrap().append_child(&style).unwrap();
+}
+
+fn computed(element: &Element, property: &str) -> String {
+    web_sys::window()
+        .unwrap()
+        .get_computed_style(element)
+        .unwrap()
+        .unwrap()
+        .get_property_value(property)
+        .unwrap()
+}
+
+/// A host element for one test, with an explicit theme and direction.
+fn host(theme: &str, dir: &str) -> Element {
+    load_styles();
+    let host = document().create_element("div").unwrap();
+    host.set_attribute("data-theme", theme).unwrap();
+    host.set_attribute("dir", dir).unwrap();
+    // The token stylesheet sets variables on `[data-theme]`, so the host carries the mode.
+    host.set_attribute(
+        "style",
+        "background: var(--penoos-color-surface); color: var(--penoos-color-text-primary);",
+    )
+    .unwrap();
+    document().body().unwrap().append_child(&host).unwrap();
+    host
+}
+
+/// Parses `rgb(r, g, b)` or `rgba(r, g, b, a)`.
+fn rgb(text: &str) -> (f64, f64, f64) {
+    let inner = text.split('(').nth(1).unwrap().trim_end_matches(')');
+    let parts: Vec<f64> = inner
+        .split(',')
+        .map(|p| p.trim().parse().unwrap())
+        .collect();
+    (parts[0], parts[1], parts[2])
+}
+
+fn luminance((r, g, b): (f64, f64, f64)) -> f64 {
+    let channel = |v: f64| {
+        let c = v / 255.0;
+        if c <= 0.03928 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+fn contrast(a: (f64, f64, f64), b: (f64, f64, f64)) -> f64 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+#[wasm_bindgen_test]
+fn the_button_takes_its_colors_from_the_tokens_in_light_and_dark() {
+    for (theme, accent) in [
+        ("light", (37.0, 99.0, 235.0)),
+        ("dark", (96.0, 165.0, 250.0)),
+    ] {
+        let host = host(theme, "ltr");
+        let m = mount(
+            |r| button(r, ButtonProps::new("Save")),
+            WebRenderer::new().unwrap(),
+        );
+        host.append_child(&m.root).unwrap();
+        let button: Element = m.root.clone().dyn_into().unwrap();
+        assert_eq!(
+            rgb(&computed(&button, "background-color")),
+            accent,
+            "{theme}"
+        );
+    }
+}
+
+#[wasm_bindgen_test]
+fn every_button_variant_meets_text_contrast_in_both_themes() {
+    for theme in ["light", "dark"] {
+        for variant in [
+            ButtonVariant::Default,
+            ButtonVariant::Outline,
+            ButtonVariant::Ghost,
+            ButtonVariant::Destructive,
+        ] {
+            let host = host(theme, "ltr");
+            let m = mount(
+                |r| button(r, ButtonProps::new("Label").variant(variant)),
+                WebRenderer::new().unwrap(),
+            );
+            host.append_child(&m.root).unwrap();
+            let element: Element = m.root.clone().dyn_into().unwrap();
+            let text = rgb(&computed(&element, "color"));
+            let mut background = computed(&element, "background-color");
+            if background.contains("rgba(0, 0, 0, 0)") {
+                // Transparent buttons sit on the host's surface.
+                background = computed(&host, "background-color");
+            }
+            let ratio = contrast(text, rgb(&background));
+            assert!(ratio >= 4.5, "{variant:?} on {theme}: contrast {ratio:.2}");
+        }
+    }
+}
+
+#[wasm_bindgen_test]
+fn controls_are_at_least_as_large_as_the_target_minimum() {
+    let host = host("light", "ltr");
+    let m = mount(
+        |r| button(r, ButtonProps::new("Go")),
+        WebRenderer::new().unwrap(),
+    );
+    host.append_child(&m.root).unwrap();
+    let element: HtmlElement = m.root.clone().dyn_into().unwrap();
+    let rect = element.get_bounding_client_rect();
+    assert!(
+        rect.height() >= 24.0 && rect.width() >= 24.0,
+        "{}x{}",
+        rect.width(),
+        rect.height()
+    );
+    assert_eq!(computed(&element, "min-height"), "44px");
+}
+
+#[wasm_bindgen_test]
+fn a_focused_button_shows_the_focus_ring() {
+    let host = host("light", "ltr");
+    let m = mount(
+        |r| button(r, ButtonProps::new("Go")),
+        WebRenderer::new().unwrap(),
+    );
+    host.append_child(&m.root).unwrap();
+    let element: HtmlElement = m.root.clone().dyn_into().unwrap();
+    element.focus().unwrap();
+    assert_eq!(computed(&element, "outline-style"), "solid");
+    assert_eq!(computed(&element, "outline-width"), "2px");
+    assert_eq!(
+        rgb(&computed(&element, "outline-color")),
+        (29.0, 78.0, 216.0)
+    );
+}
+
+#[wasm_bindgen_test]
+fn the_switch_thumb_moves_toward_the_end_in_both_directions() {
+    for (dir, expected) in [
+        ("ltr", "matrix(1, 0, 0, 1, 20, 0)"),
+        ("rtl", "matrix(1, 0, 0, 1, -20, 0)"),
+    ] {
+        let host = host("light", dir);
+        let on = Signal::new(true);
+        let m = mount(
+            |r| switch(r, ToggleProps::new("s", "Dark mode", Model::new(on))),
+            WebRenderer::new().unwrap(),
+        );
+        host.append_child(&m.root).unwrap();
+        let wrapper: Element = m.root.clone().dyn_into().unwrap();
+        let thumb = wrapper
+            .query_selector(".penoos-toggle__mark")
+            .unwrap()
+            .unwrap();
+        assert_eq!(computed(&thumb, "transform"), expected, "{dir}");
+        let control = wrapper.query_selector("button").unwrap().unwrap();
+        assert_eq!(
+            control.get_attribute("aria-checked").as_deref(),
+            Some("true")
+        );
+    }
+}

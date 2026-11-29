@@ -1,0 +1,8 @@
+[component]
+name = "badge"
+version = "0.1.0"
+description = "A short label such as a status or a count."
+deps = ["base"]
+tokens = ["color.text.primary", "color.surface-raised", "color.accent", "color.danger", "font.size.small", "space.1", "space.2"]
+files = ["crates/ui/penoos-ui-components/src/display.rs"]
+a11y = "Plain text with a border, so its meaning never depends on color alone."

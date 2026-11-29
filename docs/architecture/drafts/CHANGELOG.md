@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.49.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 5 steps 1, 3, and 4 (first part): new crates `penoos-ui-tokens` (TOML theme reader, built-in theme, WCAG contrast check, CSS, Rust and Tailwind output), `penoos-ui-components` (Button, Text field, Checkbox, Switch, Card, Badge, Alert, Separator, Spinner, Progress, Skeleton, and a token-based stylesheet), and `penoos-registry` (component manifests, SHA-256 checksummed `registry/index.json`, dependency resolution, drift check). The `registry/` folder holds 12 manifests.
+- Chrome tests that read computed styles for dark mode, contrast of every button variant, focus ring, target size, and right-to-left.
+
+### Changed
+
+- Roadmap (v0.36.0): Phase 5 status. Doc 07 (v0.3.5): new §8.1. Doc 19 (v0.2.2): new §4.1. Index version 0.49.0.
+
 ## [0.48.0] - 2026-11-29
 
 ### Added

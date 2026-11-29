@@ -1,0 +1,165 @@
+/* Penoos UI components. Uses semantic tokens only, logical properties, and no fixed colors.
+   Load it after the generated token stylesheet. */
+
+.penoos-button, .penoos-input, .penoos-checkbox, .penoos-switch {
+  font: inherit;
+  font-family: var(--penoos-font-family-sans);
+  font-size: var(--penoos-font-size-body);
+  line-height: var(--penoos-font-line-height-body);
+}
+
+/* Focus: one visible ring for every interactive part (WCAG 2.4.7, 2.4.11). */
+.penoos-button:focus-visible,
+.penoos-input:focus-visible,
+.penoos-checkbox:focus-visible,
+.penoos-switch:focus-visible {
+  outline: var(--penoos-border-width-focus) solid var(--penoos-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Button ---- */
+.penoos-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--penoos-space-2);
+  min-block-size: var(--penoos-size-control-height);
+  min-inline-size: var(--penoos-size-control-height);
+  padding-inline: var(--penoos-space-4);
+  border: var(--penoos-border-width-default) solid transparent;
+  border-radius: var(--penoos-radius-control);
+  cursor: pointer;
+  transition: filter var(--penoos-motion-duration-fast) var(--penoos-motion-easing-standard);
+}
+.penoos-button:hover { filter: brightness(1.08); }
+.penoos-button--sm { min-block-size: 2rem; min-inline-size: 2rem; padding-inline: var(--penoos-space-3); font-size: var(--penoos-font-size-small); }
+.penoos-button--lg { min-block-size: 3.25rem; padding-inline: var(--penoos-space-6); }
+.penoos-button--default { background: var(--penoos-color-accent); color: var(--penoos-color-text-on-accent); }
+.penoos-button--outline { background: transparent; color: var(--penoos-color-text-primary); border-color: var(--penoos-color-border); }
+.penoos-button--ghost { background: transparent; color: var(--penoos-color-text-primary); }
+.penoos-button--destructive { background: var(--penoos-color-danger); color: var(--penoos-color-surface); }
+.penoos-button:disabled, .penoos-button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.6; filter: none; }
+
+/* ---- Field ---- */
+.penoos-field, .penoos-toggle { display: flex; flex-direction: column; gap: var(--penoos-space-1); }
+.penoos-toggle { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--penoos-space-3); }
+.penoos-label { color: var(--penoos-color-text-primary); font-size: var(--penoos-font-size-body); }
+.penoos-required { color: var(--penoos-color-danger); }
+.penoos-input {
+  min-block-size: var(--penoos-size-control-height);
+  padding-inline: var(--penoos-space-3);
+  background: var(--penoos-color-surface);
+  color: var(--penoos-color-text-primary);
+  border: var(--penoos-border-width-default) solid var(--penoos-color-border);
+  border-radius: var(--penoos-radius-control);
+}
+.penoos-input[aria-invalid="true"] { border-color: var(--penoos-color-danger); }
+.penoos-input:disabled { opacity: 0.6; cursor: not-allowed; }
+.penoos-help { margin: 0; color: var(--penoos-color-text-secondary); font-size: var(--penoos-font-size-small); }
+.penoos-error { margin: 0; color: var(--penoos-color-danger); font-size: var(--penoos-font-size-small); }
+.penoos-error:empty { display: none; }
+
+/* ---- Checkbox and switch ---- */
+.penoos-checkbox, .penoos-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: var(--penoos-color-surface);
+  border: var(--penoos-border-width-default) solid var(--penoos-color-border);
+  cursor: pointer;
+}
+.penoos-checkbox { inline-size: 1.5rem; block-size: 1.5rem; justify-content: center; border-radius: calc(var(--penoos-radius-control) / 2); }
+.penoos-checkbox[aria-checked="true"] { background: var(--penoos-color-accent); border-color: var(--penoos-color-accent); }
+.penoos-checkbox[aria-checked="true"] .penoos-toggle__mark { display: block; }
+.penoos-checkbox .penoos-toggle__mark { display: none; inline-size: 0.4rem; block-size: 0.75rem; border: solid var(--penoos-color-text-on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.penoos-switch { inline-size: 2.75rem; block-size: 1.5rem; border-radius: 999px; padding-inline: 2px; }
+.penoos-switch[aria-checked="true"] { background: var(--penoos-color-accent); border-color: var(--penoos-color-accent); }
+.penoos-switch .penoos-toggle__mark {
+  display: block;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  background: var(--penoos-color-text-primary);
+  transition: transform var(--penoos-motion-duration-fast) var(--penoos-motion-easing-standard);
+}
+.penoos-switch[aria-checked="true"] .penoos-toggle__mark { background: var(--penoos-color-text-on-accent); transform: translateX(1.25rem); }
+[dir="rtl"] .penoos-switch[aria-checked="true"] .penoos-toggle__mark { transform: translateX(-1.25rem); }
+.penoos-checkbox:disabled, .penoos-switch:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ---- Card ---- */
+.penoos-card {
+  padding: var(--penoos-space-4);
+  background: var(--penoos-color-surface-raised);
+  color: var(--penoos-color-text-primary);
+  border: var(--penoos-border-width-default) solid var(--penoos-color-border);
+  border-radius: var(--penoos-radius-card);
+  box-shadow: var(--penoos-shadow-page);
+}
+.penoos-card__title { margin: 0; font-size: var(--penoos-font-size-heading); }
+.penoos-card__description { margin: var(--penoos-space-1) 0 0; color: var(--penoos-color-text-secondary); }
+.penoos-card__content { margin-block-start: var(--penoos-space-4); }
+
+/* ---- Badge ---- */
+.penoos-badge {
+  display: inline-block;
+  padding-block: var(--penoos-space-1);
+  padding-inline: var(--penoos-space-2);
+  border: var(--penoos-border-width-default) solid currentColor;
+  border-radius: 999px;
+  font-size: var(--penoos-font-size-small);
+}
+.penoos-badge--default { color: var(--penoos-color-text-primary); }
+.penoos-badge--accent { color: var(--penoos-color-text-primary); background: var(--penoos-color-surface-raised); border-color: var(--penoos-color-accent); }
+.penoos-badge--danger { color: var(--penoos-color-danger); }
+
+/* ---- Alert ---- */
+.penoos-alert {
+  padding: var(--penoos-space-3) var(--penoos-space-4);
+  background: var(--penoos-color-surface-raised);
+  color: var(--penoos-color-text-primary);
+  border-inline-start: 4px solid var(--penoos-color-accent);
+  border-radius: var(--penoos-radius-control);
+}
+.penoos-alert--success { border-inline-start-color: var(--penoos-color-success); }
+.penoos-alert--warning { border-inline-start-color: var(--penoos-color-warning); }
+.penoos-alert--danger { border-inline-start-color: var(--penoos-color-danger); }
+.penoos-alert__title { display: block; }
+.penoos-alert__message { margin: var(--penoos-space-1) 0 0; }
+
+/* ---- Separator ---- */
+.penoos-separator { background: var(--penoos-color-border); }
+.penoos-separator--horizontal { block-size: var(--penoos-border-width-default); inline-size: 100%; }
+.penoos-separator--vertical { inline-size: var(--penoos-border-width-default); align-self: stretch; }
+
+/* ---- Spinner ---- */
+.penoos-spinner {
+  display: inline-block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 3px solid var(--penoos-color-border);
+  border-block-start-color: var(--penoos-color-accent);
+  border-radius: 50%;
+  animation: penoos-spin calc(var(--penoos-motion-duration-normal) * 4) linear infinite;
+}
+.penoos-spinner--inline { inline-size: 1rem; block-size: 1rem; border-width: 2px; }
+@keyframes penoos-spin { to { transform: rotate(360deg); } }
+
+/* ---- Progress ---- */
+.penoos-progress { overflow: hidden; block-size: 0.5rem; background: var(--penoos-color-surface-raised); border: var(--penoos-border-width-default) solid var(--penoos-color-border); border-radius: 999px; }
+.penoos-progress__bar { block-size: 100%; background: var(--penoos-color-accent); transition: width var(--penoos-motion-duration-normal) var(--penoos-motion-easing-standard); }
+.penoos-progress.is-indeterminate .penoos-progress__bar { inline-size: 40%; animation: penoos-slide calc(var(--penoos-motion-duration-normal) * 5) var(--penoos-motion-easing-standard) infinite; }
+@keyframes penoos-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* ---- Skeleton ---- */
+.penoos-skeleton { background: var(--penoos-color-surface-raised); border-radius: var(--penoos-radius-control); animation: penoos-pulse calc(var(--penoos-motion-duration-normal) * 6) ease-in-out infinite; }
+@keyframes penoos-pulse { 50% { opacity: 0.5; } }
+
+/* ---- Preferences ---- */
+@media (prefers-reduced-motion: reduce) {
+  .penoos-spinner, .penoos-skeleton, .penoos-progress.is-indeterminate .penoos-progress__bar { animation: none; }
+  .penoos-button, .penoos-switch .penoos-toggle__mark, .penoos-progress__bar { transition: none; }
+}
+@media (forced-colors: active) {
+  .penoos-button, .penoos-input, .penoos-checkbox, .penoos-switch { border: 1px solid ButtonText; }
+  .penoos-checkbox[aria-checked="true"], .penoos-switch[aria-checked="true"] { forced-color-adjust: none; background: Highlight; border-color: Highlight; }
+}

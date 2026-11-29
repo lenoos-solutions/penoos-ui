@@ -1,0 +1,8 @@
+[component]
+name = "switch"
+version = "0.1.0"
+description = "An on and off switch bound to a boolean model."
+deps = ["base"]
+tokens = ["color.surface", "color.accent", "color.border", "color.text.primary", "color.text.on-accent", "motion.duration.fast", "space.3"]
+files = ["crates/ui/penoos-ui-components/src/toggle.rs"]
+a11y = "role switch with aria-checked driven by the model. The thumb moves toward the end in both left-to-right and right-to-left layouts."

@@ -253,6 +253,14 @@ name = "penoos-reactive"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-registry"
+version = "0.1.0"
+dependencies = [
+ "penoos-json",
+ "penoos-ui-tokens",
+]
+
+[[package]]
 name = "penoos-router"
 version = "0.1.0"
 dependencies = [
@@ -309,6 +317,24 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
 ]
+
+[[package]]
+name = "penoos-ui-components"
+version = "0.1.0"
+dependencies = [
+ "penoos-backend-web",
+ "penoos-reactive",
+ "penoos-ssr",
+ "penoos-ui-tokens",
+ "penoos-view",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+ "web-sys",
+]
+
+[[package]]
+name = "penoos-ui-tokens"
+version = "0.1.0"
 
 [[package]]
 name = "penoos-validate"

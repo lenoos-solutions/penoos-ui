@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -92,6 +92,18 @@ Rules:
 - Every color pair used for text on a surface must pass the contrast check at build time (4.5:1 for normal text, 3:1 for large text and UI components). A theme that fails the check fails `penoos build` unless the app sets `theme.allow-contrast-warnings = true`, which the runtime reports in the devtools.
 - A theme is validated against the token schema. Unknown tokens are errors, so typos are caught at build time.
 
+### 4.1 Implementation status (Phase 5 step 1)
+
+`penoos-ui-tokens` (`crates/ui/penoos-ui-tokens`, no dependencies) implements the token pipeline:
+
+- A reader for the TOML subset a theme needs (tables, dotted and quoted keys, scalars, one-line arrays). Every error has a line number, and unsupported syntax is an error.
+- `Theme::builtin()` is `penoos-default` with 24 mode-dependent and 22 mode-independent tokens. `Theme::from_toml` extends it. Unknown bases, tables, and tokens are errors, color tokens must be opaque hex, and every value is checked for CSS safety (no `;`, braces, comments, `url(`, `expression(`, `@`, or `!important`).
+- Layers: `base`, `light`, `dark`, and a high-contrast overlay per base mode. `[theme.high-contrast.color]` applies to both, and `[theme.high-contrast.light.*]` and `[theme.high-contrast.dark.*]` target one. This differs a little from the single overlay in the example above, because one overlay cannot give a focus ring that has 3:1 contrast on both a white and a black surface.
+- `check_contrast` checks nine pairs (text, secondary text, text on accent, danger, success, warning, focus ring, border) in light, dark, and both overlays, and lists every failing pair with its context and ratio. A theme that fails is an error in the CLI unless `allow-contrast-warnings` is set (OQ-THM-02).
+- Output from one resolved set: `to_css` (`:root` and `[data-theme]`, `prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion`, `forced-colors`), `to_rust_constants` (one constant per custom property name), and `to_tailwind_preset` (utility names mapped to the same variables). A test checks that every variable in the Tailwind preset is defined in the CSS.
+
+Not yet: the `penoos.toml` runtime section, environment overrides, the `Theme` as a compile-time Rust value, and persistence of the user's choice (it needs the storage layer in the provider).
+
 ## 5. Runtime switching
 
 - `ThemeProvider` holds the active mode and the active theme as signals (see [05](./05-reactivity-router-state.md)). Switching the mode updates only the signal. Components that read a token subscribe to that token, so unrelated components do not re-render. The handle that components read (`use_theme`) is defined in [22](./22-providers-i18n-and-access.md) §3.
@@ -155,6 +167,7 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 11. Change log for this document
 
+- 0.2.2 (2026-11-29): implementation status (§4.1).
 - 0.2.1 (2026-11-29): OQ-THM-02 accepted: hard failure at 4.5:1 for text and 3:1 for non-text, with a logged override (register 20 v0.10.0).
 - 0.2.0 (2026-11-29): OQ-THM-02 leaning recorded in §10 (hard failure at 4.5:1 and 3:1, logged override). Leaning, not Accepted.
 - 0.1.1 (2026-11-28): runtime switching points to the `use_theme` handle in [22](./22-providers-i18n-and-access.md) §3.

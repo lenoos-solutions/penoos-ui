@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.4      |
+| Version      | 0.3.5      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 ## 1. Component system overview
 
@@ -125,6 +125,23 @@ A component is "done" when it has:
 6. Dark mode and RTL checked in the visual test suite.
 7. No `unsafe` code.
 8. `penoos fmt --check` passes and `penoos lint` has no `deny` findings. Each `warn` finding is fixed or suppressed with a reason ([08](./08-tooling-cli-devtools.md) §3.1).
+
+### 8.1 Implementation status (Phase 5)
+
+`penoos-ui-components` (`crates/ui/penoos-ui-components`) has the first P0 components: Button, Text field (Input, Label, help and error text), Checkbox, Switch, Card, Badge, Alert, Separator, Spinner, Progress, and Skeleton. Against the quality bar:
+
+1. Typed props: builders and enums for variants, with reactive props as signals. Done.
+2. Styling paths: the pure CSS path is complete (`css/components.css`). The Tailwind path is **not supported yet**, and each registry entry's README will say so until the preset classes exist. No visual parity test is possible before that.
+3. Tests: unit tests on the recording renderer, exact SSR snapshots, and five Chrome tests that read computed styles. Done.
+4. Keyboard and screen reader: roles, names, descriptions, and live regions are tested by a small tree checker (`tests/a11y.rs`) over a page that uses every component, and the checker has its own negative tests. A real screen reader pass is a manual step.
+5. Demo and README: the examples are in the tests. READMEs per registry entry are open.
+6. Dark mode and RTL: the Chrome tests check the button colors in both themes, text contrast for every button variant in both themes (4.5:1), the focus ring, the 44 px control height, and the switch thumb direction under `dir="rtl"`. The stylesheet is also checked on the host for logical properties, token-only colors, reduced motion, and forced colors.
+7. No `unsafe` code: the workspace forbids it.
+8. `penoos fmt` and `penoos lint`: the CLI does not exist yet (Phase 6).
+
+Not yet in this crate: Radio group, Textarea, Select, Dialog, Sheet, Tabs, Tooltip, Popover, Toast, Avatar, Form and Field, and Table. The ones that manage focus (Dialog, Sheet, Popover, Select, Tabs, Tooltip) need a focus-trap and an overlay layer first.
+
+The registry (`registry/`, crate `penoos-registry`) implements §3: each component has a `component.toml`, and `registry/index.json` lists every file with a SHA-256 checksum. `cargo run -p penoos-registry -- index` regenerates it and `-- check` verifies it. A test fails when the committed index is stale. Manifests are validated: names, versions, safe relative file paths, known tokens, known dependencies, and no cycles. In this stage a manifest points at the crate's source files, so there is one source of truth. The `penoos add` and `penoos update` commands that use the index come with the CLI (Phase 6).
 
 ## 9. Forms, validation, and help text
 
@@ -290,6 +307,7 @@ Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md
 
 | Version | Date       | Change |
 |---------|------------|--------|
+| 0.3.5   | 2026-11-29 | Implementation status (§8.1) for the first P0 components and the registry. |
 | 0.3.4   | 2026-11-29 | OQ-TIME-01 decided (register 20 v0.11.0): `jiff` behind opt-in feature `time-jiff`, Penoos-owned wrappers, no bundled JS Temporal polyfill. |
 | 0.3.3   | 2026-11-29 | OQ-I18N-02 and OQ-DND-01 accepted (register 20 v0.10.0). The Jalali bundle and the fractional-index order are now decisions. |
 | 0.3.2   | 2026-11-29 | Jalali calendar leaning (OQ-I18N-02) and fractional-index reordering leaning (OQ-DND-01) recorded, both Leaning, not Accepted. Removed a duplicated register sentence in §14. |
