@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.25.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 step 4 (complete): `penoos-validate` crate. It has rules (`string`, `integer`, `boolean`, `array`, `custom`), `Schema` with `required` and `optional`, and a nested `ValidationErrors` tree shaped like doc 07 §9.2. Every error is collected, not only the first.
+
+### Changed
+
+- Doc 10 Phase 2 step 4: `penoos-validate` marked done. Roadmap version 0.13.0.
+- Index version 0.25.0.
+
 ## [0.24.0] - 2026-11-29
 
 ### Added

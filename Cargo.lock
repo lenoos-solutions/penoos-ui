@@ -13,3 +13,10 @@ version = "0.1.0"
 [[package]]
 name = "penoos-runtime"
 version = "0.1.0"
+
+[[package]]
+name = "penoos-validate"
+version = "0.1.0"
+dependencies = [
+ "penoos-json",
+]
