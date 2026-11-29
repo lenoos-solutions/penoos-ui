@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.56.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 8 native GTK and desktop first part: new `penoos-backend-gtk` (native widget tree, real GTK 4 feature entry point, listeners and capability checks), `penoos-backend-desktop` (explicit native/webview mode), `penoos-native-gtk-hello`, and `penoos-desktop-hello`. Native contract tests pass.
+
+### Changed
+
+- Roadmap (v0.43.0): Phase 8 status; real window gates need GTK 4 development libraries and a display. Index version 0.56.0.
+
 ## [0.55.0] - 2026-11-29
 
 ### Added

@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/core/penoos-platform",
+    "crates/backends/penoos-backend-desktop",
+    "crates/backends/penoos-backend-gtk",
     "crates/core/penoos-reactive",
     "crates/core/penoos-runtime",
     "crates/framework/penoos-acl",
@@ -25,6 +27,8 @@ members = [
     "crates/platform-api/penoos-validate",
     "crates/platform-api/penoos-web-api",
     "examples/blog-ssg",
+    "examples/native-gtk-hello",
+    "examples/desktop-hello",
     "examples/counter-csr",
     "examples/module-swap-spike",
     "examples/platform-sample",

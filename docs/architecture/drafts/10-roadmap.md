@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.42.0      |
+| Version      | 0.43.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -174,14 +174,14 @@ Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passe
 **Goal**: first native targets.
 
 Steps:
-1. `penoos-backend-gtk` implementing the platform traits for the view tree.
-2. Desktop window backend with webview (phase 1 of D2), tokens mapped to CSS.
-3. Capability layer: clipboard, file dialog, notifications.
-4. `native-gtk-hello` and a desktop example.
+1. `penoos-backend-gtk` implementing the platform traits for the view tree. Done: native tree, attributes, classes, styles, form values, listeners, capability support, and subtree listener cleanup. The `gtk4` feature opens a real GTK 4 window when `libgtk-4-dev` is present.
+2. Desktop window backend with webview (phase 1 of D2), tokens mapped to CSS. Partly done: `penoos-backend-desktop` has an explicit `Native` or `Webview` mode and the native GTK renderer. Webview execution needs `wry`/platform window dependencies.
+3. Capability layer: clipboard, file dialog, notifications. Partly done: GTK capabilities are declared. Real clipboard, file-dialog and notification adapters remain platform bindings.
+4. `native-gtk-hello` and a desktop example. Done.
 5. Packaging helper (Flatpak manifest template).
 6. Native number, date, and plural formatting through ICU4X behind the opt-in feature `i18n-icu`, since `Intl` is not available on native targets (22 §4, OQ-I18N-01).
 
-Exit gate: `native-gtk-hello` runs on Linux CI; backend contract tests pass.
+Exit gate: `native-gtk-hello` runs on Linux CI; backend contract tests pass. Contract tests pass in the host and the GTK 4 feature is ready. A display and `libgtk-4-dev` are required for the real window run and could not be installed through sudo here.
 
 ### Phase 9: Android and iOS (8 weeks)
 
