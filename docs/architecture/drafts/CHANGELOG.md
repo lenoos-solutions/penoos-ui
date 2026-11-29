@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.46.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 4 step 4: `penoos_backend_web::hydrate` with the `View` trait, `Mode::{Dev, Production}`, mismatch reports with a DOM path, and `read_data` for embedded loader data. Five Chrome tests.
+
+### Changed
+
+- Roadmap (v0.33.0): Phase 4 step 4 done. Doc 06 (v0.1.3): new §3.3.1. Index version 0.46.0.
+
 ## [0.45.0] - 2026-11-29
 
 ### Added

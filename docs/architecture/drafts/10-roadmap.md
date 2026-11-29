@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.32.0      |
+| Version      | 0.33.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -110,7 +110,7 @@ Steps:
 1. `penoos-router` with nested routes, typed params, guards, and loaders. Partly done: nested and named routes, typed params, glob and rest patterns, priority and conflict detection, `url_for`, guards and hooks, runtime route changes, `Outlet` and `link`. Loaders wait for step 3 (they need the SSR data path). See doc 05 §4.9.
 2. History and memory modes. Done: `History`, `MemoryHistory`, and `BrowserHistory` (`penoos-backend-web`) with popstate handling and undo of a cancelled move. Hash and static modes are open.
 3. `penoos-ssr` with escaping, streaming, and serialized loader data. Partly done: escaping, the HTML renderer, the document shell with safe loader-data embedding, and shell/tail split for streaming (06 §3.2.1). Async loaders and suspended regions are open.
-4. Hydration with mismatch detection in dev.
+4. Hydration with mismatch detection in dev. Done: compare-and-swap hydration with a DOM-path mismatch report (06 §3.3.1). Adopting server nodes in place is open.
 5. `penoos-server-fn` and an HTTP adapter (one adapter first).
 6. `todo-ssr-hydrate` example and Playwright test.
 7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5).

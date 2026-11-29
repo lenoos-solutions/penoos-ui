@@ -163,8 +163,11 @@ name = "penoos-backend-web"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "penoos-json",
+ "penoos-macros",
  "penoos-reactive",
  "penoos-router",
+ "penoos-ssr",
  "penoos-view",
  "wasm-bindgen",
  "wasm-bindgen-test",

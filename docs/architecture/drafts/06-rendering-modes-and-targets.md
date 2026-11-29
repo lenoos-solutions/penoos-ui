@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.2      |
+| Version      | 0.1.3      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -70,6 +70,17 @@ Not yet: async loaders and suspended regions, a server adapter, and hydration (Â
 - Hydration walks the existing DOM in the same order the server produced it, and attaches bindings.
 - Mismatch policy: in dev, error with a diff. In production, fall back to a client render of the affected subtree and log a warning.
 - Event listeners attach after hydration. Before that, interactive elements show a readable server state.
+
+### 3.3.1 Implementation status (Phase 4 step 4)
+
+`penoos_backend_web::hydrate` (`hydrate.rs`) implements hydration by comparison and swap:
+
+1. The client renders the same `View` to HTML with `penoos-ssr` and parses it into a detached element.
+2. It compares that tree to the server DOM node by node (type, name, sorted attributes, text and comment data). The first difference is reported as a DOM path with both sides, for example `div#app > BUTTON:nth-child(1)`.
+3. On a match, the interactive view is built with `WebRenderer` and replaces the server nodes. The trees are equal, so nothing changes on screen, and `on_mount` hooks run after the swap.
+4. On a mismatch, `Mode::Dev` returns the `Mismatch` and leaves the page untouched. `Mode::Production` renders the client view anyway and logs a warning, which is the policy above.
+
+One `View` definition (`fn build<R: Renderer>(&self, r)`) serves the server and the browser. `read_data(key)` returns the loader data the server embedded. The swap rebuilds the nodes rather than adopting them, because a view may create nodes in any order (a block's marker is created before its items but sits after them). Adopting server nodes in place is a later optimization for large pages. Browser tests (Chrome) cover a match, a dev mismatch, a production fallback, an extra server node, and reading embedded data.
 
 ## 4. SSG (static site generation)
 

@@ -12,8 +12,10 @@
 #![cfg(target_arch = "wasm32")]
 
 mod history;
+mod hydrate;
 
 pub use history::{follow_popstate, BrowserHistory, PopListener};
+pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
 
 use js_sys::Function;
 use penoos_view::{ListenerId, ListenerOptions, Renderer};
