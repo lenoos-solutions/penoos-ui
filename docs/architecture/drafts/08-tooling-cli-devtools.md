@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.0      |
+| Version      | 0.5.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -31,6 +31,21 @@ Rules:
 - Exit codes are documented and stable (0 success, 1 user error, 2 toolchain error, 3 internal error).
 - Commands never modify files outside the project root without an explicit flag.
 - Configuration comes from `penoos.toml`, then environment variables (`PENOOS_*`), then flags, in that order of increasing priority.
+
+### 1.1 Implementation status (Phase 6 steps 1, 2, and 7, first part)
+
+`penoos-cli` (`crates/tooling/penoos-cli`, binary `penoos`) implements these commands. Each is a function over an `Env` (working directory, output streams, and a tool probe), so the tests run them in-process.
+
+| Command | Status |
+|---------|--------|
+| `new <name> [--template csr] [--dir <path>]` | Done. Refuses bad names and non-empty folders. Only the `csr` template exists. |
+| `doctor` | Done. Required: Rust 1.100 or newer, cargo, and the wasm32 target (exit code 2 when missing). Optional: wasm-bindgen, Chrome or Chromium, Node. |
+| `tokens [<theme.toml>] [--out <dir>] [--allow-contrast-warnings]` | Done. Runs the contrast check first, then writes `tokens.css`, `tokens.rs`, and `tailwind-preset.js`. A failing theme writes nothing. |
+| `i18n check [--dir] [--default] [--used <src>]` | Done: missing and extra keys, placeholder mismatches, and plural categories fail. Missing categories and unused keys warn. |
+| `add <component>... [--source] [--dest] [--force]` and `list` | Done. Dependencies are resolved first, the source files are verified against the index checksums before copying, and `penoos.lock` records the checksum of each copied file. A file you edited is kept unless `--force` is given, and a pristine copy is updated silently. |
+| `dev`, `build`, `serve`, `test`, `update`, `fmt`, `lint`, `native`, `pwa`, `plugin`, `bench` | Not yet. |
+
+Exit codes follow the rules above: 0 success, 1 user error (bad arguments or a failed command), 2 toolchain error. `--help` per command and the `--json` mode are open. The argument parser is custom (about 100 lines, no dependency): it refuses unknown options, repeated options, and missing values, which settles the first open item in §8 for now.
 
 ## 2. Dev server and hot reload
 
@@ -222,6 +237,6 @@ flowchart LR
 Register IDs: OQ-TOOL-01, OQ-TOOL-02, OQ-LINT-01, and OQ-LINT-02 in [20](./20-decisions-and-open-questions.md).
 
 - Feasibility of module-swap logic hot reload: closed by the phase 2 spike (OQ-TOOL-01). Fallback is full reload.
-- Whether the CLI should use `clap` or a custom parser (D3 scope).
+- Whether the CLI should use `clap` or a custom parser (D3 scope). A custom parser is in use (§1.1). Revisit if the command set grows a lot.
 - Whether `fmt` formats `view!` bodies with its own formatter or a macro-aware rustfmt plugin. OQ-LINT-01.
 - Whether lint and format ship as a language server in 1.0 or only as CLI commands. OQ-LINT-02.

@@ -11,6 +11,7 @@ members = [
     "crates/framework/penoos-router",
     "crates/framework/penoos-server-fn",
     "crates/framework/penoos-state",
+    "crates/tooling/penoos-cli",
     "crates/tooling/penoos-registry",
     "crates/ui/penoos-ui-components",
     "crates/ui/penoos-ui-tokens",

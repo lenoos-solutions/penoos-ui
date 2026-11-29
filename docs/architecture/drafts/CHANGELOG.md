@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.52.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 6 steps 1, 2, and 7 (first part): new crate `penoos-cli` with the `penoos` binary and the commands `new`, `doctor`, `tokens`, `i18n check`, `add`, and `list`. 20 in-process tests, including checksum verification, edit detection, and exit codes. `Catalog::extend` in `penoos-i18n`.
+
+### Changed
+
+- Roadmap (v0.39.0): Phase 6 status. Doc 08 (v0.5.1): new §1.1. Index version 0.52.0.
+
 ## [0.51.0] - 2026-11-29
 
 ### Added

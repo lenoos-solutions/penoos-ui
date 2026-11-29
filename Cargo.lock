@@ -188,6 +188,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-cli"
+version = "0.1.0"
+dependencies = [
+ "penoos-i18n",
+ "penoos-registry",
+ "penoos-toml",
+ "penoos-ui-tokens",
+]
+
+[[package]]
 name = "penoos-counter-csr"
 version = "0.1.0"
 dependencies = [

@@ -99,6 +99,11 @@ impl Catalog {
         Ok(())
     }
 
+    /// Adds every message of `other`. A key that is in both takes the value from `other`.
+    pub fn extend(&mut self, other: Catalog) {
+        self.messages.extend(other.messages);
+    }
+
     /// The message for `key`.
     pub fn get(&self, key: &str) -> Option<&Message> {
         self.messages.get(key)
