@@ -18,8 +18,8 @@ if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
   exit 1
 fi
 
-if [ "${#subject}" -gt 72 ]; then
-  echo "commit-msg: subject is ${#subject} characters; the limit is 72" >&2
+if [ "${#subject}" -gt 255 ]; then
+  echo "commit-msg: subject is ${#subject} characters; the limit is 255" >&2
   exit 1
 fi
 

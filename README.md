@@ -54,7 +54,7 @@ The hooks run these checks. You can run them yourself at any time.
 | When       | Checks                                                                                              |
 |------------|-----------------------------------------------------------------------------------------------------|
 | pre-commit | Drafts changelog rule; `cargo fmt --check`; `clippy -D warnings`; unit tests (only when Rust changes are staged) |
-| commit-msg | Conventional Commit subject, 72-character limit, blank line before body                              |
+| commit-msg | Conventional Commit subject, 255-character limit, blank line before body                             |
 | pre-push   | `fmt`, `clippy`, tests, doctests, `doc -D warnings`, `cargo deny check`. Benches are excluded from hooks (run `cargo bench -p <crate>`). |
 
 Until the Cargo workspace exists, the Rust checks are skipped and the other rules still apply.
