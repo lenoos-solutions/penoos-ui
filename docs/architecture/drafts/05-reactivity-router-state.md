@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.4      |
+| Version      | 0.6.5      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -77,6 +77,7 @@ Scopes are a tree. Disposing a parent disposes all children. The router, error b
 - Declared with `#[derive(Props)]` on a typed struct. A field is required unless it is `Option<T>` or has `#[prop(default = ...)]`.
 - Implementation status (Phase 3 step 2): `#[derive(Props)]` generates a `<Name>Builder` whose `build()` returns `PropsError` for the first missing required prop. The read-only `Prop<T>` handles, validation, and reactive prop updates follow in step 7.
 - Implementation status (Phase 3 step 3): `show`, `switch`, and `for_each` in `penoos-view`. Each branch or item is built in its own scope, and the scope is disposed when the branch or item is removed. `for_each` keys items by a unique key, rebuilds an item whose value changed, and keeps the node of an unchanged item. Reordering re-inserts retained nodes, which is O(n) per update. Macro syntax (`<Show>`, `<For>`) follows in step 6.
+- Implementation status (Phase 3 step 4): `boundary` in `penoos-view` catches a panic from the synchronous build of a subtree. The boundary disposes that subtree's scope and renders a fallback that receives the message. Panics in effects that run later are not caught here. Those errors are returned as `Result` values by the data source.
 - Each prop reaches the child as a read-only `Prop<T>` handle (`get`, `with`). It has no `set`, so a child cannot write a prop. This is the compile-time form of one-way data flow.
 - Props are reactive. When the parent's value changes, only the bindings that read the prop update; the child is not re-created.
 - `#[prop(validate = rule)]` uses the rules in `penoos-validate`. In dev, a failed rule logs a warning with the component name. In release, a declared default is used; without a default, the error goes to the nearest error boundary.

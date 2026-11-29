@@ -11,10 +11,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 pub mod block;
+pub mod boundary;
 pub mod props;
 pub mod testing;
 
 pub use block::{for_each, show, switch, Branch};
+pub use boundary::boundary;
 pub use props::PropsError;
 
 /// The operations a backend must provide to build and update a view.

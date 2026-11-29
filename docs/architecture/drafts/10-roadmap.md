@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.21.0      |
+| Version      | 0.22.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -95,7 +95,7 @@ Steps:
 1. `view!` macro with compile-time element checks and bindings. Done: `penoos-macros` (parser, expansion, catalogue) and `penoos-view` (renderer trait, mount, recording renderer). Behavior tests and `trybuild` compile-fail tests pass.
 2. `#[component]` and `#[derive(Props)]`. Done: `#[derive(Props)]` generates a `<Name>Builder` with `build()` returning `PropsError` for a missing required prop, `Option` fields default to `None`, and `#[prop(default = expr)]` sets a default. `#[component]` checks PascalCase, one props argument, and synchronous. Tests and `trybuild` cases pass. Props validation (`#[prop(validate)]`) remains in step 7.
 3. Keyed and conditional blocks. Done: `show`, `switch`, and `for_each` in `penoos-view` (`block.rs`). Each branch or item has its own scope that is disposed on removal. `for_each` keys items, keeps nodes of unchanged items, and rebuilds changed values. Behavior tests cover toggling, arm switching, identity after reorder, effect disposal, and duplicate keys. Macro syntax follows in step 6.
-4. Error boundary on web.
+4. Error boundary. Done: `boundary` in `penoos-view` (`boundary.rs`) builds its subtree in a scope under `catch_unwind`. A panic disposes that scope, so its effects stop, and the fallback renders with the panic message at the boundary's position. Behavior tests cover success, `&str` and formatted panic payloads, effect disposal, and placement. Guarding late effect errors and the web target follow in step 5.
 5. `penoos-backend-web` and the `counter-csr` example.
 6. Macro `trybuild` tests and expansion snapshots.
 7. Props (one-way and validated), `model` two-way binding, default, named, and scoped slots, built-in directives, and hooks with lifecycle (05 §2, §9, §10).

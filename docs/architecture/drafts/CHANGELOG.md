@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.35.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 4 (error boundary): `boundary` in `penoos-view`. A panic in the synchronous build of a subtree disposes its scope and renders a fallback with the message. Behavior tests cover success, panic payloads, effect disposal, and placement.
+
+### Changed
+
+- Roadmap (v0.22.0): Phase 3 step 4 is done.
+- Doc 05 (v0.6.5): implementation status for step 4 added under §2.1.
+- Drafts index version 0.35.0.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added
