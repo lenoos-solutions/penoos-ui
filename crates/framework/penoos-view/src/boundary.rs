@@ -4,6 +4,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use penoos_reactive::{untrack, Scope};
 
+use crate::mount::BuildGuard;
 use crate::{append_child, create_text, insert_before, Renderer, Shared};
 
 /// Builds `build` inside its own scope. If it panics, the scope is disposed and `fallback`
@@ -18,6 +19,7 @@ where
     B: FnOnce(&Shared<R>) -> R::Node,
     F: FnOnce(&Shared<R>, &str) -> R::Node,
 {
+    let _build = BuildGuard::enter(true);
     let marker = create_text(r, "");
     append_child(r, parent, &marker);
 

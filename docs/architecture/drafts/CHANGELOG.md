@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.41.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 7 (lifecycle hooks): `on_cleanup` in `penoos-reactive` registers a callback that runs when the owning scope is disposed. Callbacks run last registered first, after child scopes and before the scope's nodes are released, and they may write signals. `on_mount` in `penoos-view` (`mount.rs`) queues a callback until the outermost build has inserted its nodes. A `show`, `switch`, `for_each`, or `boundary` build drains the queue when it finishes. `mount` does not drain, so the caller calls `Mounted::run_mount_hooks` after attaching the root. Tests cover cleanup order, child before parent, a cleanup that writes a signal, a root hook that waits for attach, and a branch hook that sees its node.
+
+### Changed
+
+- Roadmap (v0.28.0): lifecycle hooks are done in step 7. The `model:` macro syntax, slots, directives, and the benchmark are still open.
+- Doc 05 (v0.6.11): §10.2 lifecycle table lists the implemented `on_mount` and `on_cleanup`.
+- Drafts index version 0.41.0.
+
 ## [0.40.0] - 2026-11-29
 
 ### Added

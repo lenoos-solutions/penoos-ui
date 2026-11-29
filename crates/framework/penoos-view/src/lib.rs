@@ -12,12 +12,14 @@ use std::rc::Rc;
 
 pub mod block;
 pub mod boundary;
+mod mount;
 pub mod prop;
 pub mod props;
 pub mod testing;
 
 pub use block::{for_each, show, switch, Branch};
 pub use boundary::boundary;
+pub use mount::on_mount;
 pub use prop::{Model, Prop};
 pub use props::PropsError;
 
@@ -119,6 +121,16 @@ pub struct Mounted<R: Renderer> {
     pub root: R::Node,
 }
 
+impl<R: Renderer> Mounted<R> {
+    /// Runs the `on_mount` hooks queued while building this view.
+    ///
+    /// Call it after attaching [`Mounted::root`] to the document. Hooks that are still queued
+    /// run at the end of the next build that finishes outside `mount`.
+    pub fn run_mount_hooks(&self) {
+        mount::run_pending();
+    }
+}
+
 /// Builds a view with `renderer` and returns the mounted result.
 ///
 /// Create the view inside a `penoos_reactive::Scope` so that its effects are disposed with
@@ -129,6 +141,9 @@ where
     F: FnOnce(&Shared<R>) -> R::Node,
 {
     let renderer = Rc::new(RefCell::new(renderer));
-    let root = build(&renderer);
+    let root = {
+        let _build = mount::BuildGuard::enter(false);
+        build(&renderer)
+    };
     Mounted { renderer, root }
 }

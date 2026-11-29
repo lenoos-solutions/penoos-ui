@@ -69,6 +69,7 @@ struct ScopeNode {
     children: Vec<ScopeId>,
     nodes: Vec<NodeId>,
     context: Vec<(TypeId, Rc<dyn Any>)>,
+    cleanups: Vec<Box<dyn FnOnce()>>,
 }
 
 fn scope_ref(rt: &Inner, id: ScopeId) -> Option<&ScopeNode> {
@@ -591,6 +592,21 @@ pub(crate) fn provide_context(type_id: TypeId, value: Rc<dyn Any>) -> Result<(),
     })
 }
 
+/// Registers `cleanup` on the current owner. It runs when that owner is disposed.
+pub(crate) fn add_cleanup(cleanup: Box<dyn FnOnce()>) -> Result<(), ReactiveError> {
+    let mut pending = Some(cleanup);
+    let result = with_inner(|rt| {
+        let owner = rt.owner.ok_or(ReactiveError::NoOwner)?;
+        let scope = slot_get_mut(&mut rt.scopes, owner.index, owner.generation)
+            .ok_or(ReactiveError::Disposed)?;
+        scope.cleanups.extend(pending.take());
+        Ok(())
+    });
+    // A rejected cleanup is still in `pending` and is dropped here, outside the arena borrow.
+    drop(pending);
+    result
+}
+
 /// Finds the nearest provider of `type_id`, starting at the current owner and walking up.
 /// Returns a cloned `Rc`, so no user code runs while the arena is borrowed.
 pub(crate) fn find_context(
@@ -616,6 +632,9 @@ pub(crate) fn find_context(
 }
 
 /// Disposes a scope, its child scopes, and every node it owns. Stale handles are ignored.
+///
+/// Order: child scopes first (last created, first disposed), then this scope's cleanups
+/// (last registered, first run), then its nodes.
 pub(crate) fn dispose_scope(id: ScopeId) {
     let removed =
         with_inner(|rt| slot_remove(&mut rt.scopes, &mut rt.free_scopes, id.index, id.generation));
@@ -624,6 +643,9 @@ pub(crate) fn dispose_scope(id: ScopeId) {
     };
     for child in scope.children.into_iter().rev() {
         dispose_scope(child);
+    }
+    for cleanup in scope.cleanups.into_iter().rev() {
+        cleanup();
     }
     for node in scope.nodes {
         dispose_node(node);

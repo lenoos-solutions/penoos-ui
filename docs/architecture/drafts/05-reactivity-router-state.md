@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.10     |
+| Version      | 0.6.11     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -453,9 +453,9 @@ fn use_mouse() -> (Signal<f64>, Signal<f64>) {
 | Stage | Registration | When it runs |
 |-------|--------------|--------------|
 | Setup | the component function | Once, before the first render |
-| Mounted | `on_mount(closure)` (proposed, see [21](./21-component-catalog.md)) | Once, after nodes are in the tree |
+| Mounted | `on_mount(closure)` (`penoos-view`) | Once, after nodes are in the tree. `mount` hooks run when the caller calls `Mounted::run_mount_hooks` after attaching the root |
 | Updated | `watch` or `effect` on a source | After a batch that changes the source |
-| Unmounted | `on_cleanup(closure)` | When the owner scope is disposed |
+| Unmounted | `on_cleanup(closure)` (`penoos-reactive`) | When the owner scope is disposed, LIFO, after child scopes |
 | Error | error boundary (§2.6) | When a descendant fails |
 
 ### 10.3 Watchers

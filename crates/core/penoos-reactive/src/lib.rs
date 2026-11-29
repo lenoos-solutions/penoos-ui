@@ -18,6 +18,7 @@
 //! assert_eq!(seen.get(), 10);
 //! ```
 
+mod cleanup;
 mod context;
 mod effect;
 mod error;
@@ -26,6 +27,7 @@ mod scope;
 mod signal;
 mod store;
 
+pub use cleanup::on_cleanup;
 pub use context::{provide, use_context};
 pub use effect::{batch, effect, untrack, watch, WatchFlush, WatchOptions};
 pub use error::ReactiveError;

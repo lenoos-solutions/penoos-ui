@@ -9,6 +9,7 @@ use std::hash::Hash;
 
 use penoos_reactive::{effect, untrack, Scope};
 
+use crate::mount::BuildGuard;
 use crate::{append_child, create_text, insert_before, remove_child, Renderer, Shared};
 
 /// A function that builds one branch of a [`switch`].
@@ -41,6 +42,7 @@ where
         scope: None,
     };
     effect(move || {
+        let _build = BuildGuard::enter(true);
         let next = choose();
         if next == current.index {
             return;
@@ -108,6 +110,7 @@ where
     let parent = parent.clone();
     let mut entries: Vec<Entry<R, K, T>> = Vec::new();
     effect(move || {
+        let _build = BuildGuard::enter(true);
         let next_items = items();
         let mut previous: HashMap<K, Entry<R, K, T>> =
             entries.drain(..).map(|e| (e.key.clone(), e)).collect();
