@@ -65,8 +65,8 @@ The git hooks in `.githooks/` run these. Run them yourself when you change code.
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --all-targets
+cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+cargo test --workspace --lib --bins --tests --examples
 cargo build --workspace
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 cargo deny check

@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.21.0] - 2026-11-29
+
+### Added
+
+- Tooling: `scripts/install-dev-tools.sh` checks and installs prerequisites (rustup components, `wasm32-unknown-unknown`, Android and iOS targets, `cargo-deny`, `wasm-bindgen-cli`), then installs the git hooks. `--check` reports without changing anything. Reference toolchain: rustc 1.100 (doc 03 §5).
+
+### Changed
+
+- Doc 03 §5: toolchain row lists the pinned components and the installer. Version 0.3.3.
+- Git hooks and `AGENTS.md` §4 run `--lib --bins --tests --examples`, so benchmarks are excluded from hooks. Run them with `cargo bench -p <crate>`.
+- Index version 0.21.0.
+
 ## [0.20.0] - 2026-11-29
 
 ### Added

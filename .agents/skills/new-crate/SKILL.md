@@ -16,7 +16,7 @@ Read [AGENTS.md](../../../AGENTS.md) §3 and [doc 29](../../../docs/architecture
 5. Write `src/lib.rs` with re-exports only. Keep modules `pub(crate)` unless they are public API.
 6. Add `README.md` with a purpose line, a feature table, and a minimal example.
 7. Add unit tests in `#[cfg(test)]` and integration tests in `tests/`. Each test covers a behavior, not a constant.
-8. Run the checks in AGENTS.md §4 for this crate: `cargo fmt --all -- --check`, `cargo clippy -p <crate> --all-targets -- -D warnings`, `cargo test -p <crate>`, `cargo build -p <crate>`.
+8. Run the checks in AGENTS.md §4 for this crate: `cargo fmt --all -- --check`, `cargo clippy -p <crate> --lib --bins --tests --examples -- -D warnings`, `cargo test -p <crate> --lib --bins --tests --examples`, `cargo build -p <crate>`.
 9. Commit with `feat(<crate>): ...` using the semver-commit skill.
 
 ## Done when

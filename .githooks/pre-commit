@@ -22,5 +22,5 @@ if ! printf '%s\n' "$staged" | grep -Eq '(\.rs|Cargo\.toml|Cargo\.lock|rust-tool
 fi
 
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --all-targets
+cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+cargo test --workspace --lib --bins --tests --examples

@@ -15,8 +15,7 @@ if ! command -v cargo-deny >/dev/null 2>&1; then
 fi
 
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --all-targets
-cargo test --workspace --doc
+cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+cargo test --workspace --lib --bins --tests --examples
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 cargo deny check

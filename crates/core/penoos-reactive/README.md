@@ -46,7 +46,7 @@ Not yet implemented: the `flush` option of `WatchOptions`, and the module regist
 ## Testing and benchmarks
 
 ```sh
-cargo test -p penoos-reactive --all-targets
+cargo test -p penoos-reactive --lib --bins --tests --examples
 cargo test -p penoos-reactive --doc
 cargo bench -p penoos-reactive
 ```

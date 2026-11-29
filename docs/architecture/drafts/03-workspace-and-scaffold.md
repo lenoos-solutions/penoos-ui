@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.2      |
+| Version      | 0.3.3      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -223,7 +223,7 @@ Each template includes:
 
 | Concern             | Proposal                                                                                  |
 |---------------------|-------------------------------------------------------------------------------------------|
-| Rust toolchain      | Pinned stable in `rust-toolchain.toml`, plus `wasm32-unknown-unknown`.                    |
+| Rust toolchain      | Stable, pinned in `rust-toolchain.toml` with `rustfmt`, `clippy`, `rust-src`, and `wasm32-unknown-unknown`. Reference toolchain is rustc 1.100. `scripts/install-dev-tools.sh` checks and installs the rest (mobile targets, `cargo-deny`, `wasm-bindgen-cli`). |
 | Wasm bindgen        | Driven by the CLI, using the `wasm-bindgen` CLI version matching the crate version. Checked at startup. |
 | Asset pipeline      | Copy and hash static files. CSS through the built-in pure CSS path, or the Tailwind CLI when configured. |
 | Argument parsing    | Lightweight, hand-written parser for `penoos-cli` to keep dependencies minimal. Revisit if it becomes costly (see D3). |

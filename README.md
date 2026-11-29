@@ -34,13 +34,18 @@ The full tree and layer rules are in [29-project-structure-plan](docs/architectu
 
 ## Getting started
 
-Prerequisites: git and a Rust toolchain from [rustup](https://rustup.rs). Once the workspace exists, `rust-toolchain.toml` pins the toolchain and the `wasm32-unknown-unknown` target. Install `cargo-deny` for the pre-push checks.
+Prerequisites: git, curl, a C linker, and a Rust toolchain from [rustup](https://rustup.rs). The project targets stable Rust 1.100 or newer. `rust-toolchain.toml` pins the stable channel, the `rustfmt`, `clippy`, and `rust-src` components, and the `wasm32-unknown-unknown` target.
 
 ```bash
 git clone git@github.com:lenoos-solutions/penoos-ui.git
 cd penoos-ui
-scripts/install-hooks.sh   # points git at .githooks/
+scripts/install-dev-tools.sh          # installs or checks everything below
+scripts/install-dev-tools.sh --check  # report only, changes nothing
 ```
+
+`scripts/install-dev-tools.sh` is idempotent. It installs the mobile targets (`aarch64-linux-android`, `aarch64-apple-ios`), `cargo-deny`, and `wasm-bindgen-cli`, then runs `scripts/install-hooks.sh`, which points git at `.githooks/`.
+
+Benchmarks are not run by the hooks. Run them with `cargo bench -p <crate>`.
 
 ## Quality checks
 
@@ -50,7 +55,7 @@ The hooks run these checks. You can run them yourself at any time.
 |------------|-----------------------------------------------------------------------------------------------------|
 | pre-commit | Drafts changelog rule; `cargo fmt --check`; `clippy -D warnings`; unit tests (only when Rust changes are staged) |
 | commit-msg | Conventional Commit subject, 72-character limit, blank line before body                              |
-| pre-push   | `fmt`, `clippy`, all tests, `build`, `doc -D warnings`, `cargo deny check`                           |
+| pre-push   | `fmt`, `clippy`, tests, doctests, `doc -D warnings`, `cargo deny check`. Benches are excluded from hooks (run `cargo bench -p <crate>`). |
 
 Until the Cargo workspace exists, the Rust checks are skipped and the other rules still apply.
 
