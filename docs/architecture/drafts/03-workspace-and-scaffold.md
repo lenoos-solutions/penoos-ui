@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.4      |
+| Version      | 0.3.5      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -35,7 +35,7 @@ penoos-ui/
 │   │   ├── penoos-server-fn/     # RPC functions over HTTP, typed codecs
 │   │   └── penoos/               # facade crate: re-exports with feature flags
 │   ├── backends/
-│   │   ├── penoos-backend-web/   # DOM renderer
+│   │   ├── penoos-backend-web/   # DOM renderer (implemented in crates/platform-api/ with the other web crates)
 │   │   ├── penoos-backend-ssr/   # HTML string renderer
 │   │   ├── penoos-backend-gtk/   # GTK 4 renderer
 │   │   ├── penoos-backend-desktop/ # desktop window and webview or native widgets

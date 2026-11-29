@@ -1,0 +1,109 @@
+//! DOM backend for `penoos-view`.
+//!
+//! `WebRenderer` implements `Renderer` over `web-sys`, so the output of `view!` and the
+//! blocks (`show`, `switch`, `for_each`) run in the browser with fine-grained updates. The
+//! crate compiles to nothing outside `wasm32`.
+//!
+//! Event handlers take no arguments. That keeps the `Renderer` trait portable to native
+//! backends. Event payloads will be added through a web-only API in a later step.
+//!
+//! The renderer owns the event closures. Keep the `penoos_view::Mounted` value alive while
+//! its nodes are in the page, otherwise a listener that fires after the drop will fail.
+#![cfg(target_arch = "wasm32")]
+
+use js_sys::Function;
+use penoos_view::Renderer;
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen::JsCast;
+use web_sys::{Document, Element, EventTarget, Node};
+
+/// A [`Renderer`] that builds nodes in a browser document.
+pub struct WebRenderer {
+    document: Document,
+    listeners: Vec<Closure<dyn FnMut()>>,
+}
+
+impl WebRenderer {
+    /// Returns a renderer for the current document, or `None` when there is no window or
+    /// document (for example in a worker).
+    pub fn new() -> Option<Self> {
+        let document = web_sys::window()?.document()?;
+        Some(Self {
+            document,
+            listeners: Vec::new(),
+        })
+    }
+
+    /// The number of event listeners this renderer keeps alive.
+    pub fn listener_count(&self) -> usize {
+        self.listeners.len()
+    }
+}
+
+fn element(node: &Node) -> &Element {
+    node.dyn_ref::<Element>()
+        .expect("attributes and classes apply only to element nodes")
+}
+
+impl Renderer for WebRenderer {
+    type Node = Node;
+
+    fn create_element(&mut self, tag: &str) -> Node {
+        self.document
+            .create_element(tag)
+            .expect("create_element: tag name is valid")
+            .into()
+    }
+
+    fn create_text(&mut self, text: &str) -> Node {
+        self.document.create_text_node(text).into()
+    }
+
+    fn set_text(&mut self, node: &Node, text: &str) {
+        node.set_node_value(Some(text));
+    }
+
+    fn set_attribute(&mut self, node: &Node, name: &str, value: &str) {
+        element(node)
+            .set_attribute(name, value)
+            .expect("set_attribute: attribute name is valid");
+    }
+
+    fn set_class(&mut self, node: &Node, class: &str, enabled: bool) {
+        let list = element(node).class_list();
+        let result = if enabled {
+            list.add_1(class)
+        } else {
+            list.remove_1(class)
+        };
+        result.expect("set_class: class name has no whitespace");
+    }
+
+    fn add_listener(&mut self, node: &Node, event: &str, handler: Box<dyn FnMut()>) {
+        let closure = Closure::wrap(handler);
+        let target: &EventTarget = node.unchecked_ref();
+        target
+            .add_event_listener_with_callback(event, closure.as_ref().unchecked_ref::<Function>())
+            .expect("add_event_listener: event name is valid");
+        self.listeners.push(closure);
+    }
+
+    fn append_child(&mut self, parent: &Node, child: &Node) {
+        parent
+            .append_child(child)
+            .expect("append_child: hierarchy is valid");
+    }
+
+    /// `insertBefore` moves a node that already has a parent, so no explicit detach is needed.
+    fn insert_before(&mut self, parent: &Node, child: &Node, anchor: Option<&Node>) {
+        parent
+            .insert_before(child, anchor)
+            .expect("insert_before: hierarchy is valid");
+    }
+
+    fn remove_child(&mut self, parent: &Node, child: &Node) {
+        parent
+            .remove_child(child)
+            .expect("remove_child: child belongs to parent");
+    }
+}

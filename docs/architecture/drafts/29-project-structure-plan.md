@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -40,7 +40,7 @@ penoos-ui/
 │   ├── core/                      # penoos-reactive, penoos-runtime, penoos-platform
 │   ├── platform-api/              # penoos-web-api, penoos-json, penoos-validate, …
 │   ├── framework/                 # penoos-view, penoos-macros, penoos-router, penoos, …
-│   ├── backends/                  # penoos-backend-web, -ssr, -gtk, -desktop, -android, -ios
+│   ├── backends/                  # penoos-backend-ssr, -gtk, -desktop, -android, -ios (penoos-backend-web is in platform-api/ for now)
 │   ├── ui/                        # penoos-ui-tokens, penoos-ui-components
 │   ├── domain/                    # penoos-pdf-*, penoos-3d-*
 │   ├── quality/                   # penoos-a11y-check, penoos-security-tests, penoos-bench
@@ -134,3 +134,4 @@ Each row is a MAJOR-scale structural change for the first implementation milesto
 |---------|------------|--------|
 | 0.1.0   | 2026-11-29 | Created. Agent-readable tree, layer rules, locations table, migration from placeholders. |
 | 0.2.0   | 2026-11-29 | Phase 0/1 scaffold. The workspace contains only `crates/core/penoos-reactive`. Other crates in §2 are created in the phase that implements them (doc 10), not as empty stubs. PS-01 deferred accordingly. |
+| 0.2.1   | 2026-11-29 | Phase 3 step 5. `penoos-backend-web` lives in `crates/platform-api/` next to the other web crates, not under `backends/`. The backends row now records this. |

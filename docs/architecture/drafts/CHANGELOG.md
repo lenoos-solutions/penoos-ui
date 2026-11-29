@@ -3,6 +3,20 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.36.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 5 (DOM backend): `penoos-backend-web` implements `Renderer` over `web-sys`. Five browser tests cover elements, text, attributes, classes, listeners, node ordering, `show`, and keyed reordering. `examples/counter-csr` is the Phase 3 exit gate. A browser test checks that a click updates the text.
+
+### Changed
+
+- Roadmap (v0.23.0): Phase 3 step 5 is done.
+- Doc 02 (v0.4.1): the `on:` handler decision is recorded. Handlers stay `FnMut()`, and payloads go through a web-only API.
+- Doc 05 (v0.6.6): implementation status for step 5 added under §2.1.
+- Doc 03 (v0.3.5) and doc 29 (v0.2.1): the `penoos-backend-web` location is recorded as `crates/platform-api/`.
+- Drafts index version 0.36.0.
+
 ## [0.35.0] - 2026-11-29
 
 ### Added

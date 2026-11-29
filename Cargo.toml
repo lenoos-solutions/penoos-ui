@@ -6,9 +6,11 @@ members = [
     "crates/core/penoos-runtime",
     "crates/framework/penoos-macros",
     "crates/framework/penoos-view",
+    "crates/platform-api/penoos-backend-web",
     "crates/platform-api/penoos-json",
     "crates/platform-api/penoos-validate",
     "crates/platform-api/penoos-web-api",
+    "examples/counter-csr",
     "examples/module-swap-spike",
     "examples/platform-sample",
 ]

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.4.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -142,7 +142,7 @@ Implementation notes (Phase 3 step 1, `penoos-macros` and `penoos-view`):
 
 - Attribute values are a string literal, a bare identifier or path, or a braced expression `{expr}`. A bare expression such as `is_active` followed by `>` is ambiguous to the parser, so the braces are required for reactive values.
 - Bindings read signals through `get()`. Signals do not implement `Display`, so `{count}` is not valid. Write `{count.get()}`.
-- `on:` handlers take no arguments for now (`FnMut()`). Event payloads arrive with `penoos-backend-web` in Phase 3 step 5, and the handler signature changes then.
+- `on:` handlers take no arguments (`FnMut()`). This is decided for the portable `Renderer` trait, so every backend accepts the same handler type. Event payloads, when added, go through a web-only API in `penoos-backend-web`. The shared handler signature does not change.
 - Void elements must be self-closed (`<input />`), JSX style.
 
 ### 3.4 Components
