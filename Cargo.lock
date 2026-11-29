@@ -279,6 +279,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-pwa"
+version = "0.1.0"
+dependencies = [
+ "penoos-json",
+]
+
+[[package]]
+name = "penoos-pwa-offline"
+version = "0.1.0"
+dependencies = [
+ "penoos-pwa",
+ "penoos-server-fn",
+ "penoos-ssg",
+]
+
+[[package]]
 name = "penoos-reactive"
 version = "0.1.0"
 

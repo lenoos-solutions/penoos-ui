@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.4      |
+| Version      | 0.1.5      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -113,7 +113,18 @@ One `View` definition (`fn build<R: Renderer>(&self, r)`) serves the server and 
 | Install           | `beforeinstallprompt` captured as a signal and exposed through a hook.                        |
 | Push and background sync | P2. Require a server endpoint and permission UX.                                       |
 
-The service worker is generated code. It is versioned with the build hash and tested with a headless browser for offline navigation.
+The service worker is generated code. It is versioned with the build hash and tested with a headless browser for offline navigation (§5.1).
+
+### 5.1 Implementation status (Phase 7 steps 3 to 5)
+
+`penoos-pwa` (`crates/framework/penoos-pwa`) generates the PWA files from typed values:
+
+- **Manifest**: `Manifest::to_json` lists every problem at once (name length, hex colors, relative `start_url` and `scope`, icon paths, sizes and media types, and the 192 and 512 pixel icons an installable app needs).
+- **Service worker**: `ServiceWorker::to_js` writes `sw.js`. The precache is atomic (one failed file fails the install). A new worker waits and the page asks it to take over with `SKIP_WAITING`. Old Penoos caches are deleted on activation, and other apps' caches are left alone. Navigations go network first, then the cached page, then the app shell, then the offline page. Strategies per path (`cache-first`, `network-first`, `stale-while-revalidate`, `network-only`) match by prefix, suffix, or exact path. Only same-origin `GET` requests are handled, `/_fn/` is never cached, only complete same-origin responses without `no-store` or `private` are stored, and the runtime cache is capped. The cache names carry a hash of the file list and revisions, so any change makes a new worker. Every value goes through the JSON encoder, and a test runs the generated file to prove a hostile value stays inside its string.
+- **Page script**: `register_js` writes the registration script. It sets `data-update="ready"` on `<body>` when a new version waits, offers `penoosApplyUpdate()` (the page reloads when the new worker takes over), captures `beforeinstallprompt` as `data-installable="true"` with `penoosInstall()`, and sets `data-offline-ready="true"` once the worker is active. It needs no wasm, so it also works on pages that do not hydrate. The install prompt is exposed as page attributes and functions, not yet as a Rust hook.
+- **Tests**: 12 service worker scenarios run the generated file in Node against a model of the worker environment (install, update, activation, offline navigation, each strategy, what is never cached, the cache cap). `examples/pwa-offline` has a Chrome test (`e2e/offline.spec.mjs`, `playwright-core`) with 7 steps: registration, precache contents, offline pages, the fallback for an unvisited page, back online, an update that waits and then takes over, and clean-up of the old cache.
+
+Not yet: push and background sync (P2), a Rust-side `use_install_prompt` hook and update signal, generation from `penoos.toml`, and `penoos pwa generate` in the CLI.
 
 ## 6. Native targets
 

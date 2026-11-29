@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.54.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 7 steps 3 to 5: new crate `penoos-pwa` (validated manifest, generated service worker with precache, strategies, offline fallback and update flow, and the registration script with update and install hooks) and `examples/pwa-offline`. 12 service worker scenarios run in Node, and a 7-step Chrome test covers offline navigation and the update flow.
+
+### Changed
+
+- Roadmap (v0.41.0): Phase 7 steps 3 to 5 done. Doc 06 (v0.1.5): new §5.1. Index version 0.54.0.
+
 ## [0.53.0] - 2026-11-29
 
 ### Added

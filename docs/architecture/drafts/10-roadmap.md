@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.40.0      |
+| Version      | 0.41.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -162,12 +162,12 @@ Exit gate: edit-to-screen under 1 second for view and style changes on the refer
 Steps:
 1. SSG pre-render with dynamic path enumeration and `hydrate = false` option. Done (06 §4.1).
 2. `blog-ssg` example. Done.
-3. PWA manifest and service worker generation with precache and strategies.
-4. Update flow and install prompt hook.
-5. `pwa-offline` example with offline e2e test.
+3. PWA manifest and service worker generation with precache and strategies. Done (06 §5.1).
+4. Update flow and install prompt hook. Done as page attributes and functions (06 §5.1). A Rust hook is open.
+5. `pwa-offline` example with offline e2e test. Done.
 6. Persisted and recoverable state in `penoos-state`: versioned persistence, migrations, journal, snapshots, and replay (05 §11).
 
-Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passes offline navigation test (open, steps 3 to 6).
+Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passes offline navigation test (met). Step 6 (persisted and recoverable state) is open, so Phase 7 is not complete.
 
 ### Phase 8: Native GTK and desktop (6 weeks)
 
