@@ -51,7 +51,7 @@ Phases 11 to 16 are the 1.x feature train. They start after the 1.0 release cand
 **Goal**: repository ready for real work and decisions recorded.
 
 Steps:
-1. Accept or amend this draft set, and resolve decisions D1 to D4 (see [11](./11-recommendations-and-decisions.md)).
+1. Accept or amend this draft set. Decisions D1 to D4 are accepted (see [11](./11-recommendations-and-decisions.md)).
 2. Create the workspace with the crate layout from [03](./03-workspace-and-scaffold.md), empty crates with docs.
 3. Set up CI: format, clippy, tests, `cargo deny`, dependency-rule script, docs check.
 4. Migrate the placeholder folders (`src/`, `modules/`, `scripts/`, `test/e2e/`) to the new layout, with a note in the changelog.
@@ -345,7 +345,7 @@ Exit gate: every component in this phase passes the accessibility checks in [15]
 ## 5. Steps for the next 30 days (proposal)
 
 1. Review this draft set with the team; collect comments per document.
-2. Decide D1 to D4 in a single review session (see [11](./11-recommendations-and-decisions.md)).
+2. Record D1 to D4 as ADRs, as the accepted decisions require (see [11](./11-recommendations-and-decisions.md)).
 3. Create the workspace skeleton and CI (phase 0).
 4. Start the core reactivity prototype (phase 1) in a branch, with property tests.
 5. Write the counter example as the first acceptance test for the view design.

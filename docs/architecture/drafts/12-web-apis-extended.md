@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.2      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -161,10 +161,12 @@ flowchart LR
 Tracked in the single register, [20](./20-decisions-and-open-questions.md), and not repeated here:
 
 - Single runtime or pluggable runtime trait for `ai-local` (leaning to trait plus one default, see R13 in [11](./11-recommendations-and-decisions.md)): OQ-AI-01.
-- Cookie Store API only, or always the fallback: OQ-WEB-03.
+- Cookie Store API only, or always the fallback: OQ-WEB-03. Decision: use Cookie Store when present, with a fallback. The client module handles non-sensitive cookies only. Session cookies are server-set `HttpOnly`, and the client module cannot write them.
 - Speech features in 1.0 on desktop: OQ-AI-02.
 
 ## 15. Change log for this document
 
+- 0.2.1 (2026-11-29): OQ-WEB-03 accepted: Cookie Store API when present, client cookie module for non-sensitive cookies only, session cookies server-set `HttpOnly` (register 20 v0.10.0).
+- 0.2.0 (2026-11-29): OQ-WEB-03 leaning recorded in §14. The client cookie module handles non-sensitive cookies only, and session cookies are server-set `HttpOnly` (Leaning, not Accepted).
 - 0.1.2 (2026-11-28): cleanup-on-unmount reference now points to the ownership section of 05 (§1.4). It previously pointed to §2.2, which is now one-way binding.
 - 0.1.1 (2026-11-28): open questions linked to the register (20). Document dates corrected.

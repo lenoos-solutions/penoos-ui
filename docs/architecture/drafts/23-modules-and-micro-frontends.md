@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -173,9 +173,11 @@ Version policy: the shell publishes a major runtime ABI number. A module built a
 Register IDs: OQ-MOD-01 to OQ-MOD-03 in [20](./20-decisions-and-open-questions.md).
 
 - Whether modules share one wasm instance and reactive arena with the shell, or run as separate instances with a message ABI. Default: separate instances, shared runtime through the ABI. OQ-MOD-01.
-- Whether module manifests are signed in 1.0 for first-party modules, or only for third-party modules. OQ-MOD-02.
+- Whether module manifests are signed in 1.0 for first-party modules, or only for third-party modules. Decision: sign all modules in 1.0, first-party included, so integrity (A08) covers every loaded module. OQ-MOD-02.
 - Whether slot regions accept modules from a registry at run time, or only from the shell config. OQ-MOD-03.
 
 ## 13. Change log for this document
 
+- 0.2.1 (2026-11-29): OQ-MOD-02 accepted: sign all modules in 1.0, first-party included (register 20 v0.10.0).
+- 0.2.0 (2026-11-29): OQ-MOD-02 leaning recorded in §12: sign all modules in 1.0, first-party included (Leaning, not Accepted).
 - 0.1.0 (2026-11-28): first draft. Module manifest, composition modes, lifecycle and states, shared singletons, failure and recovery, security, versioning, developer workflow, and tests.

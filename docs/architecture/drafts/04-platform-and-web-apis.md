@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.3.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -167,5 +167,13 @@ Each module defines its own error enum. The facade crate exposes `penoos::Error`
 
 Register IDs: OQ-WEB-01 and OQ-WEB-02 in [20](./20-decisions-and-open-questions.md).
 
-- Whether `penoos-web-api` should expose a generic `Element` trait or only concrete element types (decide with D2 and D4 outcomes).
-- Scope of WebRTC signalling helpers in 1.0.
+- OQ-WEB-01 (decided): `penoos-web-api` exposes concrete typed handles as the public API. One sealed marker trait, `Element`, is exported for generic bounds only. Downstream crates cannot implement it. Native backends use an internal trait behind the same handles, so the D2 outcome does not change the public API. D4 does not affect it.
+- Scope of WebRTC signalling helpers in 1.0 (OQ-WEB-02, accepted: minimal helpers, signalling app-owned).
+
+## 9. Change log for this document
+
+| Version | Date       | Change |
+|---------|------------|--------|
+| 0.3.1   | 2026-11-29 | OQ-WEB-01 decided: concrete typed handles plus a sealed `Element` marker trait (register 20 v0.11.0). |
+| 0.3.0   | 2026-11-28 | Previous revision. |
+

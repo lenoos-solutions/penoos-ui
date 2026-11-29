@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -244,12 +244,13 @@ The test strategy extends [09](./09-extensibility-testing-docs.md).
 - Accessibility conformance cannot be fully automated. Manual screen reader testing is a required release step, and its cost is in the roadmap.
 - Some WCAG criteria depend on the app (for example, content writing). The docs describe what the framework provides and what the app must do.
 - WGSL, glTF, and PDF conformance depend on external corpora. License checks are part of the corpus process.
-- The OWASP Top 10:2025 wording should be re-checked against the official OWASP list at each RC (OQ-QA-01).
+- The OWASP Top 10:2025 wording was verified on 2026-11-29 against the official OWASP list. A01 to A10 match §3. Re-check against the list at each RC (OQ-QA-01).
 - Which WCAG criteria depend on app content, and how they are documented (OQ-A11Y-01).
 
 Other open questions are in the single register, [20](./20-decisions-and-open-questions.md).
 
 ## 10. Change log for this document
 
+- 0.2.1 (2026-11-29): OWASP Top 10:2025 names verified against the official list (OQ-QA-01). Wording and categories unchanged.
 - 0.2.0 (2026-11-28): security audit program with tools, gates, and finding policy (§3.2). Benchmark program per run type (§4.4). Regression thresholds unified: 5 percent with significance blocks merge, and 10 percent budget breach blocks release (§4.3). Links to [09](./09-extensibility-testing-docs.md) §2.5 and [24](./24-build-package-deploy-and-cicd.md) §7.
 - 0.1.1 (2026-11-28): open items linked to the register (20). Document dates corrected.

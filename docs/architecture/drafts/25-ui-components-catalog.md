@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.3      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -428,7 +428,7 @@ These apply to every entry. The entries do not repeat them.
 - **Name:** `date-picker` · **Priority:** P1
 - **Description:** Chooses a date, or a date range, from a calendar.
 - **Behavior:** The field shows the date through the Intl provider ([22](./22-providers-i18n-and-access.md) §4.4). The calendar grid uses arrow keys. PageUp and PageDown change month. Week start comes from the locale. Arrows mirror under RTL. Mobile can use the native date input.
-- **Variations:** single, range, with time, min and max dates, Gregorian and Persian (Solar Hijri) calendars, and other calendar systems (see [22](./22-providers-i18n-and-access.md) §4 and the calendar notes in [07](./07-ui-components-and-styling.md) §12). The Persian variant is described here but not drawn in the mockup. Its formatter is an open question (OQ-I18N-02).
+- **Variations:** single, range, with time, min and max dates, Gregorian and Persian (Solar Hijri) calendars, and other calendar systems (see [22](./22-providers-i18n-and-access.md) §4 and the calendar notes in [07](./07-ui-components-and-styling.md) §12). The Persian variant is described here but not drawn in the mockup. Its formatter is a bundled calendar plug-in in 1.0 (OQ-I18N-02, Accepted).
 - **Mockup:** [date-picker.svg](./mockups/catalog/date-picker.svg)
 
 ### Drag and Drop
@@ -859,5 +859,7 @@ These components are drafted in Penoos but not in the rust/ui list.
 | Version | Date       | Change |
 |---------|------------|--------|
 | 0.1.0   | 2026-11-28 | Catalog created from the rust/ui component list, with mockups. Filed as `ui-components-catalog.md`. |
+| 0.2.3   | 2026-11-29 | OQ-I18N-02 accepted (register 20 v0.10.0): the Persian calendar is a bundled plug-in in 1.0. |
+| 0.2.2   | 2026-11-29 | Recorded the Jalali leaning (OQ-I18N-02): a bundled calendar plug-in in 1.0, which matches this section. Leaning, not Accepted. |
 | 0.2.1   | 2026-11-29 | Verification pass. Quasar component names checked against the `quasar` npm package, version 2.36.0. Editor note updated to match doc 28 v0.2.1. |
 | 0.2.0   | 2026-11-29 | Renamed to `25-ui-components-catalog.md`. Added 16 proposed components with mockups: Floating Action Button, Infinite Scroll, Knob, List, Onscreen Keyboard, Parallax, Pull to Refresh, Popup Edit, Popup Proxy, Rating, Responsive, Rich Editor, Slide Item, Time Picker, Timeline, Virtual Scroll. Updated Date Picker (Gregorian and Persian calendars), Pagination, Scroll Area, and Data Grid (infinite row loading). Linked to docs 26–28 and OQ-I18N-02. |

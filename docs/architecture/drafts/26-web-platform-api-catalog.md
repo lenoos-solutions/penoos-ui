@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -127,7 +127,7 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | Selection, Range | `penoos-text` | P1 | Baseline | See above. |
 | Clipboard, Clipboard Items | `penoos-clipboard` | P0 | Newly available (2024-06) | See §3.3. |
 | Intl API | `penoos-i18n` | P0 | Baseline | See [22](./22-providers-i18n-and-access.md) §4. |
-| Temporal (proposal) | `penoos-i18n` | Watch | Proposal; polyfill | See [07](./07-ui-components-and-styling.md) §12.4 and OQ-TIME-01. |
+| Temporal (proposal) | `penoos-i18n` | Watch | Proposal; Penoos uses `jiff` (feature `time-jiff`) and bundles no polyfill | See [07](./07-ui-components-and-styling.md) §12.4 and OQ-TIME-01. |
 | Cookie consent and privacy signals (Global Privacy Control) | `penoos-privacy` | P1 | Header-based | Honour GPC on the server and client. |
 
 ### 2.7 Other platform APIs
@@ -250,6 +250,7 @@ All eight questions were accepted on 2026-11-29 (register [20](./20-decisions-an
 
 ## 7. Change log for this document
 
+- 0.2.2 (2026-11-29): Temporal row updated for OQ-TIME-01 (`jiff` behind `time-jiff`, no bundled polyfill). Register 20 is v0.11.0.
 - 0.2.1 (2026-11-29): Support notes checked against the `web-features` npm package, version 3.48.0. Corrected 16 rows that were marked Baseline but are not, or were marked with the wrong date or status (Touch Events, Clipboard, WebGPU, Fullscreen, Screen Wake Lock, Screen Capture, Web Codecs, Speech ASR, Navigation, cookieStore, File System Access, Payment Request, Popover, CSS Anchor Positioning, CSS Typed OM). OQ-API-01 now names the source. Register 20 is v0.8.1.
 - 0.2.0 (2026-11-29): OQ-API-01 to OQ-API-08 accepted. The "Background Task API" name is dropped in favor of a scheduler with a `setTimeout` fallback (OQ-API-04). Register 20 is v0.8.0.
 - 0.1.0 (2026-11-29): first catalog of browser and Penoos utility APIs. Added the rules, the Penoos utilities, security notes, phasing, and OQ-API-01 to OQ-API-08.

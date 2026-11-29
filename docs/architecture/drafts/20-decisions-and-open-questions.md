@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.8.1      |
+| Version      | 0.14.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -30,10 +30,10 @@ Rules that keep the register authoritative:
 
 | ID | Feature | Decision | Recommended option | Source | Status | Decide by |
 |----|---------|----------|--------------------|--------|--------|-----------|
-| D1 | Reactive core | Reactive model: fine-grained signals or virtual DOM | Option A, fine-grained signals | [11](./11-recommendations-and-decisions.md) §2 | Open (recommended) | Phase 1 |
-| D2 | Native and host strategy | Native rendering strategy: webview, native widgets, or own renderer | Phased hybrid: webview first, GTK native widgets, own renderer evaluated after 1.0 | [11](./11-recommendations-and-decisions.md) §2, [06](./06-rendering-modes-and-targets.md) §10 | Open (recommended) | Phase 8 |
-| D3 | Dependencies | Dependency policy for core and integrations | Option C, mixed: zero dependencies in runtime crates, well-known crates in tooling and opt-in features | [11](./11-recommendations-and-decisions.md) §2 | Open (recommended) | Phase 0 |
-| D4 | Styling and delivery | Styling strategy and component delivery | Option C, tokens with pure CSS and Tailwind paths, copy-in components | [11](./11-recommendations-and-decisions.md) §2, [19](./19-theming-and-configuration.md) §3 | Open (recommended) | Phase 3 |
+| D1 | Reactive core | Reactive model: fine-grained signals or virtual DOM | Option A, fine-grained signals | [11](./11-recommendations-and-decisions.md) §2, [ADR-001](./adr/ADR-001-reactive-model.md) | Accepted (owner, 2026-11-29) | Phase 1 |
+| D2 | Native and host strategy | Native rendering strategy: webview, native widgets, or own renderer | Phased hybrid: webview first, GTK native widgets, own renderer evaluated after 1.0 | [11](./11-recommendations-and-decisions.md) §2, [06](./06-rendering-modes-and-targets.md) §10, [ADR-002](./adr/ADR-002-native-rendering-strategy.md) | Accepted (owner, 2026-11-29) | Phase 8 |
+| D3 | Dependencies | Dependency policy for core and integrations | Option C, mixed: zero dependencies in runtime crates, well-known crates in tooling and opt-in features | [11](./11-recommendations-and-decisions.md) §2, [ADR-003](./adr/ADR-003-dependency-policy.md) | Accepted (owner, 2026-11-29) | Phase 0 |
+| D4 | Styling and delivery | Styling strategy and component delivery | Option C, tokens with pure CSS and Tailwind paths, copy-in components | [11](./11-recommendations-and-decisions.md) §2, [19](./19-theming-and-configuration.md) §3, [ADR-004](./adr/ADR-004-styling-and-component-delivery.md) | Accepted (owner, 2026-11-29) | Phase 3 |
 
 Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says application code depends on the facade crate `penoos`, not on internal crates.
 
@@ -59,7 +59,7 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 
 ## 3. Open questions by epic and feature
 
-Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column is the decision for OQ-API-01 to OQ-API-08, OQ-CAT-04, OQ-UIX-01 to OQ-UIX-05, OQ-EDT-01 to OQ-EDT-05, and OQ-KBD-01 to OQ-KBD-03. Status is Accepted, and these 22 items no longer count as open.
+Accepted on 2026-11-29. The owner asked to "accept and close all open question if any professional recommendation or solution is in defaults". The answer in the Default column is the decision for every item below, except the two marked Open. Accepted items no longer count as open. Follow-up work (spikes, pinning, RC checks) stays in the roadmap ([10](./10-roadmap.md)). Decisions D1 to D4 are not questions and keep their own status in §2.
 
 ### Epic 1 — Core, reactivity, and router
 
@@ -68,16 +68,16 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 | OQ-CORE-01 | Resource and state | Should `resource` integrate with an external query cache? | Not in 1.0 | [05](./05-reactivity-router-state.md) §12 | Phase 4 |
 | OQ-CORE-02 | Router | Should router state persist across native app restarts? | Priority P2, after 1.0 | [05](./05-reactivity-router-state.md) §12 | Phase 8 |
 | OQ-CORE-03 | Recoverable state | How are journal replay conflicts and cross-tab write order resolved? | Last-write-wins by version; losing write logged | [05](./05-reactivity-router-state.md) §11.4, §11.5 | Phase 7 |
-| OQ-CORE-04 | Persisted state | How are keys for encrypted persisted secrets created, stored, and rotated? | Plain storage never holds secrets; encrypted adapter TBD | [05](./05-reactivity-router-state.md) §11.1 | Phase 10 |
+| OQ-CORE-04 | Persisted state | How are keys for encrypted persisted secrets created, stored, and rotated? | Accepted: platform keystore (Keychain, Android Keystore, Secret Service, Credential Manager); non-extractable WebCrypto keys on web; AES-GCM envelopes with a key ID for rotation. Plain storage never holds secrets | [05](./05-reactivity-router-state.md) §11.1 | Phase 10 |
 | OQ-CORE-05 | Directives | Which directive capabilities must each native backend provide (Android, iOS)? | Dev warning and no-op when missing | [05](./05-reactivity-router-state.md) §9.3 | Phase 9 |
 
 ### Epic 2 — Platform and web APIs
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
-| OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Decide with D2 and D4 outcomes | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
+| OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Accepted: concrete typed handles (`HtmlInputElement`, and so on) are the public API. One sealed marker trait `Element` is exported for generic bounds only, and downstream crates cannot implement it. Native backends implement the same handles through an internal trait, so the D2 outcome does not change the public API. Not blocked by D2 or D4 | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
 | OQ-WEB-02 | WebRTC | Scope of WebRTC signalling helpers in 1.0 | Minimal helpers; signalling is app-owned | [04](./04-platform-and-web-apis.md) §8 | Phase 5 |
-| OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Use Cookie Store API when present, fallback otherwise | [12](./12-web-apis-extended.md) §14 | Phase 11 |
+| OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Accepted: Cookie Store API when present, fallback otherwise. The client cookie module handles non-sensitive cookies only; session cookies are server-set `HttpOnly` | [12](./12-web-apis-extended.md) §14 | Phase 11 |
 | OQ-API-01 | Support data | Which support source decides each row's tier and minimum browser versions? | The `web-features` npm package (Baseline data), pinned per build and checked in CI through a generated table | [26](./26-web-platform-api-catalog.md) | Phase 2 |
 | OQ-API-02 | Payments | Is the Payment Request API in core, or a separate `penoos-payment` crate with a server-side adapter only? | Separate crate, P2 | [26](./26-web-platform-api-catalog.md) | Phase 16 |
 | OQ-API-03 | Color | Which "Color API" does Penoos target: CSS Color 4 only, or the browser's color picker too? | CSS Color 4 and a pure Rust color type | [26](./26-web-platform-api-catalog.md) | Phase 5 |
@@ -111,7 +111,7 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 | OQ-UI-01 | Styling | Should the Tailwind path be the default for the component kit? (decide with D4) | Pure CSS default; Tailwind one flag away | [07](./07-ui-components-and-styling.md) §11 | Phase 3 |
 | OQ-UI-02 | Native components | Which components are required on native at 1.0? (data table web-only at first) | Core set: button, text field, dialog, popover, tabs, list | [07](./07-ui-components-and-styling.md) §11 | Phase 8 |
 | OQ-THM-01 | Themes | Can custom theme packages ship their own font files in 1.0? | Only app-owned and system fonts in 1.0 | [19](./19-theming-and-configuration.md) §10 | Phase 10 |
-| OQ-THM-02 | Themes | Is the contrast check a hard build failure or a warning in 1.0? | Hard failure, with an explicit override | [19](./19-theming-and-configuration.md) §4, §10 | Phase 5 |
+| OQ-THM-02 | Themes | Is the contrast check a hard build failure or a warning in 1.0? | Accepted: hard failure at 4.5:1 for text and 3:1 for non-text (WCAG 1.4.3, 1.4.11); an override needs a reason and is logged | [19](./19-theming-and-configuration.md) §4, §10 | Phase 5 |
 | OQ-THM-03 | Themes | Is the native theme table generated per window or shared? | Shared, with per-window overrides | [19](./19-theming-and-configuration.md) §10 | Phase 9 |
 | OQ-CMP-01 | Presentation | Should Presentation mode use the Fullscreen API or stay in the viewer? (needs gesture and Escape path) | Fullscreen on user gesture with Escape exit | [17](./17-component-behavior.md) §9 | Phase 10 |
 | OQ-CMP-02 | Canvas | Is the application role ever acceptable for canvas, or must every interactive canvas use the action list? | Action list required; application role opt-in | [17](./17-component-behavior.md) §9 | Phase 10 |
@@ -120,13 +120,13 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 | OQ-CAT-02 | Catalog | Are preview images generated from examples or maintained by hand? | Generated from examples | [21](./21-component-catalog.md) §6 | Phase 10 |
 | OQ-CAT-03 | Catalog | Does `Location` get a built-in map picker in 1.x? | Not in 1.0 | [21](./21-component-catalog.md) §6 | Post-1.0 |
 | OQ-I18N-01 | Localization | Which formatter provides numbers, dates, and plural rules on native and SSR, where `Intl` may be missing? | ICU4X behind the opt-in feature `i18n-icu`; `Intl` on the web | [22](./22-providers-i18n-and-access.md) §8 | Phase 8–9 |
-| OQ-I18N-02 | Localization | Is the Persian (Jalali) calendar part of core or an app-supplied formatter? | App-supplied formatter in 1.0 | [22](./22-providers-i18n-and-access.md) §8 | Phase 5 |
+| OQ-I18N-02 | Localization | Is the Persian (Jalali) calendar part of core or an app-supplied formatter? | Accepted: a bundled Jalali calendar plug-in in 1.0, with Gregorian built in. Matches the Persian date picker in [25](./25-ui-components-catalog.md) | [22](./22-providers-i18n-and-access.md) §8 | Phase 5 |
 | OQ-LAYOUT-01 | Layout | Should the sidebar open state persist across sessions? | Session-scoped by default; the app opts into persistence | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
 | OQ-FORM-01 | Forms | Does a server error `code` (for example `br-112`) map directly to an i18n key, or does the client keep a separate message catalog? | `code` is the stable translation key; `message` is the fallback text | [07](./07-ui-components-and-styling.md) §9.2 | Phase 5 |
 | OQ-ICON-01 | Icons | Which icon source mode is the default: inline SVG, external directory, or generated in place? | Inline SVG at build time; external directory and generated modes opt-in | [07](./07-ui-components-and-styling.md) §10.2 | Phase 3 |
-| OQ-DND-01 | Reordering | Is the order stored as an integer position or as a fractional index that avoids renumbering? | Integer position with a server-side renumber in one transaction | [07](./07-ui-components-and-styling.md) §11.1 | Phase 5 |
+| OQ-DND-01 | Reordering | Is the order stored as an integer position or as a fractional index that avoids renumbering? | Accepted: fractional index (string key between neighbours), so a move writes one row and never renumbers. Chosen for offline and multi-device sync | [07](./07-ui-components-and-styling.md) §11.1 | Phase 5 |
 | OQ-RTL-01 | RTL | Does the copy-in CLI class transform (physical to logical Tailwind classes) ship in 1.0, or do components use logical utilities only? | Logical utilities only in 1.0; the CLI transform is a 1.x option | [07](./07-ui-components-and-styling.md) §12.1 | Phase 3 |
-| OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Decide in a phase 5 spike; polyfill only where the browser lacks Temporal | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
+| OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Accepted: `jiff` (by BurntSushi, modelled on Temporal) as an opt-in feature `time-jiff` of `penoos-i18n`, which D3 allows. Penoos-owned `PlainDate`, `PlainDateTime`, and `ZonedDateTime` wrap it, so the public types do not leak the crate. Without the feature, only ISO 8601 parsing and formatting are available. No JS Temporal polyfill is bundled: the web build formats with `Intl` and does arithmetic in Rust. Phase 5 verifies wasm size, tzdb handling, and license compatibility | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
 | OQ-CAT-04 | Catalog priorities | Do the 16 proposed components keep the priorities in [25](./25-ui-components-catalog.md), or move to a later phase? | Keep the proposed priorities; P1 and P2 items land in Phase 16 | [25](./25-ui-components-catalog.md) | Phase 16 |
 | OQ-UIX-01 | Directives and composables | Which Quasar release is the reference for names and options? | Quasar 2.36.0 for the name check; pin the release at the start of Phase 5 | [27](./27-ui-directives-and-composables.md) | Phase 5 |
 | OQ-UIX-02 | Gestures | Do gesture thresholds and defaults come from the design tokens, or from each directive? | Each directive, with defaults from tokens | [27](./27-ui-directives-and-composables.md) | Phase 5 |
@@ -160,7 +160,7 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 | OQ-EXT-01 | Plugins | Plugin sandboxing beyond declared permissions | Out of 1.0 (P2) | [09](./09-extensibility-testing-docs.md) §5 | Phase 9 |
 | OQ-EXT-02 | Plugins | Can plugins be written in languages other than Rust? | Out of scope for 1.0 | [09](./09-extensibility-testing-docs.md) §5 | Post-1.0 |
 | OQ-MOD-01 | Modules | Do modules share one wasm instance and reactive arena with the shell, or run as separate instances with a message ABI? | Separate instances; shared runtime through the ABI | [23](./23-modules-and-micro-frontends.md) §12 | Phase 4 |
-| OQ-MOD-02 | Modules | Are module manifests signed in 1.0 for first-party modules, or only for third-party modules? | Sign third-party modules only in 1.0 | [23](./23-modules-and-micro-frontends.md) §12 | Phase 10 |
+| OQ-MOD-02 | Modules | Are module manifests signed in 1.0 for first-party modules, or only for third-party modules? | Accepted: sign all modules in 1.0, first-party included (A08 integrity) | [23](./23-modules-and-micro-frontends.md) §12 | Phase 10 |
 | OQ-MOD-03 | Modules | Do slot regions accept modules from a registry at run time, or only from the shell config? | Shell config only in 1.0 | [23](./23-modules-and-micro-frontends.md) §12 | Phase 4 |
 | OQ-TEST-01 | Testing | Which JS test runner and E2E tool do the generated glue and examples use? | Playwright for E2E, Vitest for JS unit tests (Cypress as alternative) | [09](./09-extensibility-testing-docs.md) §5 | Phase 3 |
 
@@ -188,7 +188,7 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
-| OQ-QA-01 | Security | OWASP Top 10:2025 wording was written from memory and must be re-checked at each RC | Re-check at each RC | [15](./15-quality-security-accessibility.md) §9 | Each RC |
+| OQ-QA-01 | Security | OWASP Top 10:2025 wording was written from memory and must be re-checked at each RC | Verified 2026-11-29 against the official OWASP Top 10:2025 list (A01 to A10 match doc 15); re-check at each RC | [15](./15-quality-security-accessibility.md) §9 | Each RC |
 | OQ-A11Y-01 | Accessibility | Which WCAG criteria depend on the app (content writing) and how are they documented? | Framework documents what it provides and what the app must do | [15](./15-quality-security-accessibility.md) §9 | Phase 10 |
 | OQ-ACL-01 | Authorization | What is the UI for a pending async access check? | Disabled with `aria-busy="true"`; the app can choose to hide it | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
 | OQ-ACL-02 | Authorization | Do the client and server use the same compiled sync rules, or are server checks generated? | Same code in a shared crate; async rules on the server only | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
@@ -197,23 +197,29 @@ Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column i
 
 | Epic | Decisions and R-items | Open questions |
 |------|-----------------------|----------------|
-| 1 Core, reactivity, router | R1, R2, R10 | 5 |
-| 2 Platform and web APIs | D3 | 3 |
-| 3 Rendering, displays, hosts | D2 | 6 |
-| 4 Rendering modes and server | R4 | 1 |
-| 5 UI kit, theming, components | D4 | 19 |
-| 6 Tooling and devtools | R8, R11 | 6 |
-| 7 Extensibility, testing, docs | R5, R12 | 6 |
-| 8 PDF subsystem | R14 | 2 |
-| 9 3D renderer | — | 1 |
-| 10 Local AI, speech, web APIs | R13 | 2 |
-| 11 Quality, security, a11y, energy | R6, R9, R15 | 4 |
+| 1 Core, reactivity, router | R1, R2, R10 | 0 |
+| 2 Platform and web APIs | D3 | 0 |
+| 3 Rendering, displays, hosts | D2 | 0 |
+| 4 Rendering modes and server | R4 | 0 |
+| 5 UI kit, theming, components | D4 | 0 |
+| 6 Tooling and devtools | R8, R11 | 0 |
+| 7 Extensibility, testing, docs | R5, R12 | 0 |
+| 8 PDF subsystem | R14 | 0 |
+| 9 3D renderer | — | 0 |
+| 10 Local AI, speech, web APIs | R13 | 0 |
+| 11 Quality, security, a11y, energy | R6, R9, R15 | 0 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 55 open questions, 22 accepted.
+Total: 4 decisions, 15 recommendations, 77 open questions registered, all 77 accepted, 0 still open. The owner accepted all four decisions D1 to D4 on 2026-11-29.
 
 ## 5. Change log for this document
 
+- 0.14.0 (2026-11-29): ADR-001 to ADR-004 added under [adr/](./adr/) for D1 to D4. Each D-row now links its ADR. Status is Accepted.
+- 0.13.0 (2026-11-29): The owner accepted D1 (fine-grained signals, Option A), D3 (mixed dependency policy, Option C), and D4 (tokens with pure CSS and Tailwind paths, copy-in components, Option C). All four decisions are now Accepted. Doc 11 is v0.4.0.
+- 0.12.0 (2026-11-29): The owner accepted D2 (phased hybrid native strategy). D2 status is now Accepted. 77 of 77 questions accepted.
+- 0.11.0 (2026-11-29): Tech lead decisions for the last two open questions. OQ-WEB-01: concrete typed handles plus one sealed `Element` marker trait; not blocked by D2 or D4. OQ-TIME-01: `jiff` as opt-in feature `time-jiff`, with Penoos-owned wrapper types and no bundled JS Temporal polyfill. 77 of 77 accepted, 0 open. D1 to D4 unchanged.
+- 0.10.0 (2026-11-29): The owner asked to accept and close every open question that has a professional recommendation in its default. 75 of 77 are Accepted. The six former Leaning items (OQ-CORE-04, OQ-WEB-03, OQ-THM-02, OQ-I18N-02, OQ-DND-01, OQ-MOD-02) are Accepted. Two stay Open because the default is not a recommendation yet: OQ-WEB-01 (depends on D2 and D4) and OQ-TIME-01 (no Rust date library chosen; a spike picks it). D1 to D4 keep their status (Open, recommended).
+- 0.9.0 (2026-11-29): Recommendations for the open questions, reviewed by the architect. The owner did not answer the confirmation form, so six defaults are recorded as Leaning, not Accepted: OQ-CORE-04 (platform keystore), OQ-WEB-03 (client cookies only, server-set session cookies), OQ-THM-02 (contrast hard failure at 4.5:1 and 3:1), OQ-I18N-02 (bundled Jalali calendar in 1.0, which resolves a mismatch with docs 16 and 25), OQ-DND-01 (fractional index), and OQ-MOD-02 (sign all modules in 1.0). OQ-QA-01 is verified against the official OWASP list. Status counts are unchanged: 55 open, 22 accepted. The six Leaning items need the owner's confirmation. Source docs 05, 07, 12, 15, 19, 22, 23, and 25 are aligned to the leanings.
 - 0.8.1 (2026-11-29): Verification pass. OQ-API-01 names the `web-features` npm package (Baseline data, version 3.48.0 used for the check). OQ-UIX-01 names Quasar 2.36.0 as the name-check reference, and its *(verify)* wording is removed. Docs 26 (v0.2.1) and 27 (v0.2.1) carry the corrections. Open question count is unchanged (55).
 - 0.8.0 (2026-11-29): The owner accepted the recommended answers for 22 open questions: OQ-API-01 to OQ-API-08 (doc 26), OQ-CAT-04 (doc 25), OQ-UIX-01 to OQ-UIX-05 (doc 27), and OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 (doc 28). Status is Accepted. OQ-UIX-03 wording is clarified (separate animation-only crate). Open questions: 55 (Epic 2 has 3, Epic 5 has 19). Decisions D1 to D4 and recommendations R1 to R15 are unchanged.
 - 0.7.0 (2026-11-29): OQ-API-01 to OQ-API-08 added to Epic 2 for the browser API catalog (doc 26). OQ-UIX-01 to OQ-UIX-05 added to Epic 5 for directives and composables (doc 27). OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 added to Epic 5 for the Rich Editor and onscreen keyboard (doc 28). OQ-CAT-04 added to Epic 5 for the priorities of the 16 proposed catalog components (doc 25 0.2.0). Total open questions 77. Decisions D1 to D4 and recommendations R1 to R15 are unchanged.

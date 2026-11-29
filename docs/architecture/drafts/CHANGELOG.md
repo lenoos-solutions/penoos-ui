@@ -3,6 +3,58 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.16.0] - 2026-11-29
+
+### Added
+
+- Architecture decision records ADR-001 (reactive model, D1), ADR-002 (native rendering strategy, D2), ADR-003 (mixed dependency policy, D3), and ADR-004 (styling and copy-in delivery, D4) under `adr/`. Each is Accepted and links its source section.
+
+### Changed
+
+- Doc 11 points to `drafts/adr/` for ADRs. The register (20 v0.14.0) links each D-row to its ADR.
+
+## [0.15.0] - 2026-11-29
+
+### Changed
+
+- The owner accepted D1 (fine-grained signals), D3 (mixed dependency policy), and D4 (tokens with pure CSS and Tailwind paths, copy-in components). All four decisions are now Accepted, so no decision is open. Register 20 is v0.13.0 and doc 11 is v0.4.0.
+
+## [0.14.0] - 2026-11-29
+
+### Changed
+
+- The owner accepted D2 (phased hybrid native strategy: webview first, GTK native widgets, own renderer evaluated after 1.0). Register 20 is v0.12.0 and doc 11 is v0.3.0. D1, D3, and D4 remain open for ratification.
+
+## [0.13.0] - 2026-11-29
+
+### Changed
+
+- Tech lead decisions for the last two open questions. Register 20 is v0.11.0: all 77 questions are accepted, 0 open.
+  - OQ-WEB-01: `penoos-web-api` uses concrete typed handles. One sealed marker trait, `Element`, is exported for generic bounds only. Not blocked by D2 or D4 (04 v0.3.1).
+  - OQ-TIME-01: `jiff` behind the opt-in feature `time-jiff` of `penoos-i18n`, with Penoos-owned wrapper types. No bundled JS Temporal polyfill (07 v0.3.4, 26 v0.2.2).
+- D1 to D4 remain "Open (recommended)". They need the owner's ratification.
+
+## [0.12.0] - 2026-11-29
+
+### Changed
+
+- Owner asked to accept and close every open question that has a recommended default. Register 20 is v0.10.0: 75 of 77 questions are accepted. Two stay open because they lack a default: OQ-WEB-01 (waits for D2 and D4) and OQ-TIME-01 (Rust date library not selected; phase 5 spike).
+- Decisions D1–D4 remain "Open (recommended)". They are decisions, not questions, and need a separate owner decision.
+- Source docs updated from Leaning to Accepted or Decision wording: 05 (v0.6.1), 07 (v0.3.3), 12 (v0.2.1), 18 (v0.1.1), 19 (v0.2.1), 22 (v0.2.1), 23 (v0.2.1), 25 (v0.2.3).
+- Change-log entries that say "Leaning, not Accepted" are historical and are kept as written.
+
+## [0.11.0] - 2026-11-29
+
+### Changed
+
+- Architecture recommendations recorded for six open questions, marked Leaning and not Accepted, because the owner did not confirm them. Superseded by 0.12.0, which accepts them under the owner's instruction: OQ-CORE-04 (platform keystore), OQ-WEB-03 (server-set HttpOnly session cookies), OQ-THM-02 (hard contrast failure at 4.5:1 and 3:1), OQ-I18N-02 (bundled Jalali plug-in), OQ-DND-01 (fractional index), and OQ-MOD-02 (sign all modules in 1.0). Register 20 is v0.9.0.
+- Harmonized source docs to these leanings: 05 (v0.6.0), 07 (v0.3.2, duplicate register line removed, change-log section added), 12 (v0.2.0), 15 (v0.2.1), 19 (v0.2.0), 22 (v0.2.0), 23 (v0.2.0), 25 (v0.2.2).
+- Jalali calendar inconsistency resolved: 07 §12.3 and 22 said "app-supplied", while 16 and 25 implied built-in support. The leaning is a bundled plug-in in 1.0.
+
+### Fixed
+
+- OWASP Top 10:2025 names verified against the official list at owasp.org (15 §3, v0.2.1, OQ-QA-01).
+
 ## [0.10.1] - 2026-11-29
 
 ### Fixed

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -213,7 +213,7 @@ See [10](./10-roadmap.md) for the phase definitions and the new phase 15 that co
 
 Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
-- OQ-RND-01: Whether `webview` or `native` is the default host for a new project. Leaning to `webview` for web-first projects.
+- OQ-RND-01: Whether `webview` or `native` is the default host for a new project. Decision: `webview` for web-first projects (Accepted).
 - OQ-RND-02: Whether the CPU rasterizer ships in 1.0 or in 1.x.
 - OQ-RND-03: Whether to require WebGPU for new 3D features or to keep WebGL2 as the baseline for all of 1.0.
 - OQ-RND-04: Whether the web build defaults to threads (requires COOP and COEP) or to single-threaded workers.
@@ -222,4 +222,5 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 14. Change log for this document
 
+- 0.1.1 (2026-11-29): OQ-RND-01 accepted: `webview` is the default host for web-first projects (register 20 v0.10.0).
 - 0.1.0 (2026-11-28): first draft covering rendering backends, host selection, frame pacing, parallelism, high resolution, multi-display output, screen capture, and shaders.

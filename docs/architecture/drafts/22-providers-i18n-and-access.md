@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.2      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -312,13 +312,15 @@ Phase numbers are proposals and are tracked in [10](./10-roadmap.md).
 
 Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
-- OQ-I18N-01: Which formatter provides numbers, dates, and plural rules on native and SSR, where `Intl` may be missing? Leaning: ICU4X behind the opt-in feature `i18n-icu`; `Intl` on the web.
-- OQ-I18N-02: Is the Persian (Jalali) calendar part of core or an app-supplied formatter? Leaning: app-supplied formatter in 1.0.
-- OQ-LAYOUT-01: Should the sidebar open state persist across sessions? Leaning: session-scoped by default, and the app opts into persistence.
-- OQ-ACL-01: What is the UI for a pending async check? Leaning: disabled with `aria-busy`, and the app can choose to hide it.
-- OQ-ACL-02: Do the client and server use the same compiled sync rules, or are server checks generated? Leaning: the same code in a shared crate, with async rules on the server only.
+- OQ-I18N-01: Which formatter provides numbers, dates, and plural rules on native and SSR, where `Intl` may be missing? Decision: ICU4X behind the opt-in feature `i18n-icu`; `Intl` on the web.
+- OQ-I18N-02: Is the Persian (Jalali) calendar part of core or an app-supplied formatter? Decision: a bundled Jalali calendar plug-in in 1.0, with Gregorian built in.
+- OQ-LAYOUT-01: Should the sidebar open state persist across sessions? Decision: session-scoped by default, and the app opts into persistence.
+- OQ-ACL-01: What is the UI for a pending async check? Decision: disabled with `aria-busy`, and the app can choose to hide it.
+- OQ-ACL-02: Do the client and server use the same compiled sync rules, or are server checks generated? Decision: the same code in a shared crate, with async rules on the server only.
 
 ## 9. Change log for this document
 
+- 0.2.1 (2026-11-29): OQ-I18N-01, OQ-I18N-02, OQ-LAYOUT-01, OQ-ACL-01, and OQ-ACL-02 accepted. Their defaults in §8 are decisions (register 20 v0.10.0).
+- 0.2.0 (2026-11-29): OQ-I18N-02 leaning changed to a bundled Jalali calendar plug-in in 1.0. This removes the mismatch with the Persian date picker in [25](./25-ui-components-catalog.md) and the matrix in [16](./16-feature-support-matrix.md). Leaning, not Accepted.
 - 0.1.2 (2026-11-28): cross-links to the route guard example (05 §4.7) and the guard E2E scenarios (09 §2.5) in §6.9.
 - 0.1.0 (2026-11-28): first draft covering the provider model, theme handle, localization (catalogs, fallback, formatting, direction, SSR, and checks), layout provider, and authorization (route, feature, and action levels, the `can` directive, sync and async rules, server enforcement).

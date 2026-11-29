@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -150,10 +150,12 @@ Testing:
 Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 - OQ-THM-01: Whether custom theme packages are allowed to ship their own font files in 1.0 or only reference system and app fonts.
-- OQ-THM-02: Whether the contrast check is a hard build failure by default or a warning in 1.0.
+- OQ-THM-02: Whether the contrast check is a hard build failure by default or a warning in 1.0. Decision: hard failure, with text at 4.5:1 (WCAG 1.4.3) and non-text at 3:1 (WCAG 1.4.11). An override needs a reason and is logged.
 - OQ-THM-03: Whether the theme table on native is generated per window or shared across windows.
 
 ## 11. Change log for this document
 
+- 0.2.1 (2026-11-29): OQ-THM-02 accepted: hard failure at 4.5:1 for text and 3:1 for non-text, with a logged override (register 20 v0.10.0).
+- 0.2.0 (2026-11-29): OQ-THM-02 leaning recorded in §10 (hard failure at 4.5:1 and 3:1, logged override). Leaning, not Accepted.
 - 0.1.1 (2026-11-28): runtime switching points to the `use_theme` handle in [22](./22-providers-i18n-and-access.md) §3.
 - 0.1.0 (2026-11-28): first draft covering theme modes, token layers, theme definition, runtime switching, configuration scopes, customization safety, and accessibility preferences.

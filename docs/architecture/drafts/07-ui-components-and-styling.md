@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.1      |
+| Version      | 0.3.4      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -238,6 +238,7 @@ Rules:
 - Saving uses an optimistic update. On a failed save the list rolls back and the server error is shown on the item (same error shape as §9.2).
 - Under RTL, horizontal movement is mirrored. Auto-scroll runs near the edges of a scroll container.
 - Reduced motion turns off the drop animation.
+- Order is stored as a fractional index, so one move rewrites one item instead of renumbering the list. This is the decision for OQ-DND-01 (Accepted).
 
 ### 11.2 File drop
 
@@ -262,13 +263,14 @@ Rules:
 ### 12.3 Calendars
 
 - The default calendar is Gregorian. The week start and numerals come from the locale.
-- Other calendars are selected through the Intl `calendar` option where the browser supports it (for example `persian`, `islamic`, `hebrew`, `buddhist`, `japanese`). The Jalali calendar is an app-supplied formatter in 1.0 (OQ-I18N-02).
+- Other calendars are selected through the Intl `calendar` option where the browser supports it (for example `persian`, `islamic`, `hebrew`, `buddhist`, `japanese`). The Jalali calendar ships as a bundled plug-in in 1.0 (OQ-I18N-02, Accepted).
 - The calendar grid keeps the same keyboard model in every calendar.
 
 ### 12.4 Temporal
 
 - Date and time arithmetic (add a month, compare with a time zone) uses `PlainDate`, `PlainDateTime`, and `ZonedDateTime` values in the component API, not `Date`.
-- The web uses the Temporal API where the browser ships it, or a polyfill when required. The Rust side uses a Rust date library. The choice is open (OQ-TIME-01).
+- The Rust side uses `jiff` (OQ-TIME-01, accepted) behind the opt-in feature `time-jiff` of `penoos-i18n`. Penoos-owned wrapper types hide the crate. Without the feature, only ISO 8601 parsing and formatting are available.
+- The web build formats with `Intl` and does date arithmetic in Rust. No JS Temporal polyfill is bundled. Temporal-style names are the API model, not a runtime dependency.
 - Components accept and return the same types, so a value does not change meaning when it crosses the wire. Dates on the wire are ISO 8601 strings.
 
 ## 13. Accessibility, pixel accuracy, and responsive behavior
@@ -282,4 +284,13 @@ These rules are critical for every component. They are checked in CI.
 
 ## 14. Open items
 
-Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md). Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md). New items: OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 in [20](./20-decisions-and-open-questions.md).
+Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md). New items: OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 in [20](./20-decisions-and-open-questions.md).
+
+## 15. Change log for this document
+
+| Version | Date       | Change |
+|---------|------------|--------|
+| 0.3.4   | 2026-11-29 | OQ-TIME-01 decided (register 20 v0.11.0): `jiff` behind opt-in feature `time-jiff`, Penoos-owned wrappers, no bundled JS Temporal polyfill. |
+| 0.3.3   | 2026-11-29 | OQ-I18N-02 and OQ-DND-01 accepted (register 20 v0.10.0). The Jalali bundle and the fractional-index order are now decisions. |
+| 0.3.2   | 2026-11-29 | Jalali calendar leaning (OQ-I18N-02) and fractional-index reordering leaning (OQ-DND-01) recorded, both Leaning, not Accepted. Removed a duplicated register sentence in §14. |
+| 0.3.1   | 2026-11-28 | Previous revision. |

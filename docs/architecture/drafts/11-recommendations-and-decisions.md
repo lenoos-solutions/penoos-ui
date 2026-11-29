@@ -2,14 +2,14 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
 This document has two parts:
 
 1. **Best-practice recommendations** that we propose to adopt now. They are low-controversy and do not change the architecture.
-2. **Four open decisions (D1 to D4)**. Each has options, trade-offs, and a recommended option. They are deliberately left open for a later review session. Other drafts reference these IDs.
+2. **Four decisions (D1 to D4)**. Each has options, trade-offs, and a recommended option. The owner accepted all four on 2026-11-29: D1 Option A, D2 phased hybrid, D3 Option C, and D4 Option C. Other drafts reference these IDs.
 
 ## 1. Best-practice recommendations
 
@@ -41,7 +41,7 @@ This document has two parts:
 | B      | Virtual DOM with component re-render and diffing (React and Vue style)                      | Familiar to most frontend developers; easy mental model; large ecosystem of patterns | Higher update cost; larger wasm; diffing overhead; harder to make native backends fast |
 | C      | Hybrid: signals for state, VDOM for rendering                                               | Familiar API with reasonable performance                                             | Two models to maintain; harder to explain; more code in core                          |
 
-**Recommendation: Option A.** The goals (G1, G13) and the native-backend requirement favor fine-grained updates. Option B is more familiar, so we mitigate with a short "coming from React or Vue" guide and an API that looks familiar where it does not cost performance.
+**Status: Accepted by the owner on 2026-11-29.** **Recommendation: Option A, fine-grained signals.** The goals (G1, G13) and the native-backend requirement favor fine-grained updates. Option B is more familiar, so we mitigate with a short "coming from React or Vue" guide and an API that looks familiar where it does not cost performance.
 
 ### D2 — Native rendering strategy
 
@@ -50,6 +50,8 @@ This document has two parts:
 | A      | Native widgets per platform (GTK, Android Views, UIKit) through a backend per target | Native look, accessibility, performance                                       | Four widget mappings to maintain; large surface; slowest to reach parity                  |
 | B      | System webview on desktop and mobile, reusing the web backend                       | Fastest coverage; one renderer; shares web code and styling                   | Not truly native look; app-store review scrutiny on iOS for webview-only apps; web-quality limits |
 | C      | Own GPU renderer (drawn UI) with a text and layout engine                           | Identical behavior everywhere; full control                                   | Very large effort; accessibility must be built from scratch; big dependencies            |
+
+**Status: Accepted by the owner on 2026-11-29.**
 
 **Recommendation: phased hybrid.** Start with **B** (webview) for desktop and mobile to reach users quickly, keep GTK as **A** (native widgets, since GTK is Linux-first and well supported), and evaluate **C** only after 1.0 with a spike. The `Renderer` trait (see [02](./02-architecture-overview.md) §6) makes this reversible.
 
@@ -61,7 +63,7 @@ This document has two parts:
 | B      | Pragmatic: well-known crates (`serde`, `syn`, `clap`, `tokio`) allowed as optional features, with a dependency budget per crate | Less code to maintain; ecosystem compatibility                                    | Larger dependency graph; risk of transitive bloat                                          |
 | C      | Mixed: zero dependency for runtime crates (reactive, runtime, web-api, JSON core, validation); well-known crates allowed in build-time and tooling crates and as opt-in runtime features | Runtime stays lean; tooling stays productive; clear rule that is easy to check | Two rules to explain; needs CI enforcement                                                |
 
-**Recommendation: Option C.** It matches "lowest dependency" for what ships to users (runtime and the default feature set), and allows mature tools (`syn`, `quote`, `clap` if chosen) where they pay off in build-time code. The dependency budget is enforced by `cargo deny` and a per-crate allowlist. Serde is an opt-in feature for JSON and server functions.
+**Status: Accepted by the owner on 2026-11-29.** **Recommendation: Option C.** It matches "lowest dependency" for what ships to users (runtime and the default feature set), and allows mature tools (`syn`, `quote`, `clap` if chosen) where they pay off in build-time code. The dependency budget is enforced by `cargo deny` and a per-crate allowlist. Serde is an opt-in feature for JSON and server functions.
 
 ### D4 — Styling strategy and component delivery
 
@@ -71,12 +73,12 @@ This document has two parts:
 | B      | Pure CSS only (tokens and component CSS files; no build tool beyond the CLI)                              | Lowest dependency; works everywhere including native-to-web hybrid     | Requires writing more CSS; less community reuse                                       |
 | C      | Tokens as the contract, with both a pure CSS path and a Tailwind path, and copy-in components for both   | Flexibility; works for all teams; native uses tokens too              | Two paths to test; visual parity must be maintained                                   |
 
-**Recommendation: Option C**, with copy-in delivery as the default (as in rust-ui), and pure CSS as the default path for new projects so that Node is never required. Tailwind is one flag away. This keeps the "lowest dependency" goal while meeting teams that already use Tailwind.
+**Status: Accepted by the owner on 2026-11-29.** **Recommendation: Option C**, with copy-in delivery as the default (as in rust-ui), and pure CSS as the default path for new projects so that Node is never required. Tailwind is one flag away. This keeps the "lowest dependency" goal while meeting teams that already use Tailwind.
 
 ## 3. Decision process
 
 1. Review the draft set and comment on each D-item in a single review session.
-2. Record the outcome per decision as an ADR (`docs/architecture/adr/ADR-00N-*.md`), with status `Accepted` or `Rejected`, and the reason.
+2. Record the outcome per decision as an ADR (`docs/architecture/drafts/adr/ADR-00N-*.md`), with status `Accepted` or `Rejected`, and the reason.
 3. Update the affected drafts to the next MAJOR version and add a changelog entry.
 4. Only then start the matching roadmap phase work (see [10-roadmap.md](./10-roadmap.md)).
 
@@ -85,4 +87,4 @@ This document has two parts:
 - **Architecture**: layered core (reactive, runtime, platform traits), platform APIs (typed web and JSON and validation), framework (view, router, SSR, SSG, PWA, server functions), UI kit (copy-in registry), and tooling (CLI, dev server, hot reload).
 - **Feature set**: CSR, SSR, SSG, hydration, PWA, GTK, desktop, Android, and iOS, with responsive form-factor support and Tailwind or pure CSS styling.
 - **Roadmap**: ten phases for 1.0, with a web product first and native targets after the platform traits are stable. Phases 11 to 14 form the 1.x feature train (PDF, 3D, extended web APIs, speech, and local AI).
-- **Decisions**: D1 reactive model (recommend fine-grained), D2 native strategy (recommend phased webview first, GTK native), D3 dependency policy (recommend mixed rule), D4 styling (recommend tokens with both paths and copy-in components). The local AI runtime is a recommendation (R13), not a fifth decision, to stay within the 3 to 4 decision limit.
+- **Decisions**: D1 reactive model (accepted: fine-grained), D2 native strategy (accepted: phased webview first, GTK native), D3 dependency policy (accepted: mixed rule), D4 styling (accepted: tokens with both paths and copy-in components). The local AI runtime is a recommendation (R13), not a fifth decision, to stay within the 3 to 4 decision limit.

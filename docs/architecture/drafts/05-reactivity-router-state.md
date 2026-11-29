@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.0      |
+| Version      | 0.6.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -487,7 +487,7 @@ persist(cart, PersistOptions {
 ```
 
 - **Opt-in**: a store persists nothing unless `persist` is called. Fields are chosen with `include` or `exclude`.
-- **Secrets**: tokens and keys are never written to plain storage. They need an encrypted storage adapter, and that adapter's key handling is an open question (OQ-CORE-04).
+- **Secrets**: tokens and keys are never written to plain storage. The leaning for encrypted storage is the platform keystore (Keychain, Android Keystore, Secret Service, Credential Manager). On web it is non-extractable WebCrypto keys in IndexedDB. Envelopes carry a key ID so keys can rotate (OQ-CORE-04, Accepted).
 - **Writes**: a write happens after the debounce, and also on `pagehide`, on app background, and before shutdown. Each write is atomic: a temp file and rename on native, one transaction on IndexedDB.
 
 ### 11.2 Hydration on startup
@@ -535,6 +535,8 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.6.1 (2026-11-29): OQ-CORE-04 accepted (platform keystore, non-extractable WebCrypto keys on web, key IDs for rotation). Register status is Accepted (20 v0.10.0).
+- 0.6.0 (2026-11-29): secrets section records the leaning for encrypted storage: platform keystore, non-extractable WebCrypto keys on web, and key IDs for rotation (OQ-CORE-04, Leaning, not Accepted).
 - 0.5.0 (2026-11-28): template lint and format rules for `view!` bodies, linked to [08](./08-tooling-cli-devtools.md) §3.1 (§9.4).
 - 0.4.0 (2026-11-28): named routes with add and remove, typed `url_for` (§4.6). Pattern and glob syntax with priority and conflict rules (§4.6). Route ACL guard example, sync and async (§4.7). Runtime register and unregister for routes, stores, directives, catalogs, and rules (§4.8). Test plan extended (§8). Benchmark gate aligned with 15 §4.3 (§7). Module loading and micro-frontend design is in [23](./23-modules-and-micro-frontends.md).
 - 0.3.0 (2026-11-28): route access (`meta.access`) cross-link to [22](./22-providers-i18n-and-access.md). `can:action` added to the built-in directive table (§9.2).
