@@ -543,6 +543,10 @@ name = "penoos-3d-core"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-a11y-check"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-acl"
 version = "0.1.0"
 dependencies = [
@@ -607,6 +611,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-bench"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-blog-ssg"
 version = "0.1.0"
 dependencies = [
@@ -658,6 +666,10 @@ dependencies = [
 
 [[package]]
 name = "penoos-json"
+version = "0.1.0"
+
+[[package]]
+name = "penoos-local-ai"
 version = "0.1.0"
 
 [[package]]
@@ -806,6 +818,10 @@ dependencies = [
  "penoos-platform",
  "penoos-runtime",
 ]
+
+[[package]]
+name = "penoos-speech-api"
+version = "0.1.0"
 
 [[package]]
 name = "penoos-ssg"

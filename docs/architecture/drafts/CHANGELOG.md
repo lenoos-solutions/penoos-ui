@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.60.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 14 quality foundations: `penoos-local-ai` (model registry, hashes, licences, consent and inference budgets), `penoos-speech-api` (TTS/ASR contracts), `penoos-a11y-check` (WCAG 2.2 names, focus, target size and contrast), and `penoos-bench` (frame, dropped-frame and energy budgets).
+
+### Changed
+
+- Roadmap (v0.47.0): Phase 14 status. Index version 0.60.0.
+
 ## [0.59.0] - 2026-11-29
 
 ### Added

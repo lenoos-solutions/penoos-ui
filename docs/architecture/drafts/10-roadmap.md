@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.46.0      |
+| Version      | 0.47.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -260,10 +260,10 @@ Exit gate: signed output validates in a reference validator; signing test vector
 **Goal**: speech input and output, embedded model inference, and desktop GPU rendering.
 
 Steps:
-1. Speech module: TTS and ASR per platform (see [12](./12-web-apis-extended.md) §8).
-2. Local AI module on the runtime chosen in R13 (see [12](./12-web-apis-extended.md) §9), with model budgets, consent flow, and a model licence check in the registry (see [15](./15-quality-security-accessibility.md) §6.1).
+1. Speech module: TTS and ASR per platform. First pass: `penoos-speech-api` has voice, TTS and bounded ASR contracts. (see [12](./12-web-apis-extended.md) §8).
+2. Local AI module. First pass: `penoos-local-ai` has model hashes, licences, consent, budgets and measured inference results. on the runtime chosen in R13 (see [12](./12-web-apis-extended.md) §9), with model budgets, consent flow, and a model licence check in the registry (see [15](./15-quality-security-accessibility.md) §6.1).
 3. Native GPU backend for 3D on desktop (see [14](./14-model-3d-renderer.md) §14, stage D).
-4. Energy and safety measurement for AI and 3D features (see [15](./15-quality-security-accessibility.md) §4.1 and §5).
+4. Energy and safety measurement. First pass: `penoos-bench` frame/energy budgets and `penoos-a11y-check` WCAG checks are implemented. for AI and 3D features (see [15](./15-quality-security-accessibility.md) §4.1 and §5).
 
 Exit gate: speech tests pass on web and one native target; a reference local model runs within the energy budget; the consent flow is tested; the native 3D backend passes the backend conformance tests.
 
