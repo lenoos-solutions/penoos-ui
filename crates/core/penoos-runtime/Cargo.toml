@@ -1,0 +1,13 @@
+[package]
+name = "penoos-runtime"
+description = "Minimal single-threaded executor and error boundary for Penoos UI, with no third-party dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

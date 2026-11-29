@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.10.0     |
+| Version      | 0.11.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -65,10 +65,11 @@ Exit gate: CI green on an empty workspace, decisions D1 to D4 recorded as ADRs, 
 **Goal**: `penoos-reactive` and `penoos-runtime` with no third-party dependencies.
 
 Steps:
-1. Arena, signals, memos, effects, batching, and disposal.
+1. Arena, signals, memos, effects, batching, and disposal (done in `penoos-reactive`).
 2. Owner tree, context, and error values (done in `penoos-reactive`: `provide`, `use_context`, and `ReactiveError`).
-3. Property tests for glitch-freedom and disposal.
-4. Watchers (`watch`, `flush`) and Pinia-style stores with state, getters, actions, and reset (05 §1.1, §3.1).
+3. Property tests for glitch-freedom and disposal (done: randomised graph model test and diamond, disposal tests in `penoos-reactive/tests/behaviour.rs`).
+4. Watchers (`watch` with `Post` and `Sync` flush) and Pinia-style stores with state, getters, actions, and reset (done in `penoos-reactive`, 05 §1.1, §3.1).
+5. `penoos-runtime`: a single-threaded executor for `!Send` futures and an error boundary (`guard`) for `Result` and panics, with no dependencies (done, 04 §5, 05 §2.6).
 
 Exit gate: core test suite passes, no dependencies in `penoos-reactive` and `penoos-runtime`, baseline benchmark published in the repo.
 

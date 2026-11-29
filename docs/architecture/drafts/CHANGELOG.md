@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.23.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 1 (doc 10): `penoos-runtime` crate with a single-threaded `Executor` for `!Send` futures (`spawn`, `run_until_idle`, `pending_tasks`), `block_on`, and an error boundary `guard` that returns `BoundaryError::Failed` or `BoundaryError::Panicked`. No dependencies and no `unsafe`.
+
+### Changed
+
+- Doc 10 Phase 1: steps 3 to 5 marked done. Roadmap version 0.11.0.
+- Index version 0.23.0.
+
 ## [0.22.0] - 2026-11-29
 
 ### Added
