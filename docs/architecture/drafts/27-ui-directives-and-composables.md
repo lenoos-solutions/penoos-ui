@@ -2,13 +2,13 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
 This document defines the gesture directives, the behavior directives, and the composables (hooks) that Penoos UI provides. It is modeled on the Quasar directive and composable set, mapped to Penoos vocabulary. The mapping rules are in [05](./05-reactivity-router-state.md) §9.3 (custom directives, `use:name` on Rust, `v-*` on the Vue-style surface) and §10.1 (hooks).
 
-> **Source check.** The Quasar pages could not be fetched while writing this draft. Directive and composable names are taken from the requested list and from Quasar's public description (Ripple, touch directives, scroll-fire, `useMeta`, and element morphing). Every name marked *(verify)* must be checked against the Quasar release used as the reference before implementation (OQ-UIX-01).
+> **Source check.** Names were checked on 2026-11-29 against the published `quasar` npm package, version 2.36.0 (the `src/directives/` and `src/composables/` folders). Quasar has no `useMediaQuery` and no `useMorph`. Morph is the `v-morph` directive. Penoos names that Quasar does not provide are marked as Penoos composables in the tables below. The version pin is recorded at the start of Phase 5 (OQ-UIX-01).
 
 ## 1. Model
 
@@ -40,7 +40,7 @@ Rules that apply to all gesture directives:
 | Directive | Penoos name | Purpose | Built on |
 |-----------|-------------|---------|----------|
 | Clickaway | `use:clickaway` | Calls a handler on a pointer or focus outside the element | Pointer Events, focus events ([26](./26-web-platform-api-catalog.md) §3.1) |
-| Morph | `use:morph` *(verify)* | Animates an element between two states or positions (Quasar exposes element morphing) | Web Animations, FLIP technique |
+| Morph | `use:morph` (Quasar `v-morph`) | Animates an element between two states or positions | Web Animations, FLIP technique |
 | Intersection trigger | `use:in-view` | Runs a handler when visible, for lazy loading | Intersection Observer |
 | Focus trap | `use:focus-trap` | Keeps focus inside dialogs and sheets | Dialog element, focus rules ([17](./17-component-behavior.md)) |
 
@@ -70,7 +70,7 @@ Composables are grouped by what they wrap. Each returns signals and an `on_clean
 | `useKeyboardShortcut` | `use_keyboard_shortcut` | Registration handle | Command registry ([26](./26-web-platform-api-catalog.md) §3.8) | Single-key bindings off by default. |
 | `useScroll` | `use_scroll` | `x`, `y`, `progress`, `direction` | Scroll events, passive | Frame-throttled. |
 | `useElementSize` | `use_element_size` | `width`, `height` | Resize Observer | Reports CSS px and device px. |
-| `useMediaQuery` | `use_media_query` | Boolean signal | `matchMedia` | Drives the `responsive` component (see [25](./25-ui-components-catalog.md) Responsive). |
+| `useMediaQuery` | `use_media_query` | Boolean signal | `matchMedia` | Penoos composable, not in Quasar (Quasar's equivalent is `$q.screen`). Drives the `responsive` component (see [25](./25-ui-components-catalog.md) Responsive). |
 | `useMutation` | `use_mutation` | Observed nodes and records | Mutation Observer | Use sparingly; prefer signals ([05](./05-reactivity-router-state.md) §1). |
 | `useDropZone` | `use_drop_zone` | `is_over`, handlers | Drag and Drop, File API | File type and size checks run before the callback ([07](./07-ui-components-and-styling.md) §11.2). |
 
@@ -110,14 +110,18 @@ The list in the request is extended with three names that other sections depend 
 
 ## 7. Open questions
 
+All five questions were accepted on 2026-11-29 (register [20](./20-decisions-and-open-questions.md), v0.8.0). The Default column is the decision. The Quasar reference is the published `quasar` npm package, version 2.36.0, which was read on 2026-11-29. The pin is recorded at the start of Phase 5 (OQ-UIX-01).
+
 | ID | Question | Default or leaning | Decide by |
 |----|----------|--------------------|-----------|
-| OQ-UIX-01 | Which Quasar release is the reference for names and options? Each *(verify)* name must be checked against it. | The latest stable Quasar v2 release at the time of phase 5 | Phase 5 |
+| OQ-UIX-01 | Which Quasar release is the reference for names and options? | Quasar 2.36.0 for the name check; pin the release at the start of Phase 5 | Phase 5 |
 | OQ-UIX-02 | Do gesture thresholds and defaults come from the design tokens, or from each directive? | Each directive, with defaults from tokens | Phase 5 |
-| OQ-UIX-03 | Is `use:morph` in core, or a separate animation crate? | Core, animation-only, no runtime dependency | Phase 5 |
+| OQ-UIX-03 | Is `use:morph` in core, or a separate animation crate? | Separate animation-only crate with no runtime dependency on core | Phase 5 |
 | OQ-UIX-04 | Does `useWebSocket` reconnect by default, or only when the app opts in? | Opt-in with a default backoff | Phase 4 |
 | OQ-UIX-05 | Is the scroll-fire directive safe to use for infinite scroll, or is Intersection Observer the only supported path? | Intersection Observer is the path; scroll-fire is for thresholds | Phase 5 |
 
 ## 8. Change log for this document
 
+- 0.2.1 (2026-11-29): Names checked against the published `quasar` npm package, version 2.36.0. Morph is the `v-morph` directive, so the Penoos name is `use:morph` with the Quasar name noted. `useMediaQuery` is marked as a Penoos composable, because Quasar has no such composable (Quasar's equivalent is `$q.screen`). All *(verify)* markers are removed. OQ-UIX-01 now names the reference version. Register 20 is v0.8.1.
+- 0.2.0 (2026-11-29): OQ-UIX-01 to OQ-UIX-05 accepted. `use:morph` is a separate animation-only crate with no runtime dependency on core (OQ-UIX-03). The Quasar version pin is recorded at the start of Phase 5 (OQ-UIX-01). Register 20 is v0.8.0. `use:morph` is a separate animation-only crate with no runtime dependency on core (OQ-UIX-03). The Quasar version pin is recorded at the start of Phase 5 (OQ-UIX-01). Register 20 is v0.8.0.
 - 0.1.0 (2026-11-29): first list of gesture and behavior directives and composables, with Penoos mapping, accessibility rules, and OQ-UIX-01 to OQ-UIX-05.

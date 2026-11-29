@@ -2,13 +2,13 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
 This document designs two input components: a WYSIWYG rich text editor (the Rich Editor), and a multi-language onscreen keyboard. The Rich Editor follows the role of Quasar's `QEditor`, adapted to the pluggable model described here. Both are listed in [25](./25-ui-components-catalog.md) (Rich Editor, Onscreen Keyboard).
 
-> **Source check.** The Quasar editor page could not be fetched while writing this draft, so the feature list below is the requested scope plus the usual rich-text features. Verify the list against `QEditor` before implementation (OQ-EDT-01).
+> **Source check.** The Quasar editor is checked against `QEditor` in the `quasar` npm package, version 2.36.0 (`src/components/editor/QEditor.js`). It has the toolbar groups, the `definitions` (custom commands), `fonts`, `paragraphTag`, `readonly`, and `disable` props. The feature list below is the 1.0 scope. Compare it with the pinned `QEditor` before implementation (OQ-EDT-01).
 
 ## 1. Goals and non-goals
 
@@ -109,7 +109,7 @@ Modes:
 - **Standalone.** Used as an input of its own, with a callback for each key.
 - **Floating or docked.** Placement is chosen by the app and by the screen size.
 
-Two implementation paths are supported, and the choice is open (OQ-KBD-01):
+Two implementation paths are supported. The system keyboard is the default, and the drawn keyboard is for kiosk and TV (OQ-KBD-01, accepted):
 
 | Path | When | Trade-off |
 |------|------|-----------|
@@ -155,6 +155,8 @@ Some languages need input method composition (for example, Japanese, Chinese, Ko
 
 ## 4. Open questions
 
+All eight questions were accepted on 2026-11-29 (register [20](./20-decisions-and-open-questions.md), v0.8.0). The Default column is the decision.
+
 | ID | Question | Default or leaning | Decide by |
 |----|----------|--------------------|-----------|
 | OQ-EDT-01 | Which `QEditor` features are in 1.0 (for example, fonts, tables, images, source view)? | Blocks, marks, lists, links, images, and code block in 1.0; tables and source view post-1.0 | Phase 5 |
@@ -168,4 +170,6 @@ Some languages need input method composition (for example, Japanese, Chinese, Ko
 
 ## 5. Change log for this document
 
+- 0.2.1 (2026-11-29): Source note updated. `QEditor` props were checked against the `quasar` npm package, version 2.36.0. Register 20 is v0.8.1.
+- 0.2.0 (2026-11-29): OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 accepted. The system keyboard is the default, and the drawn keyboard is for kiosk and TV (OQ-KBD-01). Register 20 is v0.8.0.
 - 0.1.0 (2026-11-29): first design for the Rich Editor (model, plugins, toolbar, sanitization, accessibility, performance, tests) and the onscreen keyboard (modes, layouts, IME, accessibility, privacy). Added OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03.

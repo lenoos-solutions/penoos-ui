@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -15,7 +15,7 @@ This document lists the browser and platform APIs that Penoos UI should expose, 
 - **Feature detection first.** Each wrapper returns `Unsupported` instead of throwing when the browser lacks the API. The UI shows a fallback. Support is checked at runtime, not only by user agent.
 - **Permission and gesture rules.** APIs that need a user gesture or a permission (camera, location, notifications, clipboard read, screen capture, payment, WebAuthn) are called only from a user action. The wrapper returns a typed denial, never a silent failure.
 - **Security.** Each API lists its trust boundary in §4. Input from the platform (files, clipboard, messages, sensors) is treated as untrusted and validated ([04](./04-platform-and-web-apis.md) §3.8, [15](./15-quality-security-accessibility.md) §3).
-- **Support status.** The status column is an assessment, not a checked result. Each row must be verified against web-platform-dx Baseline data before implementation (OQ-API-01).
+- **Support status.** The status column is checked against the Baseline data in the `web-features` npm package, version 3.48.0, on 2026-11-29. A row that says "Not Baseline" is not Baseline in that data set. Re-check each row against the pinned package version before implementation (OQ-API-01).
 
 Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** optional module; **Watch** proposed or limited, no commitment.
 
@@ -26,14 +26,14 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | API | Penoos module | Tier | Support note (assessed) | Notes |
 |-----|---------------|------|-------------------------|-------|
 | Pointer Events | `penoos-input` | P0 | Baseline | Mouse, pen, touch through one model. Basis for gestures (see [27](./27-ui-directives-and-composables.md)). |
-| Touch Events | `penoos-input` | P1 | Baseline, legacy | Used only where Pointer Events lack data (multi-touch detail). |
+| Touch Events | `penoos-input` | P1 | Not Baseline (web-features 3.48.0) | Used only where Pointer Events lack data (multi-touch detail). |
 | Mouse position and buttons | `penoos-input` | P0 | Baseline | Client, page, and offset coordinates. Reads through pointer events. |
 | Touch information (contact, force, tilt) | `penoos-input` | P1 | Partial | Force and tilt are device-dependent; the API returns `None` when absent. |
 | Keyboard API (`navigator.keyboard`) | `penoos-input` | P1 | Chromium | Layout map and lock. Falls back to `KeyboardEvent.code`. |
 | Command shortcuts (keyboard) | `penoos-input` | P0 | Penoos utility | Shortcut registry in §3. |
 | Clickaway detector | `penoos-input` | P0 | Penoos utility | Pointer and focus outside a node. Needed by menus and popovers. |
 | Selection API | `penoos-text` | P1 | Baseline | Read and set ranges. Needed by the rich editor ([28](./28-rich-editor-and-onscreen-keyboard.md)). |
-| Clipboard API | `penoos-clipboard` | P0 | Baseline, read needs permission | Copy and paste with a text fallback. See §3.3. |
+| Clipboard API | `penoos-clipboard` | P0 | Newly available (2024-06); read needs permission | Copy and paste with a text fallback. See §3.3. |
 | Drag and Drop API | `penoos-dnd` | P1 | Baseline | Basis for drop zones ([07](./07-ui-components-and-styling.md) §11). |
 
 ### 2.2 Media, graphics, and rendering
@@ -42,24 +42,24 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 |-----|---------------|------|-------------------------|-------|
 | Canvas 2D | `penoos-canvas` | P0 | Baseline | See [12](./12-web-apis-extended.md) §3. Thumbnail and render-to-canvas in §3.4. |
 | WebGL 2 | `penoos-gpu` | P0 | Baseline | Backend in [18](./18-rendering-and-displays.md) §4. |
-| WebGPU | `penoos-gpu` | P1 | Baseline in recent browsers, uneven elsewhere | Preferred when present. |
+| WebGPU | `penoos-gpu` | P1 | Not Baseline (web-features 3.48.0) | Preferred when present. |
 | Shaders (WGSL, GLSL) | `penoos-gpu` | P1 | Follows WebGPU and WebGL | See [18](./18-rendering-and-displays.md) §9. |
 | SVG API | `penoos-svg` | P0 | Baseline | See [12](./12-web-apis-extended.md) §5. |
-| CSS and style API (CSS Typed OM, `CSS.supports`, `@property`) | `penoos-style` | P1 | Baseline | Typed reads and writes of custom properties. Used by tokens ([19](./19-theming-and-configuration.md)). |
+| CSS and style API (CSS Typed OM, `CSS.supports`, `@property`) | `penoos-style` | P1 | CSS Typed OM newly available (2026-11) | Typed reads and writes of custom properties. Used by tokens ([19](./19-theming-and-configuration.md)). |
 | Color API (CSS Color 4 functions, `Color` object) | `penoos-color` | P1 | Partial | The name "Color API" is ambiguous. Penoos treats it as CSS Color 4 and `color-mix`, with a pure Rust color type (OQ-API-03). |
 | Web Animations API | `penoos-animation` | P0 | Baseline | Animation and transition primitives ([27](./27-ui-directives-and-composables.md) §3). |
 | Animation timing (`requestAnimationFrame`, `Animation` timeline) | `penoos-animation` | P0 | Baseline | Frame loop for `useAnimationFrame`. |
 | Intersection Observer | `penoos-observe` | P0 | Baseline | Lazy load, infinite scroll, scroll-fire ([27](./27-ui-directives-and-composables.md) §2). |
 | Resize Observer | `penoos-observe` | P0 | Baseline | Element size ([27](./27-ui-directives-and-composables.md) §3). |
-| Fullscreen API | `penoos-display` | P1 | Baseline | Presentation mode (OQ-CMP-01). |
+| Fullscreen API | `penoos-display` | P1 | Not Baseline (web-features 3.48.0); check compat data before use | Presentation mode (OQ-CMP-01). |
 | Document Picture-in-Picture | `penoos-display` | Watch | Chromium | Floating video or tool window. |
 | Screen and Screen Orientation | `penoos-display` | P1 | Baseline | Size, DPR, orientation lock where allowed. Feeds [18](./18-rendering-and-displays.md) §7. |
-| Screen Wake Lock | `penoos-display` | P1 | Baseline | Keeps the screen on during video or reading. Released on hide. |
-| Screen Capture (`getDisplayMedia`) | `penoos-media` | P1 | Baseline | Screen share ([18](./18-rendering-and-displays.md) §8). |
+| Screen Wake Lock | `penoos-display` | P1 | Newly available (2025-03) | Keeps the screen on during video or reading. Released on hide. |
+| Screen Capture (`getDisplayMedia`) | `penoos-media` | P1 | Not Baseline (web-features 3.48.0) | Screen share ([18](./18-rendering-and-displays.md) §8). |
 | Presentation API | `penoos-display` | Watch | Partial | Second-screen output. Not on iOS. |
 | Remote Playback API | `penoos-media` | Watch | Partial | Cast to a device. Optional. |
 | Ink API (`navigator.ink`) | `penoos-input` | Watch | Chromium, experimental | Low-latency pen. Pointer Events are the fallback. |
-| Web Codecs | `penoos-media` | P1 | Baseline in recent browsers | Frame decode for video and PDF thumbnails. |
+| Web Codecs | `penoos-media` | P1 | Not Baseline (web-features 3.48.0) | Frame decode for video and PDF thumbnails. |
 | Printing (`print`, print CSS) | `penoos-print` | P1 | Baseline | Print styles and a print preview. |
 
 ### 2.3 Audio, speech, and sensors
@@ -68,7 +68,7 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 |-----|---------------|------|-------------------------|-------|
 | Web Audio API | `penoos-audio` | P1 | Baseline | Graph for effects and analysis. |
 | Audio element control (play, pause, load, volume, playback rate) | `penoos-audio` | P0 | Baseline | Audio controller in §3.5. Speed range depends on the browser. |
-| Speech (TTS and ASR) | `penoos-speech` | P1 | Baseline; ASR partial | See [12](./12-web-apis-extended.md) §8. |
+| Speech (TTS and ASR) | `penoos-speech` | P1 | TTS Baseline; ASR not Baseline (web-features 3.48.0) | See [12](./12-web-apis-extended.md) §8. |
 | Sensor API (Generic Sensor, orientation, motion) | `penoos-sensor` | Watch | Partial; iOS needs permission | Motion for parallax ([27](./27-ui-directives-and-composables.md)). |
 | Vibration API | `penoos-haptics` | P2 | Android only; no iOS | Haptic feedback is optional. |
 | Geolocation API | `penoos-location` | P0 | Baseline | Wraps [12](./12-web-apis-extended.md) §6 with the §3.2 permission helper. |
@@ -90,12 +90,12 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | Web Workers | `penoos-worker` | P1 | Baseline | `useWebWorker` in [27](./27-ui-directives-and-composables.md) §4. Parallelism in [18](./18-rendering-and-displays.md) §6. |
 | Service Worker API | `penoos-pwa` | P0 | Baseline | Offline and cache for PWA ([10](./10-roadmap.md) M5). |
 | Push API and Notifications API | `penoos-pwa` | P1 | Baseline; iOS needs an installed web app | Permission first; the app gives the reason before asking. |
-| Background Sync and Background Fetch | `penoos-pwa` | P2 | Chromium only | Name ambiguity: the "Background Task API" may mean one of these, `requestIdleCallback`, or a task queue (OQ-API-04). |
+| Background Sync and Background Fetch | `penoos-pwa` | P2 | Chromium only | No "Background Task API" name is used. Background work is a scheduler with a `setTimeout` fallback, and Background Sync is P2 (OQ-API-04). |
 | Page Visibility API | `penoos-lifecycle` | P0 | Baseline | Pauses rendering and media when hidden ([18](./18-rendering-and-displays.md) §5.2). |
 | Window focus and blur, `document.hasFocus` | `penoos-lifecycle` | P0 | Baseline | Window active or inactive state. |
 | Network status (`online`, `offline`) | `penoos-net` | P0 | Baseline | Offline state, not connection quality. |
 | URL API and URLSearchParams | `penoos-router` | P0 | Baseline | Router parsing and query state ([05](./05-reactivity-router-state.md) §4). |
-| Navigation API | `penoos-router` | P1 | Baseline in recent browsers | See [12](./12-web-apis-extended.md) §7. |
+| Navigation API | `penoos-router` | P1 | Newly available (2026-01) | See [12](./12-web-apis-extended.md) §7. |
 | Object URLs (`URL.createObjectURL`) | `penoos-file` | P0 | Baseline | Revoked on unmount. `useObjectUrl` in [27](./27-ui-directives-and-composables.md) §4. |
 
 ### 2.5 Storage, files, and identity
@@ -104,15 +104,15 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 |-----|---------------|------|-------------------------|-------|
 | Web Storage (local, session) | `penoos-storage` | P0 | Baseline | See [12](./12-web-apis-extended.md) §10. |
 | IndexedDB | `penoos-storage` | P0 | Baseline | See [12](./12-web-apis-extended.md) §10. |
-| Cookie API (`cookieStore`, `document.cookie`) | `penoos-storage` | P0 | Baseline; `cookieStore` partial | See [12](./12-web-apis-extended.md) §4. Cookies carry no secrets in plain form. |
+| Cookie API (`cookieStore`, `document.cookie`) | `penoos-storage` | P0 | `document.cookie` Baseline; `cookieStore` not Baseline (web-features 3.48.0) | See [12](./12-web-apis-extended.md) §4. Cookies carry no secrets in plain form. |
 | Storage Access API | `penoos-storage` | P1 | Baseline for `hasStorageAccess` | Third-party frames (embedded PDF and 3D viewers). |
 | Storage quota and persistence (`navigator.storage`) | `penoos-storage` | P1 | Baseline | Request persistence only with a reason. |
 | File API (`File`, `Blob`, `FileReader`) | `penoos-file` | P0 | Baseline | Size and type checks before reading. |
 | File and Directory Entries API | `penoos-file` | P1 | Baseline for drop, legacy | Drop of folders. |
-| File System Access API | `penoos-file` | P1 | Chromium; Firefox and Safari differ | Open and save with a picker. Fallback to `<input type="file">`. |
+| File System Access API | `penoos-file` | P1 | Not Baseline (web-features 3.48.0) | Open and save with a picker. Fallback to `<input type="file">`. |
 | Origin Private File System | `penoos-file` | P2 | Baseline | Large app files. |
 | WebAuthn (Web Authentication API) | `penoos-auth` | P1 | Baseline | Passkeys. The server verifies. The client never stores credentials. |
-| Payment Request API | `penoos-payment` | P2 | Baseline; uneven | Only with a server-side payment provider. No card data touches Penoos code. |
+| Payment Request API | `penoos-payment` | P2 | Not Baseline (web-features 3.48.0) | Only with a server-side payment provider. No card data touches Penoos code. |
 | Contact Picker API | `penoos-device` | Watch | Chromium on Android | Optional; the fallback is a form. |
 | Permissions API | `penoos-permission` | P0 | Baseline | See §3.2. |
 
@@ -121,11 +121,11 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | API | Penoos module | Tier | Support note (assessed) | Notes |
 |-----|---------------|------|-------------------------|-------|
 | Accessibility (ARIA reflection, `ariaX` properties) | `penoos-a11y` | P0 | Baseline | There is no separate accessibility API in the browser. Penoos sets ARIA through typed attributes ([15](./15-quality-security-accessibility.md) §2). |
-| Popover API | `penoos-overlay` | P0 | Baseline | Top layer for popover and popup proxy ([25](./25-ui-components-catalog.md) Popover, Popup Proxy). |
+| Popover API | `penoos-overlay` | P0 | Newly available (2025-01) | Top layer for popover and popup proxy ([25](./25-ui-components-catalog.md) Popover, Popup Proxy). |
 | Dialog element | `penoos-overlay` | P0 | Baseline | Modal focus trap. |
-| CSS Anchor Positioning | `penoos-overlay` | P1 | Baseline in recent browsers | Positions popovers. JS fallback. |
+| CSS Anchor Positioning | `penoos-overlay` | P1 | Not Baseline (web-features 3.48.0) | Positions popovers. JS fallback. |
 | Selection, Range | `penoos-text` | P1 | Baseline | See above. |
-| Clipboard, Clipboard Items | `penoos-clipboard` | P0 | Baseline | See §3.3. |
+| Clipboard, Clipboard Items | `penoos-clipboard` | P0 | Newly available (2024-06) | See §3.3. |
 | Intl API | `penoos-i18n` | P0 | Baseline | See [22](./22-providers-i18n-and-access.md) §4. |
 | Temporal (proposal) | `penoos-i18n` | Watch | Proposal; polyfill | See [07](./07-ui-components-and-styling.md) §12.4 and OQ-TIME-01. |
 | Cookie consent and privacy signals (Global Privacy Control) | `penoos-privacy` | P1 | Header-based | Honour GPC on the server and client. |
@@ -230,14 +230,16 @@ These are not browser APIs. They are Penoos utilities, listed because the user a
 - **Phase 2 (platform APIs and web target)**: Pointer, mouse, Clipboard, Fetch, WebSocket, Streams, Storage and IndexedDB, Cookie, Permissions, File, Object URLs, Visibility, Intl, Popover and Dialog, Resize and Intersection observers, Service Worker and Cache, Console. These are P0.
 - **Phase 11 (1.x, PDF and extended web APIs)**: Canvas readback, SVG, Geolocation helper, Navigation, Audio controller, thumbnails.
 - **Phase 14 (1.x, local AI, speech, native)**: Speech, Web Audio, Sensor, Screen Wake Lock.
-- **Phase 16 (new, see [10](./10-roadmap.md))**: the remaining P1 and P2 rows, Push, WebAuthn, Payment, Background Sync, File System Access, Scheduler.
+- **Phase 16b (new, see [10](./10-roadmap.md))**: the remaining P1 and P2 rows, Push, WebAuthn, Payment, Background Sync, File System Access, Scheduler.
 - **Watch** rows are tracked in the matrix ([16](./16-feature-support-matrix.md)) and are not scheduled.
 
 ## 6. Open questions
 
+All eight questions were accepted on 2026-11-29 (register [20](./20-decisions-and-open-questions.md), v0.8.0). The Default column is the decision.
+
 | ID | Question | Default or leaning | Decide by |
 |----|----------|--------------------|-----------|
-| OQ-API-01 | Which support source decides each row's tier and minimum browser versions? | Web-platform-dx Baseline data, checked in CI through a generated table | Phase 2 |
+| OQ-API-01 | Which support source decides each row's tier and minimum browser versions? | The `web-features` npm package (Baseline data), pinned per build and checked in CI through a generated table. Version 3.48.0 was used for the v0.2.1 check. | Phase 2 |
 | OQ-API-02 | Is the Payment Request API in core, or a separate `penoos-payment` crate with a server-side adapter only? | Separate crate, P2 | Phase 16 |
 | OQ-API-03 | Which "Color API" does Penoos target: CSS Color 4 only, or the browser's color picker too? | CSS Color 4 and a pure Rust color type | Phase 5 |
 | OQ-API-04 | What does the "Background Task API" mean: Background Sync, Background Fetch, idle callbacks, or a task scheduler? | Scheduler with fallback to `setTimeout`; background sync is P2 | Phase 7 |
@@ -248,4 +250,6 @@ These are not browser APIs. They are Penoos utilities, listed because the user a
 
 ## 7. Change log for this document
 
+- 0.2.1 (2026-11-29): Support notes checked against the `web-features` npm package, version 3.48.0. Corrected 16 rows that were marked Baseline but are not, or were marked with the wrong date or status (Touch Events, Clipboard, WebGPU, Fullscreen, Screen Wake Lock, Screen Capture, Web Codecs, Speech ASR, Navigation, cookieStore, File System Access, Payment Request, Popover, CSS Anchor Positioning, CSS Typed OM). OQ-API-01 now names the source. Register 20 is v0.8.1.
+- 0.2.0 (2026-11-29): OQ-API-01 to OQ-API-08 accepted. The "Background Task API" name is dropped in favor of a scheduler with a `setTimeout` fallback (OQ-API-04). Register 20 is v0.8.0.
 - 0.1.0 (2026-11-29): first catalog of browser and Penoos utility APIs. Added the rules, the Penoos utilities, security notes, phasing, and OQ-API-01 to OQ-API-08.

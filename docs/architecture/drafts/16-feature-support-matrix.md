@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.8.0      |
+| Version      | 0.9.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -87,25 +87,25 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Camera (media access)                     | P1       | 10    | W, A, I        | 14        | Planned |
 | File (picker, read, save)                 | P1       | 10    | all            | 14, 12    | Planned |
 | Streaming (chunked, WebSocket and WebRTC deltas) | P1 | 10   | W, S           | 14, 04    | Planned |
-| Pointer, mouse, touch information, and keyboard input | P0 / P1 | 2, 16 | W, D, A, I | 26 | Planned |
+| Pointer, mouse, touch information, and keyboard input | P0 / P1 | 2, 16b | W, D, A, I | 26 | Planned |
 | Command shortcuts and clickaway detection | P0       | 2     | W, D           | 26        | Planned |
-| Selection, drag and drop, and clipboard   | P0 / P1  | 2, 16 | W, D, A, I     | 26        | Planned |
+| Selection, drag and drop, and clipboard   | P0 / P1  | 2, 16b | W, D, A, I     | 26        | Planned |
 | Animation (Web Animations, frame timing)  | P0       | 2     | W              | 26, 27    | Planned |
 | Intersection and Resize Observer          | P0       | 2     | W              | 26, 27    | Planned |
-| Fullscreen, screen, orientation, wake lock | P1      | 16    | W, A, I        | 26, 18    | Planned |
-| Screen capture, Web Codecs, and printing  | P1       | 16    | W              | 26, 18    | Planned |
+| Fullscreen, screen, orientation, wake lock | P1      | 16b   | W, A, I        | 26, 18    | Planned |
+| Screen capture, Web Codecs, and printing  | P1       | 16b   | W              | 26, 18    | Planned |
 | Web Audio, audio controller, and speech   | P0 / P1  | 11, 14 | W, A, I, D    | 26, 12    | Planned |
-| Vibration (Android only)                  | P2       | 16    | A              | 26        | Planned |
+| Vibration (Android only)                  | P2       | 16b   | A              | 26        | Planned |
 | Geolocation helper and permission prompts | P0       | 11    | W, A, I, G     | 26        | Planned |
-| Fetch, XHR (upload progress), and SSE     | P0 / P1 / P2 | 2, 16 | W, S       | 26, 04    | Planned |
-| WebRTC                                    | P1       | 16    | W              | 26, 04    | Planned |
-| Web Workers, MessageChannel, and BroadcastChannel | P1 | 16   | W, D           | 26, 27    | Planned |
-| Service Worker, Push, Notifications, and Background Sync | P0 / P1 / P2 | 2, 16 | W, P | 26 | Planned |
+| Fetch, XHR (upload progress), and SSE     | P0 / P1 / P2 | 2, 16b | W, S       | 26, 04    | Planned |
+| WebRTC                                    | P1       | 16b   | W              | 26, 04    | Planned |
+| Web Workers, MessageChannel, and BroadcastChannel | P1 | 16b  | W, D           | 26, 27    | Planned |
+| Service Worker, Push, Notifications, and Background Sync | P0 / P1 / P2 | 2, 16b | W, P | 26 | Planned |
 | Page Visibility, focus, and network status | P0  | 2     | W, D, A, I     | 26        | Planned |
 | URL and Navigation APIs                   | P0 / P1  | 2, 11 | W, S           | 26, 12    | Planned |
-| Storage, cookies, Storage Access, and quota | P0 / P1 | 2, 16 | W, S          | 26, 12    | Planned |
-| File, Directory, File System Access, and Object URLs | P0 / P1 | 2, 16 | all    | 26        | Planned |
-| Compression Streams and Streams API       | P0 / P1  | 2, 16 | all            | 26        | Planned |
+| Storage, cookies, Storage Access, and quota | P0 / P1 | 2, 16b | W, S          | 26, 12    | Planned |
+| File, Directory, File System Access, and Object URLs | P0 / P1 | 2, 16b | all    | 26        | Planned |
+| Compression Streams and Streams API       | P0 / P1  | 2, 16b | all            | 26        | Planned |
 | Accessibility (ARIA reflection, `ariaX` properties) | P0 | per 15 | W, D, A, I | 26, 15 | Planned |
 
 ## 4. PDF subsystem
@@ -208,10 +208,10 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Component catalog with previews and hook mapping | P0 | 3 onward, published in 10 | Docs | 21 | Planned |
 | Live WASM playground for the catalog      | P2       | Post-1.0 | Docs        | 21        | Spike   |
 | Rendering test suite (frame, theme, and contrast checks) | P0 | 15 | W, D, A, I | 18, 19 | Planned |
-| Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) | P1 | 16 | W, A, I | 27 | Planned |
-| Behavior composables (timers, events, media query, transport) | P1 | 16 | all | 27 | Planned |
-| Rich editor (WYSIWYG, pluggable, sanitized) | P1       | 16 (decisions in 5) | W     | 28        | Planned |
-| Onscreen keyboard (multi-language, system IME) | P2 | 16   | W, A, I        | 28        | Spike   |
+| Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) | P1 | 16b | W, A, I | 27 | Planned |
+| Behavior composables (timers, events, media query, transport) | P1 | 16b | all | 27 | Planned |
+| Rich editor (WYSIWYG, pluggable, sanitized) | P1       | 16a (decisions accepted) | W     | 28        | Planned |
+| Onscreen keyboard (multi-language, system IME) | P2 | 16a   | W, A, I        | 28        | Spike   |
 | Date picker (Gregorian and Jalali)        | P1       | per 25 | all          | 25, 07    | Planned |
 | Virtual scroll, infinite scroll, and pagination | P1 / P2 | per 25 | all      | 25        | Planned |
 | Data grid with virtual rows and infinite load | P1 | per 25 | all            | 25        | Planned |
@@ -243,6 +243,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.9.0 (2026-11-29): Phase 16 split in the roadmap. Editor and keyboard rows are Phase 16a. Gesture, composable, and browser API rows are Phase 16b (see [10](./10-roadmap.md)). Register 20 is v0.8.0.
 - 0.8.0 (2026-11-29): rows added to section 3 for the browser APIs in [26](./26-web-platform-api-catalog.md) (input, selection, animation, observers, display, media, audio, networking, workers, PWA, storage, files, streams, and accessibility ARIA). Rows added to section 7 for the gesture directives, behavior composables, rich editor, onscreen keyboard, and new catalog components (owner docs 25, 27, 28). Phase values follow the roadmap (10, Phase 16) and the decision deadlines in 27 OQ-UIX and 28 OQ-EDT and OQ-KBD; component phases point to the catalog.
 - 0.7.0 (2026-11-28): rows added to section 6 for the template formatter, the template and component lint, and the lint language server (owner doc 08).
 - 0.6.0 (2026-11-28): rows added to section 2 for named routes, pattern and glob routes, route guards with ACL, and runtime register and unregister (owner docs 05, 22, 23). Rows added to section 6 for the security audit program, benchmark program, unit and E2E tests, modules and micro-frontends, build and packaging, Docker and Kubernetes, and CI/CD (owner docs 09, 15, 23, 24).

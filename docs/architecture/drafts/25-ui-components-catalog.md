@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -559,7 +559,7 @@ These apply to every entry. The entries do not repeat them.
 
 ### Rich Editor
 - **Name:** `rich-editor` · **Priority:** P1 *(proposed)*
-- **Description:** A WYSIWYG editor with formatting, lists, links, and images, built on a pluggable document model. Modeled on the Quasar editor component; its feature list is not yet verified (OQ-EDT-01 in [28](./28-rich-editor-and-onscreen-keyboard.md)).
+- **Description:** A WYSIWYG editor with formatting, lists, links, and images, built on a pluggable document model. Modeled on Quasar's `QEditor` (props checked against 2.36.0); the feature list is pending (OQ-EDT-01 in [28](./28-rich-editor-and-onscreen-keyboard.md)).
 - **Behavior:** Pasted and loaded HTML is sanitized. The toolbar follows the arrow-key toolbar pattern. Plugins add formats, toolbar items, and shortcuts. Every change is a command with undo. Full design in [28](./28-rich-editor-and-onscreen-keyboard.md).
 - **Variations:** toolbar, inline, read only, with plugin items.
 - **Mockup:** [rich-editor.svg](./mockups/catalog/rich-editor.svg)
@@ -859,4 +859,5 @@ These components are drafted in Penoos but not in the rust/ui list.
 | Version | Date       | Change |
 |---------|------------|--------|
 | 0.1.0   | 2026-11-28 | Catalog created from the rust/ui component list, with mockups. Filed as `ui-components-catalog.md`. |
+| 0.2.1   | 2026-11-29 | Verification pass. Quasar component names checked against the `quasar` npm package, version 2.36.0. Editor note updated to match doc 28 v0.2.1. |
 | 0.2.0   | 2026-11-29 | Renamed to `25-ui-components-catalog.md`. Added 16 proposed components with mockups: Floating Action Button, Infinite Scroll, Knob, List, Onscreen Keyboard, Parallax, Pull to Refresh, Popup Edit, Popup Proxy, Rating, Responsive, Rich Editor, Slide Item, Time Picker, Timeline, Virtual Scroll. Updated Date Picker (Gregorian and Persian calendars), Pagination, Scroll Area, and Data Grid (infinite row loading). Linked to docs 26–28 and OQ-I18N-02. |

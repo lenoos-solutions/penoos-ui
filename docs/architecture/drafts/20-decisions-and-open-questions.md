@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.7.0      |
+| Version      | 0.8.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -22,6 +22,7 @@ Rules that keep the register authoritative:
 | Leaning | A default is proposed and documented in the source |
 | Proposed | Recommended now, not yet adopted (R-items) |
 | Closed | Decided with an ADR |
+| Accepted | The owner accepted the recommended answer, which is in the Default column. No ADR is needed. Follow-up work stays in the roadmap |
 
 ## 2. Decisions and recommendations
 
@@ -58,6 +59,8 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 
 ## 3. Open questions by epic and feature
 
+Accepted on 2026-11-29 (owner: "accept all"). The answer in the Default column is the decision for OQ-API-01 to OQ-API-08, OQ-CAT-04, OQ-UIX-01 to OQ-UIX-05, OQ-EDT-01 to OQ-EDT-05, and OQ-KBD-01 to OQ-KBD-03. Status is Accepted, and these 22 items no longer count as open.
+
 ### Epic 1 — Core, reactivity, and router
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
@@ -75,7 +78,7 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Decide with D2 and D4 outcomes | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
 | OQ-WEB-02 | WebRTC | Scope of WebRTC signalling helpers in 1.0 | Minimal helpers; signalling is app-owned | [04](./04-platform-and-web-apis.md) §8 | Phase 5 |
 | OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Use Cookie Store API when present, fallback otherwise | [12](./12-web-apis-extended.md) §14 | Phase 11 |
-| OQ-API-01 | Support data | Which support source decides each row's tier and minimum browser versions? | Web-platform-dx Baseline data, checked in CI through a generated table | [26](./26-web-platform-api-catalog.md) | Phase 2 |
+| OQ-API-01 | Support data | Which support source decides each row's tier and minimum browser versions? | The `web-features` npm package (Baseline data), pinned per build and checked in CI through a generated table | [26](./26-web-platform-api-catalog.md) | Phase 2 |
 | OQ-API-02 | Payments | Is the Payment Request API in core, or a separate `penoos-payment` crate with a server-side adapter only? | Separate crate, P2 | [26](./26-web-platform-api-catalog.md) | Phase 16 |
 | OQ-API-03 | Color | Which "Color API" does Penoos target: CSS Color 4 only, or the browser's color picker too? | CSS Color 4 and a pure Rust color type | [26](./26-web-platform-api-catalog.md) | Phase 5 |
 | OQ-API-04 | Background work | What does the "Background Task API" mean: Background Sync, Background Fetch, idle callbacks, or a task scheduler? | Scheduler with fallback to `setTimeout`; background sync is P2 | [26](./26-web-platform-api-catalog.md) | Phase 7 |
@@ -125,9 +128,9 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-RTL-01 | RTL | Does the copy-in CLI class transform (physical to logical Tailwind classes) ship in 1.0, or do components use logical utilities only? | Logical utilities only in 1.0; the CLI transform is a 1.x option | [07](./07-ui-components-and-styling.md) §12.1 | Phase 3 |
 | OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Decide in a phase 5 spike; polyfill only where the browser lacks Temporal | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
 | OQ-CAT-04 | Catalog priorities | Do the 16 proposed components keep the priorities in [25](./25-ui-components-catalog.md), or move to a later phase? | Keep the proposed priorities; P1 and P2 items land in Phase 16 | [25](./25-ui-components-catalog.md) | Phase 16 |
-| OQ-UIX-01 | Directives and composables | Which Quasar release is the reference for names and options? Each *(verify)* name must be checked against it. | The latest stable Quasar v2 release at the time of phase 5 | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-UIX-01 | Directives and composables | Which Quasar release is the reference for names and options? | Quasar 2.36.0 for the name check; pin the release at the start of Phase 5 | [27](./27-ui-directives-and-composables.md) | Phase 5 |
 | OQ-UIX-02 | Gestures | Do gesture thresholds and defaults come from the design tokens, or from each directive? | Each directive, with defaults from tokens | [27](./27-ui-directives-and-composables.md) | Phase 5 |
-| OQ-UIX-03 | Morph | Is `use:morph` in core, or a separate animation crate? | Core, animation-only, no runtime dependency | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-UIX-03 | Morph | Is `use:morph` in core, or a separate animation crate? | Separate animation-only crate with no runtime dependency on core | [27](./27-ui-directives-and-composables.md) | Phase 5 |
 | OQ-UIX-04 | Realtime | Does `useWebSocket` reconnect by default, or only when the app opts in? | Opt-in with a default backoff | [27](./27-ui-directives-and-composables.md) | Phase 4 |
 | OQ-UIX-05 | Infinite scroll | Is the scroll-fire directive safe to use for infinite scroll, or is Intersection Observer the only supported path? | Intersection Observer is the path; scroll-fire is for thresholds | [27](./27-ui-directives-and-composables.md) | Phase 5 |
 | OQ-EDT-01 | Rich Editor | Which `QEditor` features are in 1.0 (for example, fonts, tables, images, source view)? | Blocks, marks, lists, links, images, and code block in 1.0; tables and source view post-1.0 | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 5 |
@@ -195,10 +198,10 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | Epic | Decisions and R-items | Open questions |
 |------|-----------------------|----------------|
 | 1 Core, reactivity, router | R1, R2, R10 | 5 |
-| 2 Platform and web APIs | D3 | 11 |
+| 2 Platform and web APIs | D3 | 3 |
 | 3 Rendering, displays, hosts | D2 | 6 |
 | 4 Rendering modes and server | R4 | 1 |
-| 5 UI kit, theming, components | D4 | 33 |
+| 5 UI kit, theming, components | D4 | 19 |
 | 6 Tooling and devtools | R8, R11 | 6 |
 | 7 Extensibility, testing, docs | R5, R12 | 6 |
 | 8 PDF subsystem | R14 | 2 |
@@ -207,10 +210,12 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 11 Quality, security, a11y, energy | R6, R9, R15 | 4 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 77 open questions.
+Total: 4 decisions, 15 recommendations, 55 open questions, 22 accepted.
 
 ## 5. Change log for this document
 
+- 0.8.1 (2026-11-29): Verification pass. OQ-API-01 names the `web-features` npm package (Baseline data, version 3.48.0 used for the check). OQ-UIX-01 names Quasar 2.36.0 as the name-check reference, and its *(verify)* wording is removed. Docs 26 (v0.2.1) and 27 (v0.2.1) carry the corrections. Open question count is unchanged (55).
+- 0.8.0 (2026-11-29): The owner accepted the recommended answers for 22 open questions: OQ-API-01 to OQ-API-08 (doc 26), OQ-CAT-04 (doc 25), OQ-UIX-01 to OQ-UIX-05 (doc 27), and OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 (doc 28). Status is Accepted. OQ-UIX-03 wording is clarified (separate animation-only crate). Open questions: 55 (Epic 2 has 3, Epic 5 has 19). Decisions D1 to D4 and recommendations R1 to R15 are unchanged.
 - 0.7.0 (2026-11-29): OQ-API-01 to OQ-API-08 added to Epic 2 for the browser API catalog (doc 26). OQ-UIX-01 to OQ-UIX-05 added to Epic 5 for directives and composables (doc 27). OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 added to Epic 5 for the Rich Editor and onscreen keyboard (doc 28). OQ-CAT-04 added to Epic 5 for the priorities of the 16 proposed catalog components (doc 25 0.2.0). Total open questions 77. Decisions D1 to D4 and recommendations R1 to R15 are unchanged.
 - 0.6.0 (2026-11-28): OQ-LINT-01 and OQ-LINT-02 added for the view formatter and the lint language server (Epic 6). Total open questions 55.
 - 0.5.0 (2026-11-28): OQ-MOD-01 to OQ-MOD-03 added for module instances, signing, and registry slots (Epic 7). OQ-TEST-01 added for the JS test runner and E2E tool (Epic 7). OQ-DEP-01 and OQ-DEP-02 added for the server target and packaging format (Epic 6). Total open questions 53.

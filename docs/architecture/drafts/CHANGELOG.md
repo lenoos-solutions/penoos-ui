@@ -3,6 +3,26 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.1] - 2026-11-29
+
+### Fixed
+
+- Quasar names verified against the published `quasar` npm package, version 2.36.0. All 16 proposed components, the directives, and the composables were checked. `use:morph` is the Quasar `v-morph` directive (27, v0.2.1). `useMediaQuery` is a Penoos composable, because Quasar has no such composable (27 v0.2.1, 10 v0.8.1, 25 v0.2.1). `useMorph` is not a Quasar name. Removed all *(verify)* markers (27, v0.2.1).
+- Browser support notes checked against the `web-features` npm package, version 3.48.0. Corrected 16 rows in the API catalog (26, v0.2.1). OQ-API-01 names the source (20, v0.8.1).
+- `QEditor` props checked against Quasar 2.36.0 (28, v0.2.1).
+- Register 20 is v0.8.1. Open question count is unchanged (55 open, 22 accepted).
+
+## [0.10.0] - 2026-11-29
+
+### Changed
+
+- Open questions accepted (owner: "accept all"): OQ-API-01 to OQ-API-08 (26), OQ-CAT-04 (25), OQ-UIX-01 to OQ-UIX-05 (27), and OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 (28). Register (20, v0.8.0) shows status Accepted, and open questions drop from 77 to 55.
+- Clarified wording: the "Background Task API" name is dropped in favor of a scheduler with a `setTimeout` fallback (26, v0.2.0, OQ-API-04). `use:morph` is a separate animation-only crate (27, v0.2.0, OQ-UIX-03).
+- Recorded that the Quasar version pin happens when Phase 5 starts, because the Quasar pages could not be fetched (27, v0.2.0, OQ-UIX-01).
+- Roadmap (10, v0.8.0): Phase 16 split into 16a (rich editor and onscreen keyboard, 3 weeks) and 16b (components, gestures, and APIs, 3 weeks). Milestone M13, the Gantt chart, the risk row, and the 30-day owner step are updated.
+- Feature matrix (16, v0.9.0): editor and keyboard rows are 16a. Gesture, composable, and browser API rows are 16b.
+- Rich editor and onscreen keyboard (28, v0.2.0) and web platform API catalog (26, v0.2.0): OQ sections show the accepted answers.
+
 ## [0.9.0] - 2026-11-29
 
 ### Added
