@@ -24,6 +24,7 @@ members = [
     "examples/counter-csr",
     "examples/module-swap-spike",
     "examples/platform-sample",
+    "examples/responsive-dashboard",
     "examples/todo-ssr-hydrate",
 ]
 

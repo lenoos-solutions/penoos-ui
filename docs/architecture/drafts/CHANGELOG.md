@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.51.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 5 step 5: `examples/responsive-dashboard`, with 8 server-render tests for form factors, locales (English, Persian right-to-left), plurals, theme, landmarks, and token coverage.
+
+### Changed
+
+- Roadmap (v0.38.0): Phase 5 step 5 done, and the exit gate recorded as not met, with the reasons. Index version 0.51.0.
+
 ## [0.50.0] - 2026-11-29
 
 ### Added

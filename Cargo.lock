@@ -272,6 +272,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-responsive-dashboard"
+version = "0.1.0"
+dependencies = [
+ "penoos-i18n",
+ "penoos-providers",
+ "penoos-reactive",
+ "penoos-ssr",
+ "penoos-ui-components",
+ "penoos-ui-tokens",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-router"
 version = "0.1.0"
 dependencies = [
