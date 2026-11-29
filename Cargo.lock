@@ -551,6 +551,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-backend-android"
+version = "0.1.0"
+dependencies = [
+ "penoos-backend-desktop",
+ "penoos-backend-gtk",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-backend-desktop"
 version = "0.1.0"
 dependencies = [
@@ -564,6 +573,15 @@ version = "0.1.0"
 dependencies = [
  "gtk4",
  "penoos-reactive",
+ "penoos-view",
+]
+
+[[package]]
+name = "penoos-backend-ios"
+version = "0.1.0"
+dependencies = [
+ "penoos-backend-desktop",
+ "penoos-backend-gtk",
  "penoos-view",
 ]
 
@@ -660,6 +678,16 @@ version = "0.1.0"
 dependencies = [
  "penoos-backend-gtk",
  "penoos-reactive",
+ "penoos-view",
+]
+
+[[package]]
+name = "penoos-native-mobile-hello"
+version = "0.1.0"
+dependencies = [
+ "penoos-backend-android",
+ "penoos-backend-gtk",
+ "penoos-backend-ios",
  "penoos-view",
 ]
 

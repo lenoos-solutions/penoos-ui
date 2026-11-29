@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.57.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 9 first part: `penoos-backend-android` and `penoos-backend-ios` native renderer contracts, Android back-navigation callback, iOS safe-area type, and `penoos-native-mobile-hello` host tests. Real SDK launch features are behind `android` and `ios`.
+
+### Changed
+
+- Roadmap (v0.44.0): Phase 9 status. Index version 0.57.0.
+
 ## [0.56.0] - 2026-11-29
 
 ### Added
