@@ -3,9 +3,12 @@
 //! User closures never run while the arena is borrowed. Every function that calls user code
 //! first releases the borrow, so a closure can read and write signals freely.
 
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::rc::Rc;
+
+use crate::error::ReactiveError;
 
 /// Upper bound on effect runs in one flush. Exceeding it means a write loop.
 const MAX_FLUSH_STEPS: usize = 100_000;
@@ -60,8 +63,17 @@ struct Slot<T> {
 
 #[derive(Default)]
 struct ScopeNode {
+    parent: Option<ScopeId>,
     children: Vec<ScopeId>,
     nodes: Vec<NodeId>,
+    context: Vec<(TypeId, Rc<dyn Any>)>,
+}
+
+fn scope_ref(rt: &Inner, id: ScopeId) -> Option<&ScopeNode> {
+    rt.scopes
+        .get(id.index as usize)
+        .filter(|slot| slot.generation == id.generation)
+        .and_then(|slot| slot.item.as_ref())
 }
 
 #[derive(Default)]
@@ -527,8 +539,11 @@ pub(crate) fn with_owner<R>(owner: ScopeId, f: impl FnOnce() -> R) -> R {
 pub(crate) fn create_scope() -> ScopeId {
     with_inner(|rt| {
         let parent = rt.owner;
-        let (index, generation) =
-            alloc_slot(&mut rt.scopes, &mut rt.free_scopes, ScopeNode::default());
+        let node = ScopeNode {
+            parent,
+            ..ScopeNode::default()
+        };
+        let (index, generation) = alloc_slot(&mut rt.scopes, &mut rt.free_scopes, node);
         let id = ScopeId { index, generation };
         if let Some(parent) = parent {
             if let Some(scope) = slot_get_mut(&mut rt.scopes, parent.index, parent.generation) {
@@ -536,6 +551,42 @@ pub(crate) fn create_scope() -> ScopeId {
             }
         }
         id
+    })
+}
+
+/// Stores `value` in the current owner. A later provider of the same type replaces it.
+pub(crate) fn provide_context(type_id: TypeId, value: Rc<dyn Any>) -> Result<(), ReactiveError> {
+    with_inner(|rt| {
+        let owner = rt.owner.ok_or(ReactiveError::NoOwner)?;
+        let scope = slot_get_mut(&mut rt.scopes, owner.index, owner.generation)
+            .ok_or(ReactiveError::Disposed)?;
+        scope.context.retain(|(existing, _)| *existing != type_id);
+        scope.context.push((type_id, value));
+        Ok(())
+    })
+}
+
+/// Finds the nearest provider of `type_id`, starting at the current owner and walking up.
+/// Returns a cloned `Rc`, so no user code runs while the arena is borrowed.
+pub(crate) fn find_context(
+    type_id: TypeId,
+    type_name: &'static str,
+) -> Result<Rc<dyn Any>, ReactiveError> {
+    with_inner(|rt| {
+        let mut cursor = rt.owner.ok_or(ReactiveError::NoOwner)?;
+        if scope_ref(rt, cursor).is_none() {
+            return Err(ReactiveError::Disposed);
+        }
+        while let Some(scope) = scope_ref(rt, cursor) {
+            if let Some((_, value)) = scope.context.iter().find(|(id, _)| *id == type_id) {
+                return Ok(Rc::clone(value));
+            }
+            match scope.parent {
+                Some(parent) => cursor = parent,
+                None => break,
+            }
+        }
+        Err(ReactiveError::ContextNotFound(type_name))
     })
 }
 

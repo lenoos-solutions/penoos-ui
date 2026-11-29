@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.20.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 1 step 2 (doc 10): `penoos-reactive` typed context on the owner tree (`provide`, `use_context`; nearest provider wins) and a `ReactiveError` value type for owner and context misuse.
+
+### Changed
+
+- Doc 10 Phase 1 step 2 marked as done. Roadmap version 0.10.0. Index version 0.20.0.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added

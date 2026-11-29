@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.9.0      |
+| Version      | 0.10.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -66,7 +66,7 @@ Exit gate: CI green on an empty workspace, decisions D1 to D4 recorded as ADRs, 
 
 Steps:
 1. Arena, signals, memos, effects, batching, and disposal.
-2. Owner tree, context, and error values.
+2. Owner tree, context, and error values (done in `penoos-reactive`: `provide`, `use_context`, and `ReactiveError`).
 3. Property tests for glitch-freedom and disposal.
 4. Watchers (`watch`, `flush`) and Pinia-style stores with state, getters, actions, and reset (05 §1.1, §3.1).
 

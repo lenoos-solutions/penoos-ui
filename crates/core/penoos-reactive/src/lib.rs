@@ -18,13 +18,17 @@
 //! assert_eq!(seen.get(), 10);
 //! ```
 
+mod context;
 mod effect;
+mod error;
 mod runtime;
 mod scope;
 mod signal;
 mod store;
 
+pub use context::{provide, use_context};
 pub use effect::{batch, effect, untrack, watch, WatchOptions};
+pub use error::ReactiveError;
 pub use scope::Scope;
 pub use signal::{Memo, Signal};
 pub use store::{define_store, Action, Store};

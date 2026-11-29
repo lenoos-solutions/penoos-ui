@@ -36,11 +36,12 @@ add.call(4); // total.get() == 4
 | `batch` | Defers effect runs until the closure returns. |
 | `untrack` | Runs a closure without subscribing to its reads. |
 | `Scope` | Owns the nodes created inside `run`. `dispose` stops their effects and frees their storage. |
+| `provide` / `use_context` | Typed context on the owner tree. A descendant gets the nearest provider of its type. Misuse returns `ReactiveError` (`NoOwner`, `Disposed`, `ContextNotFound`). |
 | `Store` | `define_store(id, init)`. State lives in a signal. `getter` is a memo, `action` runs in one batch, `patch` is a multi-field transaction, `reset` restores `init`, and `subscribe` observes changes. |
 
-Errors are panics with clear messages: reading a disposed value, a memo that reads itself, and effects that write their own dependencies in an endless loop (capped at 100,000 runs per flush).
+Errors are panics with clear messages: reading a disposed value, a memo that reads itself, and effects that write their own dependencies in an endless loop (capped at 100,000 runs per flush). Owner and context misuse returns `ReactiveError` values instead.
 
-Not yet implemented: the `flush` option of `WatchOptions`, owner context and error values (doc 05 §1.2), and the module registry (doc 05 §3.2, Phase 4).
+Not yet implemented: the `flush` option of `WatchOptions`, and the module registry (doc 05 §3.2, Phase 4).
 
 ## Testing and benchmarks
 
