@@ -6,6 +6,7 @@ members = [
     "crates/core/penoos-runtime",
     "crates/platform-api/penoos-json",
     "crates/platform-api/penoos-validate",
+    "crates/platform-api/penoos-web-api",
 ]
 
 [workspace.package]

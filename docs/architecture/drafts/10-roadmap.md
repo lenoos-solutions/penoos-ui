@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.14.0     |
+| Version      | 0.15.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -79,10 +79,10 @@ Exit gate: core test suite passes, no dependencies in `penoos-reactive` and `pen
 
 Steps:
 1. `penoos-platform` traits and a fake implementation for tests. (Done: `Clock`, `KeyValueStore`, and `Network` ports in `crates/core/penoos-platform`, with `FakeClock`, `MemoryStore`, and `FakeNetwork` in `fake`, and tests in `tests/ports.rs`.)
-2. `penoos-web-api`: DOM, events, timers, history, media, fetch, storage (local, session, IndexedDB).
-3. WebSocket with reconnect policy.
+2. `penoos-web-api`: partial. Done: `WebClock`, `WebStorage` (local and session), `FetchNetwork`, all in `crates/platform-api/penoos-web-api`. Pending: DOM, events, timers, history, media, and IndexedDB.
+3. WebSocket with reconnect policy. Partial: the pure `ReconnectPolicy` (backoff with cap and attempt limit, host-tested) is done. The WebSocket client is pending.
 4. `penoos-json` and `penoos-validate`. (Both done. `penoos-json`: strict parser with depth and size limits, path-aware `Decode`, and a junk-input test in `crates/platform-api/penoos-json/tests/json.rs`. `penoos-validate`: rules, schema, and nested error tree in `crates/platform-api/penoos-validate/tests/validation.rs`.)
-5. Browser test setup (`wasm-bindgen-test` in headless Chrome and Firefox).
+5. Browser test setup. Partial: `wasm-bindgen-test` runs in headless Chrome (`.cargo/config.toml` runner, tests in `crates/platform-api/penoos-web-api/tests/browser.rs`). Firefox is a gap: the local install is a broken snap.
 6. Spike: module-swap feasibility for logic hot reload (time-boxed to 1 week, result recorded as a note).
 
 Exit gate: each P0 module has browser tests; a sample app uses fetch, WebSocket, and storage without the UI layer.

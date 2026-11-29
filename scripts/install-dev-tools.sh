@@ -54,6 +54,7 @@ fi
 require_system git "install git from your package manager"
 require_system curl "install curl from your package manager"
 require_system cc "install a C toolchain (for example build-essential on Debian or Ubuntu, Xcode CLT on macOS)"
+require_system chromedriver "install a chromedriver matching your Chrome major version and put it on PATH (used by browser tests)"
 
 if command -v rustup >/dev/null 2>&1; then
   installed_targets=$(rustup target list --installed)

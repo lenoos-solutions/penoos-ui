@@ -3,7 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.26.0] - 2026-11-29
+## [0.27.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 steps 2, 3, and 5 (partial): `penoos-web-api` crate in `crates/platform-api/`. It has `WebClock`, `WebStorage` (local and session, with quota mapping), `FetchNetwork`, and the pure `ReconnectPolicy` backoff. Browser tests run in headless Chrome through `.cargo/config.toml`.
+
+### Changed
+
+- Doc 10 Phase 2: steps 2, 3, and 5 marked partial, with the pending items listed. Firefox is a documented gap (broken snap install). Roadmap version 0.15.0.
+- Dependency note: the `lenoos` registry mirror provides `web-sys` 0.3.107 and `wasm-bindgen-test` 0.3.80. `web-sys` 0.3.130 is not available there, so the browser stack resolves to `wasm-bindgen` 0.2.130 with these versions.
 
 ### Added
 
