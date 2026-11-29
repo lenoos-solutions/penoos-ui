@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.41.0      |
+| Version      | 0.42.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -165,9 +165,9 @@ Steps:
 3. PWA manifest and service worker generation with precache and strategies. Done (06 §5.1).
 4. Update flow and install prompt hook. Done as page attributes and functions (06 §5.1). A Rust hook is open.
 5. `pwa-offline` example with offline e2e test. Done.
-6. Persisted and recoverable state in `penoos-state`: versioned persistence, migrations, journal, snapshots, and replay (05 §11).
+6. Persisted and recoverable state in `penoos-state`: versioned persistence, migrations, journal, snapshots, and replay (05 §11). Done: `Persisted`, `Recoverable`, migration closures, snapshot and journal keys, backup, quota degradation, reset and clear, replay and bad-checksum reports (05 §11.8).
 
-Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passes offline navigation test (met). Step 6 (persisted and recoverable state) is open, so Phase 7 is not complete.
+Exit gate: `blog-ssg` ships zero wasm when configured (met); `pwa-offline` passes offline navigation test (met). Step 6 is done, so Phase 7 is complete. Debounced writes and the cross-tab adapter remain follow-ups.
 
 ### Phase 8: Native GTK and desktop (6 weeks)
 

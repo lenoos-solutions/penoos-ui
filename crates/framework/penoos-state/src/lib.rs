@@ -7,7 +7,6 @@
 //!
 //! The registry is a value, not a global. A test makes its own, and an app provides one through
 //! [`provide_stores`] and reads it with [`use_stores`].
-//!
 //! Modules depend on each other through public handles only: a module that needs another gets
 //! it with [`Stores::get`] and calls its getters and actions.
 
@@ -17,8 +16,15 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::rc::Rc;
 
+mod persistence;
+
 use penoos_reactive::Scope;
 use penoos_router::{HookId, Location, Router};
+
+pub use persistence::{
+    backup_key, clear_persisted, journal_key, snapshot_key, Migration, PersistError, PersistStatus,
+    Persisted, Recoverable, RecoveryReport,
+};
 
 /// Why a module could not be registered.
 #[derive(Clone, Debug, PartialEq, Eq)]

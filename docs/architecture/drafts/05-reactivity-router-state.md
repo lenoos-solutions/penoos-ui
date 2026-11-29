@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.15     |
+| Version      | 0.6.16     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -560,8 +560,21 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 - Key management for encrypted persisted secrets. OQ-CORE-04.
 - Which directive capabilities each native backend must provide (Android and iOS). OQ-CORE-05.
 
+### 11.8 Implementation status (Phase 7 step 6)
+
+`penoos-state` (`crates/framework/penoos-state`) implements the persisted and recoverable tiers through `KeyValueStore`:
+
+- `Persisted<T>` holds a reactive value and writes a versioned JSON snapshot. `hydrate` reads it, runs migrations in order, backs up a bad payload, and reports `Hydrating`, `Ready`, `Recovered`, `Failed`, or `Degraded`. A storage write failure keeps the state in memory and sets `Degraded`; a later write can recover it.
+- `Migration` steps are closure functions over the JSON payload. Migration `1` to `2` runs with no later gaps; a missing step or a migration error backs up the raw snapshot and leaves the store on defaults.
+- `Recoverable<T>` writes every action before it applies it. A journal entry carries sequence, action, args, and an exact-checksum string. `snapshot_every` checkpoints with the default 100 actions; `checkpoint` writes the snapshot and trims the journal. `hydrate` loads the snapshot and replays journal entries through the named action callback.
+- Replay stops at the first malformed or bad-checksum entry and reports `replayed` and `discarded`. It never silently accepts an entry after a bad checksum.
+- `clear_persisted(storage, scope_key)` removes both the snapshot and the journal. `snapshot_key`, `journal_key`, and `backup_key` name the three parts deterministically. The key is passed to `Persisted::new` and `Recoverable::new`, so callers namespace it by `user:<id>/cart` themselves.
+
+Not yet: debounced writes (writes are synchronous), page-hide and shutdown hooks (the app calls `checkpoint`), IndexedDB/native file adapters (they implement `KeyValueStore` and need no state change), cross-tab last-write-wins sync, encrypted secrets, and the `#[journaled]` macro. The test suite covers snapshot round trips, migrations, backup, quota degradation, reset/clear, journal ordering, checkpoint trimming, replay, and bad checksums.
+
 ## 13. Change log for this document
 
+- 0.6.16 (2026-11-29): persisted and recoverable state implementation (§11.8).
 - 0.6.15 (2026-11-29): capability checks for directives (§9.3).
 - 0.6.14 (2026-11-29): `penoos-state` implementation notes in §3.2.
 - 0.6.13 (2026-11-29): router implementation notes (§4.9). Implementation notes for slots, directives, and lifecycle hooks are in §2.5, §9.2, and §10.2 (0.6.2 to 0.6.12).

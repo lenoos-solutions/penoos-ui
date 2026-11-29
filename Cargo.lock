@@ -366,6 +366,8 @@ dependencies = [
 name = "penoos-state"
 version = "0.1.0"
 dependencies = [
+ "penoos-json",
+ "penoos-platform",
  "penoos-reactive",
  "penoos-router",
 ]

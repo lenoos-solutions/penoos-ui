@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.55.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 7 step 6: `penoos-state` gained `Persisted<T>` and `Recoverable<T>` with versioned JSON snapshots, ordered migrations, raw backups, status/recovery reports, quota degradation, journal-before-action writes, snapshots with journal trimming, checksum replay, and namespaced clear/reset APIs.
+
+### Changed
+
+- Roadmap (v0.42.0): Phase 7 complete. Doc 05 (v0.6.16): new §11.8. Index version 0.55.0.
+
 ## [0.54.0] - 2026-11-29
 
 ### Added
