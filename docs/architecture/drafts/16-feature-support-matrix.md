@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.5.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -64,6 +64,11 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | WebRTC (data channels, media, signalling) | P1       | 2 (spike), 10 | W      | 04        | Planned |
 | JSON with optional serde                  | P0       | 2     | all            | 04        | Planned |
 | Validation (client and server)            | P0       | 2     | all            | 04        | Planned |
+| Form model, nested per-field errors, help text, AutoForm | P1 | 5 | all | 07 | Planned |
+| Icons (SVG or icon font, inline, external, or generated) | P1 | 3 | all | 07 | Planned |
+| RTL layout with logical styles            | P1       | 5     | all            | 07, 22    | Planned |
+| Drag and drop reordering and file drop    | P1       | 8     | all            | 07        | Planned |
+| Calendars and Temporal-style dates        | P1       | 5     | all            | 07        | Planned |
 | Canvas 2D                                 | P1       | 10    | W              | 12        | Planned |
 | Canvas WebGL2 and WebGPU                  | P1       | 10    | W              | 12, 14    | Planned |
 | Cookies (secure defaults, consent hook)   | P0       | 2     | W, S           | 12        | Planned |
@@ -195,6 +200,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.5.0 (2026-11-28): rows added to section 3 for the form model and AutoForm, icons, RTL, drag and drop, and calendars and Temporal-style dates (owner doc 07).
 - 0.4.0 (2026-11-28): rows added to section 2 for providers, localization, locale formatting, layout provider, the `can:` directive, route and feature authorization, sync and async ACL rules, and server-side authorization parity (owner doc 22).
 - 0.3.0 (2026-11-28): rows added to section 2 for props, bindings, `model`, slots, directives, hooks, watchers, Pinia-style and modular stores, router concepts, and persisted and recoverable state (owner doc 05 and the new `penoos-state`).
 - 0.2.0 (2026-11-28): new section 7 for rendering, displays, theming, and catalog. Sections 7 and 8 renumbered to 8 and 9. Decisions now point to the register (20). Document dates corrected.

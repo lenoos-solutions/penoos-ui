@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -134,6 +134,7 @@ let result: Result<Valid<UserForm>, ValidationErrors> = schema.validate(&input);
 - Same schema runs on client and server. Server functions reject invalid input with the same errors.
 - Custom rules implement a `Rule` trait and register through the plugin API.
 - Messages are keys, translated by the i18n hook.
+- Errors are addressed by path and returned as a nested tree that mirrors the submitted data (`result.products[3].name.errors`). Each `FieldError` carries `code`, `type`, `field`, and `message`. The client and server share this shape. The full model is in [07](./07-ui-components-and-styling.md) §9.2.
 
 ## 4. Error model
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Separator mockup</title>
+<desc id="d">A horizontal separator between stacked sections and a vertical separator between side-by-side labelled items, both drawn in the border color.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Separator</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Horizontal</text>
+<text x="24" y="90" font-size="13" font-weight="600" fill="#18181b">Account</text>
+<text x="24" y="108" font-size="12" fill="#71717a">Manage your profile and sign-in details.</text>
+<line x1="24" y1="128" x2="456" y2="128" stroke="#d4d4d8" stroke-width="1"/>
+<text x="24" y="150" font-size="13" font-weight="600" fill="#18181b">Billing</text>
+<text x="24" y="168" font-size="12" fill="#71717a">Plans, invoices and payment methods.</text>
+<text x="24" y="196" font-size="11" fill="#71717a">Vertical</text>
+<text x="40" y="236" font-size="13" font-weight="600" fill="#18181b">Sent</text>
+<text x="40" y="254" font-size="12" fill="#71717a">12 messages</text>
+<line x1="240" y1="210" x2="240" y2="268" stroke="#d4d4d8" stroke-width="1"/>
+<text x="256" y="236" font-size="13" font-weight="600" fill="#18181b">Drafts</text>
+<text x="256" y="254" font-size="12" fill="#71717a">3 messages</text>
+<line x1="24" y1="284" x2="456" y2="284" stroke="#d4d4d8" stroke-width="1"/>
+</g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">AutoForm mockup</title>
+<desc id="d">A form generated from a struct with three labelled fields, each showing an input and help text, where the Email field displays a red validation error and a submit row sits at the bottom.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="36" font-size="13" font-weight="600" fill="#18181b">Name</text>
+<rect x="24.5" y="44.5" width="432" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="64" font-size="12" fill="#18181b">Ada Lovelace</text>
+<text x="24" y="92" font-size="11" fill="#71717a">Shown on your public profile.</text>
+<text x="24" y="112" font-size="13" font-weight="600" fill="#18181b">Email</text>
+<rect x="24.5" y="120.5" width="432" height="30" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<text x="36" y="140" font-size="12" fill="#18181b">ada@example</text>
+<text x="24" y="168" font-size="11" fill="#dc2626">Enter a valid email address.</text>
+<text x="24" y="188" font-size="13" font-weight="600" fill="#18181b">Role</text>
+<rect x="24.5" y="196.5" width="432" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="216" font-size="12" fill="#18181b">Editor</text>
+<text x="24" y="244" font-size="11" fill="#71717a">Controls what the member can change.</text>
+<rect x="280.5" y="268.5" width="80" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="320" y="289" font-size="13" fill="#18181b" text-anchor="middle">Cancel</text>
+<rect x="368" y="268" width="88" height="32" rx="6" fill="#2563eb"/>
+<text x="412" y="289" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">Save</text>
+</g>
+</svg>

@@ -3,6 +3,31 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] - 2026-11-28
+
+### Added
+
+- UI components catalog (ui-components-catalog, new): every rust-ui component (80 entries) plus three Penoos components, grouped into seven categories with a table of contents. Each entry has name, title, priority, description, behavior, variations, and a mockup link.
+- Catalog mockups under `mockups/catalog/`: 75 new SVGs, 83 files in total, one per catalog entry.
+- Forms (07 §9): field model with help text, nested per-field error shape (`result.products[3].name.errors`), error lifecycle, sync and async validation, and the AutoForm mapping table.
+- Icons (07 §10): SVG and icon-font kinds, three source modes (inline, external directory, generated in place), and accessibility and mirroring rules.
+- Reordering and file drop (07 §11).
+- RTL, Intl provider, calendars, and Temporal-style dates (07 §12).
+- Accessibility, pixel accuracy, responsive, and motion rules (07 §13), applied to every component.
+- Open questions OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 (Epic 5) (20).
+- Feature matrix rows for the form model, icons, RTL, drag and drop, and calendars (16 §3).
+- README index row for the catalog.
+
+### Changed
+
+- UI components and styling (07): version 0.2.0. Catalog link in §1, forms, icons, and new sections 11 to 13, open items moved to §14.
+- Nested error shape note and link to 07 §9.2 in platform validation (04 §3.8): version 0.3.0.
+- Providers, localization and access (22): version 0.1.1. Link to 07 §12 for calendars and Temporal.
+- Component catalog (21): version 0.2.1. Input entry links to the form model and the components catalog.
+- Feature support matrix (16): version 0.5.0.
+- Decisions and open questions (20): version 0.4.0. Epic 5 now has 19 items, and the total is 47.
+- README: set version 0.6.0.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

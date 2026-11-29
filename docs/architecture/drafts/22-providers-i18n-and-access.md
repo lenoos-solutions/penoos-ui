@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -115,7 +115,7 @@ Fallback follows the locale tag chain. For example, `fa-IR` falls back to `fa`, 
 
 ### 4.4 Formatting
 
-- Numbers, dates, currency, lists, and relative time use `Intl` on the web.
+- Numbers, dates, currency, lists, and relative time use `Intl` on the web. Calendars, Temporal-style date handling, and the RTL rules are in [07](./07-ui-components-and-styling.md) §12.
 - Native and SSR targets without `Intl` use an opt-in ICU4X formatter (OQ-I18N-01). This follows the dependency policy D3 in [11](./11-recommendations-and-decisions.md).
 - Plural categories come from CLDR. Arabic has six plural categories, so tests cover all six.
 

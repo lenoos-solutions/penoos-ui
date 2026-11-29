@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Input OTP mockup</title>
+<desc id="d">Six single-digit boxes split into two groups of three with a separator dash, the fourth box focused with a caret, plus error and success variant panels.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="58" font-size="12" fill="#71717a">Default</text>
+<rect x="40.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="88.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="136.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<line x1="186" y1="98.5" x2="198" y2="98.5" stroke="#71717a" stroke-width="2"/>
+<rect x="210.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<rect x="258.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="306.5" y="70.5" width="40" height="56" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="60" y="108" font-size="24" fill="#18181b" text-anchor="middle">4</text>
+<text x="108" y="108" font-size="24" fill="#18181b" text-anchor="middle">2</text>
+<text x="156" y="108" font-size="24" fill="#18181b" text-anchor="middle">7</text>
+<line x1="230.5" y1="84" x2="230.5" y2="112" stroke="#2563eb" stroke-width="2"/>
+<text x="40" y="150" font-size="12" fill="#71717a">Focus caret is shown in the active box</text>
+
+<text x="40" y="184" font-size="12" fill="#71717a">Error</text>
+<rect x="40.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+<rect x="88.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+<rect x="136.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+<text x="60" y="226" font-size="20" fill="#18181b" text-anchor="middle">1</text>
+<text x="108" y="226" font-size="20" fill="#18181b" text-anchor="middle">9</text>
+<text x="156" y="226" font-size="20" fill="#18181b" text-anchor="middle">0</text>
+<text x="40" y="262" font-size="12" fill="#dc2626">Incorrect code, try again</text>
+
+<text x="280" y="184" font-size="12" fill="#71717a">Success</text>
+<rect x="280.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<rect x="328.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<rect x="376.5" y="196.5" width="40" height="44" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="300" y="226" font-size="20" fill="#18181b" text-anchor="middle">5</text>
+<text x="348" y="226" font-size="20" fill="#18181b" text-anchor="middle">5</text>
+<text x="396" y="226" font-size="20" fill="#18181b" text-anchor="middle">3</text>
+<text x="280" y="262" font-size="12" fill="#16a34a">Code verified</text>
+</g>
+</svg>

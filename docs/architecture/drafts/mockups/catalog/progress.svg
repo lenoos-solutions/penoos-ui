@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Progress mockup</title>
+<desc id="d">A linear progress bar at 60 percent with a label and percentage above it, followed by an indeterminate loading bar with a moving segment shown statically.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="60" font-size="12" fill="#71717a">Determinate</text>
+<text x="40" y="92" font-size="14" font-weight="500" fill="#18181b">Uploading assets</text>
+<text x="440" y="92" font-size="14" font-weight="500" fill="#18181b" text-anchor="end">60%</text>
+<rect x="40" y="104" width="400" height="10" rx="5" fill="#f4f4f5"/>
+<rect x="40" y="104" width="240" height="10" rx="5" fill="#2563eb"/>
+<text x="40" y="132" font-size="11" fill="#71717a">18 of 30 files</text>
+
+<text x="40" y="180" font-size="12" fill="#71717a">Indeterminate</text>
+<text x="40" y="212" font-size="14" font-weight="500" fill="#18181b">Loading workspace</text>
+<rect x="40" y="224" width="400" height="6" rx="3" fill="#f4f4f5"/>
+<rect x="160" y="224" width="120" height="6" rx="3" fill="#2563eb"/>
+<text x="40" y="252" font-size="11" fill="#71717a">Segment position is not known; it moves across the track.</text>
+</g>
+</svg>

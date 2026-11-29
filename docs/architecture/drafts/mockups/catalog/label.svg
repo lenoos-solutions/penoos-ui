@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Label mockup</title>
+<desc id="d">A label placed above an input with a red required asterisk, shown alongside a disabled label variant with a read-only input.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="58" font-size="12" fill="#71717a">Default (required)</text>
+<text x="40" y="84" font-size="14" font-weight="500" fill="#18181b">Email address<tspan fill="#dc2626"> *</tspan></text>
+<rect x="40.5" y="94.5" width="400" height="40" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="56" y="119" font-size="14" fill="#a1a1aa">name@company.com</text>
+
+<text x="40" y="174" font-size="12" fill="#71717a">Disabled</text>
+<text x="40" y="200" font-size="14" font-weight="500" fill="#a1a1aa">Workspace name</text>
+<rect x="40.5" y="210.5" width="400" height="40" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="56" y="235" font-size="14" fill="#a1a1aa">penoos-team</text>
+<text x="40" y="282" font-size="11" fill="#71717a">The asterisk marks required fields; disabled labels dim with the control.</text>
+</g>
+</svg>

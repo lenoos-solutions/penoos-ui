@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -111,6 +111,11 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-I18N-01 | Localization | Which formatter provides numbers, dates, and plural rules on native and SSR, where `Intl` may be missing? | ICU4X behind the opt-in feature `i18n-icu`; `Intl` on the web | [22](./22-providers-i18n-and-access.md) §8 | Phase 8–9 |
 | OQ-I18N-02 | Localization | Is the Persian (Jalali) calendar part of core or an app-supplied formatter? | App-supplied formatter in 1.0 | [22](./22-providers-i18n-and-access.md) §8 | Phase 5 |
 | OQ-LAYOUT-01 | Layout | Should the sidebar open state persist across sessions? | Session-scoped by default; the app opts into persistence | [22](./22-providers-i18n-and-access.md) §8 | Phase 4 |
+| OQ-FORM-01 | Forms | Does a server error `code` (for example `br-112`) map directly to an i18n key, or does the client keep a separate message catalog? | `code` is the stable translation key; `message` is the fallback text | [07](./07-ui-components-and-styling.md) §9.2 | Phase 5 |
+| OQ-ICON-01 | Icons | Which icon source mode is the default: inline SVG, external directory, or generated in place? | Inline SVG at build time; external directory and generated modes opt-in | [07](./07-ui-components-and-styling.md) §10.2 | Phase 3 |
+| OQ-DND-01 | Reordering | Is the order stored as an integer position or as a fractional index that avoids renumbering? | Integer position with a server-side renumber in one transaction | [07](./07-ui-components-and-styling.md) §11.1 | Phase 5 |
+| OQ-RTL-01 | RTL | Does the copy-in CLI class transform (physical to logical Tailwind classes) ship in 1.0, or do components use logical utilities only? | Logical utilities only in 1.0; the CLI transform is a 1.x option | [07](./07-ui-components-and-styling.md) §12.1 | Phase 3 |
+| OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Decide in a phase 5 spike; polyfill only where the browser lacks Temporal | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
 
 ### Epic 6 — Tooling, CLI, and devtools
 
@@ -163,7 +168,7 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 2 Platform and web APIs | D3 | 3 |
 | 3 Rendering, displays, hosts | D2 | 6 |
 | 4 Rendering modes and server | R4 | 1 |
-| 5 UI kit, theming, components | D4 | 14 |
+| 5 UI kit, theming, components | D4 | 19 |
 | 6 Tooling and devtools | R8, R11 | 2 |
 | 7 Extensibility, testing, docs | R5, R12 | 2 |
 | 8 PDF subsystem | R14 | 2 |
@@ -172,10 +177,11 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 11 Quality, security, a11y, energy | R6, R9, R15 | 4 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 42 open questions.
+Total: 4 decisions, 15 recommendations, 47 open questions.
 
 ## 5. Change log for this document
 
+- 0.4.0 (2026-11-28): OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 added for forms, icons, reordering, RTL, and Temporal. Total open questions 47.
 - 0.3.0 (2026-11-28): OQ-I18N-01 and OQ-I18N-02 added for formatting and the Jalali calendar. OQ-LAYOUT-01 added for sidebar persistence. OQ-ACL-01 and OQ-ACL-02 added for pending access checks and shared rules. Total open questions 42.
 - 0.2.0 (2026-11-28): OQ-CORE-03 to OQ-CORE-05 added for recoverable state, encrypted persisted secrets, and native directive capabilities. Epic 1 references moved from 05 §9 to §12. Total open questions 37.
 - 0.1.0 (2026-11-28): first register, merging D1–D4, R1–R15, and all open items from the draft set. Items from [18](./18-rendering-and-displays.md), [19](./19-theming-and-configuration.md), and [21](./21-component-catalog.md) are added.

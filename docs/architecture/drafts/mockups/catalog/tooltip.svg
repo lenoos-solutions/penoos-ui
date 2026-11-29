@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Tooltip mockup</title>
+<desc id="d">A button with a dark tooltip bubble and pointer arrow placed above it on the left, and a second button with its tooltip placed below on the right.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Tooltip</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Top placement</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Bottom placement</text>
+<line x1="240" y1="72" x2="240" y2="270" stroke="#d4d4d8" stroke-dasharray="4 4"/>
+<rect x="60" y="108" width="140" height="28" rx="6" fill="#18181b"/>
+<polygon points="124,136 136,136 130,142" fill="#18181b"/>
+<text x="130" y="126" font-size="12" text-anchor="middle" fill="#ffffff">Save changes</text>
+<rect x="70" y="150" width="120" height="36" rx="8" fill="#2563eb"/>
+<text x="130" y="172" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Save</text>
+<rect x="290" y="110" width="120" height="36" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="350" y="132" font-size="12" font-weight="600" text-anchor="middle" fill="#18181b">Delete</text>
+<polygon points="344,158 356,158 350,152" fill="#18181b"/>
+<rect x="280" y="158" width="140" height="28" rx="6" fill="#18181b"/>
+<text x="350" y="176" font-size="12" text-anchor="middle" fill="#ffffff">Delete item</text>
+<text x="24" y="280" font-size="11" fill="#71717a">Shown on hover or keyboard focus after a short delay.</text>
+</g>
+</svg>

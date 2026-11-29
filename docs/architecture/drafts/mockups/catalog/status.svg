@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Status mockup</title>
+<desc id="d">Status indicators for online, away, and offline shown as dots with labels on the left and as tinted pill badges on the right.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Status</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Dot indicator</text>
+<text x="280" y="60" font-size="11" fill="#71717a">Pill variant</text>
+<circle cx="40" cy="100" r="5" fill="#16a34a"/>
+<text x="56" y="104" font-size="12" fill="#18181b">Online</text>
+<circle cx="40" cy="134" r="5" fill="#d97706"/>
+<text x="56" y="138" font-size="12" fill="#18181b">Away</text>
+<circle cx="40" cy="168" r="5" fill="#a1a1aa"/>
+<text x="56" y="172" font-size="12" fill="#18181b">Offline</text>
+<rect x="280" y="86" width="100" height="26" rx="13" fill="#16a34a" fill-opacity="0.12"/>
+<circle cx="294" cy="99" r="4" fill="#16a34a"/>
+<text x="304" y="103" font-size="11" font-weight="600" fill="#16a34a">Online</text>
+<rect x="280" y="122" width="100" height="26" rx="13" fill="#d97706" fill-opacity="0.12"/>
+<circle cx="294" cy="135" r="4" fill="#d97706"/>
+<text x="304" y="139" font-size="11" font-weight="600" fill="#d97706">Away</text>
+<rect x="280" y="158" width="100" height="26" rx="13" fill="#71717a" fill-opacity="0.12"/>
+<circle cx="294" cy="171" r="4" fill="#a1a1aa"/>
+<text x="304" y="175" font-size="11" font-weight="600" fill="#71717a">Offline</text>
+<text x="24" y="250" font-size="11" fill="#71717a">Use dots in dense lists; use pills when status needs a label.</text>
+</g>
+</svg>

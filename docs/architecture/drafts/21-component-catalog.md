@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.2.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -60,7 +60,7 @@ This catalog lists the built-in components, in the spirit of the copy-in compone
 
 ![Text field preview](./mockups/catalog/text-field.svg)
 
-- **Description**: a labelled input with helper text, error text, prefix and suffix slots, and optional async validation. It uses the validation rules in [04](./04-platform-and-web-apis.md) and the form model in [07](./07-ui-components-and-styling.md).
+- It uses a form model with a label, description, help text, and errors. Help text is linked with `aria-describedby` ([07](./07-ui-components-and-styling.md) §9). Icons follow [07](./07-ui-components-and-styling.md) §10. The full component list with mockups is in the [UI components catalog](./ui-components-catalog.md).
 - **Hooks**: `signal` for value and touched; `memo` for the error message; `resource` for async validation; `effect` for `aria-invalid` updates; `on_mount` to restore a draft.
 
 | Event | Use |
@@ -271,6 +271,7 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 7. Change log for this document
 
+- 0.2.1 (2026-11-28): links to the form model and the UI components catalog added to the Input entry. Version corrected for the catalog cross-reference.
 - 0.1.0 (2026-11-28): first catalog with 11 components, hook mapping, event matrix, and SVG previews.
 - 0.2.0 (2026-11-28): hook mapping gains `watch`. Lifecycle rows now cite the hooks and lifecycle section of 05 (§10.2) and use the `on_mount` name.
 - 0.1.1 (2026-11-28): hook mapping lifecycle and context rows now cite the reactive core in 05 instead of 02, which has no lifecycle content. `on_mount` is marked as proposed.

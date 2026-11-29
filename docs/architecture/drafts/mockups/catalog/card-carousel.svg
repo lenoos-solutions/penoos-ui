@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Card Carousel mockup</title>
+<desc id="d">A horizontal carousel with a full first product card showing image, title, subtitle and price, a second card peeking in from the right edge, and pagination dots below.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24.5" y="40.5" width="250" height="220" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="25" y="41" width="249" height="129" rx="11" fill="#f4f4f5"/>
+<circle cx="220" cy="76" r="12" fill="#d4d4d8"/>
+<polygon points="60,150 118,96 158,134 186,112 240,150" fill="#d4d4d8"/>
+<text x="40" y="196" font-size="14" font-weight="600" fill="#18181b">Canvas Tote</text>
+<text x="40" y="214" font-size="12" fill="#71717a">Waxed cotton, 14 L</text>
+<text x="40" y="240" font-size="14" font-weight="600" fill="#2563eb">$48.00</text>
+<rect x="290.5" y="40.5" width="250" height="220" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="291" y="41" width="249" height="129" rx="11" fill="#f4f4f5"/>
+<circle cx="490" cy="76" r="12" fill="#d4d4d8"/>
+<polygon points="326,150 384,96 424,134 452,112 506,150" fill="#d4d4d8"/>
+<text x="306" y="196" font-size="14" font-weight="600" fill="#18181b">Ceramic Mug</text>
+<text x="306" y="214" font-size="12" fill="#71717a">Stoneware, 350 ml</text>
+<text x="306" y="240" font-size="14" font-weight="600" fill="#2563eb">$22.00</text>
+<circle cx="228" cy="286" r="4" fill="#2563eb"/>
+<circle cx="240" cy="286" r="4" fill="#d4d4d8"/>
+<circle cx="252" cy="286" r="4" fill="#d4d4d8"/>
+</g>
+</svg>

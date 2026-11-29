@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Attachment mockup</title>
+<desc id="d">A file attachment card with a PDF type badge, name, size and remove button, followed by an image attachment card with a thumbnail, name, dimensions and remove button.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="30" font-size="11" fill="#71717a">File</text>
+<rect x="24.5" y="38.5" width="432" height="64" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="40" y="52" width="40" height="36" rx="4" fill="#2563eb"/>
+<text x="60" y="74" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">PDF</text>
+<text x="92" y="68" font-size="13" fill="#18181b">Q3-roadmap-final.pdf</text>
+<text x="92" y="86" font-size="11" fill="#71717a">2.4 MB - Uploaded</text>
+<circle cx="432" cy="70" r="11" fill="#f4f4f5" stroke="#d4d4d8"/>
+<line x1="427" y1="65" x2="437" y2="75" stroke="#71717a" stroke-width="1.5"/>
+<line x1="437" y1="65" x2="427" y2="75" stroke="#71717a" stroke-width="1.5"/>
+<text x="24" y="130" font-size="11" fill="#71717a">Image</text>
+<rect x="24.5" y="138.5" width="432" height="96" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="36" y="148" width="76" height="76" rx="6" fill="#f4f4f5"/>
+<polygon points="44,216 72,184 90,202 100,192 104,216" fill="#d4d4d8"/>
+<circle cx="96" cy="164" r="6" fill="#d4d4d8"/>
+<text x="128" y="172" font-size="13" fill="#18181b">hero-banner.png</text>
+<text x="128" y="190" font-size="11" fill="#71717a">1280 x 720 - 540 KB</text>
+<circle cx="432" cy="186" r="11" fill="#f4f4f5" stroke="#d4d4d8"/>
+<line x1="427" y1="181" x2="437" y2="191" stroke="#71717a" stroke-width="1.5"/>
+<line x1="437" y1="181" x2="427" y2="191" stroke="#71717a" stroke-width="1.5"/>
+</g>
+</svg>

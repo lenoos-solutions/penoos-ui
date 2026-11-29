@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Toggle Group mockup</title>
+<desc id="d">Segmented toggle buttons shown in a single-selection group with one pressed item and a multiple-selection group with two pressed items.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Toggle Group</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Single</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Multiple</text>
+<rect x="24" y="92" width="200" height="36" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="94" y="96" width="58" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="57" y="114" font-size="12" text-anchor="middle" fill="#71717a">Day</text>
+<text x="123" y="114" font-size="12" font-weight="600" text-anchor="middle" fill="#2563eb">Week</text>
+<text x="190" y="114" font-size="12" text-anchor="middle" fill="#71717a">Month</text>
+<text x="24" y="156" font-size="11" fill="#71717a">value: Week</text>
+<rect x="256" y="92" width="200" height="36" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="260" y="96" width="58" height="28" rx="6" fill="#2563eb"/>
+<text x="289" y="114" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Bold</text>
+<rect x="326" y="96" width="60" height="28" rx="6" fill="#2563eb"/>
+<text x="356" y="114" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Italic</text>
+<text x="422" y="114" font-size="12" text-anchor="middle" fill="#71717a">Underline</text>
+<text x="256" y="156" font-size="11" fill="#71717a">value: Bold, Italic</text>
+<text x="24" y="220" font-size="11" fill="#71717a">Single: one pressed item. Multiple: any number pressed.</text>
+<text x="24" y="238" font-size="11" fill="#71717a">Pressed items use the primary style; others stay muted.</text>
+</g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Slider mockup</title>
+<desc id="d">A single-thumb slider with a filled range and value bubble, next to a range slider with two thumbs and two value bubbles.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Slider</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Single</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Range</text>
+<rect x="24" y="116" width="200" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="24" y="116" width="130" height="6" rx="3" fill="#2563eb"/>
+<rect x="134" y="80" width="40" height="24" rx="6" fill="#18181b"/>
+<polygon points="150,104 158,104 154,110" fill="#18181b"/>
+<text x="154" y="96" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">65</text>
+<circle cx="154" cy="119" r="9" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="24" y="144" font-size="10" fill="#71717a">0</text>
+<text x="224" y="144" font-size="10" text-anchor="end" fill="#71717a">100</text>
+<rect x="256" y="116" width="200" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="300" y="116" width="100" height="6" rx="3" fill="#2563eb"/>
+<rect x="280" y="80" width="40" height="24" rx="6" fill="#18181b"/>
+<polygon points="296,104 304,104 300,110" fill="#18181b"/>
+<text x="300" y="96" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">20</text>
+<rect x="380" y="80" width="40" height="24" rx="6" fill="#18181b"/>
+<polygon points="396,104 404,104 400,110" fill="#18181b"/>
+<text x="400" y="96" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">70</text>
+<circle cx="300" cy="119" r="9" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="400" cy="119" r="9" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="256" y="144" font-size="10" fill="#71717a">0</text>
+<text x="456" y="144" font-size="10" text-anchor="end" fill="#71717a">100</text>
+<text x="24" y="200" font-size="11" fill="#71717a">Value bubble appears while dragging.</text>
+<text x="24" y="216" font-size="11" fill="#71717a">Range variant uses two thumbs on one track.</text>
+</g>
+</svg>

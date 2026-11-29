@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Avatar mockup</title>
+<desc id="d">Three avatar examples in a row: a circular image placeholder, a circular initials fallback, and an overlapping group of avatars ending in a plus-three overflow chip.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<circle cx="80" cy="100" r="40" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="80" cy="90" r="14" fill="#71717a"/>
+<path d="M54 138 C58 116 102 116 106 138 Z" fill="#71717a"/>
+<text x="80" y="170" font-size="12" fill="#71717a" text-anchor="middle">Image</text>
+<circle cx="240" cy="100" r="40" fill="#2563eb"/>
+<text x="240" y="107" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle">JD</text>
+<text x="240" y="170" font-size="12" fill="#71717a" text-anchor="middle">Fallback</text>
+<circle cx="330" cy="100" r="22" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+<text x="330" y="105" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">AK</text>
+<circle cx="356" cy="100" r="22" fill="#71717a" stroke="#ffffff" stroke-width="3"/>
+<text x="356" y="105" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">MS</text>
+<circle cx="382" cy="100" r="22" fill="#f4f4f5" stroke="#ffffff" stroke-width="3"/>
+<text x="382" y="105" font-size="12" font-weight="600" fill="#18181b" text-anchor="middle">RT</text>
+<circle cx="408" cy="100" r="22" fill="#ffffff" stroke="#d4d4d8" stroke-width="2"/>
+<text x="408" y="105" font-size="12" font-weight="600" fill="#71717a" text-anchor="middle">+3</text>
+<text x="369" y="170" font-size="12" fill="#71717a" text-anchor="middle">Group</text>
+</g>
+</svg>

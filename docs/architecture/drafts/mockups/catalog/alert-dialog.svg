@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Alert Dialog mockup</title>
+<desc id="d">A centered modal with a title, description and Cancel and Delete buttons floats above a dimmed page backdrop.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="24" width="432" height="40" rx="6" fill="#f4f4f5"/>
+<rect x="24" y="80" width="200" height="200" rx="6" fill="#f4f4f5"/>
+<rect x="240" y="80" width="216" height="200" rx="6" fill="#f4f4f5"/>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#18181b" fill-opacity="0.45"/>
+<rect x="110.5" y="60.5" width="260" height="200" rx="10" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="130" y="98" font-size="16" font-weight="600" fill="#18181b">Delete project?</text>
+<text x="130" y="122" font-size="12" fill="#71717a">This will permanently delete the project</text>
+<text x="130" y="140" font-size="12" fill="#71717a">and all of its files. This cannot be undone.</text>
+<rect x="218.5" y="212.5" width="70" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="253" y="233" font-size="13" fill="#18181b" text-anchor="middle">Cancel</text>
+<rect x="296" y="212" width="60" height="32" rx="6" fill="#dc2626"/>
+<text x="326" y="233" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">Delete</text>
+</g>
+</svg>

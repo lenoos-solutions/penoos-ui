@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -16,6 +16,8 @@ Penoos UI uses two complementary delivery models:
 Both models use the same source of truth in the repository, so they cannot drift. The crate is generated from the copy-in source at release time.
 
 rust-ui's [component catalogue](https://rust-ui.com/docs/components) (accordion, dialog, data table, combobox, toast, date picker, and others) is the reference scope for the P0/P1 component list below. The reference set is a **target list**, not a commitment to copy any specific implementation or design.
+
+Each component has a catalog entry in [ui-components-catalog.md](./ui-components-catalog.md) with its name, title, description, behavior, variations, and an SVG mockup under [mockups/catalog/](./mockups/catalog/). The catalog table of contents links to every entry.
 
 ## 2. Component anatomy
 
@@ -122,20 +124,160 @@ A component is "done" when it has:
 6. Dark mode and RTL checked in the visual test suite.
 7. No `unsafe` code.
 
-## 9. Forms and validation integration
+## 9. Forms, validation, and help text
 
-- `Form` and `Field` components connect to `penoos-validate` schemas (see [04-platform-and-web-apis.md](./04-platform-and-web-apis.md) §3.8).
-- Field errors appear next to the field, are announced through `aria-describedby`, and move focus to the first invalid field on submit.
-- Server-side validation errors map to the same field names, so the UI shows them without custom code.
+`Form`, `Field`, and `AutoForm` connect to `penoos-validate` schemas ([04](./04-platform-and-web-apis.md) §3.8). Client and server produce the same error shape, so one renderer shows both.
+
+### 9.1 Field model
+
+Each `Field` has a label, an optional description, optional help text, a list of errors, and the `required` and `disabled` states.
+
+- **Help text** is always visible under the description. It is linked to the control with `aria-describedby`. A help tooltip can be added, but the same text must also be in the page, so the information is not hover-only.
+- **Help and labels** are translation keys ([22](./22-providers-i18n-and-access.md) §4).
+- The control gets `aria-invalid="true"` when it has errors and `aria-required="true"` when it is required.
+
+### 9.2 Nested error shape
+
+Errors are addressed by path. The server returns a tree that mirrors the submitted data. Each node has an `errors` list, and child nodes sit under the same keys or indexes as the data.
+
+```json
+{
+  "result": {
+    "username": {
+      "errors": [
+        { "code": "br-112", "type": "required_rule", "field": "username", "message": "Username required" }
+      ]
+    },
+    "products": [
+      null, null, null,
+      {
+        "name": {
+          "errors": [
+            { "code": "br-115", "type": "pattern_rule", "field": "name", "message": "Product name pattern not true" }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+- **Shape in Rust.** `FieldErrors { errors: Vec<FieldError>, children: Children }`, where `Children` maps a `PathSegment::Key(String)` or `PathSegment::Index(usize)` to a child node. JSON uses objects for keys and arrays for indexes. Sparse arrays keep their indexes.
+- **`FieldError`** has `code` (stable machine id, used as a translation key), `type` (rule kind, for example `required_rule` or `pattern_rule`), `field` (the leaf name), and `message` (the fallback text).
+- **Lookup.** A `Field` reads its errors by full path, for example `products[3].name`. The path is built from the form's data path, not from display labels.
+- **Lifecycle.** Server errors apply after a submit. They clear for a field when that field changes. Focus moves to the first invalid field in document order.
+- **Same shape locally.** Local schema errors in `penoos-validate` use this shape too, so `Field` and `AutoForm` need one code path.
+
+### 9.3 Sync and async validation
+
+- **Sync rules** (required, pattern, length, range) run on change or blur, as the form is configured.
+- **Async rules** (for example, username taken) run through a `resource` ([05](./05-reactivity-router-state.md) §12, [21](./21-component-catalog.md) Input). They are debounced, the latest request wins, the field shows `aria-busy` while checking, and submit waits for pending async rules.
+- **Server rules are authoritative.** The client only prevents avoidable round trips. Rules that can be shared are compiled from the same crate on both sides ([22](./22-providers-i18n-and-access.md) §8, OQ-ACL-02 applies the same idea).
+
+### 9.4 AutoForm
+
+`AutoForm` builds a form from a typed schema (a Rust struct with derive, or a `Schema` value).
+
+| Schema type                 | Control                                           |
+|-----------------------------|---------------------------------------------------|
+| `String`                    | `Input` (`Textarea` for long text)                |
+| `bool`                      | `Checkbox`, or `Switch` when set as a setting     |
+| Enum with 4 or fewer values | `RadioButtonGroup`                                |
+| Enum with more values       | `Select` (or `Combobox` when searchable)          |
+| Number                      | `Input` with `inputmode` and a number format      |
+| Date                        | `DatePicker` ([22](./22-providers-i18n-and-access.md) §4.4)  |
+| Nested struct               | Section (`fieldset` with a legend)                |
+| `Vec<T>`                    | Repeatable group, reorderable with §11            |
+
+Each generated field can be replaced by a slot with the same path, so a custom control keeps the error and help wiring.
+
+### 9.5 Help and description text
+
+- `description` explains what to enter. `help` explains the rule or format (for example, "Use 8 to 20 letters or digits").
+- Both are linked with `aria-describedby`, in the order description, help, error.
 
 ## 10. Icons and assets
 
-- Icons come from a registry of SVG sets with a permissive license. The icon component inlines SVG at build time to avoid a runtime fetch.
-- Each icon set is a separate, optional package to keep the default bundle small.
+### 10.1 Icon kinds
 
-## 11. Open items
+Penoos supports SVG icons (default) and icon fonts. A project picks the kind in its configuration, and both can be used in one project.
 
-Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md).
+- **SVG** is the default. Icons are vector paths on a 24-unit grid, with stroke width and size from tokens. They can be colored with `currentColor`.
+- **Icon font** is supported for teams that already use one. The font is bundled as an asset (woff2) and declared with `font-display: swap`. Each glyph is referenced by its codepoint inside an element with `aria-hidden="true"`, and the label is placed in text.
 
-- Whether the Tailwind path should be the default for the component kit (decide with D4 in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md)).
-- Native component mapping: which components are required on native at 1.0 (for example data table is web-only at first).
+### 10.2 Source modes
+
+The build can take SVG icons from three sources:
+
+| Mode                     | How it works                                                                                                            | When to use                                      |
+|--------------------------|-------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------|
+| Inline (default)         | Path data is compiled into the bundle as typed icon components. There is no runtime fetch.                              | Single binary, offline and native builds         |
+| External directory       | The build reads `*.svg` from a configured path (for example `assets/icons`) and inlines them, or emits one hashed sprite for external serving. | Designers deliver icon files to a folder         |
+| Generated in place       | The CLI writes one `.rs` file per icon into the project (copy-in model, §3), so the user can edit it.                   | Teams that want to own and change each icon      |
+
+Rules:
+
+- An external file that is not valid SVG fails the build with the file path.
+- Icon names are unique per set. Duplicates fail the build.
+- Icon sets are optional packages. The default bundle has no icon set. The reference set is Lucide (ISC license), which rust/ui also uses.
+
+### 10.3 Accessibility and direction
+
+- Decorative icons get `aria-hidden="true"` and `focusable="false"`.
+- Meaningful icons need a text label or an accessible name. An icon-only button needs an `aria-label` through its name, and the button still has a visible focus ring.
+- Icons that imply direction (arrows, chevrons, back and forward) mirror under RTL when marked `mirror`. Brand logos and clocks do not mirror.
+
+## 11. Drag and drop, reordering, and file drop
+
+### 11.1 Reordering
+
+- Pointer, touch, and keyboard all work. Keyboard: Space picks up, arrows move, Space drops, Escape cancels. Each step is announced.
+- The list is keyed by stable ids. `onReorder` returns the new order, and the app decides how to save it.
+- Saving uses an optimistic update. On a failed save the list rolls back and the server error is shown on the item (same error shape as §9.2).
+- Under RTL, horizontal movement is mirrored. Auto-scroll runs near the edges of a scroll container.
+- Reduced motion turns off the drop animation.
+
+### 11.2 File drop
+
+- `Dropzone` takes files from drag and drop or a file picker. The keyboard opens the picker.
+- Each file is checked for type, size, and count. Rejected files are listed with a reason. The per-file errors use the same shape as §9.2 (for example `files[2].errors`).
+- Upload progress comes from a `resource`. A failed upload stays in the list with a retry action.
+- On mobile, drag is not available. The picker is the path, and reordering uses the drag handle with long press.
+
+## 12. RTL, Intl, calendars, and Temporal
+
+### 12.1 RTL
+
+- `DirectionProvider` ([22](./22-providers-i18n-and-access.md) §5) sets `dir` on a subtree. The default follows the locale.
+- Components use logical properties (`inline-start`, `padding-inline`). rust/ui does this with a copy-in transform that maps physical Tailwind classes (`ml-` to `ms-`, `left-` to `start-`, `text-left` to `text-start`). Penoos does the same in the copy-in CLI when RTL is enabled, and the crate components use logical properties from the start.
+- Not mirrored: code, numbers, phone numbers, media controls, and charts.
+
+### 12.2 Intl provider
+
+- One provider formats numbers, currency, dates, relative time, lists, and plural rules. It uses the web `Intl` API on the web. Native and SSR use ICU4X behind the opt-in feature `i18n-icu` ([22](./22-providers-i18n-and-access.md) §8, OQ-I18N-01).
+- `DatePicker`, `Table`, `Input Phone`, and `Bubble` take their formatting from this provider.
+
+### 12.3 Calendars
+
+- The default calendar is Gregorian. The week start and numerals come from the locale.
+- Other calendars are selected through the Intl `calendar` option where the browser supports it (for example `persian`, `islamic`, `hebrew`, `buddhist`, `japanese`). The Jalali calendar is an app-supplied formatter in 1.0 (OQ-I18N-02).
+- The calendar grid keeps the same keyboard model in every calendar.
+
+### 12.4 Temporal
+
+- Date and time arithmetic (add a month, compare with a time zone) uses `PlainDate`, `PlainDateTime`, and `ZonedDateTime` values in the component API, not `Date`.
+- The web uses the Temporal API where the browser ships it, or a polyfill when required. The Rust side uses a Rust date library. The choice is open (OQ-TIME-01).
+- Components accept and return the same types, so a value does not change meaning when it crosses the wire. Dates on the wire are ISO 8601 strings.
+
+## 13. Accessibility, pixel accuracy, and responsive behavior
+
+These rules are critical for every component. They are checked in CI.
+
+- **Accessibility.** Keyboard operation, roles and states from WAI-ARIA, visible focus, WCAG 2.2 AA contrast. Automated checks run on every component demo, and manual checks run for each P0 component ([15](./15-quality-security-accessibility.md)).
+- **Pixel accuracy.** Visual snapshots at each breakpoint, in light and dark themes, in LTR and RTL. Snapshot diffs above the tolerance fail the build.
+- **Responsive and mobile.** Mobile-first. Touch targets are at least 44×44 CSS px. Safe-area insets are honored. Hover-only behavior has a touch path. Tables and wide content scroll inside a focusable region.
+- **Motion.** Reduced motion turns off decorative animation.
+
+## 14. Open items
+
+Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md). Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md). New items: OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 in [20](./20-decisions-and-open-questions.md).

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Select mockup</title>
+<desc id="d">A closed select trigger showing a chosen value with a chevron, beside an open listbox where one option is selected and highlighted with a check mark.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Select</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Closed</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Open</text>
+<text x="24" y="90" font-size="11" fill="#71717a">Team</text>
+<rect x="24" y="98" width="200" height="36" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="121" font-size="12" fill="#18181b">Engineering</text>
+<path d="M204 117 L208 121 L212 117" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<text x="256" y="90" font-size="11" fill="#71717a">Team</text>
+<rect x="256" y="98" width="200" height="36" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="268" y="121" font-size="12" fill="#18181b">Design</text>
+<path d="M436 117 L440 121 L444 117" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="256" y="140" width="200" height="132" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="268" y="162" font-size="12" fill="#18181b">Engineering</text>
+<rect x="257" y="174" width="198" height="28" fill="#f4f4f5"/>
+<text x="268" y="192" font-size="12" font-weight="600" fill="#2563eb">Design</text>
+<path d="M436 186 L439 189 L445 183" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="268" y="222" font-size="12" fill="#18181b">Marketing</text>
+<text x="268" y="252" font-size="12" fill="#18181b">Support</text>
+<text x="24" y="262" font-size="11" fill="#71717a">Selected option is highlighted and checked.</text>
+</g>
+</svg>

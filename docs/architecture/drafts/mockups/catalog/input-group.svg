@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Input Group mockup</title>
+<desc id="d">An input with a prefix icon addon and a suffix button addon joined into one field, shown in default, error, and disabled states.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="52" font-size="12" fill="#71717a">Default</text>
+<rect x="40.5" y="60.5" width="400" height="40" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="41" y="61" width="44" height="39" rx="7" fill="#f4f4f5"/>
+<line x1="85.5" y1="61" x2="85.5" y2="99" stroke="#d4d4d8"/>
+<circle cx="58" cy="78" r="6" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<line x1="62.5" y1="82.5" x2="67" y2="87" stroke="#71717a" stroke-width="1.5"/>
+<text x="98" y="85" font-size="14" fill="#71717a">Search components</text>
+<line x1="356.5" y1="61" x2="356.5" y2="99" stroke="#d4d4d8"/>
+<rect x="362" y="66" width="72" height="28" rx="6" fill="#2563eb"/>
+<text x="398" y="85" font-size="13" fill="#ffffff" text-anchor="middle">Search</text>
+
+<text x="40" y="150" font-size="12" fill="#71717a">Error</text>
+<rect x="40.5" y="158.5" width="400" height="40" rx="8" fill="#ffffff" stroke="#dc2626"/>
+<rect x="41" y="159" width="96" height="39" rx="7" fill="#f4f4f5"/>
+<line x1="137.5" y1="159" x2="137.5" y2="197" stroke="#dc2626"/>
+<text x="54" y="184" font-size="14" fill="#71717a">https://</text>
+<text x="150" y="184" font-size="14" fill="#18181b">pen-oos</text>
+<text x="40" y="216" font-size="12" fill="#dc2626">Domain is already taken</text>
+
+<text x="40" y="242" font-size="12" fill="#71717a">Disabled</text>
+<rect x="40.5" y="250.5" width="400" height="40" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="56" y="275" font-size="14" fill="#71717a">$</text>
+<line x1="72.5" y1="251" x2="72.5" y2="289" stroke="#d4d4d8"/>
+<text x="86" y="275" font-size="14" fill="#71717a">1,200.00</text>
+<text x="420" y="275" font-size="13" fill="#71717a" text-anchor="end">USD</text>
+</g>
+</svg>

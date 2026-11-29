@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Form mockup</title><desc id="d">A create-account form with three stacked fields, one showing help text, and a footer row with Cancel and Submit buttons.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="36" font-size="16" font-weight="600" fill="#18181b">Create account</text>
+<text x="24" y="58" font-size="12" font-weight="600" fill="#18181b">Full name</text>
+<rect x="24" y="66" width="432" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="87" font-size="12" fill="#71717a">Jane Doe</text>
+<text x="24" y="122" font-size="12" font-weight="600" fill="#18181b">Work email</text>
+<rect x="24" y="130" width="432" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="151" font-size="12" fill="#71717a">jane@company.com</text>
+<text x="24" y="180" font-size="11" fill="#71717a">We will send a verification link to this address.</text>
+<text x="24" y="206" font-size="12" font-weight="600" fill="#18181b">Password</text>
+<rect x="24" y="214" width="432" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="235" font-size="12" fill="#71717a">8 or more characters</text>
+<line x1="24" y1="262" x2="456" y2="262" stroke="#d4d4d8"/>
+<rect x="282" y="274" width="84" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="324" y="294" font-size="12" text-anchor="middle" fill="#18181b">Cancel</text>
+<rect x="374" y="274" width="82" height="30" rx="6" fill="#2563eb"/>
+<text x="415" y="294" font-size="12" text-anchor="middle" fill="#ffffff">Submit</text>
+</g>
+</svg>
