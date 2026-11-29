@@ -79,6 +79,36 @@ fn event_listener_runs_the_handler_on_click() {
 }
 
 #[wasm_bindgen_test]
+fn removing_a_subtree_releases_its_listeners() {
+    let host = host();
+    let clicks = Signal::new(0u32);
+    let m = mount(
+        |r| {
+            let root = create_element(r, "div");
+            let inner = create_element(r, "button");
+            let c = clicks;
+            penoos_view::add_listener(r, &inner, "click", Box::new(move || c.update(|n| *n += 1)));
+            append_child(r, &root, &inner);
+            let kept = create_element(r, "button");
+            penoos_view::add_listener(r, &kept, "click", Box::new(|| {}));
+            append_child(r, &root, &kept);
+            root
+        },
+        renderer(),
+    );
+    host.append_child(&m.root).unwrap();
+    assert_eq!(m.renderer.borrow().listener_count(), 2);
+
+    let inner = m.root.first_child().unwrap();
+    remove_child(&m.renderer, &m.root, &inner);
+    assert_eq!(m.renderer.borrow().listener_count(), 1);
+
+    let removed: web_sys::HtmlElement = inner.dyn_into().unwrap();
+    removed.click();
+    assert_eq!(clicks.get(), 0);
+}
+
+#[wasm_bindgen_test]
 fn insert_before_and_remove_child_order_the_dom() {
     let host = host();
     let m = mount(

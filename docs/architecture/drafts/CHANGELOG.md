@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.38.0] - 2026-11-29
+
+### Fixed
+
+- Implementation, Phase 3 step 7 (listener cleanup): `WebRenderer::remove_child` now calls `removeEventListener` for each listener in the removed subtree and drops its closure. Before, closures accumulated for the life of the renderer. A browser test checks the release.
+
+### Changed
+
+- Roadmap (v0.25.0): step 7 is partly done. Validated props, `Prop<T>`, `model`, slots, directives, lifecycle hooks, and the list benchmark remain open.
+- Doc 05 (v0.6.8): implementation status for step 5 updated for the listener cleanup.
+- Drafts index version 0.38.0.
+
 ## [0.37.0] - 2026-11-29
 
 ### Added

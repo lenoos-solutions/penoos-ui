@@ -17,10 +17,17 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, Element, EventTarget, Node};
 
+/// An event listener that the renderer keeps alive until its target leaves the page.
+struct Listener {
+    target: Node,
+    event: String,
+    closure: Closure<dyn FnMut()>,
+}
+
 /// A [`Renderer`] that builds nodes in a browser document.
 pub struct WebRenderer {
     document: Document,
-    listeners: Vec<Closure<dyn FnMut()>>,
+    listeners: Vec<Listener>,
 }
 
 impl WebRenderer {
@@ -37,6 +44,19 @@ impl WebRenderer {
     /// The number of event listeners this renderer keeps alive.
     pub fn listener_count(&self) -> usize {
         self.listeners.len()
+    }
+
+    /// Removes the listeners of every target inside `removed`, including `removed` itself.
+    fn drop_listeners_within(&mut self, removed: &Node) {
+        self.listeners.retain(|listener| {
+            if !removed.contains(Some(&listener.target)) {
+                return true;
+            }
+            let target: &EventTarget = listener.target.unchecked_ref();
+            let function: &Function = listener.closure.as_ref().unchecked_ref();
+            let _ = target.remove_event_listener_with_callback(&listener.event, function);
+            false
+        });
     }
 }
 
@@ -85,7 +105,11 @@ impl Renderer for WebRenderer {
         target
             .add_event_listener_with_callback(event, closure.as_ref().unchecked_ref::<Function>())
             .expect("add_event_listener: event name is valid");
-        self.listeners.push(closure);
+        self.listeners.push(Listener {
+            target: node.clone(),
+            event: event.to_owned(),
+            closure,
+        });
     }
 
     fn append_child(&mut self, parent: &Node, child: &Node) {
@@ -101,9 +125,11 @@ impl Renderer for WebRenderer {
             .expect("insert_before: hierarchy is valid");
     }
 
+    /// Detaches `child` and drops the listeners of its subtree, so no closure outlives its node.
     fn remove_child(&mut self, parent: &Node, child: &Node) {
         parent
             .remove_child(child)
             .expect("remove_child: child belongs to parent");
+        self.drop_listeners_within(child);
     }
 }
