@@ -38,6 +38,10 @@ pub trait Renderer: 'static {
     fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
     /// Adds or removes a class on an element.
     fn set_class(&mut self, node: &Self::Node, class: &str, enabled: bool);
+    /// Returns the current value of a form control, such as text typed into an input.
+    fn read_value(&self, node: &Self::Node) -> String;
+    /// Sets the current value of a form control.
+    fn write_value(&mut self, node: &Self::Node, value: &str);
     /// Registers a handler for an event on an element.
     fn add_listener(&mut self, node: &Self::Node, event: &str, handler: Box<dyn FnMut()>);
     /// Appends `child` as the last child of `parent`.
@@ -81,6 +85,35 @@ pub fn set_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str, val
 /// Adds or removes a class through the shared renderer.
 pub fn set_class<R: Renderer>(r: &Shared<R>, node: &R::Node, class: &str, enabled: bool) {
     r.borrow_mut().set_class(node, class, enabled);
+}
+
+/// Binds a form control's value to a `Model<String>` in both directions.
+///
+/// The model is written to the control whenever it changes, and each `input` event writes
+/// the control's value back to the model. A write that matches the current value is skipped,
+/// so typing does not move the caret.
+pub fn bind_model<R: Renderer>(r: &Shared<R>, node: &R::Node, model: Model<String>) {
+    {
+        let r = Rc::clone(r);
+        let node = node.clone();
+        penoos_reactive::effect(move || {
+            let value = model.get();
+            let mut renderer = r.borrow_mut();
+            if renderer.read_value(&node) != value {
+                renderer.write_value(&node, &value);
+            }
+        });
+    }
+    let r2 = Rc::clone(r);
+    let node2 = node.clone();
+    r.borrow_mut().add_listener(
+        node,
+        "input",
+        Box::new(move || {
+            let value = r2.borrow().read_value(&node2);
+            model.set(value);
+        }),
+    );
 }
 
 /// Registers an event handler through the shared renderer.

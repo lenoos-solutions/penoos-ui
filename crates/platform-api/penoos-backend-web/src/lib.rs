@@ -15,7 +15,9 @@ use js_sys::Function;
 use penoos_view::Renderer;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
-use web_sys::{Document, Element, EventTarget, Node};
+use web_sys::{
+    Document, Element, EventTarget, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, Node,
+};
 
 /// An event listener that the renderer keeps alive until its target leaves the page.
 struct Listener {
@@ -97,6 +99,28 @@ impl Renderer for WebRenderer {
             list.remove_1(class)
         };
         result.expect("set_class: class name has no whitespace");
+    }
+
+    fn read_value(&self, node: &Node) -> String {
+        if let Some(input) = node.dyn_ref::<HtmlInputElement>() {
+            input.value()
+        } else if let Some(area) = node.dyn_ref::<HtmlTextAreaElement>() {
+            area.value()
+        } else if let Some(select) = node.dyn_ref::<HtmlSelectElement>() {
+            select.value()
+        } else {
+            String::new()
+        }
+    }
+
+    fn write_value(&mut self, node: &Node, value: &str) {
+        if let Some(input) = node.dyn_ref::<HtmlInputElement>() {
+            input.set_value(value);
+        } else if let Some(area) = node.dyn_ref::<HtmlTextAreaElement>() {
+            area.set_value(value);
+        } else if let Some(select) = node.dyn_ref::<HtmlSelectElement>() {
+            select.set_value(value);
+        }
     }
 
     fn add_listener(&mut self, node: &Node, event: &str, handler: Box<dyn FnMut()>) {

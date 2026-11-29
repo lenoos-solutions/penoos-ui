@@ -3,7 +3,7 @@
 //! ```text
 //! node      = element | string | "{" expr "}"
 //! element   = "<" tag attr* ( "/>" | ">" node* "</" tag ">" )
-//! attr      = name "=" value | name | ("on" | "class") ":" name "=" value
+//! attr      = name "=" value | name | ("on" | "class" | "model") ":" name "=" value
 //! value     = string | path | "{" expr "}"
 //! ```
 //!
@@ -56,6 +56,8 @@ pub enum AttrKind {
     Class { name: String, value: Expr },
     /// `on:event={handler}`: registers a handler that runs when the event fires.
     Listener { event: String, handler: Expr },
+    /// `model:value={model}`: two-way binding of a form control's value to a `Model<String>`.
+    Model { value: Expr },
 }
 
 impl Parse for Template {
@@ -216,10 +218,21 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
                 name: sub,
                 value: parse_value_expr(input, "class:")?,
             },
+            "model" => {
+                if sub != "value" {
+                    return Err(Error::new(
+                        span,
+                        format!("`model:` only supports `value`, found `{sub}`"),
+                    ));
+                }
+                AttrKind::Model {
+                    value: parse_value_expr(input, "model:")?,
+                }
+            }
             _ => {
                 return Err(Error::new(
                     span,
-                    format!("unknown directive `{name}:`; expected `on:` or `class:`"),
+                    format!("unknown directive `{name}:`; expected `on:`, `class:` or `model:`"),
                 ))
             }
         };

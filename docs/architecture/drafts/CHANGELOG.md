@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.42.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 7 (`model` binding): `model:value={model}` on a `view!` element binds a form control's value to a `Model<String>`. The model is written to the control when it changes, and each `input` event writes the control's value back. A write that matches the current value is skipped, so typing does not move the caret. `penoos-view` gained `bind_model`. `Renderer` gained `read_value` and `write_value`, which `penoos-backend-web` implements for `input`, `textarea` and `select`, and `RecordingRenderer` stores in the `value` attribute. `penoos-web-api` is unchanged. Tests cover the initial value, a model write reaching the control, and an `input` event writing back. Other `model:` names are a compile error.
+
+### Changed
+
+- Roadmap (v0.29.0): the `model:` binding is done in step 7. Slots, directives, listener cleanup on scope disposal, and the benchmark are still open.
+- Index version 0.42.0.
+
 ## [0.41.0] - 2026-11-29
 
 ### Added

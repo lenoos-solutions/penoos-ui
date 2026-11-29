@@ -124,6 +124,20 @@ impl Renderer for RecordingRenderer {
         }
     }
 
+    fn read_value(&self, node: &RecordedNode) -> String {
+        self.nodes[node.0]
+            .attrs
+            .get("value")
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    fn write_value(&mut self, node: &RecordedNode, value: &str) {
+        self.nodes[node.0]
+            .attrs
+            .insert("value".to_owned(), value.to_owned());
+    }
+
     fn add_listener(&mut self, node: &RecordedNode, event: &str, handler: Box<dyn FnMut()>) {
         self.nodes[node.0]
             .listeners

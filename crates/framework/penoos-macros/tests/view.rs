@@ -4,6 +4,7 @@ use penoos_macros::view;
 use penoos_reactive::Signal;
 use penoos_view::mount;
 use penoos_view::testing::RecordingRenderer;
+use penoos_view::Renderer;
 
 #[test]
 fn builds_static_structure_once() {
@@ -151,4 +152,29 @@ fn for_renders_one_child_per_item_and_follows_the_list() {
 
     items.set(vec![3, 2, 1]);
     assert_eq!(texts(&mounted), ["3", "2", "1"]);
+}
+
+#[test]
+fn model_writes_the_value_to_the_control_and_back() {
+    let text = penoos_reactive::Signal::new(String::from("first"));
+    let model = penoos_view::Model::new(text);
+    let mounted = mount(
+        view! { <input model:value={model} /> },
+        RecordingRenderer::new(),
+    );
+    let input = mounted.root;
+    assert_eq!(
+        mounted.renderer.borrow().attr(input, "value"),
+        Some("first")
+    );
+
+    model.set(String::from("second"));
+    assert_eq!(
+        mounted.renderer.borrow().attr(input, "value"),
+        Some("second")
+    );
+
+    mounted.renderer.borrow_mut().write_value(&input, "typed");
+    RecordingRenderer::fire(&mounted.renderer, input, "input");
+    assert_eq!(text.get(), "typed");
 }

@@ -31,6 +31,7 @@ mod props;
 /// - Static attributes take string literals. Dynamic attributes take `{expr}` or a bare path.
 /// - `{expr}` children are text bound to a signal. The effect reruns when its signals change.
 /// - `class:name={expr}` adds or removes a class. `on:event={handler}` registers a handler.
+/// - `model:value={model}` binds a form control's value to a `Model<String>` in both directions.
 /// - Void elements take no children. Closing tags must match.
 /// - `<Show when={expr}>child</Show>` shows its child while `expr` is true. It must be a direct
 ///   child of an element and take exactly one child.

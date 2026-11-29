@@ -178,6 +178,11 @@ impl Gen {
                     ::penoos_view::add_listener(__r, &#node, #event, ::std::boxed::Box::new(#handler));
                 });
             }
+            AttrKind::Model { value } => {
+                self.stmts.push(quote! {
+                    ::penoos_view::bind_model(__r, &#node, #value);
+                });
+            }
         }
         Ok(())
     }
@@ -206,7 +211,7 @@ fn check_attrs(element: &Element, allowed: &[&str]) -> Result<()> {
     for attr in &element.attrs {
         let name = match &attr.kind {
             AttrKind::Static { name, .. } | AttrKind::Dynamic { name, .. } => name,
-            AttrKind::Class { .. } | AttrKind::Listener { .. } => {
+            AttrKind::Class { .. } | AttrKind::Listener { .. } | AttrKind::Model { .. } => {
                 return Err(unsupported_attr(element))
             }
         };
