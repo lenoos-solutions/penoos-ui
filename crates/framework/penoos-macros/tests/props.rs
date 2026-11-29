@@ -99,3 +99,32 @@ fn validator_runs_on_the_default_and_accepts_valid_values() {
     assert_eq!(props.name, "a");
     assert_eq!(props.count, 1);
 }
+
+#[derive(Props)]
+struct CounterProps {
+    count: penoos_view::Prop<u32>,
+    value: penoos_view::Model<u32>,
+}
+
+#[test]
+fn prop_and_model_fields_track_the_parent_signal() {
+    use penoos_reactive::{effect, Signal};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let parent = Signal::new(1);
+    let props = CounterProps::builder()
+        .count(penoos_view::Prop::new(parent))
+        .value(penoos_view::Model::new(parent))
+        .build()
+        .unwrap();
+
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    let count = props.count;
+    effect(move || sink.borrow_mut().push(count.get()));
+
+    props.value.set(5);
+    parent.set(6);
+    assert_eq!(*seen.borrow(), vec![1, 5, 6]);
+}

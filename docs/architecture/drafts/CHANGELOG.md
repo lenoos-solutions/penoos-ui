@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.40.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 7 (reactive props): `Prop<T>` is a read-only handle to a parent's signal (`get`, `with`). `Model<T>` is the two-way handle that adds `set`, and it writes the parent's value. Both are `Copy` and live in `penoos-view` (`prop.rs`). They work as `#[derive(Props)]` fields. Tests cover a child effect that follows parent updates, a model write that reaches the parent once, and a props struct with both fields.
+
+### Changed
+
+- Roadmap (v0.27.0): `Prop<T>` and `Model<T>` are done in step 7. The `model:` macro syntax, slots, directives, lifecycle hooks, and the benchmark are still open.
+- Doc 05 (v0.6.10): step 2 status lists the new handles.
+- Drafts index version 0.40.0.
+
 ## [0.39.0] - 2026-11-29
 
 ### Added
