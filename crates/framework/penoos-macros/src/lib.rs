@@ -32,6 +32,10 @@ mod props;
 /// - `{expr}` children are text bound to a signal. The effect reruns when its signals change.
 /// - `class:name={expr}` adds or removes a class. `on:event={handler}` registers a handler.
 /// - Void elements take no children. Closing tags must match.
+/// - `<Show when={expr}>child</Show>` shows its child while `expr` is true. It must be a direct
+///   child of an element and take exactly one child.
+/// - `<For each={items} key={|item| key} item="name">child</For>` renders one child per item.
+///   The item is bound to `name` in the child. Keys must be unique.
 #[proc_macro]
 pub fn view(input: TokenStream) -> TokenStream {
     match syn::parse::<parse::Template>(input) {

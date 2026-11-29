@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.37.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 6 (macro control flow): `view!` accepts `<Show when={expr}>` and `<For each={items} key={|item| key} item="name">`. Both expand to the `show` and `for_each` blocks in `penoos-view`. Behavior tests cover toggling and list updates. Compile-fail `trybuild` cases cover a missing `when` and a missing `item`.
+
+### Changed
+
+- Roadmap (v0.24.0): Phase 3 step 6 is done. Expansion snapshots are replaced by behavior and compile-fail tests, so no extra crate is needed.
+- Doc 05 (v0.6.7): implementation status for step 6 added under §2.1.
+- Drafts index version 0.37.0.
+
 ## [0.36.0] - 2026-11-29
 
 ### Added

@@ -5,7 +5,7 @@
 
 use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
-use syn::{Error, Ident, Result};
+use syn::{Error, Expr, Ident, Result};
 
 use crate::catalogue::is_html_element;
 use crate::parse::{Attr, AttrKind, Element, Node, Tag, Template};
@@ -62,6 +62,15 @@ impl Gen {
     }
 
     fn element(&mut self, element: &Element) -> Result<Ident> {
+        if is_control(&element.tag) {
+            return Err(Error::new(
+                element.tag.span,
+                format!(
+                    "`<{}>` must be a direct child of an element",
+                    element.tag.name
+                ),
+            ));
+        }
         check_tag(&element.tag)?;
         let id = self.fresh();
         let tag = &element.tag.name;
@@ -71,11 +80,74 @@ impl Gen {
             self.attr(&id, attr)?;
         }
         for child in &element.children {
+            if let Node::Element(control) = child {
+                if is_control(&control.tag) {
+                    self.control(&id, control)?;
+                    continue;
+                }
+            }
             let child_id = self.node(child)?;
             self.stmts
                 .push(quote! { ::penoos_view::append_child(__r, &#id, &#child_id); });
         }
         Ok(id)
+    }
+
+    /// Expands `<Show>` or `<For>` into a block that keeps its nodes under `parent`.
+    fn control(&mut self, parent: &Ident, element: &Element) -> Result<()> {
+        if element.tag.name == "Show" {
+            self.show(parent, element)
+        } else {
+            self.each(parent, element)
+        }
+    }
+
+    fn show(&mut self, parent: &Ident, element: &Element) -> Result<()> {
+        check_attrs(element, &["when"])?;
+        let when = expr_attr(element, "when")?;
+        let build = self.branch(single_child(element)?, None)?;
+        self.stmts.push(quote! {
+            ::penoos_view::show(__r, &#parent, move || { let __c: bool = (#when); __c }, #build);
+        });
+        Ok(())
+    }
+
+    fn each(&mut self, parent: &Ident, element: &Element) -> Result<()> {
+        check_attrs(element, &["each", "key", "item"])?;
+        let items = expr_attr(element, "each")?;
+        let key = expr_attr(element, "key")?;
+        let item = item_name(element)?;
+        let build = self.branch(single_child(element)?, Some(&item))?;
+        self.stmts.push(quote! {
+            ::penoos_view::for_each(
+                __r,
+                &#parent,
+                move || ::std::iter::IntoIterator::into_iter(#items)
+                    .collect::<::std::vec::Vec<_>>(),
+                #key,
+                #build,
+            );
+        });
+        Ok(())
+    }
+
+    /// Builds a child into its own closure for a control-flow block. `item` binds the keyed
+    /// value as an owned clone so the branch's effects can capture it.
+    fn branch(&mut self, child: &Node, item: Option<&Ident>) -> Result<TokenStream> {
+        let saved = std::mem::take(&mut self.stmts);
+        let result = self.node(child);
+        let stmts = std::mem::replace(&mut self.stmts, saved);
+        let id = result?;
+        Ok(match item {
+            Some(item) => quote! {
+                move |__r, #item| {
+                    let #item = #item.clone();
+                    #(#stmts)*
+                    #id
+                }
+            },
+            None => quote! { move |__r| { #(#stmts)* #id } },
+        })
     }
 
     fn attr(&mut self, node: &Ident, attr: &Attr) -> Result<()> {
@@ -122,6 +194,83 @@ impl Gen {
                 ::penoos_reactive::effect(move || { #body });
             }
         });
+    }
+}
+
+/// `<Show>` and `<For>` are control-flow tags. They are not HTML, so their names are capitalized.
+fn is_control(tag: &Tag) -> bool {
+    !tag.custom && (tag.name == "Show" || tag.name == "For")
+}
+
+fn check_attrs(element: &Element, allowed: &[&str]) -> Result<()> {
+    for attr in &element.attrs {
+        let name = match &attr.kind {
+            AttrKind::Static { name, .. } | AttrKind::Dynamic { name, .. } => name,
+            AttrKind::Class { .. } | AttrKind::Listener { .. } => {
+                return Err(unsupported_attr(element))
+            }
+        };
+        if !allowed.contains(&name.as_str()) {
+            return Err(unsupported_attr(element));
+        }
+    }
+    Ok(())
+}
+
+fn unsupported_attr(element: &Element) -> Error {
+    Error::new(
+        element.tag.span,
+        format!("`<{}>` does not accept this attribute", element.tag.name),
+    )
+}
+
+fn expr_attr<'a>(element: &'a Element, name: &str) -> Result<&'a Expr> {
+    for attr in &element.attrs {
+        if let AttrKind::Dynamic {
+            name: attr_name,
+            value,
+        } = &attr.kind
+        {
+            if attr_name == name {
+                return Ok(value);
+            }
+        }
+    }
+    Err(Error::new(
+        element.tag.span,
+        format!("`<{}>` requires `{name}={{expr}}`", element.tag.name),
+    ))
+}
+
+fn item_name(element: &Element) -> Result<Ident> {
+    for attr in &element.attrs {
+        if let AttrKind::Static { name, value } = &attr.kind {
+            if name == "item" {
+                return syn::parse_str::<Ident>(value).map_err(|_| {
+                    Error::new(
+                        element.tag.span,
+                        format!("`item` must be a Rust identifier, not `{value}`"),
+                    )
+                });
+            }
+        }
+    }
+    Err(Error::new(
+        element.tag.span,
+        format!("`<{}>` requires `item=\"name\"`", element.tag.name),
+    ))
+}
+
+fn single_child(element: &Element) -> Result<&Node> {
+    match element.children.as_slice() {
+        [child] => Ok(child),
+        _ => Err(Error::new(
+            element.tag.span,
+            format!(
+                "`<{}>` takes exactly one child element, string, or expression",
+                element.tag.name
+            ),
+        )),
     }
 }
 

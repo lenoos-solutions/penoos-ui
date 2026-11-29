@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.6      |
+| Version      | 0.6.7      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -79,6 +79,7 @@ Scopes are a tree. Disposing a parent disposes all children. The router, error b
 - Implementation status (Phase 3 step 3): `show`, `switch`, and `for_each` in `penoos-view`. Each branch or item is built in its own scope, and the scope is disposed when the branch or item is removed. `for_each` keys items by a unique key, rebuilds an item whose value changed, and keeps the node of an unchanged item. Reordering re-inserts retained nodes, which is O(n) per update. Macro syntax (`<Show>`, `<For>`) follows in step 6.
 - Implementation status (Phase 3 step 4): `boundary` in `penoos-view` catches a panic from the synchronous build of a subtree. The boundary disposes that subtree's scope and renders a fallback that receives the message. Panics in effects that run later are not caught here. Those errors are returned as `Result` values by the data source.
 - Implementation status (Phase 3 step 5): `penoos-backend-web` implements `Renderer` over `web-sys`. Event handlers are `FnMut()`, and the closures are stored by the renderer. Listeners are not yet removed when their node is removed. Scope-based cleanup follows in step 7.
+- Implementation status (Phase 3 step 6): `view!` accepts `<Show when={expr}>` and `<For each={items} key={|item| key} item="name">`. Both are direct children of an element and take exactly one child. They expand to `show` and `for_each`. Compile-fail `trybuild` cases and behavior tests cover them. Expansion snapshots are not used.
 - Each prop reaches the child as a read-only `Prop<T>` handle (`get`, `with`). It has no `set`, so a child cannot write a prop. This is the compile-time form of one-way data flow.
 - Props are reactive. When the parent's value changes, only the bindings that read the prop update; the child is not re-created.
 - `#[prop(validate = rule)]` uses the rules in `penoos-validate`. In dev, a failed rule logs a warning with the component name. In release, a declared default is used; without a default, the error goes to the nearest error boundary.

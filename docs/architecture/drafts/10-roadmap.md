@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.23.0      |
+| Version      | 0.24.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -97,7 +97,7 @@ Steps:
 3. Keyed and conditional blocks. Done: `show`, `switch`, and `for_each` in `penoos-view` (`block.rs`). Each branch or item has its own scope that is disposed on removal. `for_each` keys items, keeps nodes of unchanged items, and rebuilds changed values. Behavior tests cover toggling, arm switching, identity after reorder, effect disposal, and duplicate keys. Macro syntax follows in step 6.
 4. Error boundary. Done: `boundary` in `penoos-view` (`boundary.rs`) builds its subtree in a scope under `catch_unwind`. A panic disposes that scope, so its effects stop, and the fallback renders with the panic message at the boundary's position. Behavior tests cover success, `&str` and formatted panic payloads, effect disposal, and placement. Guarding late effect errors and the web target follow in step 5.
 5. `penoos-backend-web` and the `counter-csr` example. Done: `WebRenderer` in `penoos-backend-web` implements the `Renderer` trait over `web-sys` and keeps event closures alive. Five browser tests cover elements, text, attributes, classes, listeners, `insert_before`/`remove_child` ordering, `show`, and keyed `for_each` reordering on real nodes. `examples/counter-csr` is the Phase 3 exit gate. A click updates only the text binding, and a browser test checks that. Handlers stay `FnMut()` until a web-only payload API is added. The crate lives in `crates/platform-api/` next to the other web crates.
-6. Macro `trybuild` tests and expansion snapshots.
+6. Macro syntax and tests. Done: `view!` accepts `<Show when={expr}>` and `<For each={items} key={|item| key} item="name">`. Each must be a direct child of an element and takes exactly one child. Both expand to the `show` and `for_each` blocks. Behavior tests cover toggling and list updates. `trybuild` cases cover a missing `when` and a missing `item`. Expansion snapshots are not used: the behavior and compile-fail tests check the generated code, so no separate expansion crate or `cargo expand` step is needed.
 7. Props (one-way and validated), `model` two-way binding, default, named, and scoped slots, built-in directives, and hooks with lifecycle (05 §2, §9, §10).
 
 Exit gate: `counter-csr` and a 1000-row list benchmark run; update benchmark within target.

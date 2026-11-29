@@ -103,3 +103,52 @@ fn void_and_custom_elements_are_built() {
     assert!(renderer.children(children[0]).is_empty());
     assert_eq!(renderer.tag(children[1]), Some("my-card"));
 }
+
+#[test]
+fn show_adds_and_removes_its_child() {
+    let open = Signal::new(false);
+    let mounted = mount(
+        view! { <div><Show when={open.get()}><span>"panel"</span></Show></div> },
+        RecordingRenderer::new(),
+    );
+    assert_eq!(mounted.renderer.borrow().children(mounted.root).len(), 1);
+
+    open.set(true);
+    let shown = mounted.renderer.borrow().children(mounted.root).to_vec();
+    assert_eq!(shown.len(), 2);
+    assert_eq!(mounted.renderer.borrow().tag(shown[0]), Some("span"));
+
+    open.set(false);
+    assert_eq!(mounted.renderer.borrow().children(mounted.root).len(), 1);
+}
+
+#[test]
+fn for_renders_one_child_per_item_and_follows_the_list() {
+    let items = Signal::new(vec![1, 2]);
+    let mounted = mount(
+        view! {
+            <ul>
+                <For each={items.get()} key={|n| *n} item="n">
+                    <li>{n}</li>
+                </For>
+            </ul>
+        },
+        RecordingRenderer::new(),
+    );
+    let texts = |m: &penoos_view::Mounted<RecordingRenderer>| -> Vec<String> {
+        let r = m.renderer.borrow();
+        r.children(m.root)
+            .iter()
+            .filter_map(|li| {
+                r.children(*li)
+                    .first()
+                    .and_then(|t| r.text(*t))
+                    .map(str::to_owned)
+            })
+            .collect()
+    };
+    assert_eq!(texts(&mounted), ["1", "2"]);
+
+    items.set(vec![3, 2, 1]);
+    assert_eq!(texts(&mounted), ["3", "2", "1"]);
+}

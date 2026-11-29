@@ -1,0 +1,5 @@
+error: `<For>` requires `item="name"`
+ --> tests/ui/fail/for_without_item.rs:6:32
+  |
+6 |     let _ = mount(view! { <ul><For each={vec![1]} key={|n| *n}><li>"x"</li></For></ul> }, RecordingRenderer::new());
+  |                                ^^^
