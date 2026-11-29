@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "penoos-json"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-reactive"
 version = "0.1.0"
 

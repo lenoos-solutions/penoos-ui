@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.23.0     |
+| Version      | 0.24.0     |
 | Last updated | 2026-11-29                |
 | Owner        | Architecture working group |
 

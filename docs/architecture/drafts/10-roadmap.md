@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.11.0     |
+| Version      | 0.12.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -81,7 +81,7 @@ Steps:
 1. `penoos-platform` traits and a fake implementation for tests.
 2. `penoos-web-api`: DOM, events, timers, history, media, fetch, storage (local, session, IndexedDB).
 3. WebSocket with reconnect policy.
-4. `penoos-json` and `penoos-validate`.
+4. `penoos-json` and `penoos-validate`. (`penoos-json` done: strict parser with depth and size limits, path-aware `Decode`, and a junk-input test in `crates/platform-api/penoos-json/tests/json.rs`. `penoos-validate` pending.)
 5. Browser test setup (`wasm-bindgen-test` in headless Chrome and Firefox).
 6. Spike: module-swap feasibility for logic hot reload (time-boxed to 1 week, result recorded as a note).
 

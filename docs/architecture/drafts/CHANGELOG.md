@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.24.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 step 4 (part): `penoos-json` crate. It has a value model, a strict parser with depth and size limits, a writer, `Encode` and `Decode` traits, and path-aware `DecodeError`. No dependencies and no `unsafe`.
+
+### Changed
+
+- Doc 10 Phase 2 step 4: `penoos-json` marked done, `penoos-validate` pending. Roadmap version 0.12.0.
+- Index version 0.24.0.
+
 ## [0.23.0] - 2026-11-29
 
 ### Added
