@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.47.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 4 steps 5 and 6: new crate `penoos-server-fn` (server functions, strict HTTP/1.1 parser and writer, std-only `Server`, client `call`), and `examples/todo-ssr-hydrate` with server tests and a Chrome test. Security checks covered by tests: content-type and same-origin checks against CSRF, smuggling and oversize requests, slow clients, connection limit, internal error masking, path traversal in static files, stored XSS through a todo title, and a strict CSP.
+
+### Changed
+
+- Roadmap (v0.34.0): Phase 4 steps 5 and 6 done. Index version 0.47.0.
+
 ## [0.46.0] - 2026-11-29
 
 ### Added

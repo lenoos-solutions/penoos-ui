@@ -1,0 +1,12 @@
+{
+  "name": "penoos-todo-ssr-hydrate-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser test for the todo SSR and hydration example. Not part of the Rust workspace.",
+  "scripts": {
+    "test": "node todo.spec.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

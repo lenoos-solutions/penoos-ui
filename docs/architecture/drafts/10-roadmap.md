@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.33.0      |
+| Version      | 0.34.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -111,8 +111,8 @@ Steps:
 2. History and memory modes. Done: `History`, `MemoryHistory`, and `BrowserHistory` (`penoos-backend-web`) with popstate handling and undo of a cancelled move. Hash and static modes are open.
 3. `penoos-ssr` with escaping, streaming, and serialized loader data. Partly done: escaping, the HTML renderer, the document shell with safe loader-data embedding, and shell/tail split for streaming (06 §3.2.1). Async loaders and suspended regions are open.
 4. Hydration with mismatch detection in dev. Done: compare-and-swap hydration with a DOM-path mismatch report (06 §3.3.1). Adopting server nodes in place is open.
-5. `penoos-server-fn` and an HTTP adapter (one adapter first).
-6. `todo-ssr-hydrate` example and Playwright test.
+5. `penoos-server-fn` and an HTTP adapter (one adapter first). Done: `penoos-server-fn` has `ServerFns` (typed and raw JSON functions, content-type and same-origin checks, panic and internal-error masking), a strict HTTP/1.1 parser and writer with hard limits, a std-only `Server` (read timeout, connection limit, 503 when busy), and the client `call` over any `Network`. The built-in server is the first adapter. 403 for a denied call is covered by `ServerFnError::Forbidden`; the ACL provider arrives with step 12.
+6. `todo-ssr-hydrate` example and Playwright test. Done: `examples/todo-ssr-hydrate` (server, view, hydration, server function) with 7 server tests and a 7-step Chrome test driven by `playwright-core` (`e2e/todo.spec.mjs`).
 7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5).
 8. Provider contract for theme, locale, layout, and ACL, with nesting rules (22 §2).
 9. Layout provider with named shells and `meta.layout` (22 §5).
@@ -120,7 +120,7 @@ Steps:
 11. ACL provider with sync and async rules, caching, and timeouts (22 §6.4).
 12. Server-side re-check of access in server functions, returning 403 (22 §6.6).
 
-Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes.
+Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes. Met for steps 1 to 6. Steps 7 to 12 (stores, providers, layouts, `can:`, ACL) are open, so Phase 4 is not complete.
 
 ### Phase 5: Components and styling (5 weeks)
 

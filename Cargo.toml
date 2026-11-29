@@ -6,6 +6,7 @@ members = [
     "crates/core/penoos-runtime",
     "crates/framework/penoos-macros",
     "crates/framework/penoos-router",
+    "crates/framework/penoos-server-fn",
     "crates/framework/penoos-ssr",
     "crates/framework/penoos-view",
     "crates/platform-api/penoos-backend-web",
@@ -15,6 +16,7 @@ members = [
     "examples/counter-csr",
     "examples/module-swap-spike",
     "examples/platform-sample",
+    "examples/todo-ssr-hydrate",
 ]
 
 [workspace.package]

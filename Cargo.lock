@@ -244,6 +244,15 @@ name = "penoos-runtime"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-server-fn"
+version = "0.1.0"
+dependencies = [
+ "penoos-json",
+ "penoos-platform",
+ "penoos-runtime",
+]
+
+[[package]]
 name = "penoos-ssr"
 version = "0.1.0"
 dependencies = [
@@ -252,6 +261,23 @@ dependencies = [
  "penoos-reactive",
  "penoos-router",
  "penoos-view",
+]
+
+[[package]]
+name = "penoos-todo-ssr-hydrate"
+version = "0.1.0"
+dependencies = [
+ "penoos-backend-web",
+ "penoos-json",
+ "penoos-macros",
+ "penoos-reactive",
+ "penoos-server-fn",
+ "penoos-ssr",
+ "penoos-view",
+ "penoos-web-api",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
