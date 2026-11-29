@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.1.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -287,6 +287,8 @@ Whether the client and server should share the same compiled rules is OQ-ACL-02.
 
 ### 6.9 Test plan
 
+Route guard example with `acl_guard` and the `can:` directive: see [05](./05-reactivity-router-state.md) §4.7. Test scenarios for the guards are in [09](./09-extensibility-testing-docs.md) §2.5.
+
 - Rule order: `Deny` overrides `Allow`, no rule results in `Deny`, and an all-`Undecided` sync result falls through to async.
 - Async race: a result that arrives after a subject change is dropped.
 - Directive: removed, disabled, and pending states. Role change updates without a remount.
@@ -318,4 +320,5 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 9. Change log for this document
 
+- 0.1.2 (2026-11-28): cross-links to the route guard example (05 §4.7) and the guard E2E scenarios (09 §2.5) in §6.9.
 - 0.1.0 (2026-11-28): first draft covering the provider model, theme handle, localization (catalogs, fallback, formatting, direction, SSR, and checks), layout provider, and authorization (route, feature, and action levels, the `can` directive, sync and async rules, server enforcement).

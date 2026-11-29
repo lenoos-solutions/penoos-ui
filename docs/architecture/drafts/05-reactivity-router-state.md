@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -231,6 +231,97 @@ Native targets use memory routing and map platform back gestures to `back()`.
 - **Route-scoped store modules**: a route can register store modules on enter and remove them on leave (§3.2), unless the module is marked `persist` (§11). This keeps route-only state out of memory after the user leaves.
 - **Route access**: `meta.access` is checked by a guard before the route is entered. A denied route redirects to its fallback. See [22](./22-providers-i18n-and-access.md) §6.2.
 
+### 4.6 Named routes, patterns, and globs
+
+Each route can have a stable name. Code uses the name and typed params, never a literal path.
+
+```text
+let user_detail = route! {
+    name = "user.detail",
+    path = "/users/:id<u64>",
+    component = UserDetail,
+};
+
+router.add_route(user_detail)?;          // error if the name already exists
+router.remove_route("user.detail");      // see removal rules below
+
+let url = router.url_for("user.detail", UserDetailParams { id: 7 })?; // "/users/7"
+```
+
+Pattern syntax (matched in this priority order, highest first):
+
+| Segment or pattern | Matches | Captured as | Example |
+|--------------------|---------|-------------|---------|
+| Static text        | Exact text | nothing | `/users` |
+| `:name`            | One segment | `name` (typed with `<T>`) | `/users/:id<u64>` |
+| `*.ext` or `file-?` | One segment with glob characters (`*`, `?`, `[abc]`, `{a,b}`) | nothing | `/files/*.pdf` |
+| `**` or `*rest`    | Zero or more segments (glob across `/`) | `rest` as a path string | `/docs/**`, `/*` is shorthand for `/**` |
+
+- A static segment beats `:name`, which beats a segment glob, which beats `**`. Ties between two routes that match the same URL shape are a registration error, not a silent first-match.
+- `**` may appear only at the end of a pattern.
+- Glob matching is case-sensitive and does not decode `%2F` into a path separator.
+- Patterns compile at build time when declared with `routes!`. Runtime `add_route` compiles the same way and returns the same errors.
+
+Removal rules:
+
+- Removing a name unregisters its pattern. Children of a removed route are removed with it.
+- If the current location matches a removed route, the router navigates to the fallback (`/`, or `meta.access.fallback` for access denial) with `replace`, not `push`.
+- A navigation that is pending for a removed route is cancelled (same rule as §4.2).
+- Named routes contributed by a module are removed when the module unregisters (see §4.8 and [23](./23-modules-and-micro-frontends.md) §5).
+
+### 4.7 Route ACL guard example
+
+The access check is one guard, placed on a parent so every child inherits it. It uses the same `acl` engine as the `can` directive ([22](./22-providers-i18n-and-access.md) §6.2 and §6.5).
+
+```text
+let routes = routes! {
+    "/admin" => Admin (
+        meta = Meta { title: "Admin", access: Access::action("admin.read") },
+        guard = acl_guard,
+    ) {
+        "/users"                 => AdminUsers   (meta = Meta { access: Access::action("user.list") }),
+        "/users/:id<u64>/delete" => DeleteUser   (meta = Meta { access: Access::action("user.delete") }),
+    },
+    "/403"  => Forbidden,
+    "/*"    => NotFound,
+};
+
+async fn acl_guard(ctx: &RouteContext) -> Result<(), Redirect> {
+    let acl = use_acl();
+    match acl.check_route(&ctx.meta().access).await {   // sync rules return at once; async rules await
+        Decision::Allow => Ok(()),
+        Decision::Deny | Decision::Undecided => Err(Redirect::to("/403")),
+    }
+}
+```
+
+- The guard is `async` only when a rule may call a data source. Sync-only rules resolve in the same tick, so there is no flash of protected content.
+- While an async check is pending, the outlet shows the route's `Loading` state. A check that finishes after a newer navigation started is dropped (§4.2).
+- The guard is a UI convenience. The server still enforces the rule for every server function (A01 in [15](./15-quality-security-accessibility.md) §3).
+- Test cases: a denied child redirects to `/403`, an allowed parent with a denied child redirects, a subject change while on the page re-runs the check, and a protected path that matches the `/*` catch-all still runs the guard before `NotFound` renders.
+
+### 4.8 Register and unregister at runtime
+
+Routes, store modules, directives, i18n catalogs, and ACL rules can be added to a running app. This is the mechanism that micro-frontend modules use ([23](./23-modules-and-micro-frontends.md) §5).
+
+```text
+let handle = app.register(ModuleContribution {
+    routes: vec![user_detail],
+    stores: vec![ReportsStore::module()],
+    directives: vec![],
+    catalogs: vec![("en", reports_en)],
+    rules: vec![],
+})?;
+
+// later
+app.unregister(handle);
+```
+
+- `register` returns a handle. `unregister` is idempotent.
+- Order on unregister is the reverse of register: unmount scopes, remove routes, remove directives, remove catalogs and rules, then dispose stores.
+- A store with `persist` (§11) keeps its persisted data on unregister. Only its in-memory state is dropped. The data is restored on the next register.
+- A failed `register` rolls back everything it added in that call.
+
 ## 5. Data loading and server functions
 
 - `resource(source, fetcher)` for client-side async data. It handles loading state, cancellation on source change, and error state.
@@ -249,12 +340,14 @@ Native targets use memory routing and map platform back gestures to `back()`.
 - No re-render for signal writes outside the bound nodes.
 - Keyed lists reuse nodes by key. Unkeyed lists are allowed but documented as slower.
 - Large stores use field-level signals, not one signal for the whole object.
-- Benchmarks (krausest-style js-framework-benchmark and a memory benchmark) run in CI nightly. Regression above 10 percent blocks release.
+- Benchmarks (krausest-style js-framework-benchmark and a memory benchmark) run in CI nightly. A statistically significant regression above 5 percent blocks merge, and a budget breach above 10 percent blocks release (see [15](./15-quality-security-accessibility.md) §4.3).
 
 ## 8. Testing
 
 - Reactive core is tested with pure unit tests and property tests for propagation order (no glitches, no lost updates).
 - Router is tested with the memory mode and a table of route cases (match, params, guards, redirects).
+- Pattern tests: static beats `:param`, `:param` beats segment glob, glob beats `**`; equal-shape conflicts fail at registration; `url_for` round-trips every named route; `%2F` is not a separator.
+- Runtime registration tests: `register` then `unregister` leaves the router, stores, and catalogs as they were; a failed `register` rolls back; removing the current route navigates to the fallback with `replace`.
 - Loader and SSR hydration tests verify that serialized data equals client-side data.
 - Race tests: rapid navigation and source changes must not show stale data.
 - Binding tests: one-way props cannot be written (compile-fail tests), `model` writes reach the parent signal once per input, and two-way updates do not loop.
@@ -432,6 +525,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.4.0 (2026-11-28): named routes with add and remove, typed `url_for` (§4.6). Pattern and glob syntax with priority and conflict rules (§4.6). Route ACL guard example, sync and async (§4.7). Runtime register and unregister for routes, stores, directives, catalogs, and rules (§4.8). Test plan extended (§8). Benchmark gate aligned with 15 §4.3 (§7). Module loading and micro-frontend design is in [23](./23-modules-and-micro-frontends.md).
 - 0.3.0 (2026-11-28): route access (`meta.access`) cross-link to [22](./22-providers-i18n-and-access.md). `can:action` added to the built-in directive table (§9.2).
 - 0.2.0 (2026-11-28): Vue-style concepts added. Props, one-way and two-way binding, `model`, slots, and events (§2). Pinia-style stores, modules, and plugins (§3). Router concepts: meta, guards, lazy routes, keep-alive, route-scoped modules (§4.5). Template and directives, including custom directives (§9). Hooks and lifecycle (§10). Durable, persisted, and recoverable state (§11). Test plan extended (§8). Open items moved to §12 with OQ-CORE-03 to OQ-CORE-05.
 

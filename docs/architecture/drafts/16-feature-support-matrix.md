@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.0      |
+| Version      | 0.6.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -43,6 +43,9 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Custom directives with capability checks  | P1       | 5     | all            | 05        | Planned |
 | Modular stores and store plugins          | P1       | 4     | all            | 05        | Planned |
 | Router concepts (typed meta, global guards, lazy routes, keep-alive) | P1 | 4 | all | 05 | Planned |
+| Router named routes, add and remove, pattern and glob | P1 | 4 | all | 05 | Planned |
+| Route and action guards with ACL (`acl_guard`) | P1 | 4 | all | 05, 22 | Planned |
+| Runtime register and unregister of routes, stores, and directives | P1 | 4, 9 | all | 05, 23 | Planned |
 | Persisted state (opt-in, versioned, migrations) | P1  | 7     | W, P, D, G, A, I | 05, penoos-state | Planned |
 | Recoverable state (journal, snapshot, replay) | P1 | 7, 10 | W, P, D, G, A, I | 05, penoos-state | Planned |
 | Providers for theme, layout, locale, and access (shared contract) | P1 | 4, 5 | all | 22 | Planned |
@@ -149,6 +152,14 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Energy checks (hidden page, wakeups)           | P1       | 10    | 15        | Planned |
 | Safety checks (flash, reduced motion, autoplay, permissions) | P0 | 5 onward | 15  | Planned |
 | AI output validation and labeling              | P1       | 10    | 15, 12    | Planned |
+| Security audit program (SAST, dependency, container, secrets, DAST) | P0 | 4 onward, 10 review | 15 | Planned |
+| Benchmark program (merge, nightly, release candidate) with 5 and 10 percent gates | P0 | 1 onward | 15 | Planned |
+| Unit tests with mocks and simulated environment | P0 | 2 onward | 09 | Planned |
+| End-to-end scenario tests (Given/When/Then, visual checks) | P0 | 3 onward | 09 | Planned |
+| Modules and micro-frontends (manifest, lazy load, register and unregister) | P1 | 4 onward, 10 hardening | 23 | Planned |
+| Build, bundle, and package (static bundle, module archive, OCI image, standalone binary, offline HTML) | P0 | 6, 10 | 24 | Planned |
+| Docker image and Kubernetes manifests      | P1       | 10    | 24        | Planned |
+| CI/CD on GitHub Actions and GitLab CI      | P0       | 0 onward | 24     | Planned |
 
 ## 7. Rendering, displays, theming, and catalog
 
@@ -200,6 +211,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.6.0 (2026-11-28): rows added to section 2 for named routes, pattern and glob routes, route guards with ACL, and runtime register and unregister (owner docs 05, 22, 23). Rows added to section 6 for the security audit program, benchmark program, unit and E2E tests, modules and micro-frontends, build and packaging, Docker and Kubernetes, and CI/CD (owner docs 09, 15, 23, 24).
 - 0.5.0 (2026-11-28): rows added to section 3 for the form model and AutoForm, icons, RTL, drag and drop, and calendars and Temporal-style dates (owner doc 07).
 - 0.4.0 (2026-11-28): rows added to section 2 for providers, localization, locale formatting, layout provider, the `can:` directive, route and feature authorization, sync and async ACL rules, and server-side authorization parity (owner doc 22).
 - 0.3.0 (2026-11-28): rows added to section 2 for props, bindings, `model`, slots, directives, hooks, watchers, Pinia-style and modular stores, router concepts, and persisted and recoverable state (owner doc 05 and the new `penoos-state`).

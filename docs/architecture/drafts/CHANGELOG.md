@@ -3,6 +3,33 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] - 2026-11-28
+
+### Added
+
+- Named routes with add and remove, pattern and glob routes, and typed `url_for` (05 §4.6).
+- Route guard with ACL (`acl_guard`) and a route-level example (05 §4.7), linked from 22 §6.9.
+- Runtime register and unregister of routes, stores, directives, catalogs, and rules (05 §4.8).
+- Modules and micro-frontends (23, new): manifest `penoos-module.json`, composition modes, lifecycle, shared singletons, failure and recovery, security, versioning, and developer workflow.
+- Build, package, deploy, and CI/CD (24, new): build outputs, packages (static bundle, module archive, OCI image, standalone binary, offline HTML, installers), Docker, Kubernetes, release and rollback, CI/CD stages, GitHub Actions and GitLab CI notes, and a verification matrix.
+- Unit tests with mocks and a simulation environment (09 §2.4), E2E scenario table (09 §2.5), and links to 15 and 24 (09 §2.6).
+- Security audit program with tools and finding policy (15 §3.2) and benchmark program per run type (15 §4.4).
+- Open questions OQ-MOD-01 to OQ-MOD-03 (Epic 7), OQ-TEST-01 (Epic 7), and OQ-DEP-01 and OQ-DEP-02 (Epic 6) (20).
+- Feature matrix rows for router concepts, modules, testing, benchmarks, security audit, build and packaging, Docker, Kubernetes, and CI/CD (16 §2 and §6).
+- Build pipeline pointer to 24 (08 §5).
+
+### Changed
+
+- Benchmark regression thresholds unified: 5 percent with significance blocks merge, and a 10 percent budget breach blocks release (05 §7, 09 §2.3, 15 §4.3).
+- Reactivity, router and state (05): version 0.4.0.
+- Test strategy (09): version 0.3.0.
+- Quality, security and accessibility (15): version 0.2.0. Regression gate corrected.
+- Decisions and open questions (20): version 0.5.0. Epic 6 now has 4 items and Epic 7 has 6. Total 53.
+- Feature support matrix (16): version 0.6.0.
+- Providers, localization and access (22): version 0.1.2.
+- Tooling, CLI and devtools (08): version 0.2.0.
+- README: version 0.7.0. Index rows added for 23 and 24. The UI components catalog row is unnumbered (`—`) to avoid a clash with doc 23.
+
 ## [0.6.0] - 2026-11-28
 
 ### Added

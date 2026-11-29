@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -112,6 +112,32 @@ Security tests cover every OWASP Top 10 category, mapped to the framework's surf
 - **Memory safety**: `unsafe` code is isolated, reviewed, and covered by Miri where possible.
 - **Penetration review** before 1.0 RC (see [10](./10-roadmap.md) phase 10).
 
+### 3.2 Security audit program
+
+The audit runs in CI on every merge, nightly, and before each release candidate. Tool names are the planned choices; each one is confirmed in a phase 10 spike before it is fixed in the pipeline.
+
+| Check | What it finds | When | Blocks |
+|-------|---------------|------|--------|
+| Dependency audit (`cargo audit`, `cargo deny`) | Known advisories, banned or unlicensed crates | Every merge | Merge (high and critical) |
+| Static analysis (clippy security lints, SAST rules for DOM sinks such as `innerHTML`, `eval`, and raw HTML) | Injection sinks, unsafe patterns | Every merge | Merge |
+| Unsafe inventory (`cargo geiger`-style count) | New or changed `unsafe` blocks | Every merge | Merge, unless reviewed |
+| Secret scan (gitleaks-style) | Committed keys and tokens | Every merge | Merge |
+| SBOM (CycloneDX) and diff | Dependency changes per release | Every release | Release |
+| Container scan (Trivy-style) | OS and library CVEs in the image | Every build | Release (high and critical) |
+| DAST (OWASP ZAP-style baseline scan) on the staging app | Headers, CSP, cookies, reflected input | Nightly on staging | Release |
+| Fuzzing (`cargo-fuzz`) on parsers and SSR escaping | Panics and crashes on untrusted input (A10) | Nightly, long run before RC | RC |
+| Authorization matrix tests | Missing or wrong checks for each route, server function, and action ([22](./22-providers-i18n-and-access.md) §6.9) | Every merge | Merge |
+| Penetration review | Logic flaws that tools miss | Before RC | RC (no open high findings) |
+
+Finding policy:
+
+- Critical: fix before the change merges, or the release is blocked.
+- High: fix before the next release candidate. A waiver needs a dated owner and a re-check date, recorded in the release notes.
+- Medium and low: tracked in the issue tracker, fixed on a normal schedule.
+- Each finding gets a regression test that fails without the fix ([09](./09-extensibility-testing-docs.md) §2.2).
+
+Audit output (reports, SBOM, scan results) is attached to each release ([24](./24-build-package-deploy-and-cicd.md) §7.3).
+
 ## 4. Performance, profiling, tracing, and benchmarks
 
 ### 4.1 Budgets
@@ -141,9 +167,22 @@ Security tests cover every OWASP Top 10 category, mapped to the framework's surf
 - **Micro benchmarks**: reactive graph updates, view diffs, router matching, JSON encode and decode, layout functions for PDF views.
 - **Macro benchmarks**: a fixed set of apps (counter, list of 10,000 rows, PDF of 500 pages, 3D scene of 1M triangles, SSR of a 100 KB page).
 - **Tooling**: `criterion`-style harness for Rust, and browser benchmarks run in headless Chromium. Results are stored as JSON per commit.
-- **Regression gate**: a change that regresses a benchmark by more than 5% with statistical significance fails CI, unless the change is labeled and approved.
+- **Regression gate**: two thresholds, one per stage.
+  - Merge: a change that regresses a benchmark by more than 5 percent with statistical significance fails CI, unless the change is labeled and approved.
+  - Release: a budget breach above 10 percent in §4.1 blocks the release candidate.
 - **Size budgets**: wasm size and JS glue size are measured per example, and the gate uses the budgets in §4.1.
 - **Environment**: benchmarks run on pinned CI hardware. A reference machine is documented.
+
+### 4.4 Benchmark program
+
+| Run | Scope | Output | Action |
+|-----|-------|--------|--------|
+| Every merge | Micro benchmarks for the reactive core, router matching, and JSON | Comparison against the main-branch baseline | Gate in §4.3 |
+| Nightly | Micro and macro benchmarks on pinned hardware | JSON per commit, trend chart | Alert on a sustained drift over 5 nights |
+| Release candidate | Full macro suite, including the 500-page PDF and the 1M triangle scene, and the memory benchmark | Budget report in the release notes | Release gate in §4.3 |
+
+- Each result records the commit, toolchain, machine id, and the number of runs with the median and variance. A single run is never used for a gate.
+- Benchmarks are re-run before any threshold change, so a budget is never relaxed to pass a build.
 
 ## 5. Green energy and sustainability
 
@@ -212,4 +251,5 @@ Other open questions are in the single register, [20](./20-decisions-and-open-qu
 
 ## 10. Change log for this document
 
+- 0.2.0 (2026-11-28): security audit program with tools, gates, and finding policy (§3.2). Benchmark program per run type (§4.4). Regression thresholds unified: 5 percent with significance blocks merge, and 10 percent budget breach blocks release (§4.3). Links to [09](./09-extensibility-testing-docs.md) §2.5 and [24](./24-build-package-deploy-and-cicd.md) §7.
 - 0.1.1 (2026-11-28): open items linked to the register (20). Document dates corrected.

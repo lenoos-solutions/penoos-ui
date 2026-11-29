@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -95,16 +95,57 @@ Dev-only test dependencies are allowed. Runtime dependencies stay minimal (see t
 | Public API                   | `cargo-semver-checks` on each crate                                        |
 | Docs                         | Missing docs on public items fail the build; doc tests run                |
 | Bundle size                  | Hello-world wasm budget checked; growth above 5 percent needs a justification |
-| Performance                  | Benchmark regression above 10 percent blocks merge (nightly for full suite) |
+| Performance                  | Benchmark regression above 5 percent with statistical significance blocks merge; a budget breach above 10 percent blocks release (nightly for full suite) |
 | Examples                     | Every example builds and its e2e test passes                              |
 | Accessibility                | `penoos-a11y-check` rules pass on every component and example; axe-core run in browser tests; zero critical violations. Manual screen-reader script per component (see [17](./17-component-behavior.md) §8) |
 | Security (OWASP)             | Security test suite covers all OWASP Top 10 categories; no open high-severity finding; SSR escaping and CSP tests pass (see [15](./15-quality-security-accessibility.md) §3) |
-| Benchmarks and profiling     | Benchmark suite runs; regression above 10 percent blocks merge; per-release budgets for first paint, INP, memory, and frame time are recorded (see [15](./15-quality-security-accessibility.md) §4) |
+| Benchmarks and profiling     | Benchmark suite runs; regression above 5 percent (significant) blocks merge; release budget breach above 10 percent blocks release; per-release budgets for first paint, INP, memory, and frame time are recorded (see [15](./15-quality-security-accessibility.md) §4) |
 | Energy                       | Idle and hidden-tab tests show no timers or frames running; animation budget under reduced motion is tested (see [15](./15-quality-security-accessibility.md) §5) |
 | Safety                       | Consent tests for sensors, AI models, and media; error paths tested for fail-closed behavior (see [15](./15-quality-security-accessibility.md) §6) |
 | PDF and 3D conformance       | PDF corpus tests and 3D loader fixtures pass for the supported feature set (see [13](./13-pdf-subsystem.md) §11 and [14](./14-model-3d-renderer.md) §13) |
 
 Coverage is measured, not targeted. Target is to keep core crates above 85 percent line coverage, with reviews for uncovered critical paths.
+
+### 2.4 Unit tests, mocks, and simulation
+
+Unit tests check one function, component, or store in isolation. The rules below follow the unit and end-to-end strategy in the Medium article "Frontend unit testing and end-to-end testing strategies" (codetodeploy). Its main points are: unit tests are fast and isolated, mocks replace what the unit does not own, and end-to-end tests cover the few flows that matter most.
+
+- **Unit tools**: `cargo test` for Rust logic. `wasm-bindgen-test` for code that touches the DOM. Vitest-style runner for the generated JavaScript glue and the devtools UI. The choice of JS runner is OQ-TEST-01.
+- **Test doubles**: a fake for each platform trait (fetch, storage, clock, WebSocket, geolocation). Mocks check calls. Fakes give working behavior. Prefer fakes for storage and the clock, and mocks for network calls where the test asserts the request.
+- **Mock providers**: a test harness wraps a component in a mock `ThemeProvider`, `LocaleProvider`, `LayoutProvider`, and `AclProvider` ([22](./22-providers-i18n-and-access.md)). The harness sets subject, locale, direction, and viewport.
+- **Simulation environment**: a headless browser with controlled conditions.
+  - Network: latency, offline, timeout, 5xx, and corrupt bytes.
+  - Clock: fake timers, so debounce and retry tests run without waiting.
+  - Device: viewport sizes (phone, tablet, desktop), touch and pointer input, reduced motion, dark and light scheme, RTL.
+  - Storage: a fresh profile per test, and an exported profile for migration tests ([05](./05-reactivity-router-state.md) §11.3).
+- **Determinism**: no real network in unit or component tests. Random ids and time are injected. Flaky tests are quarantined for at most two days, then fixed or deleted.
+- **Coverage of behavior**: each test names the behavior it checks, for example "disabled button does not fire click" or "server field error shows under the field". Tests do not copy the implementation.
+
+### 2.5 End-to-end scenarios
+
+End-to-end tests run the built app in a real browser and follow a user flow. Each scenario is written as Given, When, Then, and is linked to the requirement it proves.
+
+| Scenario group | Example scenario | Proves |
+|----------------|------------------|--------|
+| Navigation | Given a signed-in editor, when they open `/reports/42`, then the module loads and the page shows the report | Lazy module load, route params, ACL route guard ([05](./05-reactivity-router-state.md) §4.6 to §4.7) |
+| Access | Given a viewer without `post.delete`, when the page renders, then the Delete button is absent and the route `/admin` redirects to `/403` | `can` directive and route guard ([22](./22-providers-i18n-and-access.md) §6) |
+| Forms | Given a product form, when the server returns `products[3].name` with code `br-115`, then the message appears under that field only | Nested server errors ([07](./07-ui-components-and-styling.md) §9) |
+| Persistence | Given a draft filled in, when the tab reloads, then the draft is restored; when the stored version is old, then it migrates | Persisted and recoverable state ([05](./05-reactivity-router-state.md) §11) |
+| Localization | Given locale `fa-IR`, when the page renders, then the layout is RTL and numbers use the locale digits | i18n and RTL ([22](./22-providers-i18n-and-access.md) §4, [07](./07-ui-components-and-styling.md) §12) |
+| Responsive | Given a 375 px viewport, when the page renders, then the navigation becomes a menu and no content overflows | Responsive rules ([07](./07-ui-components-and-styling.md) §13) |
+| Modules | Given two remote modules, when the user navigates between them and unloads one, then only its routes are removed ([23](./23-modules-and-micro-frontends.md) §11) | Runtime register and unregister |
+| Failure | Given the module index returns 500, when the user opens a module route, then the error view and retry appear, and the shell stays usable | Failure handling ([23](./23-modules-and-micro-frontends.md) §7) |
+| Accessibility | Given the dialog open, when Tab is pressed, then focus stays in the dialog and Escape closes it | Keyboard and focus contracts ([17](./17-component-behavior.md) §8) |
+
+- Visual checks: pixel snapshots at the viewports above, in light and dark themes, in LTR and RTL. A pixel diff above the threshold in the component spec fails the job. The threshold is set per component, not globally.
+- Test data: seeded fixtures and an API mock server with the same schema as the real server. E2E does not depend on production data.
+- Size: about 30 scenarios for 1.0, run on staging. The fast subset (under five minutes) runs on each merge.
+
+### 2.6 Benchmarks and security audit
+
+- Benchmarks and budgets are defined in [15](./15-quality-security-accessibility.md) §4.3 and §4.4.
+- The security audit program (static analysis, dependency and container scans, DAST, fuzzing, and penetration review) is defined in [15](./15-quality-security-accessibility.md) §3.2.
+- Both run in the pipeline stages in [24](./24-build-package-deploy-and-cicd.md) §7.
 
 ## 3. Documentation standards
 
@@ -162,7 +203,8 @@ Examples are the first place users look. The repository ships at least:
 
 ## 5. Open items
 
-Register IDs: OQ-EXT-01 and OQ-EXT-02 in [20](./20-decisions-and-open-questions.md).
+Register IDs: OQ-EXT-01, OQ-EXT-02, and OQ-TEST-01 in [20](./20-decisions-and-open-questions.md).
 
 - Plugin sandboxing beyond declared permissions (P2, probably out of 1.0).
 - Whether plugins can be written in languages other than Rust (out of scope for 1.0).
+- Which JS test runner and E2E tool the generated glue and examples use: Playwright (current choice in §2.1) or Cypress, with Vitest for unit tests of JS code. OQ-TEST-01.

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -143,6 +143,7 @@ flowchart LR
 
 - `wasm-opt` is optional and enabled in release builds only.
 - Build steps are plugin hooks (see 09).
+- Packaging, Docker, Kubernetes, and CI/CD outputs are defined in [24](./24-build-package-deploy-and-cicd.md). The `penoos build` and `penoos package` commands consume this manifest.
 - Build output includes a `build-manifest.json` with file hashes, sizes, and the route list, used by `serve`, the PWA generator, and the bundle size budget check.
 
 ## 6. Diagnostics and error UX
