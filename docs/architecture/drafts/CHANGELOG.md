@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.44.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 4 steps 1 and 2: new crate `penoos-router`. Typed patterns with globs and rest, route priority and conflict detection, nested and named routes, `url_for`, guards, `after_each`, `on_before_leave`, redirect loop limit, runtime route changes, `MemoryHistory`, `Outlet`, and `link`. `penoos-backend-web` gained `BrowserHistory` and `follow_popstate`. Tests: 44 host tests for the router, and a Chrome test for the browser history.
+- Event modifiers for `view!`: `on:click.prevent.stop.once.passive`. `Renderer::add_listener_with` and `ListenerOptions` carry them, and the web backend applies them. `.passive` with `.prevent` is a compile error.
+
+### Changed
+
+- Roadmap (v0.31.0): Phase 4 steps 1 and 2 status. Doc 05 (v0.6.13): new §4.9 implementation status and a change log entry. Index version 0.44.0.
+- The deferred event modifiers of Phase 3 step 7 are now done.
+
 ## [0.43.0] - 2026-11-29
 
 ### Added

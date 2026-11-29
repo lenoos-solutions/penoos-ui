@@ -164,6 +164,7 @@ version = "0.1.0"
 dependencies = [
  "js-sys",
  "penoos-reactive",
+ "penoos-router",
  "penoos-view",
  "wasm-bindgen",
  "wasm-bindgen-test",
@@ -226,6 +227,14 @@ dependencies = [
 [[package]]
 name = "penoos-reactive"
 version = "0.1.0"
+
+[[package]]
+name = "penoos-router"
+version = "0.1.0"
+dependencies = [
+ "penoos-reactive",
+ "penoos-view",
+]
 
 [[package]]
 name = "penoos-runtime"

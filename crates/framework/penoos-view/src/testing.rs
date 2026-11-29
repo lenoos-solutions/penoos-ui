@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{ListenerId, Renderer, Shared};
+use crate::{ListenerId, ListenerOptions, Renderer, Shared};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +22,7 @@ struct Record {
     parent: Option<RecordedNode>,
     children: Vec<RecordedNode>,
     listeners: Vec<(ListenerId, String, Handler)>,
+    options: Vec<(ListenerId, ListenerOptions)>,
 }
 
 /// Records every node a view creates and lets tests read or trigger them.
@@ -55,6 +56,17 @@ impl RecordingRenderer {
     /// Returns whether the class is currently set.
     pub fn has_class(&self, node: RecordedNode, class: &str) -> bool {
         self.nodes[node.0].classes.contains(class)
+    }
+
+    /// Returns the options of the first listener for `event` on `node`, if there is one.
+    pub fn listener_options(&self, node: RecordedNode, event: &str) -> Option<ListenerOptions> {
+        let record = &self.nodes[node.0];
+        let (id, _, _) = record.listeners.iter().find(|(_, name, _)| name == event)?;
+        record
+            .options
+            .iter()
+            .find(|(listener, _)| listener == id)
+            .map(|(_, options)| *options)
     }
 
     /// Returns an inline style property value, if set.
@@ -169,6 +181,18 @@ impl Renderer for RecordingRenderer {
         self.nodes[node.0]
             .listeners
             .push((id, event.to_owned(), Rc::new(RefCell::new(handler))));
+        id
+    }
+
+    fn add_listener_with(
+        &mut self,
+        node: &RecordedNode,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+        options: ListenerOptions,
+    ) -> ListenerId {
+        let id = self.add_listener(node, event, handler);
+        self.nodes[node.0].options.push((id, options));
         id
     }
 

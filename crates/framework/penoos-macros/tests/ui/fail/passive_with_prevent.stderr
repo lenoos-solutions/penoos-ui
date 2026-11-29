@@ -1,0 +1,5 @@
+error: `.passive` and `.prevent` cannot be combined: a passive listener never prevents the default
+ --> tests/ui/fail/passive_with_prevent.rs:7:20
+  |
+7 |         view! { <a on:touchstart.passive.prevent={|| {}}></a> },
+  |                    ^^

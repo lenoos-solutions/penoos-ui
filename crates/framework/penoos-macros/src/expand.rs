@@ -173,10 +173,34 @@ impl Gen {
                     }
                 });
             }
-            AttrKind::Listener { event, handler } => {
-                self.stmts.push(quote! {
-                    ::penoos_view::add_listener(__r, &#node, #event, ::std::boxed::Box::new(#handler));
-                });
+            AttrKind::Listener {
+                event,
+                modifiers,
+                handler,
+            } => {
+                if modifiers.is_empty() {
+                    self.stmts.push(quote! {
+                        ::penoos_view::add_listener(__r, &#node, #event, ::std::boxed::Box::new(#handler));
+                    });
+                } else {
+                    let has = |m: &str| modifiers.iter().any(|x| x == m);
+                    let (prevent, stop, once, passive) =
+                        (has("prevent"), has("stop"), has("once"), has("passive"));
+                    self.stmts.push(quote! {
+                        ::penoos_view::add_listener_with(
+                            __r,
+                            &#node,
+                            #event,
+                            ::std::boxed::Box::new(#handler),
+                            ::penoos_view::ListenerOptions {
+                                prevent_default: #prevent,
+                                stop_propagation: #stop,
+                                once: #once,
+                                passive: #passive,
+                            },
+                        );
+                    });
+                }
             }
             AttrKind::Style { property, value } => {
                 self.bind(node, |r, n| {

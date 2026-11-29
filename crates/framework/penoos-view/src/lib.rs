@@ -31,6 +31,20 @@ pub use slot::{ScopedSlot, Slot};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ListenerId(pub u64);
 
+/// Options for a listener, matching the `.prevent`, `.stop`, `.once`, and `.passive` modifiers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ListenerOptions {
+    /// Call `preventDefault` before the handler, for example to keep a link from reloading.
+    pub prevent_default: bool,
+    /// Call `stopPropagation` before the handler.
+    pub stop_propagation: bool,
+    /// Remove the listener after it has run once.
+    pub once: bool,
+    /// Promise never to call `preventDefault`, so scrolling stays smooth. Excludes
+    /// `prevent_default`.
+    pub passive: bool,
+}
+
 /// The operations a backend must provide to build and update a view.
 pub trait Renderer: 'static {
     /// Handle to a node owned by the backend.
@@ -59,6 +73,18 @@ pub trait Renderer: 'static {
         event: &str,
         handler: Box<dyn FnMut()>,
     ) -> ListenerId;
+    /// Registers a handler with options such as `prevent_default`.
+    ///
+    /// Backends without default actions ignore the options, which is what the default does.
+    fn add_listener_with(
+        &mut self,
+        node: &Self::Node,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+        _options: ListenerOptions,
+    ) -> ListenerId {
+        self.add_listener(node, event, handler)
+    }
     /// Removes a listener. An id that is already gone is ignored.
     fn remove_listener(&mut self, id: ListenerId);
     /// Appends `child` as the last child of `parent`.
@@ -153,6 +179,21 @@ pub fn add_listener<R: Renderer>(
     let id = r.borrow_mut().add_listener(node, event, handler);
     let r = Rc::clone(r);
     // `NoOwner` means there is no scope to tie the listener to, which is allowed.
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
+}
+
+/// Registers an event handler with options. Like [`add_listener`], it is removed with the scope.
+pub fn add_listener_with<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    event: &str,
+    handler: Box<dyn FnMut()>,
+    options: ListenerOptions,
+) {
+    let id = r
+        .borrow_mut()
+        .add_listener_with(node, event, handler, options);
+    let r = Rc::clone(r);
     let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
 }
 

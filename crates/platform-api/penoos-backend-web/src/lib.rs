@@ -11,13 +11,17 @@
 //! its nodes are in the page, otherwise a listener that fires after the drop will fail.
 #![cfg(target_arch = "wasm32")]
 
+mod history;
+
+pub use history::{follow_popstate, BrowserHistory, PopListener};
+
 use js_sys::Function;
-use penoos_view::{ListenerId, Renderer};
+use penoos_view::{ListenerId, ListenerOptions, Renderer};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{
-    Document, Element, EventTarget, HtmlElement, HtmlInputElement, HtmlSelectElement,
-    HtmlTextAreaElement, Node,
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlElement, HtmlInputElement,
+    HtmlSelectElement, HtmlTextAreaElement, Node,
 };
 
 /// An event listener that the renderer keeps alive until its target leaves the page.
@@ -25,7 +29,7 @@ struct Listener {
     id: ListenerId,
     target: Node,
     event: String,
-    closure: Closure<dyn FnMut()>,
+    closure: Closure<dyn FnMut(Event)>,
 }
 
 /// A [`Renderer`] that builds nodes in a browser document.
@@ -141,12 +145,42 @@ impl Renderer for WebRenderer {
     }
 
     fn add_listener(&mut self, node: &Node, event: &str, handler: Box<dyn FnMut()>) -> ListenerId {
+        self.add_listener_with(node, event, handler, ListenerOptions::default())
+    }
+
+    fn add_listener_with(
+        &mut self,
+        node: &Node,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+        options: ListenerOptions,
+    ) -> ListenerId {
+        assert!(
+            !(options.passive && options.prevent_default),
+            "a passive listener cannot prevent the default action"
+        );
         let id = ListenerId(self.next_listener);
         self.next_listener += 1;
-        let closure = Closure::wrap(handler);
         let target: &EventTarget = node.unchecked_ref();
+        let mut handler = handler;
+        let closure: Closure<dyn FnMut(Event)> = Closure::new(move |e: Event| {
+            if options.prevent_default {
+                e.prevent_default();
+            }
+            if options.stop_propagation {
+                e.stop_propagation();
+            }
+            handler();
+        });
+        let add = AddEventListenerOptions::new();
+        add.set_once(options.once);
+        add.set_passive(options.passive);
         target
-            .add_event_listener_with_callback(event, closure.as_ref().unchecked_ref::<Function>())
+            .add_event_listener_with_callback_and_add_event_listener_options(
+                event,
+                closure.as_ref().unchecked_ref::<Function>(),
+                &add,
+            )
             .expect("add_event_listener: event name is valid");
         self.listeners.push(Listener {
             id,

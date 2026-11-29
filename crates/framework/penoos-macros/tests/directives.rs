@@ -108,3 +108,22 @@ fn use_runs_mounted_updated_and_unmounted_in_order() {
     value.set(3);
     assert_eq!(log.borrow().len(), 3, "a disposed directive stops updating");
 }
+
+#[test]
+fn event_modifiers_become_listener_options() {
+    let mounted = mount(
+        view! { <a on:click.prevent.stop={|| {}} on:focus={|| {}}></a> },
+        RecordingRenderer::new(),
+    );
+    let r = mounted.renderer.borrow();
+    let options = r
+        .listener_options(mounted.root, "click")
+        .expect("click listener");
+    assert!(options.prevent_default && options.stop_propagation);
+    assert!(!options.once && !options.passive);
+    assert_eq!(
+        r.listener_options(mounted.root, "focus"),
+        None,
+        "no modifiers, no options"
+    );
+}

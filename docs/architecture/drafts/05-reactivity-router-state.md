@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.12     |
+| Version      | 0.6.13     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -306,6 +306,21 @@ async fn acl_guard(ctx: &RouteContext) -> Result<(), Redirect> {
 - The guard is a UI convenience. The server still enforces the rule for every server function (A01 in [15](./15-quality-security-accessibility.md) §3).
 - Test cases: a denied child redirects to `/403`, an allowed parent with a denied child redirects, a subject change while on the page re-runs the check, and a protected path that matches the `/*` catch-all still runs the guard before `NotFound` renders.
 
+### 4.9 Implementation status (Phase 4 steps 1 and 2)
+
+`penoos-router` (`crates/framework/penoos-router`) implements:
+
+- Patterns: static, `:name` and typed `:name<type>` (`str`, `u64`, `i64`, `u32`, `i32`, `f64`, `bool`), segment globs (`*`, `?`, `[abc]`, `[a-z]`, `[!a]`, `{a,b}`), and a trailing rest (`**`, `*`, `*name`). Matching is case-sensitive and decodes per segment, so `%2F` is not a separator. Glob matching is linear-time backtracking on `*` only.
+- Priority: static, then typed parameter, parameter, glob, rest, compared per segment from the left. A shorter pattern beats the same pattern with a rest. Two routes with the same shape (parameter names ignored) are a registration error, and registration of a nested spec is atomic.
+- A typed parameter that does not parse is `Resolution::BadParam` when no other route matches, so the route's error view can show it.
+- Named routes and `url_for` with percent-encoding and type checks. Round trip is tested: a built URL always resolves back to its route and params.
+- Guards (`before_each`, per-route, outermost first), `after_each`, `on_before_leave` (removed with its scope), redirects with a loop limit of 10, and `Outcome` for navigated, cancelled, no history, and loop.
+- History: the `History` trait, `MemoryHistory`, and `BrowserHistory` with `follow_popstate` in `penoos-backend-web`. An external move (back button) runs guards through `Router::handle_external`, and a cancel undoes the move.
+- Runtime `add_route`, `add_route_under`, and `remove_route` (replaces the location with a fallback when the current route is removed).
+- `Outlet` (view per route pattern and depth, with not-found and error views; same view stays mounted when only params change) and `link` (anchor with `active` class, `aria-current`, and a click handler that prevents the default).
+
+Not yet: async loaders and pending-navigation cancel (they need the SSR data path), `keep_alive`, lazy routes, hash and static modes, `routes!` macro, route-scoped stores, scroll restoration, and modifier-key clicks on `link` (the handler has no event payload).
+
 ### 4.8 Register and unregister at runtime
 
 Routes, store modules, directives, i18n catalogs, and ACL rules can be added to a running app. This is the mechanism that micro-frontend modules use ([23](./23-modules-and-micro-frontends.md) §5).
@@ -543,6 +558,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.6.13 (2026-11-29): router implementation notes (§4.9). Implementation notes for slots, directives, and lifecycle hooks are in §2.5, §9.2, and §10.2 (0.6.2 to 0.6.12).
 - 0.6.1 (2026-11-29): OQ-CORE-04 accepted (platform keystore, non-extractable WebCrypto keys on web, key IDs for rotation). Register status is Accepted (20 v0.10.0).
 - 0.6.0 (2026-11-29): secrets section records the leaning for encrypted storage: platform keystore, non-extractable WebCrypto keys on web, and key IDs for rotation (OQ-CORE-04, Leaning, not Accepted).
 - 0.5.0 (2026-11-28): template lint and format rules for `view!` bodies, linked to [08](./08-tooling-cli-devtools.md) §3.1 (§9.4).

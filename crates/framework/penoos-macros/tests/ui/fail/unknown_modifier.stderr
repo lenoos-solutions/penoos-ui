@@ -1,0 +1,5 @@
+error: unknown modifier `.bubble`; expected `.prevent`, `.stop`, `.once` or `.passive`
+ --> tests/ui/fail/unknown_modifier.rs:6:39
+  |
+6 |     let _ = mount(view! { <a on:click.bubble={|| {}}></a> }, RecordingRenderer::new());
+  |                                       ^^^^^^

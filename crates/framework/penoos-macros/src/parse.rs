@@ -4,7 +4,9 @@
 //! node      = element | string | "{" expr "}"
 //! element   = "<" tag attr* ( "/>" | ">" node* "</" tag ">" )
 //! attr      = name "=" value | name | ("on" | "class" | "model" | "style" | "use") ":" name "=" value
+//!           | "on" ":" name ("." modifier)+ "=" value
 //!           | "show" "=" value | "ref" "=" value
+//! modifier  = "prevent" | "stop" | "once" | "passive"
 //! value     = string | path | "{" expr "}"
 //! ```
 //!
@@ -56,7 +58,11 @@ pub enum AttrKind {
     /// `class:name={expr}`: adds or removes a class based on a `bool` expression.
     Class { name: String, value: Expr },
     /// `on:event={handler}`: registers a handler that runs when the event fires.
-    Listener { event: String, handler: Expr },
+    Listener {
+        event: String,
+        modifiers: Vec<String>,
+        handler: Expr,
+    },
     /// `model:value={model}`: two-way binding of a form control's value to a `Model<String>`.
     Model { value: Expr },
     /// `style:property={expr}`: sets one inline style property from an expression.
@@ -208,18 +214,58 @@ fn parse_name(input: ParseStream) -> Result<(String, Span)> {
     Ok((name, span))
 }
 
+/// Parses `.prevent`, `.stop`, `.once`, and `.passive` after an event name. Only `on:` takes them.
+fn parse_modifiers(input: ParseStream, directive: &str, span: Span) -> Result<Vec<String>> {
+    let mut modifiers = Vec::new();
+    while input.peek(Token![.]) {
+        input.parse::<Token![.]>()?;
+        let (modifier, modifier_span) = parse_name(input)?;
+        if directive != "on" {
+            return Err(Error::new(
+                modifier_span,
+                format!("`{directive}:` does not take modifiers"),
+            ));
+        }
+        if !matches!(modifier.as_str(), "prevent" | "stop" | "once" | "passive") {
+            return Err(Error::new(
+                modifier_span,
+                format!(
+                    "unknown modifier `.{modifier}`; expected `.prevent`, `.stop`, `.once` or \
+                     `.passive`"
+                ),
+            ));
+        }
+        if modifiers.contains(&modifier) {
+            return Err(Error::new(
+                modifier_span,
+                format!("duplicate modifier `.{modifier}`"),
+            ));
+        }
+        modifiers.push(modifier);
+    }
+    if modifiers.iter().any(|m| m == "passive") && modifiers.iter().any(|m| m == "prevent") {
+        return Err(Error::new(
+            span,
+            "`.passive` and `.prevent` cannot be combined: a passive listener never prevents the default",
+        ));
+    }
+    Ok(modifiers)
+}
+
 fn parse_attr(input: ParseStream) -> Result<Attr> {
     let (name, span) = parse_name(input)?;
 
     if input.peek(Token![:]) {
         input.parse::<Token![:]>()?;
         let (sub, _) = parse_name(input)?;
+        let modifiers = parse_modifiers(input, &name, span)?;
         input.parse::<Token![=]>()?;
         let kind = match name.as_str() {
             "on" => {
                 check_lowercase(&sub, span)?;
                 AttrKind::Listener {
                     event: sub,
+                    modifiers,
                     handler: parse_value_expr(input, "on:")?,
                 }
             }

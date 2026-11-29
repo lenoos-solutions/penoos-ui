@@ -5,6 +5,7 @@ members = [
     "crates/core/penoos-reactive",
     "crates/core/penoos-runtime",
     "crates/framework/penoos-macros",
+    "crates/framework/penoos-router",
     "crates/framework/penoos-view",
     "crates/platform-api/penoos-backend-web",
     "crates/platform-api/penoos-json",

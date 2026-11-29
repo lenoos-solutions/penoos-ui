@@ -317,3 +317,38 @@ fn one_thousand_rows_build_and_clear_within_budget() {
     });
     scope.dispose();
 }
+
+#[wasm_bindgen_test]
+fn browser_history_pushes_replaces_and_follows_popstate() {
+    use penoos_backend_web::{follow_popstate, BrowserHistory};
+    use penoos_router::{Outcome, RouteSpec, RouteTable, Router};
+
+    let window = web_sys::window().unwrap();
+    let start = window.location().pathname().unwrap();
+    let mut table = RouteTable::<()>::new();
+    for path in ["/", "/a", "/b", "/c", &start] {
+        let _ = table.add(RouteSpec::new(path));
+    }
+    let router = Router::new(table, BrowserHistory::new().unwrap());
+    let _listener = follow_popstate(&router).expect("a window");
+
+    assert_eq!(router.navigate("/a?x=1"), Outcome::Navigated);
+    assert_eq!(window.location().pathname().unwrap(), "/a");
+    assert_eq!(window.location().search().unwrap(), "?x=1");
+
+    router.replace("/b");
+    assert_eq!(window.location().pathname().unwrap(), "/b");
+
+    // Move the URL behind the router's back, then raise the event the browser would.
+    window
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/c"))
+        .unwrap();
+    let event = web_sys::PopStateEvent::new("popstate").unwrap();
+    window.dispatch_event(&event).unwrap();
+    assert_eq!(router.current().location.path(), "/c");
+
+    // Put the test page's own URL back for the other tests.
+    router.replace(&start);
+}
