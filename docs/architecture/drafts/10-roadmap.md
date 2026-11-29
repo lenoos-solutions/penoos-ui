@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.13.0     |
+| Version      | 0.14.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -78,7 +78,7 @@ Exit gate: core test suite passes, no dependencies in `penoos-reactive` and `pen
 **Goal**: typed web APIs usable without the UI layer. Includes the platform-trait set.
 
 Steps:
-1. `penoos-platform` traits and a fake implementation for tests.
+1. `penoos-platform` traits and a fake implementation for tests. (Done: `Clock`, `KeyValueStore`, and `Network` ports in `crates/core/penoos-platform`, with `FakeClock`, `MemoryStore`, and `FakeNetwork` in `fake`, and tests in `tests/ports.rs`.)
 2. `penoos-web-api`: DOM, events, timers, history, media, fetch, storage (local, session, IndexedDB).
 3. WebSocket with reconnect policy.
 4. `penoos-json` and `penoos-validate`. (Both done. `penoos-json`: strict parser with depth and size limits, path-aware `Decode`, and a junk-input test in `crates/platform-api/penoos-json/tests/json.rs`. `penoos-validate`: rules, schema, and nested error tree in `crates/platform-api/penoos-validate/tests/validation.rs`.)

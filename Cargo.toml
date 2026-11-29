@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/core/penoos-platform",
     "crates/core/penoos-reactive",
     "crates/core/penoos-runtime",
     "crates/platform-api/penoos-json",

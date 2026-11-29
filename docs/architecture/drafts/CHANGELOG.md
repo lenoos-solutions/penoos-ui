@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.26.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 step 1: `penoos-platform` crate in `crates/core/`. It has the `Clock`, `KeyValueStore`, and `Network` port traits, plus in-memory fakes (`FakeClock`, `MemoryStore`, `FakeNetwork`) for tests. It depends on `std` only.
+
+### Changed
+
+- Doc 10 Phase 2 step 1: `penoos-platform` marked done. Roadmap version 0.14.0.
+- Index version 0.26.0.
+
 ## [0.25.0] - 2026-11-29
 
 ### Added

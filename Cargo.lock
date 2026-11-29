@@ -7,6 +7,13 @@ name = "penoos-json"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-platform"
+version = "0.1.0"
+dependencies = [
+ "penoos-runtime",
+]
+
+[[package]]
 name = "penoos-reactive"
 version = "0.1.0"
 
