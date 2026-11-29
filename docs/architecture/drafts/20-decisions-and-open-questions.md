@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.14.0     |
+| Version      | 0.15.0     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -146,7 +146,7 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
-| OQ-TOOL-01 | Hot reload | Is module-swap logic hot reload feasible? (spike in phase 2) | Full reload fallback if the spike fails | [08](./08-tooling-cli-devtools.md) §8 | Phase 2 |
+| OQ-TOOL-01 | Hot reload | Is module-swap logic hot reload feasible? (spike in phase 2) | Closed. Feasible for logic modules with state at host-owned addresses (`examples/module-swap-spike`). Full reload fallback stays for layout changes and component boundaries | [08](./08-tooling-cli-devtools.md) §8 | Phase 2 (done) |
 | OQ-TOOL-02 | CLI | Use `clap` or a custom parser? (scope of D3) | Decide with D3; clap in tooling allowed | [08](./08-tooling-cli-devtools.md) §8 | Phase 0 |
 | OQ-LINT-01 | Format | Does `penoos fmt` format `view!` bodies with its own formatter, or with a macro-aware rustfmt plugin? | Own template formatter; rustfmt skips macro bodies | [08](./08-tooling-cli-devtools.md) §8 | Phase 6 |
 | OQ-LINT-02 | Lint | Do lint and format ship as a language server in 1.0, or only as CLI commands? | CLI in 1.0; language server in 1.x | [08](./08-tooling-cli-devtools.md) §8 | Phase 6 |
@@ -214,6 +214,7 @@ Total: 4 decisions, 15 recommendations, 77 open questions registered, all 77 acc
 
 ## 5. Change log for this document
 
+- 0.15.0 (2026-11-29): OQ-TOOL-01 (module-swap hot reload) closed by the phase 2 spike in `examples/module-swap-spike`. Feasible for logic modules whose state lives at host-owned addresses; full reload stays the fallback. Doc 08 is v0.4.0 and doc 10 is v0.18.0.
 - 0.14.0 (2026-11-29): ADR-001 to ADR-004 added under [adr/](./adr/) for D1 to D4. Each D-row now links its ADR. Status is Accepted.
 - 0.13.0 (2026-11-29): The owner accepted D1 (fine-grained signals, Option A), D3 (mixed dependency policy, Option C), and D4 (tokens with pure CSS and Tailwind paths, copy-in components, Option C). All four decisions are now Accepted. Doc 11 is v0.4.0.
 - 0.12.0 (2026-11-29): The owner accepted D2 (phased hybrid native strategy). D2 status is now Accepted. 77 of 77 questions accepted.

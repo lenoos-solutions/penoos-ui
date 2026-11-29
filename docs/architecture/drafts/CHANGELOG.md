@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.30.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 step 6 (module-swap spike): `examples/module-swap-spike` (`penoos-module-swap-spike`). A wasm logic module is swapped for a new instance over one host-owned memory, and state survives in both directions. `swap-test.mjs` builds v1 and v2 and runs five checks. Its README lists the rules and limits for Phase 4.
+
+### Changed
+
+- Doc 10 (v0.18.0): Phase 2 is complete. Step 6 is done, and the module-swap risk row is updated.
+- Doc 08 (v0.4.0): the feasibility statement cites the spike. Doc 20 (v0.15.0): OQ-TOOL-01 is closed.
+- Drafts index version 0.30.0.
+
 ## [0.29.0] - 2026-11-29
 
 ### Added

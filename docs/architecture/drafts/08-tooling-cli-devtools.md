@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 ## 1. CLI (`penoos`)
 
@@ -67,7 +67,7 @@ The patch protocol is versioned JSON with a schema. It is not an opaque binary b
 - The wasm build uses `wasm-bindgen` in dev mode. The devserver hashes the output and, when compatible, swaps the module. Module swap relies on component boundaries, and where it cannot be done safely it falls back to a full reload.
 - State preservation: the runtime serializes stores marked `#[devtools_persist]` and restores them after reload when the type hash matches.
 
-Feasibility is not proven. The module-swap path is a research item (see the roadmap, phase 2 spike). Full reload is always the fallback, so the user experience never breaks.
+Feasibility is shown for the core mechanism. The phase 2 spike (`examples/module-swap-spike`) swaps a wasm logic module over a host-owned memory and keeps state in both directions. It does not yet cover the CLI build pipeline, layout migrations, or component boundaries. Those are Phase 4 work. Full reload is always the fallback, so the user experience never breaks.
 
 ### 2.5 Dev server architecture
 
@@ -221,7 +221,7 @@ flowchart LR
 
 Register IDs: OQ-TOOL-01, OQ-TOOL-02, OQ-LINT-01, and OQ-LINT-02 in [20](./20-decisions-and-open-questions.md).
 
-- Feasibility of module-swap logic hot reload (spike in phase 2). Fallback is full reload.
+- Feasibility of module-swap logic hot reload: closed by the phase 2 spike (OQ-TOOL-01). Fallback is full reload.
 - Whether the CLI should use `clap` or a custom parser (D3 scope).
 - Whether `fmt` formats `view!` bodies with its own formatter or a macro-aware rustfmt plugin. OQ-LINT-01.
 - Whether lint and format ship as a language server in 1.0 or only as CLI commands. OQ-LINT-02.

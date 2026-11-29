@@ -135,6 +135,10 @@ name = "penoos-json"
 version = "0.1.0"
 
 [[package]]
+name = "penoos-module-swap-spike"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-platform"
 version = "0.1.0"
 dependencies = [

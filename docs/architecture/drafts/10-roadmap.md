@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.17.0      |
+| Version      | 0.18.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -83,9 +83,9 @@ Steps:
 3. WebSocket with reconnect policy. Done: `ReconnectPolicy` (host-tested backoff), `WebSocket` (text and binary frames, drop-based cleanup), and `ReconnectingSocket` (socket plus policy, timer-driven retries, `close()` stops retries). Known gap: binary receive has no browser test because there is no echo server.
 4. `penoos-json` and `penoos-validate`. (Both done. `penoos-json`: strict parser with depth and size limits, path-aware `Decode`, and a junk-input test in `crates/platform-api/penoos-json/tests/json.rs`. `penoos-validate`: rules, schema, and nested error tree in `crates/platform-api/penoos-validate/tests/validation.rs`.)
 5. Browser test setup. Done: `wasm-bindgen-test` runs in headless Chrome (`.cargo/config.toml` runner) and Firefox (`GECKODRIVER`). Firefox runs pass every test, but the runner exits non-zero after teardown because the local geckodriver is a snap. That is an environment gap, documented in `crates/platform-api/penoos-web-api/README.md`.
-6. Spike: module-swap feasibility for logic hot reload. Deferred to the start of Phase 4 (CLI and hot reload). Reason: a meaningful spike needs the wasm-bindgen module build pipeline that the CLI owns, and a one-week timebox inside Phase 2 would produce a throwaway. Phase 4 should run this spike first.
+6. Spike: module-swap feasibility for logic hot reload. Done in `examples/module-swap-spike` (`penoos-module-swap-spike`). A wasm logic module is replaced by a new instance over one host-owned memory, and state survives the swap in both directions. Rule: state lives at host-reserved addresses, not in module data segments. Node harness: `node examples/module-swap-spike/swap-test.mjs`. Limits and what Phase 4 must still build (the CLI pipeline, layout migrations, and full-reload fallback) are in that crate's README. Closes OQ-TOOL-01.
 
-Exit gate: met. Each P0 module has browser tests, and `examples/platform-sample` uses fetch, WebSocket, and storage through the ports with no UI layer. Its host tests run with fakes, and its browser tests use the real adapters in Chrome and Firefox. Step 6 is deferred as described above.
+Exit gate: met. Each P0 module has browser tests, and `examples/platform-sample` uses fetch, WebSocket, and storage through the ports with no UI layer. Its host tests run with fakes, and its browser tests use the real adapters in Chrome and Firefox. Step 6 (module-swap spike) is also done, so Phase 2 is complete.
 
 ### Phase 3: View macro and CSR (5 weeks)
 
@@ -323,7 +323,7 @@ Exit gate: every component in this phase passes the accessibility checks in [15]
 
 | Risk                                              | Likelihood | Impact | Mitigation                                                              |
 |---------------------------------------------------|------------|--------|-------------------------------------------------------------------------|
-| Logic hot reload via module swap is not feasible  | High       | Medium | Time-boxed spike in phase 2; full reload fallback; view hot patch first |
+| Logic hot reload via module swap is not feasible  | High       | Medium | Spike done in phase 2 (`examples/module-swap-spike`): feasible for logic modules with host-owned state; full reload fallback; view hot patch first |
 | Native scope creep (four targets at once)        | High       | High   | Phases 8 and 9 sequential; webview first; capability layer shared       |
 | Tailwind dependency on Node slows adoption        | Medium     | Medium | Pure CSS path is first-class; Tailwind CLI standalone binary option      |
 | Team lacks mobile expertise                      | Medium     | High   | Hire or contract for Android and iOS; start with webview targets        |
