@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.0      |
+| Version      | 0.7.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 Durations are relative (weeks of focused work for a small core team of 3 to 5 engineers) and are estimates for planning, not commitments. Each phase ends with an exit gate. A phase is not complete until its gate passes.
 
@@ -36,11 +36,12 @@ gantt
     P13 PDF signing and 3D animation   :p13, after p12, 6w
     P14 Local AI, speech, native 3D    :p14, after p13, 6w
     P15 Rendering and theming tests    :p15, after p14, 4w
+    P16 Input, editor, gestures, APIs  :p16, after p15, 6w
 ```
 
 The web product (P3 to P7) can run in parallel with early native spikes (P8) once the platform traits are stable.
 
-Phases 11 to 15 are the 1.x feature train. They start after the 1.0 release candidate and do not block 1.0, except where a feature is listed as P0 in [01](./01-vision-and-scope.md). Durations are estimates. Phase 14 covers native 3D on desktop, and WebXR and AR or VR remain post-1.0 (see [14](./14-model-3d-renderer.md) §14). Phase 15 completes the rendering, display, and theming test suite (see [18](./18-rendering-and-displays.md) §10 and [19](./19-theming-and-configuration.md)).
+Phases 11 to 16 are the 1.x feature train. They start after the 1.0 release candidate and do not block 1.0, except where a feature is listed as P0 in [01](./01-vision-and-scope.md). Durations are estimates. Phase 14 covers native 3D on desktop, and WebXR and AR or VR remain post-1.0 (see [14](./14-model-3d-renderer.md) §14). Phase 15 completes the rendering, display, and theming test suite (see [18](./18-rendering-and-displays.md) §10 and [19](./19-theming-and-configuration.md)). Phase 16 adds the rich editor, onscreen keyboard, gesture directives, composables, and the P1 and P2 items from [25](./25-ui-components-catalog.md) and [26](./26-web-platform-api-catalog.md). The P0 responsive primitive is in phase 5, so the 1.0 path does not wait for phase 16.
 
 ## 2. Phases
 
@@ -131,6 +132,7 @@ Steps:
 6. Custom directives with capability checks and the directive test suite (05 §9.3).
 7. `LocaleProvider`, typed message catalogs from TOML, and the `t!` macro, with fallback chains (22 §4).
 8. Theme handle `use_theme` on top of the theme provider (22 §3).
+9. Responsive primitive: breakpoint tokens, the layout switch, and the `useMediaQuery` composable (see [25](./25-ui-components-catalog.md) Responsive and [27](./27-ui-directives-and-composables.md) §4).
 
 Exit gate: all P0 components meet the quality bar; visual parity checks pass.
 
@@ -273,6 +275,20 @@ Steps:
 
 Exit gate: every catalog component passes the accessibility checks in [15](./15-quality-security-accessibility.md); frame budgets and contrast checks have no open failures on the reference devices.
 
+### Phase 16: Input, editor, gestures, and API breadth (6 weeks, 1.x)
+
+**Goal**: ship the proposed catalog components, the gesture and composable set, and the P1 and P2 browser APIs from [26](./26-web-platform-api-catalog.md).
+
+Steps:
+1. Gesture directives from [27](./27-ui-directives-and-composables.md) §2 (ripple, touch pan and swipe, touch hold and repeat, scroll fire), with the tests in 27 §6.
+2. Composables from 27 §4 and the Penoos additions in 27 §5, with timing and event tests.
+3. Rich Editor core from [28](./28-rich-editor-and-onscreen-keyboard.md) §2: document model, toolbar, paste sanitization, and the sanitizer corpus. OQ-EDT-01 to OQ-EDT-04 are decided first.
+4. Onscreen keyboard from 28 §3, with the language packs chosen in OQ-KBD-02.
+5. P1 and P2 proposed components from [25](./25-ui-components-catalog.md): Rating, Floating Action Button, Time Picker, List, Virtual Scroll, Infinite Scroll, Knob, Parallax, Popup Edit, Popup Proxy, Pull to Refresh, Slide Item, and Timeline. Their priorities are confirmed under OQ-CAT-04.
+6. P1 and P2 browser and Penoos utility rows from [26](./26-web-platform-api-catalog.md) §2 and §3, using the phasing in 26 §5 and the Baseline check in OQ-API-01.
+
+Exit gate: every component in this phase passes the accessibility checks in [15](./15-quality-security-accessibility.md); the sanitizer corpus has no open cases; gestures have a keyboard or single-pointer alternative and respect reduced motion.
+
 ## 3. Milestones summary
 
 | Milestone | Phase  | What users can do                                                  |
@@ -290,6 +306,7 @@ Exit gate: every catalog component passes the accessibility checks in [15](./15-
 | M10       | 13     | Sign and export PDFs; play animated and streamed 3D content        |
 | M11       | 14     | Use speech input and output, run a local model, and render 3D natively on desktop |
 | M12       | 15     | Ship rendering, display, and theme features with frame and contrast tests in CI   |
+| M13       | 16     | Use a rich editor, onscreen keyboard, gesture directives, and the extended component and API set |
 
 ## 4. Risks and mitigations
 
@@ -313,6 +330,8 @@ Exit gate: every catalog component passes the accessibility checks in [15](./15-
 | Screen capture and sharing privacy misuse         | Medium     | High   | User gesture and consent on every capture; visible capture indicator; no silent capture (see [18](./18-rendering-and-displays.md) §8) |
 | Theme contrast failures for custom themes         | Medium     | High   | Build-time contrast check with a hard failure by default (OQ-THM-02); high-contrast variant (see [19](./19-theming-and-configuration.md) §4) |
 | Component catalog drifts from the code            | High       | Medium | Catalog checks in CI (phase 15); previews generated from examples (OQ-CAT-02) |
+| Rich editor paste or import allows script injection | Medium   | High   | Sanitizer corpus gates merge; one maintained crate evaluated (OQ-EDT-03); security tests in phase 16 |
+| Browser API support data goes stale              | High       | Medium | Generated support table from Baseline data checked in CI (OQ-API-01, see [26](./26-web-platform-api-catalog.md)) |
 
 ## 5. Steps for the next 30 days (proposal)
 
@@ -321,3 +340,4 @@ Exit gate: every catalog component passes the accessibility checks in [15](./15-
 3. Create the workspace skeleton and CI (phase 0).
 4. Start the core reactivity prototype (phase 1) in a branch, with property tests.
 5. Write the counter example as the first acceptance test for the view design.
+6. Assign owners to the 22 new open questions in [20](./20-decisions-and-open-questions.md) §3 (OQ-API, OQ-UIX, OQ-EDT, OQ-KBD, and OQ-CAT-04).

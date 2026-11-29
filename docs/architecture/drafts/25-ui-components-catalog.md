@@ -2,15 +2,15 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 This catalog lists every component in the reference set, one entry each, with its name, title, description, behavior, variations, and a link to an SVG mockup. It is the detailed companion to [07-ui-components-and-styling.md](./07-ui-components-and-styling.md) §4 (priorities) and §8 (quality bar). Mockups are wireframes for layout and state, not pixel targets. Pixel values come from the tokens in [19](./19-theming-and-configuration.md).
 
 ## How to read this catalog
 
-- **Reference set.** The 80 components listed in the [rust/ui component docs](https://rust-ui.com/docs/components), plus three Penoos components already drafted (canvas, screen share, text field).
+- **Reference set.** The 80 components listed in the [rust/ui component docs](https://rust-ui.com/docs/components), plus three Penoos components already drafted (canvas, screen share, text field). Version 0.2.0 adds 16 proposed components (marked *(proposed)*) drawn from the Quasar component, directive, and composable families. Their details are in [27](./27-ui-directives-and-composables.md) and [28](./28-rich-editor-and-onscreen-keyboard.md).
 - **Name.** The rust/ui slug, which is also the mockup file name under `mockups/catalog/`.
 - **Priority.** Taken from [07](./07-ui-components-and-styling.md) §4 (P0, P1, P2). Entries marked *(proposed)* are not in that list yet and need a decision.
 - **Mockup.** A 480×320 SVG in [mockups/catalog/](./mockups/catalog/). Each mockup shows the default state and the main variation.
@@ -38,15 +38,19 @@ These apply to every entry. The entries do not repeat them.
 - [Card Carousel](#card-carousel)
 - [Carousel](#carousel)
 - [Collapsible](#collapsible)
+- [Infinite Scroll](#infinite-scroll)
 - [Marquee](#marquee)
 - [Menubar](#menubar)
 - [Navigation Menu](#navigation-menu)
 - [Pagination](#pagination)
+- [Pull to Refresh](#pull-to-refresh)
+- [Responsive](#responsive)
 - [Scroll Area](#scroll-area)
 - [Separator](#separator)
 - [Stepper](#stepper)
 - [Tabs](#tabs)
 - [Toolbar](#toolbar)
+- [Virtual Scroll](#virtual-scroll)
 
 ### 2. Overlays and menus
 - [Alert Dialog](#alert-dialog)
@@ -57,6 +61,8 @@ These apply to every entry. The entries do not repeat them.
 - [Dropdown Menu](#dropdown-menu)
 - [Hover Card](#hover-card)
 - [Popover](#popover)
+- [Popup Edit](#popup-edit)
+- [Popup Proxy](#popup-proxy)
 - [Sheet](#sheet)
 - [Toast](#toast)
 - [Tooltip](#tooltip)
@@ -72,21 +78,27 @@ These apply to every entry. The entries do not repeat them.
 - [Drag and Drop](#drag-and-drop)
 - [Dropzone](#dropzone)
 - [Field](#field)
+- [Floating Action Button](#floating-action-button)
 - [Form](#form)
 - [Input](#input)
 - [Input Group](#input-group)
 - [Input OTP](#input-otp)
 - [Input Phone](#input-phone)
 - [Input Prompt](#input-prompt)
+- [Knob](#knob)
 - [Label](#label)
 - [Multi Select](#multi-select)
+- [Onscreen Keyboard](#onscreen-keyboard)
 - [Pressable](#pressable)
 - [Radio Button](#radio-button)
 - [Radio Button Group](#radio-button-group)
+- [Rating](#rating)
+- [Rich Editor](#rich-editor)
 - [Select](#select)
 - [Slider](#slider)
 - [Switch](#switch)
 - [Textarea](#textarea)
+- [Time Picker](#time-picker)
 - [Toggle Group](#toggle-group)
 
 ### 4. Data display and content
@@ -102,10 +114,13 @@ These apply to every entry. The entries do not repeat them.
 - [Image](#image)
 - [Item](#item)
 - [Kbd](#kbd)
+- [List](#list)
 - [Marker](#marker)
 - [Mask](#mask)
 - [Message](#message)
+- [Slide Item](#slide-item)
 - [Table](#table)
+- [Timeline](#timeline)
 
 ### 5. Feedback and status
 - [Alert](#alert)
@@ -120,6 +135,7 @@ These apply to every entry. The entries do not repeat them.
 - [Animate](#animate)
 - [Animate Group](#animate-group)
 - [Direction Provider](#direction-provider)
+- [Parallax](#parallax)
 - [Theme Toggle](#theme-toggle)
 
 ### 7. Penoos additions
@@ -180,6 +196,13 @@ These apply to every entry. The entries do not repeat them.
 - **Variations:** open by default, controlled state, disabled.
 - **Mockup:** [collapsible.svg](./mockups/catalog/collapsible.svg)
 
+### Infinite Scroll
+- **Name:** `infinite-scroll` · **Priority:** P2 *(proposed)*
+- **Description:** Loads the next page of items when the user reaches the end of a list.
+- **Behavior:** A sentinel near the end is watched with an intersection observer ([26](./26-web-platform-api-catalog.md)). Shows a loading status that is announced once. Errors show a retry control, not a silent stop. An end-of-data message is shown at the end. Scroll position is kept when the user returns.
+- **Variations:** window scroll, container scroll, with retry, with virtual rows (see Virtual Scroll).
+- **Mockup:** [infinite-scroll.svg](./mockups/catalog/infinite-scroll.svg)
+
 ### Marquee
 - **Name:** `marquee` · **Priority:** P2
 - **Description:** Content that scrolls continuously across the screen.
@@ -205,14 +228,28 @@ These apply to every entry. The entries do not repeat them.
 - **Name:** `pagination` · **Priority:** P1
 - **Description:** Page controls for a long list.
 - **Behavior:** A `nav` with an `aria-label`. The current page has `aria-current="page"`. Gaps are shown as an ellipsis. Previous and next are disabled at the ends.
-- **Variations:** compact, full, with page size select, icon-only controls.
+- **Variations:** compact, full, with page size select, icon-only controls, with an infinite scroll alternative (see Infinite Scroll).
 - **Mockup:** [pagination.svg](./mockups/catalog/pagination.svg)
+
+### Pull to Refresh
+- **Name:** `pull-to-refresh` · **Priority:** P2 *(proposed)*
+- **Description:** Reloads a list when the user pulls down from the top.
+- **Behavior:** Works with a touch pull and with a visible refresh control for keyboard and pointer users. The pull is detected with the touch pan directive ([27](./27-ui-directives-and-composables.md)), and only an intentional pull from the top starts a refresh. Start and result are announced. The indicator stops moving with reduced motion.
+- **Variations:** inline indicator, overlay indicator, custom spinner.
+- **Mockup:** [pull-to-refresh.svg](./mockups/catalog/pull-to-refresh.svg)
+
+### Responsive
+- **Name:** `responsive` · **Priority:** P0 *(proposed)*
+- **Description:** Changes layout and behavior by viewport size and by container size.
+- **Behavior:** Breakpoints come from the tokens in [19](./19-theming-and-configuration.md). Uses media queries and a resize observer ([26](./26-web-platform-api-catalog.md)), with container queries where the platform supports them. Panels collapse rather than disappear, and each collapsed panel has a way back. The current breakpoint is available to components through a composable ([27](./27-ui-directives-and-composables.md)).
+- **Variations:** layout switch, collapsed navigation, overflow to menu, container-based layout.
+- **Mockup:** [responsive.svg](./mockups/catalog/responsive.svg)
 
 ### Scroll Area
 - **Name:** `scroll-area` · **Priority:** P1
 - **Description:** A region with a styled scrollbar.
 - **Behavior:** Keeps native scrolling and keyboard scrolling. The scrollbar shows on hover or focus. The thumb position mirrors under RTL.
-- **Variations:** vertical, horizontal, both axes, auto-hide.
+- **Variations:** vertical, horizontal, both axes, auto-hide, container for virtual lists (see Virtual Scroll).
 - **Mockup:** [scroll-area.svg](./mockups/catalog/scroll-area.svg)
 
 ### Separator
@@ -242,6 +279,13 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** Role `toolbar`. Roving tabindex across all controls. Separators divide groups. Wraps or scrolls on mobile.
 - **Variations:** icon only, labelled, toggle groups inside, vertical.
 - **Mockup:** [toolbar.svg](./mockups/catalog/toolbar.svg)
+
+### Virtual Scroll
+- **Name:** `virtual-scroll` · **Priority:** P1 *(proposed)*
+- **Description:** Renders only the rows that are visible in a long list.
+- **Behavior:** Spacers keep the scroll height correct. Row height is fixed or measured. Keyboard focus stays on a rendered row and is restored when that row scrolls back into view. Each row exposes its set size and position to assistive technology. Frame timing is checked against the performance budget ([18](./18-rendering-and-displays.md)).
+- **Variations:** fixed height, measured height, grid, with infinite loading.
+- **Mockup:** [virtual-scroll.svg](./mockups/catalog/virtual-scroll.svg)
 
 ## 2. Overlays and menus
 
@@ -300,6 +344,20 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** Escape closes. When the panel holds interactive content, focus moves into it. Outside click closes it. Flips to stay in view.
 - **Variations:** with arrow, placements, modal or non-modal, form inside.
 - **Mockup:** [popover.svg](./mockups/catalog/popover.svg)
+
+### Popup Edit
+- **Name:** `popup-edit` · **Priority:** P2 *(proposed)*
+- **Description:** Edits a value in a popup anchored to the value, instead of editing in place.
+- **Behavior:** Focus moves into the popup and returns to the trigger when it closes. Save runs validation first, and errors appear next to the input. Escape cancels. Saving with the keyboard uses Enter, unless the field is multi-line.
+- **Variations:** text, number, select, multi-line.
+- **Mockup:** [popup-edit.svg](./mockups/catalog/popup-edit.svg)
+
+### Popup Proxy
+- **Name:** `popup-proxy` · **Priority:** P2 *(proposed)*
+- **Description:** Shows the same content as a popup on wide screens and as a bottom sheet on narrow screens.
+- **Behavior:** One content tree is used in both modes. The mode comes from the breakpoint in Responsive. The sheet has a drag handle and a close button. Focus trapping and Escape apply in both modes.
+- **Variations:** popup, bottom sheet, full-screen dialog.
+- **Mockup:** [popup-proxy.svg](./mockups/catalog/popup-proxy.svg)
 
 ### Sheet
 - **Name:** `sheet` · **Priority:** P0
@@ -370,7 +428,7 @@ These apply to every entry. The entries do not repeat them.
 - **Name:** `date-picker` · **Priority:** P1
 - **Description:** Chooses a date, or a date range, from a calendar.
 - **Behavior:** The field shows the date through the Intl provider ([22](./22-providers-i18n-and-access.md) §4.4). The calendar grid uses arrow keys. PageUp and PageDown change month. Week start comes from the locale. Arrows mirror under RTL. Mobile can use the native date input.
-- **Variations:** single, range, with time, min and max dates, alternative calendar systems (see [22](./22-providers-i18n-and-access.md) §4 and the calendar notes in [07](./07-ui-components-and-styling.md) §12).
+- **Variations:** single, range, with time, min and max dates, Gregorian and Persian (Solar Hijri) calendars, and other calendar systems (see [22](./22-providers-i18n-and-access.md) §4 and the calendar notes in [07](./07-ui-components-and-styling.md) §12). The Persian variant is described here but not drawn in the mockup. Its formatter is an open question (OQ-I18N-02).
 - **Mockup:** [date-picker.svg](./mockups/catalog/date-picker.svg)
 
 ### Drag and Drop
@@ -393,6 +451,13 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** Links label, help text, and errors to the control with `aria-describedby`. Sets `aria-invalid` and `aria-required`. Shows the errors for the field path, from a server or from local validation ([07](./07-ui-components-and-styling.md) §9).
 - **Variations:** vertical and horizontal layout, help tooltip, optional marker.
 - **Mockup:** [field.svg](./mockups/catalog/field.svg)
+
+### Floating Action Button
+- **Name:** `floating-action-button` · **Priority:** P1 *(proposed)*
+- **Description:** A prominent action that floats above the content.
+- **Behavior:** Placed at the bottom end, clear of the safe area and of other fixed bars. Has an accessible name even when only an icon is shown. In speed dial, items are announced in order and Escape closes them.
+- **Variations:** round, extended with label, speed dial, mini.
+- **Mockup:** [fab.svg](./mockups/catalog/fab.svg)
 
 ### Form
 - **Name:** `form` · **Priority:** P0
@@ -436,6 +501,13 @@ These apply to every entry. The entries do not repeat them.
 - **Variations:** with attachments, with a tools bar, with a voice button.
 - **Mockup:** [input-prompt.svg](./mockups/catalog/input-prompt.svg)
 
+### Knob
+- **Name:** `knob` · **Priority:** P2 *(proposed)*
+- **Description:** A rotary control for a value in a range.
+- **Behavior:** Drag, mouse wheel, and arrow keys change the value. Uses `role="slider"` with `aria-valuemin`, `aria-valuemax`, and `aria-valuenow`. Touch uses a circular or vertical drag. The value is shown and announced.
+- **Variations:** continuous, stepped, with label, with arc.
+- **Mockup:** [knob.svg](./mockups/catalog/knob.svg)
+
 ### Label
 - **Name:** `label` · **Priority:** P0
 - **Description:** The accessible name for a control.
@@ -449,6 +521,13 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** Listbox with checkboxes. Selected items appear as chips. Backspace removes the last chip. Space and Enter toggle an option. Optional select-all.
 - **Variations:** searchable, grouped, maximum selections, chips or count display.
 - **Mockup:** [multi-select.svg](./mockups/catalog/multi-select.svg)
+
+### Onscreen Keyboard
+- **Name:** `onscreen-keyboard` · **Priority:** P2 *(proposed)*
+- **Description:** A keyboard drawn by the app, with layouts for several languages.
+- **Behavior:** Attached to a field or used standalone. A language key switches layouts. Composition uses composition events for input methods. Every key has a name. Privacy rules: key input is never logged. Full design in [28](./28-rich-editor-and-onscreen-keyboard.md).
+- **Variations:** docked, floating, numeric, multi-language.
+- **Mockup:** [onscreen-keyboard.svg](./mockups/catalog/onscreen-keyboard.svg)
 
 ### Pressable
 - **Name:** `pressable` · **Priority:** P1 *(proposed)*
@@ -470,6 +549,20 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** `fieldset` with `legend`. Arrow keys move. Only one tab stop. The group error is linked through Field.
 - **Variations:** vertical, horizontal, card style, with descriptions.
 - **Mockup:** [radio-button-group.svg](./mockups/catalog/radio-button-group.svg)
+
+### Rating
+- **Name:** `rating` · **Priority:** P1 *(proposed)*
+- **Description:** Chooses a rating from a fixed scale of stars or icons.
+- **Behavior:** Uses a slider role for a continuous scale, or a radio group for whole values. Arrow keys change the value, and Home and End go to the ends. Each star has an accessible name. Filled and empty shapes differ, so color is not the only signal. Read-only mode shows the average and the count.
+- **Variations:** stars, hearts, half values, read only.
+- **Mockup:** [rating.svg](./mockups/catalog/rating.svg)
+
+### Rich Editor
+- **Name:** `rich-editor` · **Priority:** P1 *(proposed)*
+- **Description:** A WYSIWYG editor with formatting, lists, links, and images, built on a pluggable document model. Modeled on the Quasar editor component; its feature list is not yet verified (OQ-EDT-01 in [28](./28-rich-editor-and-onscreen-keyboard.md)).
+- **Behavior:** Pasted and loaded HTML is sanitized. The toolbar follows the arrow-key toolbar pattern. Plugins add formats, toolbar items, and shortcuts. Every change is a command with undo. Full design in [28](./28-rich-editor-and-onscreen-keyboard.md).
+- **Variations:** toolbar, inline, read only, with plugin items.
+- **Mockup:** [rich-editor.svg](./mockups/catalog/rich-editor.svg)
 
 ### Select
 - **Name:** `select` · **Priority:** P0
@@ -498,6 +591,13 @@ These apply to every entry. The entries do not repeat them.
 - **Behavior:** Label supplied by Field. Optional auto-grow. A `maxlength` counter is announced to assistive technology.
 - **Variations:** fixed rows, auto-grow, with counter.
 - **Mockup:** [textarea.svg](./mockups/catalog/textarea.svg)
+
+### Time Picker
+- **Name:** `time-picker` · **Priority:** P1 *(proposed)*
+- **Description:** Chooses a time of day, with a clock dial or with typed values.
+- **Behavior:** Hours and minutes are separate spin fields, and digits can be typed. The 12-hour or 24-hour format comes from the Intl provider ([22](./22-providers-i18n-and-access.md) §4.4). Step, minimum, and maximum come from props. Arrow keys change the active field.
+- **Variations:** clock dial, text inputs, 12-hour, 24-hour, range.
+- **Mockup:** [time-picker.svg](./mockups/catalog/time-picker.svg)
 
 ### Toggle Group
 - **Name:** `toggle-group` · **Priority:** P1
@@ -554,7 +654,7 @@ These apply to every entry. The entries do not repeat them.
 - **Name:** `data-grid` · **Priority:** P1 *(proposed)*
 - **Description:** A spreadsheet-like grid with cell navigation and editing.
 - **Behavior:** ARIA grid roles. Arrow keys move between cells. Large sets are virtualized. Enter starts editing.
-- **Variations:** read-only, editable, frozen columns, virtualized rows.
+- **Variations:** read-only, editable, frozen columns, virtualized rows, infinite row loading.
 - **Mockup:** [data-grid.svg](./mockups/catalog/data-grid.svg)
 
 ### Data Table
@@ -592,6 +692,13 @@ These apply to every entry. The entries do not repeat them.
 - **Variations:** single key, key combination, inside a tooltip.
 - **Mockup:** [kbd.svg](./mockups/catalog/kbd.svg)
 
+### List
+- **Name:** `list` · **Priority:** P1 *(proposed)*
+- **Description:** A vertical list of items with optional avatar, icon, title, caption, and trailing content.
+- **Behavior:** Uses list and listitem semantics. Clickable items are focusable and activate on Enter and Space. Dense, two-line, and three-line variants share one item component. Long lists use Virtual Scroll.
+- **Variations:** simple, two-line, three-line, with avatar, with actions, selectable.
+- **Mockup:** [list.svg](./mockups/catalog/list.svg)
+
 ### Marker
 - **Name:** `marker` · **Priority:** P2 *(proposed)*
 - **Description:** A highlight for a point or a span of text on a visual.
@@ -613,12 +720,26 @@ These apply to every entry. The entries do not repeat them.
 - **Variations:** user, assistant, system, with actions, streaming.
 - **Mockup:** [message.svg](./mockups/catalog/message.svg)
 
+### Slide Item
+- **Name:** `slide-item` · **Priority:** P2 *(proposed)*
+- **Description:** A row that reveals actions when swiped.
+- **Behavior:** Swipe reveals actions through the touch swipe directive ([27](./27-ui-directives-and-composables.md)). The same actions are in a menu for keyboard and screen reader users, so swipe is never the only way to act. Delete asks for confirmation when the action cannot be undone.
+- **Variations:** one side, both sides, with undo message.
+- **Mockup:** [slide-item.svg](./mockups/catalog/slide-item.svg)
+
 ### Table
 - **Name:** `table` · **Priority:** P0
 - **Description:** A static semantic table.
 - **Behavior:** `th` with `scope`. Has a `caption`. Optional sticky header. A wide table scrolls inside a focusable region on mobile.
 - **Variations:** striped, dense, caption, sticky header, stacked on mobile.
 - **Mockup:** [table.svg](./mockups/catalog/table.svg)
+
+### Timeline
+- **Name:** `timeline` · **Priority:** P2 *(proposed)*
+- **Description:** An ordered list of dated events, with optional icons and status.
+- **Behavior:** Uses list semantics, with each event's date in a `time` element. Alternating layout is for wide screens only. On narrow screens the timeline is one column. Status is shown by text and icon, not by color alone.
+- **Variations:** one side, alternating, horizontal, with status.
+- **Mockup:** [timeline.svg](./mockups/catalog/timeline.svg)
 
 ## 5. Feedback and status
 
@@ -694,6 +815,13 @@ These apply to every entry. The entries do not repeat them.
 - **Variations:** from locale, forced LTR, forced RTL, per subtree.
 - **Mockup:** [direction-provider.svg](./mockups/catalog/direction-provider.svg)
 
+### Parallax
+- **Name:** `parallax` · **Priority:** P2 *(proposed)*
+- **Description:** Moves background layers at a different rate from the content while the user scrolls.
+- **Behavior:** Uses scroll-driven motion where supported, with a fallback. Reduced motion turns the effect off and shows a static background. Text stays readable at every offset. The effect has no layout cost on the main thread.
+- **Variations:** background image, layered, with speed factor.
+- **Mockup:** [parallax.svg](./mockups/catalog/parallax.svg)
+
 ### Theme Toggle
 - **Name:** `theme-toggle` · **Priority:** P1
 - **Description:** Switches between light, dark, and system themes.
@@ -725,3 +853,10 @@ These components are drafted in Penoos but not in the rust/ui list.
 - **Behavior:** Same as Input with Field wrapping (see above).
 - **Variations:** see Input.
 - **Mockup:** [text-field.svg](./mockups/catalog/text-field.svg)
+
+## Change log
+
+| Version | Date       | Change |
+|---------|------------|--------|
+| 0.1.0   | 2026-11-28 | Catalog created from the rust/ui component list, with mockups. Filed as `ui-components-catalog.md`. |
+| 0.2.0   | 2026-11-29 | Renamed to `25-ui-components-catalog.md`. Added 16 proposed components with mockups: Floating Action Button, Infinite Scroll, Knob, List, Onscreen Keyboard, Parallax, Pull to Refresh, Popup Edit, Popup Proxy, Rating, Responsive, Rich Editor, Slide Item, Time Picker, Timeline, Virtual Scroll. Updated Date Picker (Gregorian and Persian calendars), Pagination, Scroll Area, and Data Grid (infinite row loading). Linked to docs 26–28 and OQ-I18N-02. |

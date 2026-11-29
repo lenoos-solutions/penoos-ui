@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Slide item mockup</title>
+<desc id="d">A list row that reveals actions when swiped left: an archive action in blue and a delete action in red, with the row offset to show them.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Slide item</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Closed</text>
+<rect x="24" y="68" width="432" height="48" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="40" y="91" font-size="12" font-weight="600" fill="#18181b">Invoice 1042</text>
+<text x="40" y="106" font-size="11" fill="#71717a">Paid on time</text>
+<text x="24" y="146" font-size="11" fill="#71717a">Swiped left</text>
+<rect x="24" y="152" width="432" height="48" rx="8" fill="#2563eb"/>
+<rect x="280" y="152" width="90" height="48" rx="0" fill="#2563eb"/>
+<rect x="370" y="152" width="86" height="48" rx="8" fill="#dc2626"/>
+<text x="325" y="181" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Archive</text>
+<text x="413" y="181" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Delete</text>
+<rect x="24" y="152" width="256" height="48" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="40" y="175" font-size="12" font-weight="600" fill="#18181b">Invoice 1043</text>
+<text x="40" y="190" font-size="11" fill="#71717a">Due in 3 days</text>
+<text x="24" y="232" font-size="11" fill="#71717a">Actions are also in a menu for keyboard and screen reader users.</text>
+<text x="24" y="250" font-size="11" fill="#71717a">Swipe is not the only way to act. A button reveals the same actions.</text>
+<text x="24" y="268" font-size="11" fill="#71717a">Delete asks for confirmation when the action cannot be undone.</text>
+</g>
+</svg>

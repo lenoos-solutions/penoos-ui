@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Rich editor mockup</title>
+<desc id="d">A WYSIWYG editor with a toolbar of formatting buttons, a toggled bold button, a heading, a link, a bulleted list, and a word count footer.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Rich editor</text>
+<rect x="24" y="48" width="432" height="232" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="25" y="49" width="430" height="32" rx="7" fill="#f4f4f5"/>
+<rect x="34" y="54" width="26" height="22" rx="4" fill="#2563eb"/>
+<text x="47" y="69" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">B</text>
+<rect x="64" y="54" width="26" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="77" y="69" font-size="12" font-style="italic" text-anchor="middle" fill="#18181b">I</text>
+<rect x="94" y="54" width="26" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="107" y="69" font-size="12" text-decoration="underline" text-anchor="middle" fill="#18181b">U</text>
+<rect x="124" y="54" width="60" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="154" y="69" font-size="11" text-anchor="middle" fill="#18181b">Heading</text>
+<rect x="188" y="54" width="26" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="201" y="69" font-size="11" text-anchor="middle" fill="#18181b">Link</text>
+<rect x="218" y="54" width="26" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="231" y="69" font-size="11" text-anchor="middle" fill="#18181b">&#8226;</text>
+<rect x="248" y="54" width="26" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="261" y="69" font-size="11" text-anchor="middle" fill="#18181b">1.</text>
+<rect x="278" y="54" width="36" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="296" y="69" font-size="11" text-anchor="middle" fill="#18181b">Code</text>
+<rect x="418" y="54" width="28" height="22" rx="4" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="432" y="69" font-size="11" text-anchor="middle" fill="#71717a">...</text>
+<text x="40" y="106" font-size="16" font-weight="700" fill="#18181b">Project notes</text>
+<text x="40" y="132" font-size="12" fill="#18181b">Plain text with a <tspan font-weight="700">bold</tspan> word and a</text>
+<text x="40" y="150" font-size="12" fill="#2563eb" text-decoration="underline">link to the spec</text>
+<text x="40" y="180" font-size="12" fill="#18181b">&#8226; First checklist item</text>
+<text x="40" y="198" font-size="12" fill="#18181b">&#8226; Second item</text>
+<rect x="36" y="212" width="2" height="18" fill="#18181b"/>
+<text x="40" y="250" font-size="11" fill="#71717a">Paste is sanitized. Scripts and unsafe links are removed.</text>
+<text x="24" y="302" font-size="11" fill="#71717a">Words: 24 · Toolbar follows the arrow-key toolbar pattern.</text>
+</g>
+</svg>

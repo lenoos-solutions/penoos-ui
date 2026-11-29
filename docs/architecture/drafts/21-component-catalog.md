@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -60,7 +60,7 @@ This catalog lists the built-in components, in the spirit of the copy-in compone
 
 ![Text field preview](./mockups/catalog/text-field.svg)
 
-- It uses a form model with a label, description, help text, and errors. Help text is linked with `aria-describedby` ([07](./07-ui-components-and-styling.md) §9). Icons follow [07](./07-ui-components-and-styling.md) §10. The full component list with mockups is in the [UI components catalog](./ui-components-catalog.md).
+- It uses a form model with a label, description, help text, and errors. Help text is linked with `aria-describedby` ([07](./07-ui-components-and-styling.md) §9). Icons follow [07](./07-ui-components-and-styling.md) §10. The full component list with mockups is in the [UI components catalog](./25-ui-components-catalog.md).
 - **Hooks**: `signal` for value and touched; `memo` for the error message; `resource` for async validation; `effect` for `aria-invalid` updates; `on_mount` to restore a draft.
 
 | Event | Use |

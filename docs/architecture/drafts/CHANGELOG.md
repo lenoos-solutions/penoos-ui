@@ -3,6 +3,34 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.9.0] - 2026-11-29
+
+### Added
+
+- Web platform and Penoos API catalog (26, v0.1.0): about 60 browser APIs with support tiers, fallbacks, and phase mapping, plus Penoos utilities (clickaway detector, permission request, shortcuts, undo and redo and command history, render to canvas and thumbnail, clipboard, audio controller, storage). Open questions OQ-API-01 to OQ-API-08.
+- UI directives and composables (27, v0.1.0): gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) and composables (useDebounce, useMediaQuery, useInterval, useTick, useThrottle, useTimeout, useAnimationFrame, useIdle, useEventListener, useElementSize, useScroll, useKeyboardShortcut, useMutation, useDropZone, useMeta, useObjectUrl, useFilePicker, useBroadcastChannel, useEventSource, useWebSocket, useWebWorker, useMorph, useRenderCache). Open questions OQ-UIX-01 to OQ-UIX-05.
+- Rich editor and onscreen keyboard (28, v0.1.0): pluggable WYSIWYG editor with a sanitized document model, and a multi-language onscreen keyboard with an IME plan. Open questions OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03.
+- Sixteen catalog entries in 25 with mockups in `mockups/catalog/`: infinite scroll, pull to refresh, responsive, virtual scroll, popup edit, popup proxy, FAB, knob, onscreen keyboard, rating, rich editor, time picker, list, slide item, timeline, and parallax.
+- Register (20, v0.7.0): OQ-API-01 to OQ-API-08 (Epic 2), OQ-UIX-01 to OQ-UIX-05, OQ-EDT-01 to OQ-EDT-05, OQ-KBD-01 to OQ-KBD-03, and OQ-CAT-04 (Epic 5). Total 77 open questions.
+- Roadmap (10, v0.7.0): Phase 16 (rich editor follow-ups, onscreen keyboard, and the P1 and P2 browser APIs), Phase 5 step for the responsive primitive and useMediaQuery, milestone M13, two risks (editor script injection, stale browser support data), and a next-30-days step to assign owners to the new questions.
+- Feature matrix rows (16, v0.8.0) for the browser APIs, gesture directives, composables, rich editor, onscreen keyboard, and new components.
+- Functional requirements FR-40 to FR-44 (01, v0.4.0) for the browser API layer, responsive primitive, gestures and composables, rich editor, and onscreen keyboard.
+
+### Changed
+
+- Component catalog renamed from `ui-components-catalog.md` to `25-ui-components-catalog.md` (git mv). References updated in 07, 21, and README. The name in the 0.x entries below is the old name.
+- Component catalog (25): version 0.2.0. Date picker (Gregorian and Jalali), pagination, scroll area, and data grid (virtual rows, infinite load) updated.
+- Vision and scope (01): version 0.4.0.
+- UI components and styling (07): version 0.3.1. Link to 25 corrected.
+- Component catalog (21): version 0.2.2. Link to 25 corrected.
+- Roadmap (10): version 0.7.0.
+- README: version 0.9.0. Index rows 26 to 28 added.
+
+### Notes
+
+- Quasar component, directive, and composable names are marked *(verify)*. The Quasar docs site returned 404 to automated fetch, so names come from web search and must be checked (OQ-UIX-01, OQ-EDT-01).
+- Browser support tiers are a first assessment, not checked data (OQ-API-01).
+
 ## [0.8.0] - 2026-11-29
 
 ### Added

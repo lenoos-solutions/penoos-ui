@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.0      |
+| Version      | 0.7.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 This is the single register of decisions, recommendations, and open questions for the draft set. Every item is listed once, grouped by epic and feature, with an ID, a default proposal, a source section, and the phase by which it must be decided. Other drafts refer to these IDs instead of keeping their own lists. The source sections are kept as the detailed context.
 
@@ -75,6 +75,14 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Decide with D2 and D4 outcomes | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
 | OQ-WEB-02 | WebRTC | Scope of WebRTC signalling helpers in 1.0 | Minimal helpers; signalling is app-owned | [04](./04-platform-and-web-apis.md) §8 | Phase 5 |
 | OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Use Cookie Store API when present, fallback otherwise | [12](./12-web-apis-extended.md) §14 | Phase 11 |
+| OQ-API-01 | Support data | Which support source decides each row's tier and minimum browser versions? | Web-platform-dx Baseline data, checked in CI through a generated table | [26](./26-web-platform-api-catalog.md) | Phase 2 |
+| OQ-API-02 | Payments | Is the Payment Request API in core, or a separate `penoos-payment` crate with a server-side adapter only? | Separate crate, P2 | [26](./26-web-platform-api-catalog.md) | Phase 16 |
+| OQ-API-03 | Color | Which "Color API" does Penoos target: CSS Color 4 only, or the browser's color picker too? | CSS Color 4 and a pure Rust color type | [26](./26-web-platform-api-catalog.md) | Phase 5 |
+| OQ-API-04 | Background work | What does the "Background Task API" mean: Background Sync, Background Fetch, idle callbacks, or a task scheduler? | Scheduler with fallback to `setTimeout`; background sync is P2 | [26](./26-web-platform-api-catalog.md) | Phase 7 |
+| OQ-API-05 | Codes | Does QR and barcode generation ship in core, or as an opt-in crate? | Opt-in crate; reading uses Shape Detection when present | [26](./26-web-platform-api-catalog.md) | Phase 16 |
+| OQ-API-06 | Permissions | Which permission prompts need an in-app explanation screen by default? | Location, notifications, camera, microphone, screen capture | [26](./26-web-platform-api-catalog.md) | Phase 10 |
+| OQ-API-07 | Files | Does the File System Access API replace the file input where available, or stay opt-in? | Opt-in; the file input stays the default | [26](./26-web-platform-api-catalog.md) | Phase 16 |
+| OQ-API-08 | Watch rows | Are Watch rows (Ink, Presentation, Document PiP, Sensor, Contact Picker) promoted only after two browsers ship them? | Yes | [26](./26-web-platform-api-catalog.md) | Phase 16 |
 
 ### Epic 3 — Rendering, displays, and hosts
 
@@ -116,6 +124,20 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | OQ-DND-01 | Reordering | Is the order stored as an integer position or as a fractional index that avoids renumbering? | Integer position with a server-side renumber in one transaction | [07](./07-ui-components-and-styling.md) §11.1 | Phase 5 |
 | OQ-RTL-01 | RTL | Does the copy-in CLI class transform (physical to logical Tailwind classes) ship in 1.0, or do components use logical utilities only? | Logical utilities only in 1.0; the CLI transform is a 1.x option | [07](./07-ui-components-and-styling.md) §12.1 | Phase 3 |
 | OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Decide in a phase 5 spike; polyfill only where the browser lacks Temporal | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
+| OQ-CAT-04 | Catalog priorities | Do the 16 proposed components keep the priorities in [25](./25-ui-components-catalog.md), or move to a later phase? | Keep the proposed priorities; P1 and P2 items land in Phase 16 | [25](./25-ui-components-catalog.md) | Phase 16 |
+| OQ-UIX-01 | Directives and composables | Which Quasar release is the reference for names and options? Each *(verify)* name must be checked against it. | The latest stable Quasar v2 release at the time of phase 5 | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-UIX-02 | Gestures | Do gesture thresholds and defaults come from the design tokens, or from each directive? | Each directive, with defaults from tokens | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-UIX-03 | Morph | Is `use:morph` in core, or a separate animation crate? | Core, animation-only, no runtime dependency | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-UIX-04 | Realtime | Does `useWebSocket` reconnect by default, or only when the app opts in? | Opt-in with a default backoff | [27](./27-ui-directives-and-composables.md) | Phase 4 |
+| OQ-UIX-05 | Infinite scroll | Is the scroll-fire directive safe to use for infinite scroll, or is Intersection Observer the only supported path? | Intersection Observer is the path; scroll-fire is for thresholds | [27](./27-ui-directives-and-composables.md) | Phase 5 |
+| OQ-EDT-01 | Rich Editor | Which `QEditor` features are in 1.0 (for example, fonts, tables, images, source view)? | Blocks, marks, lists, links, images, and code block in 1.0; tables and source view post-1.0 | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 5 |
+| OQ-EDT-02 | Rich Editor | Does the document model use a Rust crate, or a Penoos-owned tree? | Penoos-owned tree; no runtime dependency (D3) | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 5 |
+| OQ-EDT-03 | Rich Editor | Does the sanitizer use a maintained crate or only Penoos code? | Evaluate one crate against the corpus; ship only if it passes all cases | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 10 |
+| OQ-EDT-04 | Rich Editor | Which export formats are first-class? | JSON and HTML in 1.0; Markdown import and export in 1.x | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 5 |
+| OQ-EDT-05 | Rich Editor | Is real-time collaboration in the roadmap for 1.x? | Not in 1.x; the schema keeps block IDs for later | [28](./28-rich-editor-and-onscreen-keyboard.md) | Post-1.0 |
+| OQ-KBD-01 | Onscreen keyboard | Drawn keyboard, system keyboard, or both by default? | System keyboard by default; drawn keyboard for kiosk and TV | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 16 |
+| OQ-KBD-02 | Onscreen keyboard | Which language packs ship in the first release? | English, Persian, Arabic, and one CJK pack as the reference set | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 16 |
+| OQ-KBD-03 | Onscreen keyboard | Is IME a plugin contract in 1.0 or after 1.0? | After 1.0; 1.0 supports the system IME only | [28](./28-rich-editor-and-onscreen-keyboard.md) | Phase 16 |
 
 ### Epic 6 — Tooling, CLI, and devtools
 
@@ -173,10 +195,10 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | Epic | Decisions and R-items | Open questions |
 |------|-----------------------|----------------|
 | 1 Core, reactivity, router | R1, R2, R10 | 5 |
-| 2 Platform and web APIs | D3 | 3 |
+| 2 Platform and web APIs | D3 | 11 |
 | 3 Rendering, displays, hosts | D2 | 6 |
 | 4 Rendering modes and server | R4 | 1 |
-| 5 UI kit, theming, components | D4 | 19 |
+| 5 UI kit, theming, components | D4 | 33 |
 | 6 Tooling and devtools | R8, R11 | 6 |
 | 7 Extensibility, testing, docs | R5, R12 | 6 |
 | 8 PDF subsystem | R14 | 2 |
@@ -185,10 +207,11 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 | 11 Quality, security, a11y, energy | R6, R9, R15 | 4 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 55 open questions.
+Total: 4 decisions, 15 recommendations, 77 open questions.
 
 ## 5. Change log for this document
 
+- 0.7.0 (2026-11-29): OQ-API-01 to OQ-API-08 added to Epic 2 for the browser API catalog (doc 26). OQ-UIX-01 to OQ-UIX-05 added to Epic 5 for directives and composables (doc 27). OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 added to Epic 5 for the Rich Editor and onscreen keyboard (doc 28). OQ-CAT-04 added to Epic 5 for the priorities of the 16 proposed catalog components (doc 25 0.2.0). Total open questions 77. Decisions D1 to D4 and recommendations R1 to R15 are unchanged.
 - 0.6.0 (2026-11-28): OQ-LINT-01 and OQ-LINT-02 added for the view formatter and the lint language server (Epic 6). Total open questions 55.
 - 0.5.0 (2026-11-28): OQ-MOD-01 to OQ-MOD-03 added for module instances, signing, and registry slots (Epic 7). OQ-TEST-01 added for the JS test runner and E2E tool (Epic 7). OQ-DEP-01 and OQ-DEP-02 added for the server target and packaging format (Epic 6). Total open questions 53.
 - 0.4.0 (2026-11-28): OQ-FORM-01, OQ-ICON-01, OQ-DND-01, OQ-RTL-01, and OQ-TIME-01 added for forms, icons, reordering, RTL, and Temporal. Total open questions 47.

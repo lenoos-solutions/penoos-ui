@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-11-29 |
 
 ## 1. Vision
 
@@ -128,6 +128,11 @@ or only the DOM/web-API layer) inside an existing project.
 - FR-37 (P0): Dark, light, and system themes from design tokens, with high-contrast and reduced-motion variants and customizable, configurable interfaces.
 - FR-38 (P0): A component catalog where every component has a title, description, preview image, reactive hook use, and event handling.
 - FR-39 (P0): Keyboard, mouse, touch, network, upload, download, stream, file, storage, permission, and location events are handled by components and documented in the catalog.
+- FR-40 (P1): Browser APIs from [26](./26-web-platform-api-catalog.md) §2 are exposed as typed Rust modules with a support tier and a fallback for each. Penoos utilities from 26 §3 are built on them.
+- FR-41 (P0): A responsive layout primitive with breakpoint tokens, a layout switch, and a media-query composable, so one component tree adapts to the viewport and container (see [25](./25-ui-components-catalog.md) Responsive).
+- FR-42 (P1): Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) and behavior composables (timing, events, media, transport) from [27](./27-ui-directives-and-composables.md), each with a keyboard or single-pointer alternative.
+- FR-43 (P1): A pluggable WYSIWYG rich editor with a sanitized document model and accessible toolbar (see [28](./28-rich-editor-and-onscreen-keyboard.md) §2).
+- FR-44 (P2): An onscreen keyboard with multi-language layouts, docked and standalone modes, and IME support through the system input method (see 28 §3).
 
 ## 6. Non-functional requirements (quality attributes)
 

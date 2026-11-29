@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Popup edit mockup</title>
+<desc id="d">A table cell showing a value with an edit icon, and a popup panel beside it with an input, a save button, and a cancel button.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Popup edit</text>
+<rect x="24" y="50" width="200" height="40" rx="6" fill="#f4f4f5"/>
+<text x="36" y="75" font-size="12" fill="#18181b">Quarterly target</text>
+<text x="196" y="75" font-size="12" fill="#2563eb">Edit</text>
+<rect x="24" y="92" width="200" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="117" font-size="12" fill="#18181b">Owner</text>
+<text x="196" y="117" font-size="12" fill="#2563eb">Edit</text>
+<rect x="240" y="76" width="216" height="150" rx="10" fill="#ffffff" stroke="#d4d4d8"/>
+<path d="M258 226 L270 226 L264 220 Z" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="256" y="100" font-size="12" font-weight="600" fill="#18181b">Quarterly target</text>
+<rect x="256" y="112" width="184" height="30" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="266" y="131" font-size="12" fill="#18181b">1200</text>
+<rect x="256" y="190" width="84" height="26" rx="6" fill="#2563eb"/>
+<text x="298" y="207" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">Save</text>
+<rect x="348" y="190" width="92" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="394" y="207" font-size="11" text-anchor="middle" fill="#18181b">Cancel</text>
+<text x="24" y="250" font-size="11" fill="#71717a">The popup traps focus while open. Escape cancels and restores focus.</text>
+<text x="24" y="266" font-size="11" fill="#71717a">Save runs validation first. Errors appear next to the input.</text>
+</g>
+</svg>

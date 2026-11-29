@@ -3,8 +3,8 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.8.0                     |
-| Last updated | 2026-11-28                |
+| Version      | 0.9.0                     |
+| Last updated | 2026-11-29                |
 | Owner        | Architecture working group |
 
 These documents describe a proposed high-level architecture for **Penoos UI**, a Rust-first UI framework
@@ -41,7 +41,10 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 22 | [Providers, localization and access control](./22-providers-i18n-and-access.md) | Theme, locale, layout, and ACL providers, i18n and formatting, `can:` directive, route and action authorization |
 | 23 | [Modules and micro-frontends](./23-modules-and-micro-frontends.md)   | Module manifest, lazy and runtime loading, composition, shared singletons, failure and recovery, module tests |
 | 24 | [Build, package, deploy and CI/CD](./24-build-package-deploy-and-cicd.md) | Build outputs, packages, Docker, Kubernetes, release and rollback, GitHub and GitLab pipelines |
-| —  | [UI components catalog](./ui-components-catalog.md)                  | Every component with name, description, behavior, variations, and mockup (`mockups/catalog/`) |
+| 25 | [UI components catalog](./25-ui-components-catalog.md)               | Every component with name, description, behavior, variations, and mockup (`mockups/catalog/`) |
+| 26 | [Web platform and Penoos API catalog](./26-web-platform-api-catalog.md) | About 60 browser APIs (input, media, storage, networking, PWA, files, a11y) and Penoos utilities (clickaway, shortcuts, undo and redo, thumbnails) with tiers and fallbacks |
+| 27 | [UI directives and composables](./27-ui-directives-and-composables.md) | Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) and composables (timers, events, media query, transport, meta, drop zone) |
+| 28 | [Rich editor and onscreen keyboard](./28-rich-editor-and-onscreen-keyboard.md) | Pluggable WYSIWYG rich editor and multi-language onscreen keyboard with accessibility and security rules |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 

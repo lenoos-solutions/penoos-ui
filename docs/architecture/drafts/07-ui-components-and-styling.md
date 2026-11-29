@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.3.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -17,7 +17,7 @@ Both models use the same source of truth in the repository, so they cannot drift
 
 rust-ui's [component catalogue](https://rust-ui.com/docs/components) (accordion, dialog, data table, combobox, toast, date picker, and others) is the reference scope for the P0/P1 component list below. The reference set is a **target list**, not a commitment to copy any specific implementation or design.
 
-Each component has a catalog entry in [ui-components-catalog.md](./ui-components-catalog.md) with its name, title, description, behavior, variations, and an SVG mockup under [mockups/catalog/](./mockups/catalog/). The catalog table of contents links to every entry.
+Each component has a catalog entry in [25-ui-components-catalog.md](./25-ui-components-catalog.md) with its name, title, description, behavior, variations, and an SVG mockup under [mockups/catalog/](./mockups/catalog/). The catalog table of contents links to every entry.
 
 ## 2. Component anatomy
 

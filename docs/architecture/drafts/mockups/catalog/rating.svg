@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Rating mockup</title>
+<desc id="d">A five-star rating with three stars filled, a half-star variant, and a read-only summary with the average and a count.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Rating</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Interactive</text>
+<g font-size="28" fill="#d97706">
+<text x="24" y="100">&#9733;</text>
+<text x="56" y="100">&#9733;</text>
+<text x="88" y="100">&#9733;</text>
+<text x="120" y="100" fill="#d4d4d8">&#9733;</text>
+<text x="152" y="100" fill="#d4d4d8">&#9733;</text>
+</g>
+<text x="24" y="124" font-size="11" fill="#71717a">Three of five selected</text>
+<text x="24" y="150" font-size="11" fill="#71717a">Half values</text>
+<g font-size="28" fill="#d97706">
+<text x="24" y="176">&#9733;</text>
+<text x="56" y="176">&#9733;</text>
+<text x="88" y="176">&#9733;</text>
+<text x="120" y="176">&#9733;</text>
+<text x="152" y="176" fill="#d4d4d8">&#9733;</text>
+</g>
+<text x="24" y="200" font-size="11" fill="#71717a">Value 3.5 shown with a half star</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Read only</text>
+<text x="256" y="100" font-size="32" font-weight="700" fill="#18181b">4.2</text>
+<g font-size="16" fill="#d97706">
+<text x="310" y="98">&#9733;</text>
+<text x="330" y="98">&#9733;</text>
+<text x="350" y="98">&#9733;</text>
+<text x="370" y="98">&#9733;</text>
+<text x="390" y="98" fill="#d4d4d8">&#9733;</text>
+</g>
+<text x="256" y="122" font-size="11" fill="#71717a">128 reviews</text>
+<text x="24" y="250" font-size="11" fill="#71717a">Arrow keys change the value. Each star has an accessible name.</text>
+<text x="24" y="266" font-size="11" fill="#71717a">Color is not the only signal: filled and empty shapes differ.</text>
+</g>
+</svg>
