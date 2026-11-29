@@ -119,3 +119,151 @@ fn dropping_websocket_detaches_handlers() {
     // Handlers are detached on drop. The callback must not run afterwards.
     assert_eq!(calls.get(), 0);
 }
+
+#[wasm_bindgen_test]
+fn websocket_send_bytes_fails_when_not_open() {
+    let socket =
+        penoos_web_api::WebSocket::connect("ws://127.0.0.1:1/", |_| {}).expect("URL is valid");
+    assert!(matches!(
+        socket.send_bytes(&[1, 2, 3]),
+        Err(penoos_web_api::SocketError::Send(_))
+    ));
+}
+
+#[wasm_bindgen_test]
+async fn reconnecting_socket_stops_after_policy_limit() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use penoos_web_api::{ReconnectPolicy, ReconnectingSocket, SocketEvent};
+
+    let closes = Rc::new(Cell::new(0_u32));
+    let counter = Rc::clone(&closes);
+    // One retry at 1 ms, then give up. Port 1 refuses every attempt.
+    let policy = ReconnectPolicy::new(1, 1, Some(1));
+    let _socket = ReconnectingSocket::connect("ws://127.0.0.1:1/", policy, move |event| {
+        if matches!(event, SocketEvent::Close { .. }) {
+            counter.set(counter.get() + 1);
+        }
+    })
+    .expect("URL is valid");
+
+    // Browsers differ in how long a refused handshake takes to report, so poll with a deadline.
+    for _ in 0..100 {
+        if closes.get() >= 2 {
+            break;
+        }
+        sleep_ms(20).await;
+    }
+    assert_eq!(closes.get(), 2, "one initial attempt plus one retry");
+    sleep_ms(100).await;
+    assert_eq!(closes.get(), 2, "no retries after the limit");
+}
+
+#[wasm_bindgen_test]
+fn dom_creates_styles_and_queries_elements() {
+    use penoos_web_api::{body, query, Element};
+
+    let host = Element::create("div").expect("create div");
+    host.set_attribute("data-penoos", "dom-test")
+        .expect("attribute");
+    host.set_text("hello");
+    host.add_class("card").expect("class");
+    assert_eq!(host.text().as_deref(), Some("hello"));
+    assert_eq!(host.attribute("data-penoos").as_deref(), Some("dom-test"));
+    assert!(host.has_class("card"));
+    host.remove_class("card").expect("remove class");
+    assert!(!host.has_class("card"));
+
+    let root = Element::create("section").expect("section");
+    root.set_attribute("id", "penoos-dom-test").expect("id");
+    body().expect("body").append_child(&root).expect("append");
+    assert!(query("#penoos-dom-test").expect("valid selector").is_some());
+    assert!(query("[").is_err(), "invalid selector is an error");
+    root.remove();
+    assert!(query("#penoos-dom-test").expect("valid selector").is_none());
+}
+
+#[wasm_bindgen_test]
+fn listener_stops_firing_after_drop() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use penoos_web_api::{Element, Listener};
+
+    let target = Element::create("button").expect("button");
+    let calls = Rc::new(Cell::new(0));
+    let counter = Rc::clone(&calls);
+    let listener = Listener::attach(target.raw(), "click", move |_| {
+        counter.set(counter.get() + 1);
+    })
+    .expect("attach");
+    target
+        .raw()
+        .dispatch_event(&web_sys::Event::new("click").unwrap())
+        .unwrap();
+    assert_eq!(calls.get(), 1);
+    drop(listener);
+    target
+        .raw()
+        .dispatch_event(&web_sys::Event::new("click").unwrap())
+        .unwrap();
+    assert_eq!(calls.get(), 1, "dropped listener must not fire");
+}
+
+#[wasm_bindgen_test]
+async fn dropped_timeout_never_fires() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use penoos_web_api::Timeout;
+
+    let fired = Rc::new(Cell::new(false));
+    let flag = Rc::clone(&fired);
+    let timer = Timeout::after(10, move || flag.set(true)).expect("timeout");
+    drop(timer);
+    sleep_ms(50).await;
+    assert!(!fired.get());
+}
+
+#[wasm_bindgen_test]
+fn history_push_replace_and_read_path() {
+    use penoos_web_api::History;
+
+    let history = History::current().expect("history");
+    let original = history.path().expect("path");
+    history.push("/penoos-history-test").expect("push");
+    assert_eq!(history.path().expect("path"), "/penoos-history-test");
+    history
+        .replace("/penoos-history-replaced")
+        .expect("replace");
+    assert_eq!(history.path().expect("path"), "/penoos-history-replaced");
+    history.replace(&original).expect("restore");
+}
+
+#[wasm_bindgen_test]
+fn media_query_reports_match_state() {
+    use penoos_web_api::MediaQuery;
+
+    let everything = MediaQuery::new("(min-width: 0px)").expect("query");
+    assert!(everything.matches());
+    let nothing = MediaQuery::new("(max-width: 0px)").expect("query");
+    assert!(!nothing.matches());
+}
+
+#[wasm_bindgen_test]
+async fn indexed_db_round_trip_survives_commit() {
+    use penoos_web_api::IndexedDb;
+
+    let db = IndexedDb::open("penoos-web-api-test", "kv")
+        .await
+        .expect("open");
+    db.put("alpha", "1").await.expect("put");
+    db.put("beta", "2").await.expect("put");
+    assert_eq!(db.get("alpha").await.expect("get").as_deref(), Some("1"));
+    assert_eq!(db.get("missing").await.expect("get"), None);
+    assert_eq!(db.keys().await.expect("keys"), vec!["alpha", "beta"]);
+    db.delete("alpha").await.expect("delete");
+    assert_eq!(db.get("alpha").await.expect("get"), None);
+    db.delete("beta").await.expect("delete");
+}

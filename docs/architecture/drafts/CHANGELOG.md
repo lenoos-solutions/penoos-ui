@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.29.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 complete except step 6: `penoos-web-api` gains `WebSocket` binary frames, `ReconnectingSocket` (socket plus policy, timer-driven retries), `IndexedDb`, DOM helpers, `Listener`, `Timeout`/`Interval`, `History`, and `MediaQuery`. Browser tests: 15, passing in Chrome and Firefox.
+- Implementation, Phase 2 exit gate: `examples/platform-sample` (`penoos-platform-sample`). Its logic (fetch with cache fallback, socket event log) is generic over the ports. Host tests use fakes; browser tests use the real adapters.
+
+### Changed
+
+- Doc 10 Phase 2: steps 2, 3, and 5 marked done. Step 6 (module-swap spike) deferred to the start of Phase 4 with the reason stated. Roadmap version 0.17.0.
+- Firefox: the browser tests now pass in Firefox. The runner still exits non-zero after teardown because the local geckodriver is a snap; this is documented as an environment gap.
+
 ## [0.28.0] - 2026-11-29
 
 ### Added

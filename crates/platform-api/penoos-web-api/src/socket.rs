@@ -1,17 +1,18 @@
 //! Browser `WebSocket` client with callback delivery and drop-based cleanup.
 //!
-//! Text frames are delivered as [`SocketEvent::Text`]. Binary frames are not
-//! delivered yet; they are ignored and listed as a gap in the crate README.
-//! Dropping a [`WebSocket`] detaches its handlers and closes the connection,
-//! so no callback can fire after the owner is gone.
+//! Text frames arrive as [`SocketEvent::Text`] and binary frames as
+//! [`SocketEvent::Binary`]. Dropping a [`WebSocket`] detaches its handlers and
+//! closes the connection, so no callback can fire after the owner is gone.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use js_sys::Uint8Array;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{CloseEvent, ErrorEvent, MessageEvent, WebSocket as RawSocket};
+use web_sys::{BinaryType, CloseEvent, ErrorEvent, MessageEvent, WebSocket as RawSocket};
 
+use crate::error::describe;
 /// Events delivered to the callback passed to [`WebSocket::connect`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SocketEvent {
@@ -19,6 +20,8 @@ pub enum SocketEvent {
     Open,
     /// A text frame arrived.
     Text(String),
+    /// A binary frame arrived.
+    Binary(Vec<u8>),
     /// A transport error occurred. The browser gives no detail here; a `Close` follows.
     Error,
     /// The connection closed.
@@ -74,6 +77,8 @@ impl WebSocket {
         on_event: impl FnMut(SocketEvent) + 'static,
     ) -> Result<Self, SocketError> {
         let raw = RawSocket::new(url).map_err(|e| SocketError::InvalidUrl(describe(&e)))?;
+        // Binary frames arrive as ArrayBuffer so they can be copied into a Vec<u8>.
+        raw.set_binary_type(BinaryType::Arraybuffer);
         let handler: Handler = Rc::new(RefCell::new(Box::new(on_event)));
 
         let on_open = {
@@ -83,8 +88,8 @@ impl WebSocket {
         let on_message = {
             let handler = Rc::clone(&handler);
             Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
-                if let Some(text) = event.data().as_string() {
-                    (handler.borrow_mut())(SocketEvent::Text(text));
+                if let Some(event) = decode_message(&event.data()) {
+                    (handler.borrow_mut())(event);
                 }
             })
         };
@@ -135,6 +140,17 @@ impl WebSocket {
             .map_err(|e| SocketError::Send(describe(&e)))
     }
 
+    /// Sends a binary frame.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SocketError::Send`] when the socket is not open.
+    pub fn send_bytes(&self, bytes: &[u8]) -> Result<(), SocketError> {
+        self.raw
+            .send_with_u8_array(bytes)
+            .map_err(|e| SocketError::Send(describe(&e)))
+    }
+
     /// Starts the closing handshake. The `Close` event arrives later.
     pub fn close(&self) {
         // Closing a socket that is already closed is a no-op in browsers, so the result is ignored.
@@ -152,6 +168,11 @@ impl Drop for WebSocket {
     }
 }
 
-fn describe(value: &JsValue) -> String {
-    value.as_string().unwrap_or_else(|| format!("{value:?}"))
+/// Maps a message payload to an event. Payloads that are neither text nor `ArrayBuffer` are dropped.
+fn decode_message(data: &JsValue) -> Option<SocketEvent> {
+    if let Some(text) = data.as_string() {
+        return Some(SocketEvent::Text(text));
+    }
+    data.dyn_ref::<js_sys::ArrayBuffer>()
+        .map(|buffer| SocketEvent::Binary(Uint8Array::new(buffer).to_vec()))
 }

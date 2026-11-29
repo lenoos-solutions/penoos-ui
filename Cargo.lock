@@ -142,6 +142,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-platform-sample"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "penoos-platform",
+ "penoos-runtime",
+ "penoos-web-api",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
+
+[[package]]
 name = "penoos-reactive"
 version = "0.1.0"
 
