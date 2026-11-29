@@ -18,6 +18,7 @@ struct Record {
     text: Option<String>,
     attrs: BTreeMap<String, String>,
     classes: BTreeSet<String>,
+    parent: Option<RecordedNode>,
     children: Vec<RecordedNode>,
     listeners: Vec<(String, Handler)>,
 }
@@ -130,6 +131,36 @@ impl Renderer for RecordingRenderer {
     }
 
     fn append_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {
-        self.nodes[parent.0].children.push(*child);
+        self.insert_before(parent, child, None);
+    }
+
+    fn insert_before(
+        &mut self,
+        parent: &RecordedNode,
+        child: &RecordedNode,
+        anchor: Option<&RecordedNode>,
+    ) {
+        self.detach(child);
+        let siblings = &mut self.nodes[parent.0].children;
+        let index = anchor
+            .and_then(|a| siblings.iter().position(|s| s == a))
+            .unwrap_or(siblings.len());
+        siblings.insert(index, *child);
+        self.nodes[child.0].parent = Some(*parent);
+    }
+
+    fn remove_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {
+        if self.nodes[child.0].parent == Some(*parent) {
+            self.detach(child);
+        }
+    }
+}
+
+impl RecordingRenderer {
+    /// Removes `child` from its current parent, if it has one.
+    fn detach(&mut self, child: &RecordedNode) {
+        if let Some(old) = self.nodes[child.0].parent.take() {
+            self.nodes[old.0].children.retain(|c| c != child);
+        }
     }
 }

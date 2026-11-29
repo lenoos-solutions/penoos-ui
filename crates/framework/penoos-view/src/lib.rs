@@ -10,9 +10,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+pub mod block;
 pub mod props;
 pub mod testing;
 
+pub use block::{for_each, show, switch, Branch};
 pub use props::PropsError;
 
 /// The operations a backend must provide to build and update a view.
@@ -34,6 +36,17 @@ pub trait Renderer: 'static {
     fn add_listener(&mut self, node: &Self::Node, event: &str, handler: Box<dyn FnMut()>);
     /// Appends `child` as the last child of `parent`.
     fn append_child(&mut self, parent: &Self::Node, child: &Self::Node);
+    /// Inserts `child` into `parent` before `anchor`, or at the end when `anchor` is `None`.
+    ///
+    /// A node that already has a parent is moved, so the backend must detach it first.
+    fn insert_before(
+        &mut self,
+        parent: &Self::Node,
+        child: &Self::Node,
+        anchor: Option<&Self::Node>,
+    );
+    /// Removes `child` from `parent`. The node stays alive so it can be reinserted.
+    fn remove_child(&mut self, parent: &Self::Node, child: &Self::Node);
 }
 
 /// A renderer shared by a view and the effects that update it.
@@ -77,6 +90,21 @@ pub fn add_listener<R: Renderer>(
 /// Appends a child node through the shared renderer.
 pub fn append_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
     r.borrow_mut().append_child(parent, child);
+}
+
+/// Inserts a child before an anchor through the shared renderer.
+pub fn insert_before<R: Renderer>(
+    r: &Shared<R>,
+    parent: &R::Node,
+    child: &R::Node,
+    anchor: Option<&R::Node>,
+) {
+    r.borrow_mut().insert_before(parent, child, anchor);
+}
+
+/// Removes a child through the shared renderer.
+pub fn remove_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
+    r.borrow_mut().remove_child(parent, child);
 }
 
 /// A view that has been built by a renderer.

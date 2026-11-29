@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.34.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 3 (keyed and conditional blocks): `show`, `switch`, and `for_each` in `penoos-view`, with `insert_before` and `remove_child` added to the `Renderer` trait. Behavior tests cover toggling, arm switching, node identity after reorder, effect disposal on removal, re-rendering of changed values, and duplicate-key panics.
+
+### Changed
+
+- Roadmap (v0.21.0): Phase 3 step 3 is done.
+- Doc 05 (v0.6.4): implementation status for step 3 added under §2.1.
+- Drafts index version 0.34.0.
+
 ## [0.33.0] - 2026-11-29
 
 ### Changed

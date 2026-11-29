@@ -216,6 +216,9 @@ dependencies = [
 [[package]]
 name = "penoos-view"
 version = "0.1.0"
+dependencies = [
+ "penoos-reactive",
+]
 
 [[package]]
 name = "penoos-web-api"
