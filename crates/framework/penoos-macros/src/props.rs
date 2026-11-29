@@ -11,6 +11,7 @@ struct Field {
     ident: Ident,
     ty: Type,
     default: Option<Expr>,
+    validate: Option<Expr>,
 }
 
 pub fn expand(input: &DeriveInput) -> Result<TokenStream2> {
@@ -46,18 +47,31 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream2> {
 
     let idents: Vec<&Ident> = fields.iter().map(|f| &f.ident).collect();
     let types: Vec<&Type> = fields.iter().map(|f| &f.ty).collect();
-    let values = fields.iter().map(|f| {
+    let locals = fields.iter().map(|f| {
         let id = &f.ident;
         match &f.default {
-            Some(expr) => quote! { self.#id.unwrap_or_else(|| #expr) },
-            None if is_option(&f.ty) => quote! { self.#id.unwrap_or_default() },
+            Some(expr) => quote! { let #id = self.#id.unwrap_or_else(|| #expr); },
+            None if is_option(&f.ty) => quote! { let #id = self.#id.unwrap_or_default(); },
             None => quote! {
-                self.#id.ok_or_else(|| ::penoos_view::PropsError::missing(
+                let #id = self.#id.ok_or_else(|| ::penoos_view::PropsError::missing(
                     #name_text,
                     stringify!(#id),
-                ))?
+                ))?;
             },
         }
+    });
+    let checks = fields.iter().filter_map(|f| {
+        let id = &f.ident;
+        let validator = f.validate.as_ref()?;
+        Some(quote! {
+            if let ::core::result::Result::Err(message) = (#validator)(&#id) {
+                return ::core::result::Result::Err(::penoos_view::PropsError::invalid(
+                    #name_text,
+                    stringify!(#id),
+                    message,
+                ));
+            }
+        })
     });
 
     Ok(quote! {
@@ -83,10 +97,13 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream2> {
                 }
             )*
 
-            /// Builds the props, or returns `PropsError` for the first missing required prop.
+            /// Builds the props. Returns `PropsError` for the first missing required prop or
+            /// the first field whose validator rejects its value.
             #vis fn build(self) -> ::core::result::Result<#name, ::penoos_view::PropsError> {
+                #( #locals )*
+                #( #checks )*
                 ::core::result::Result::Ok(#name {
-                    #( #idents: #values, )*
+                    #( #idents, )*
                 })
             }
         }
@@ -99,13 +116,17 @@ fn parse_field(field: &syn::Field) -> Result<Field> {
         .clone()
         .ok_or_else(|| Error::new_spanned(field, "expected a named field"))?;
     let mut default = None;
+    let mut validate = None;
     for attr in field.attrs.iter().filter(|a| a.path().is_ident("prop")) {
         attr.parse_nested_meta(|meta| {
             if meta.path.is_ident("default") {
                 default = Some(meta.value()?.parse::<Expr>()?);
                 Ok(())
+            } else if meta.path.is_ident("validate") {
+                validate = Some(meta.value()?.parse::<Expr>()?);
+                Ok(())
             } else {
-                Err(meta.error("unknown prop option; expected `default = expr`"))
+                Err(meta.error("unknown prop option; expected `default = expr` or `validate = fn`"))
             }
         })?;
     }
@@ -113,6 +134,7 @@ fn parse_field(field: &syn::Field) -> Result<Field> {
         ident,
         ty: field.ty.clone(),
         default,
+        validate,
     })
 }
 

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.8      |
+| Version      | 0.6.9      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -75,7 +75,7 @@ Scopes are a tree. Disposing a parent disposes all children. The router, error b
 ### 2.1 Props
 
 - Declared with `#[derive(Props)]` on a typed struct. A field is required unless it is `Option<T>` or has `#[prop(default = ...)]`.
-- Implementation status (Phase 3 step 2): `#[derive(Props)]` generates a `<Name>Builder` whose `build()` returns `PropsError` for the first missing required prop. The read-only `Prop<T>` handles, validation, and reactive prop updates follow in step 7.
+- Implementation status (Phase 3 step 2): `#[derive(Props)]` generates a `<Name>Builder` whose `build()` returns `PropsError` for the first missing required prop. Validation is added in step 7 with `#[prop(validate = fn)]`, where `fn(&T) -> Result<(), String>`. The read-only `Prop<T>` handles and reactive prop updates follow in step 7.
 - Implementation status (Phase 3 step 3): `show`, `switch`, and `for_each` in `penoos-view`. Each branch or item is built in its own scope, and the scope is disposed when the branch or item is removed. `for_each` keys items by a unique key, rebuilds an item whose value changed, and keeps the node of an unchanged item. Reordering re-inserts retained nodes, which is O(n) per update. Macro syntax (`<Show>`, `<For>`) follows in step 6.
 - Implementation status (Phase 3 step 4): `boundary` in `penoos-view` catches a panic from the synchronous build of a subtree. The boundary disposes that subtree's scope and renders a fallback that receives the message. Panics in effects that run later are not caught here. Those errors are returned as `Result` values by the data source.
 - Implementation status (Phase 3 step 5): `penoos-backend-web` implements `Renderer` over `web-sys`. Event handlers are `FnMut()`, and the renderer stores each closure with its target and event name. When `remove_child` detaches a subtree, it calls `removeEventListener` for every listener inside that subtree and drops the closure. A browser test checks the release. Cleanup on scope disposal, which would also cover nodes removed without `remove_child`, follows in step 7.

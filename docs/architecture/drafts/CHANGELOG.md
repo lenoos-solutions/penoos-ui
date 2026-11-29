@@ -3,6 +3,19 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.39.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 7 (validated props): `#[prop(validate = fn)]` on a `#[derive(Props)]` field calls `fn(&T) -> Result<(), String>` after the values are set. A rejected value makes `build()` return `PropsError::invalid`, which has `reason()` and a message that names the prop. Tests cover a rejected value, a default that is validated, and an accepted value.
+
+### Changed
+
+- `PropsError` now has a reason. `missing` is unchanged, and `reason()` returns `None` for a missing prop.
+- Roadmap (v0.26.0): validated props are done in step 7. Step 2 notes the change.
+- Doc 05 (v0.6.9): step 2 status points to the validator.
+- Drafts index version 0.39.0.
+
 ## [0.38.0] - 2026-11-29
 
 ### Fixed
