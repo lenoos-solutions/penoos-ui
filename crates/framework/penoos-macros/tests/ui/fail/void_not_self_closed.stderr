@@ -1,0 +1,5 @@
+error: void element `input` must be self-closing; write `<input />`
+ --> tests/ui/fail/void_not_self_closed.rs:6:28
+  |
+6 |     let _ = mount(view! { <input type="text"> }, RecordingRenderer::new());
+  |                            ^^^^^

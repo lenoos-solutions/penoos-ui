@@ -1,0 +1,99 @@
+//! Renderer-agnostic view runtime. It is the target of the `view!` macro.
+//!
+//! A view is a closure that builds the static node tree once through a [`Renderer`]. The
+//! dynamic parts (text, attributes, classes) are bound to signals by effects that the macro
+//! creates. Each binding updates only its own node, so there is no re-render of the tree.
+//!
+//! The runtime depends on no DOM. Backends such as `penoos-backend-web` implement [`Renderer`],
+//! and [`testing::RecordingRenderer`] implements it for host tests.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub mod testing;
+
+/// The operations a backend must provide to build and update a view.
+pub trait Renderer: 'static {
+    /// Handle to a node owned by the backend.
+    type Node: Clone + 'static;
+
+    /// Creates an element with the given tag name.
+    fn create_element(&mut self, tag: &str) -> Self::Node;
+    /// Creates a text node.
+    fn create_text(&mut self, text: &str) -> Self::Node;
+    /// Replaces the text of a text node.
+    fn set_text(&mut self, node: &Self::Node, text: &str);
+    /// Sets an attribute on an element.
+    fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
+    /// Adds or removes a class on an element.
+    fn set_class(&mut self, node: &Self::Node, class: &str, enabled: bool);
+    /// Registers a handler for an event on an element.
+    fn add_listener(&mut self, node: &Self::Node, event: &str, handler: Box<dyn FnMut()>);
+    /// Appends `child` as the last child of `parent`.
+    fn append_child(&mut self, parent: &Self::Node, child: &Self::Node);
+}
+
+/// A renderer shared by a view and the effects that update it.
+pub type Shared<R> = Rc<RefCell<R>>;
+
+/// Creates an element through the shared renderer.
+pub fn create_element<R: Renderer>(r: &Shared<R>, tag: &str) -> R::Node {
+    r.borrow_mut().create_element(tag)
+}
+
+/// Creates a text node through the shared renderer.
+pub fn create_text<R: Renderer>(r: &Shared<R>, text: &str) -> R::Node {
+    r.borrow_mut().create_text(text)
+}
+
+/// Replaces the text of a text node through the shared renderer.
+pub fn set_text<R: Renderer>(r: &Shared<R>, node: &R::Node, text: &str) {
+    r.borrow_mut().set_text(node, text);
+}
+
+/// Sets an attribute through the shared renderer.
+pub fn set_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str, value: &str) {
+    r.borrow_mut().set_attribute(node, name, value);
+}
+
+/// Adds or removes a class through the shared renderer.
+pub fn set_class<R: Renderer>(r: &Shared<R>, node: &R::Node, class: &str, enabled: bool) {
+    r.borrow_mut().set_class(node, class, enabled);
+}
+
+/// Registers an event handler through the shared renderer.
+pub fn add_listener<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    event: &str,
+    handler: Box<dyn FnMut()>,
+) {
+    r.borrow_mut().add_listener(node, event, handler);
+}
+
+/// Appends a child node through the shared renderer.
+pub fn append_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
+    r.borrow_mut().append_child(parent, child);
+}
+
+/// A view that has been built by a renderer.
+pub struct Mounted<R: Renderer> {
+    /// The renderer that owns the nodes. Effects keep a clone of it.
+    pub renderer: Shared<R>,
+    /// The root node of the view.
+    pub root: R::Node,
+}
+
+/// Builds a view with `renderer` and returns the mounted result.
+///
+/// Create the view inside a `penoos_reactive::Scope` so that its effects are disposed with
+/// the scope.
+pub fn mount<R, F>(build: F, renderer: R) -> Mounted<R>
+where
+    R: Renderer,
+    F: FnOnce(&Shared<R>) -> R::Node,
+{
+    let renderer = Rc::new(RefCell::new(renderer));
+    let root = build(&renderer);
+    Mounted { renderer, root }
+}

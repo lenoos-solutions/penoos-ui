@@ -1,0 +1,24 @@
+[package]
+name = "penoos-macros"
+description = "Procedural macros for Penoos UI: the view! template macro with compile-time element checks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", default-features = false, features = ["full", "parsing", "printing", "proc-macro", "clone-impls"] }
+
+[dev-dependencies]
+penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
+penoos-view = { path = "../penoos-view", version = "0.1.0" }
+trybuild = "1"
+
+[lints]
+workspace = true

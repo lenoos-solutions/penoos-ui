@@ -1,0 +1,5 @@
+error: view! takes exactly one root node
+ --> tests/ui/fail/multiple_roots.rs:6:38
+  |
+6 |     let _ = mount(view! { <div></div><span></span> }, RecordingRenderer::new());
+  |                                      ^

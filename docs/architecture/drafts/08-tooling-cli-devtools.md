@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.5.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -109,7 +109,7 @@ flowchart LR
 
 Macro rules:
 
-- Every macro has a documented expansion example in its rustdoc and a snapshot test of the expansion.
+- Every macro has a documented expansion example in its rustdoc and a snapshot test of the expansion. Status: `view!` behavior is covered by runtime tests against `penoos-view`'s recording renderer, and compile errors by `trybuild`. Expansion snapshots are not yet implemented (Phase 3 step 6).
 - Macros produce compile errors with spans pointing at the user's code. Error message tests use `trybuild`, as a dev-only dependency.
 - Macros never call the network or read files outside the crate.
 - `view!` checks element and attribute names against the HTML and SVG catalogues at compile time. Custom elements are allowed with a `custom:` prefix.

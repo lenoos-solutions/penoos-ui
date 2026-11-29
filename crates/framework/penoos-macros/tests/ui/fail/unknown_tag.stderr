@@ -1,0 +1,5 @@
+error: unknown HTML element `blink`; use `custom:blink` for a custom element
+ --> tests/ui/fail/unknown_tag.rs:6:28
+  |
+6 |     let _ = mount(view! { <blink>"x"</blink> }, RecordingRenderer::new());
+  |                            ^^^^^

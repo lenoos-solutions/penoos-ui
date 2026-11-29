@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.18.0      |
+| Version      | 0.19.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -92,7 +92,7 @@ Exit gate: met. Each P0 module has browser tests, and `examples/platform-sample`
 **Goal**: components render in the browser with fine-grained updates.
 
 Steps:
-1. `view!` macro with compile-time element checks and bindings.
+1. `view!` macro with compile-time element checks and bindings. Done: `penoos-macros` (parser, expansion, catalogue) and `penoos-view` (renderer trait, mount, recording renderer). Behavior tests and `trybuild` compile-fail tests pass.
 2. `#[component]` and `#[derive(Props)]`.
 3. Keyed and conditional blocks (`For`, `Show`, `Switch`).
 4. Error boundary on web.

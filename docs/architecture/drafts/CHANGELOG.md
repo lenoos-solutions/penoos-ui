@@ -3,6 +3,19 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.31.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 1 (`view!` macro): `penoos-macros` (proc macro, parser, expansion, and HTML element catalogue) and `penoos-view` (renderer trait, `mount`, and a recording renderer for host tests). Behavior tests cover text, attribute, class, listener, and custom element bindings. `trybuild` tests cover unknown elements, mismatched closing tags, multiple roots, and non-self-closed void elements.
+
+### Changed
+
+- Doc 10 (v0.19.0): Phase 3 step 1 is done.
+- Doc 02 (v0.4.0): the view example matches the implemented grammar. Braced values, `get()` reads, argument-less handlers, and self-closed void elements are recorded as implementation notes.
+- Doc 08 (v0.5.0): expansion snapshot status is recorded. Snapshots are deferred to Phase 3 step 6.
+- Drafts index version 0.31.0.
+
 ## [0.30.0] - 2026-11-29
 
 ### Added

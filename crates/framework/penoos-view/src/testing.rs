@@ -1,0 +1,135 @@
+//! An in-memory [`Renderer`] that records the tree, so tests can inspect what a view built.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+use crate::{Renderer, Shared};
+
+/// Handle to a node in a [`RecordingRenderer`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecordedNode(usize);
+
+type Handler = Rc<RefCell<Box<dyn FnMut()>>>;
+
+#[derive(Default)]
+struct Record {
+    tag: Option<String>,
+    text: Option<String>,
+    attrs: BTreeMap<String, String>,
+    classes: BTreeSet<String>,
+    children: Vec<RecordedNode>,
+    listeners: Vec<(String, Handler)>,
+}
+
+/// Records every node a view creates and lets tests read or trigger them.
+#[derive(Default)]
+pub struct RecordingRenderer {
+    nodes: Vec<Record>,
+}
+
+impl RecordingRenderer {
+    /// Creates an empty recorder.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns the tag of an element, or `None` for a text node.
+    pub fn tag(&self, node: RecordedNode) -> Option<&str> {
+        self.nodes[node.0].tag.as_deref()
+    }
+
+    /// Returns the text of a text node, or `None` for an element.
+    pub fn text(&self, node: RecordedNode) -> Option<&str> {
+        self.nodes[node.0].text.as_deref()
+    }
+
+    /// Returns an attribute value, if set.
+    pub fn attr(&self, node: RecordedNode, name: &str) -> Option<&str> {
+        self.nodes[node.0].attrs.get(name).map(String::as_str)
+    }
+
+    /// Returns whether the class is currently set.
+    pub fn has_class(&self, node: RecordedNode, class: &str) -> bool {
+        self.nodes[node.0].classes.contains(class)
+    }
+
+    /// Returns the children in insertion order.
+    pub fn children(&self, node: RecordedNode) -> &[RecordedNode] {
+        &self.nodes[node.0].children
+    }
+
+    /// Runs every handler registered for `event` on `node`. Returns how many ran.
+    /// Runs the listeners for `event` on `node`.
+    ///
+    /// Takes the shared handle and releases the borrow before any handler runs,
+    /// so handlers may update the renderer themselves.
+    pub fn fire(shared: &Shared<Self>, node: RecordedNode, event: &str) -> usize {
+        let handlers: Vec<Handler> = {
+            let renderer = shared.borrow();
+            renderer.nodes[node.0]
+                .listeners
+                .iter()
+                .filter(|(name, _)| name == event)
+                .map(|(_, handler)| Rc::clone(handler))
+                .collect()
+        };
+        for handler in &handlers {
+            let mut callback = handler.borrow_mut();
+            callback();
+        }
+        handlers.len()
+    }
+
+    fn push(&mut self, record: Record) -> RecordedNode {
+        self.nodes.push(record);
+        RecordedNode(self.nodes.len() - 1)
+    }
+}
+
+impl Renderer for RecordingRenderer {
+    type Node = RecordedNode;
+
+    fn create_element(&mut self, tag: &str) -> RecordedNode {
+        self.push(Record {
+            tag: Some(tag.to_owned()),
+            ..Record::default()
+        })
+    }
+
+    fn create_text(&mut self, text: &str) -> RecordedNode {
+        self.push(Record {
+            text: Some(text.to_owned()),
+            ..Record::default()
+        })
+    }
+
+    fn set_text(&mut self, node: &RecordedNode, text: &str) {
+        self.nodes[node.0].text = Some(text.to_owned());
+    }
+
+    fn set_attribute(&mut self, node: &RecordedNode, name: &str, value: &str) {
+        self.nodes[node.0]
+            .attrs
+            .insert(name.to_owned(), value.to_owned());
+    }
+
+    fn set_class(&mut self, node: &RecordedNode, class: &str, enabled: bool) {
+        let classes = &mut self.nodes[node.0].classes;
+        if enabled {
+            classes.insert(class.to_owned());
+        } else {
+            classes.remove(class);
+        }
+    }
+
+    fn add_listener(&mut self, node: &RecordedNode, event: &str, handler: Box<dyn FnMut()>) {
+        self.nodes[node.0]
+            .listeners
+            .push((event.to_owned(), Rc::new(RefCell::new(handler))));
+    }
+
+    fn append_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {
+        self.nodes[parent.0].children.push(*child);
+    }
+}
