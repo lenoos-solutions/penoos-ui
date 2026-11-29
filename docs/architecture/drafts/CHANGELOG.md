@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.61.0] - 2026-11-29
+
+### Added
+
+- Final implementation-status pass: the roadmap now distinguishes completed foundations from external SDK, device, cryptographic-signing, sanitizer and reference-device work. Shipped implementation includes the framework core, router/SSR/PWA/SSG, native contracts, plugin/security foundations, PDF/3D/WebGL foundations, local AI/speech contracts, P0 components, benchmarks and the component registry.
+
+### Changed
+
+- Roadmap (v0.48.0): final Phase 13–16 status. Index version 0.61.0.
+
 ## [0.60.0] - 2026-11-29
 
 ### Added

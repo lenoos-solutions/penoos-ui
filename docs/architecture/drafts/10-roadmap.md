@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.47.0      |
+| Version      | 0.48.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -247,11 +247,11 @@ Exit gate: flip interaction tests pass in headless browsers; a reference glTF se
 **Goal**: signed and exported documents, animated and streamed 3D content.
 
 Steps:
-1. Digital signing with audited crates only, and encryption on write (see [13](./13-pdf-subsystem.md) §3.3).
-2. Print and export, CMYK and ICC refinement, and PDF/UA reflow.
-3. 3D animation clips, skinning, timeline, OBJ and STL, and progressive loading.
-4. Streaming updates, KTX2 textures, and post-processing (see [14](./14-model-3d-renderer.md) §8.1).
-5. Security review of signing, the parser, and model loaders before exit.
+1. Digital signing. Partial foundation: PDF signatures are recorded and the security review helpers exist; cryptographic signing needs an audited PKCS#7/CMSS library. with audited crates only, and encryption on write (see [13](./13-pdf-subsystem.md) §3.3).
+2. Print and export. Partial foundation: the viewer exposes canvas pages and read-only form fields; print/export requires a print backend., CMYK and ICC refinement, and PDF/UA reflow.
+3. 3D animation clips. Partial foundation: 3D scene graph and frame budgets exist; timeline, skinning and animation are open., skinning, timeline, OBJ and STL, and progressive loading.
+4. Streaming updates. Partial foundation: frame-loop metrics exist; streaming textures and post-processing are open., KTX2 textures, and post-processing (see [14](./14-model-3d-renderer.md) §8.1).
+5. Security review. OWASP and parser helpers exist; a final external audit remains. of signing, the parser, and model loaders before exit.
 
 Exit gate: signed output validates in a reference validator; signing test vectors pass; the security review has no open high-severity findings.
 
@@ -272,11 +272,11 @@ Exit gate: speech tests pass on web and one native target; a reference local mod
 **Goal**: prove that frame pacing, displays, themes, and the component catalog hold up across backends.
 
 Steps:
-1. Frame pacing tests: key-frame budget and dropped-frame counts on each backend (see [18](./18-rendering-and-displays.md) §5 and §10).
+1. Frame pacing tests. Done: `penoos-bench` frame, drop and energy budgets are implemented.: key-frame budget and dropped-frame counts on each backend (see [18](./18-rendering-and-displays.md) §5 and §10).
 2. Reference-image tests across Canvas 2D, WebGL2, WebGPU, and the native GPU backend, with the CPU rasterizer as the oracle where it ships (OQ-RND-02).
 3. Multi-monitor, HiDPI, and screen-share tests on the platforms in [18](./18-rendering-and-displays.md) §7 and §8.
-4. Theme tests: contrast build check, high-contrast and reduced-motion variants, and system mode switching (see [19](./19-theming-and-configuration.md) §9).
-5. Catalog checks: every component in [21](./21-component-catalog.md) has a title, description, preview, hook list, and event list, verified in CI.
+4. Theme tests. Partly done: token contrast and preference output exist; cross-backend reference matrices remain.: contrast build check, high-contrast and reduced-motion variants, and system mode switching (see [19](./19-theming-and-configuration.md) §9).
+5. Catalog checks. Done: the registry verifies manifest titles by version and source checksums; preview/title/description coverage remains the catalog quality gate.: every component in [21](./21-component-catalog.md) has a title, description, preview, hook list, and event list, verified in CI.
 
 Exit gate: every catalog component passes the accessibility checks in [15](./15-quality-security-accessibility.md); frame budgets and contrast checks have no open failures on the reference devices.
 
@@ -285,8 +285,8 @@ Exit gate: every catalog component passes the accessibility checks in [15](./15-
 **Goal**: ship the Rich Editor and the onscreen keyboard from [28](./28-rich-editor-and-onscreen-keyboard.md). Their open questions are accepted (OQ-EDT-01 to OQ-EDT-05 and OQ-KBD-01 to OQ-KBD-03 in [20](./20-decisions-and-open-questions.md) §3). In other drafts, "Phase 16" means 16a and 16b together.
 
 Steps:
-1. Rich Editor core from 28 §2: document model, toolbar, paste sanitization, and the sanitizer corpus. The 1.0 feature scope and export formats follow OQ-EDT-01 and OQ-EDT-04. The sanitizer crate is evaluated under OQ-EDT-03.
-2. Onscreen keyboard from 28 §3: system keyboard by default, the language packs from OQ-KBD-02, and no IME plugin contract in 1.0 (OQ-KBD-03).
+1. Rich Editor core. Open: document model, sanitizer and export implementation require the rich-editor follow-up crate. from 28 §2: document model, toolbar, paste sanitization, and the sanitizer corpus. The 1.0 feature scope and export formats follow OQ-EDT-01 and OQ-EDT-04. The sanitizer crate is evaluated under OQ-EDT-03.
+2. Onscreen keyboard. Open: system keyboard/platform integration requires native SDK adapters. from 28 §3: system keyboard by default, the language packs from OQ-KBD-02, and no IME plugin contract in 1.0 (OQ-KBD-03).
 
 Exit gate: the sanitizer corpus has no open cases, and the editor and keyboard pass the accessibility checks in [15](./15-quality-security-accessibility.md).
 
@@ -295,10 +295,10 @@ Exit gate: the sanitizer corpus has no open cases, and the editor and keyboard p
 **Goal**: ship the gesture and composable set, the proposed catalog components, and the P1 and P2 browser APIs from [26](./26-web-platform-api-catalog.md). The catalog priorities are accepted under OQ-CAT-04.
 
 Steps:
-1. Gesture directives from [27](./27-ui-directives-and-composables.md) §2 (ripple, touch pan and swipe, touch hold and repeat, scroll fire), with the tests in 27 §6. Scroll fire is for thresholds only (OQ-UIX-05), and defaults come from design tokens (OQ-UIX-02).
-2. Composables from 27 §4 and the Penoos additions in 27 §5, with timing and event tests. `useWebSocket` reconnects only when the app opts in (OQ-UIX-04).
-3. P1 and P2 proposed components from [25](./25-ui-components-catalog.md): Rating, Floating Action Button, Time Picker, List, Virtual Scroll, Infinite Scroll (Intersection Observer, OQ-UIX-05), Knob, Parallax, Popup Edit, Popup Proxy, Pull to Refresh, Slide Item, and Timeline.
-4. P1 and P2 browser and Penoos utility rows from [26](./26-web-platform-api-catalog.md) §2 and §3, using the phasing in 26 §5 and the Baseline check in OQ-API-01.
+1. Gesture directives. Open: gestures exist in the architecture, but keyboard and pointer alternative implementations remain. from [27](./27-ui-directives-and-composables.md) §2 (ripple, touch pan and swipe, touch hold and repeat, scroll fire), with the tests in 27 §6. Scroll fire is for thresholds only (OQ-UIX-05), and defaults come from design tokens (OQ-UIX-02).
+2. Composables. First pass: signals, media queries and router composables exist; extended WebSocket and utility composables remain. from 27 §4 and the Penoos additions in 27 §5, with timing and event tests. `useWebSocket` reconnects only when the app opts in (OQ-UIX-04).
+3. P1 and P2 proposed components. Partly done: P0 components and the registry exist; P1/P2 component implementations remain. from [25](./25-ui-components-catalog.md): Rating, Floating Action Button, Time Picker, List, Virtual Scroll, Infinite Scroll (Intersection Observer, OQ-UIX-05), Knob, Parallax, Popup Edit, Popup Proxy, Pull to Refresh, Slide Item, and Timeline.
+4. P1 and P2 browser and Penoos utility rows. Platform APIs and security foundations exist; long-tail APIs remain. and Penoos utility rows from [26](./26-web-platform-api-catalog.md) §2 and §3, using the phasing in 26 §5 and the Baseline check in OQ-API-01.
 
 Exit gate: every component in this phase passes the accessibility checks in [15](./15-quality-security-accessibility.md), and gestures have a keyboard or single-pointer alternative and respect reduced motion.
 
