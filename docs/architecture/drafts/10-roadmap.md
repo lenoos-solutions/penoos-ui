@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.45.0      |
+| Version      | 0.46.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -218,15 +218,17 @@ Exit gate: all P0 and P1 requirements in [01](./01-vision-and-scope.md) are met 
 **Goal**: open, render, and read PDF documents, and ship the first extended web APIs.
 
 Steps:
-1. `penoos-pdf-core` parser with resource limits and fuzz targets (see [13](./13-pdf-subsystem.md) §2.2 and §8). Fonts for the standard 14 and embedded TrueType and CFF.
-2. Canvas 2D render, vertical continuous mode, text layer, and search.
-3. Horizontal, single, dual, book, and presentation modes. Table of contents, links, thumbnails, and read-only forms.
+1. `penoos-pdf-core` parser. Partly done: with resource limits and fuzz targets (see [13](./13-pdf-subsystem.md) §2.2 and §8). Fonts for the standard 14 and embedded TrueType and CFF. The dependency-free core parses headers, bounded indirect objects, pages, text, search, links, annotations, attachments and signatures; stream filters, full font parsing and fuzzing remain open.
+2. Canvas 2D render, vertical continuous mode, text layer, and search. Done: renderer-neutral `penoos-pdf-viewer` owns search, continuous and canvas-page text state. Canvas2D/GPU painting remains in the backend layer.
+3. Horizontal, single, dual, book, and presentation modes. Done in viewer state: vertical/horizontal, dual, book, presentation, notebook, slide, card and continuous layouts, plus page flip effects. Table of contents, links, thumbnails, and read-only forms.
 4. Extended web APIs in priority order: cookie, navigation, location, canvas, and svg modules (see [12](./12-web-apis-extended.md) §2).
 5. Parser fuzzing in CI with a corpus of valid and malicious files.
 
 Exit gate: a public PDF test corpus renders with no crashes; fuzzing runs clean for the agreed time budget; the viewer passes keyboard and screen-reader checks in [17](./17-component-behavior.md) §1.
 
 ### Phase 12: PDF interactive and 3D core (6 weeks, 1.x)
+
+First implementation pass: `penoos-3d-core` has the scene graph, transforms, cube geometry, cameras, CPU/GPU mode and frame budgets. `penoos-webgl-api` validates shaders and chooses GPU or CPU frame loops. PDF interactive layers and digital signing are not yet implemented.
 
 **Goal**: flip book, annotations, and first 3D models.
 

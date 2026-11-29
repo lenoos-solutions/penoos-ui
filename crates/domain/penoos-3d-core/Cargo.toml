@@ -1,0 +1,14 @@
+[package]
+name = "penoos-3d-core"
+description = "Dependency-free 3D scene core: scene graph, transforms, cameras, geometry, GPU/CPU mode and frame budgets."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

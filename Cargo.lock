@@ -539,6 +539,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-3d-core"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-acl"
 version = "0.1.0"
 dependencies = [
@@ -689,6 +693,17 @@ dependencies = [
  "penoos-backend-gtk",
  "penoos-backend-ios",
  "penoos-view",
+]
+
+[[package]]
+name = "penoos-pdf-core"
+version = "0.1.0"
+
+[[package]]
+name = "penoos-pdf-viewer"
+version = "0.1.0"
+dependencies = [
+ "penoos-pdf-core",
 ]
 
 [[package]]
@@ -888,6 +903,13 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
+]
+
+[[package]]
+name = "penoos-webgl-api"
+version = "0.1.0"
+dependencies = [
+ "penoos-3d-core",
 ]
 
 [[package]]

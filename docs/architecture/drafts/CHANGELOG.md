@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.59.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 11 PDF core and first Phase 12 3D/WebGL pass: `penoos-pdf-core` with bounded parsing, page/text/search, links, annotations, attachments, signatures and resource-limit tests; `penoos-pdf-viewer` with page modes, zoom, search, bookmarks, forms and flip effects; `penoos-3d-core` scene graph/camera/cube/frame budgets; `penoos-webgl-api` shader validation, CPU fallback and frame-loop metrics.
+
+### Changed
+
+- Roadmap (v0.46.0): PDF and 3D implementation status. Index version 0.59.0.
+
 ## [0.58.0] - 2026-11-29
 
 ### Added
