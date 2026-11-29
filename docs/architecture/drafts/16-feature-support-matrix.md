@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.0      |
+| Version      | 0.7.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -160,6 +160,9 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Build, bundle, and package (static bundle, module archive, OCI image, standalone binary, offline HTML) | P0 | 6, 10 | 24 | Planned |
 | Docker image and Kubernetes manifests      | P1       | 10    | 24        | Planned |
 | CI/CD on GitHub Actions and GitLab CI      | P0       | 0 onward | 24     | Planned |
+| Template and component formatter (`penoos fmt`) | P0 | 6 | 08 | Planned |
+| Template and component lint with levels and suppression (`penoos lint`) | P0 | 6 | 08, 05, 07 | Planned |
+| Lint and format language server for editors (OQ-LINT-02) | P2 | 6 to 1.x | 08 | Planned |
 
 ## 7. Rendering, displays, theming, and catalog
 
@@ -211,6 +214,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.7.0 (2026-11-28): rows added to section 6 for the template formatter, the template and component lint, and the lint language server (owner doc 08).
 - 0.6.0 (2026-11-28): rows added to section 2 for named routes, pattern and glob routes, route guards with ACL, and runtime register and unregister (owner docs 05, 22, 23). Rows added to section 6 for the security audit program, benchmark program, unit and E2E tests, modules and micro-frontends, build and packaging, Docker and Kubernetes, and CI/CD (owner docs 09, 15, 23, 24).
 - 0.5.0 (2026-11-28): rows added to section 3 for the form model and AutoForm, icons, RTL, drag and drop, and calendars and Temporal-style dates (owner doc 07).
 - 0.4.0 (2026-11-28): rows added to section 2 for providers, localization, locale formatting, layout provider, the `can:` directive, route and feature authorization, sync and async ACL rules, and server-side authorization parity (owner doc 22).

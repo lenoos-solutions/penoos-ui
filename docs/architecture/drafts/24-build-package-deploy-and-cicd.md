@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -141,7 +141,7 @@ Both pipelines run the same stages. The commands are the same, so the logic live
 
 | Stage | Commands and checks | Blocks |
 |-------|---------------------|--------|
-| Lint | `cargo fmt --check`, `cargo clippy -D warnings`, dependency-rule script | Merge |
+| Lint | `cargo fmt --check`, `cargo clippy -D warnings`, `penoos fmt --check`, `penoos lint --json` (view and component rules, [08](./08-tooling-cli-devtools.md) §3.1), dependency-rule script | Merge |
 | Test | `cargo test`, `wasm-bindgen-test`, component tests, contract tests ([09](./09-extensibility-testing-docs.md) §2) | Merge |
 | E2E | Playwright scenarios on the built example apps | Merge (staging) |
 | Security | `cargo deny check`, `cargo audit`, SAST rules for DOM sinks, secret scan, container scan, SBOM generation ([15](./15-quality-security-accessibility.md) §3.2) | Merge (high and critical) |
@@ -188,4 +188,5 @@ Register IDs: OQ-DEP-01 and OQ-DEP-02 in [20](./20-decisions-and-open-questions.
 
 ## 10. Change log for this document
 
+- 0.1.1 (2026-11-28): lint stage runs `penoos fmt --check` and `penoos lint --json` for view and component templates (§7).
 - 0.1.0 (2026-11-28): first draft. Targets and build modes, module output, packages, Docker and Kubernetes, deploy and rollback, CI/CD on GitHub Actions and GitLab CI, and verification matrix.

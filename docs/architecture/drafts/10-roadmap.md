@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.0      |
+| Version      | 0.6.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -146,6 +146,7 @@ Steps:
 5. CSS hot swap and component remount.
 6. Error overlay.
 7. `penoos i18n check` for missing keys, unused keys, and placeholder mismatches across locales (22 §4).
+8. `penoos fmt` and `penoos lint` for `view!` bodies and components, with the rule set in 08 §3.1 and golden and idempotence tests.
 
 Exit gate: edit-to-screen under 1 second for view and style changes on the reference project; protocol tests pass.
 

@@ -87,7 +87,7 @@ Dev-only test dependencies are allowed. Runtime dependencies stay minimal (see t
 
 | Gate                         | Rule                                                                       |
 |------------------------------|----------------------------------------------------------------------------|
-| Format and lint              | `cargo fmt --check`, `cargo clippy -D warnings`                            |
+| Format and lint              | `cargo fmt --check`, `cargo clippy -D warnings`, `penoos fmt --check`, `penoos lint` on views ([08](./08-tooling-cli-devtools.md) §3.1) |
 | Tests                        | All unit and integration tests pass on Linux; browser tests on Chrome and Firefox |
 | Feature matrix               | Each feature combination in the table in [03](./03-workspace-and-scaffold.md) §3 builds |
 | Dependency rules             | Script fails on a layer violation (see [02](./02-architecture-overview.md) §5) |

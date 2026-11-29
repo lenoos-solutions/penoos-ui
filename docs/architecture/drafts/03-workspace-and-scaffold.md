@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.3.1      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -227,7 +227,7 @@ Each template includes:
 | Wasm bindgen        | Driven by the CLI, using the `wasm-bindgen` CLI version matching the crate version. Checked at startup. |
 | Asset pipeline      | Copy and hash static files. CSS through the built-in pure CSS path, or the Tailwind CLI when configured. |
 | Argument parsing    | Lightweight, hand-written parser for `penoos-cli` to keep dependencies minimal. Revisit if it becomes costly (see D3). |
-| Linting             | `cargo clippy -- -D warnings`, `rustfmt`, `cargo deny`, and the dependency-rule script.  |
+| Linting             | `cargo clippy -- -D warnings`, `rustfmt`, `cargo deny`, and the dependency-rule script. `penoos fmt` and `penoos lint` cover `view!` bodies ([08](./08-tooling-cli-devtools.md) §3.1). |
 | Documentation       | `cargo doc` with `-D warnings` for missing docs on public items.                          |
 | Release             | `cargo-release`-style flow, changelog per crate, semver checks with `cargo-semver-checks`. |
 | Minimum Rust        | Declared as `rust-version` in the workspace. Raising it is a MINOR change with a changelog note. |

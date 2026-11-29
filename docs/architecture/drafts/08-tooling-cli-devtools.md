@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -17,6 +17,8 @@
 | `penoos add <component...>`              | Copy registry components into the project                      | P0       |
 | `penoos update <component>`              | Show diff and apply upgrade                                    | P1       |
 | `penoos test`                            | Run unit, DOM, SSR snapshot, and e2e tests with one command    | P0       |
+| `penoos fmt [--check] [paths]`           | Format Rust and `view!` bodies in components and views (§3.1) | P0       |
+| `penoos lint [--fix] [--json] [paths]`   | Lint view and component templates against the rules in §3.1   | P0       |
 | `penoos doctor`                          | Check toolchain, targets, wasm-bindgen version, SDKs           | P0       |
 | `penoos native <gtk\|android\|ios\|desktop> <cmd>` | Native build, run, and package helpers                | P1       |
 | `penoos pwa generate`                    | Generate manifest and service worker (also run by build)       | P1       |
@@ -112,6 +114,62 @@ Macro rules:
 - Macros never call the network or read files outside the crate.
 - `view!` checks element and attribute names against the HTML and SVG catalogues at compile time. Custom elements are allowed with a `custom:` prefix.
 
+### 3.1 View and component lint and format
+
+Scope: every `view!` body, every `#[component]` file in a project or a registry component folder, and the demos and tests that contain views. Lint and format work on the same syntax tree as the macro, so they see the same names and spans as the compiler.
+
+**Format (`penoos fmt`)**
+
+- `rustfmt` formats the Rust parts of a component file. It skips macro bodies that it cannot parse, so `penoos fmt` formats `view!` bodies with the template formatter.
+- Template formatter rules:
+  - Four-space indentation, one attribute per line when a tag has more than two attributes.
+  - Attribute order: keys and `for`/`if` directives first, then props and bindings (`bind:`, `model:`), then events (`on:`), then other attributes, then `slot:`.
+  - Double-quoted string literals, and braces only where Rust needs them.
+  - Comments are kept in place and never moved across elements.
+- `fmt` is idempotent (`fmt(fmt(x)) == fmt(x)`) and keeps the syntax tree the same (whitespace and attribute order aside).
+- `--check` prints a diff and exits 1 when a file would change. It never writes.
+
+**Lint (`penoos lint`)**
+
+Lint codes use the `PENOOS-L` prefix, separate from runtime warnings (`PENOOS-W`, §6).
+
+| Code | Rule | Level | Source |
+|------|------|-------|--------|
+| PENOOS-L001 | `for` directive has no `key` | deny | 05 §9.2 |
+| PENOOS-L002 | `if` and `for` on the same element | deny | 05 §9.2 |
+| PENOOS-L003 | Unknown directive, prefix, or modifier (with suggestion) | deny | 05 §9.1 |
+| PENOOS-L004 | Binding to a prop the component does not declare | deny | 05 §2.1 |
+| PENOOS-L005 | `model:` on a read-only prop or a one-way binding | deny | 05 §2.4 |
+| PENOOS-L006 | Slot name not declared by the component | deny | 05 §2.5 |
+| PENOOS-L007 | `html` directive without a sanitizer call | deny | 15 OWASP A03 |
+| PENOOS-L008 | `img` without `alt`, or a control without an accessible name | deny | 07 §13 |
+| PENOOS-L009 | Inline handler longer than the limit (extract to a method) | warn | 05 §10 |
+| PENOOS-L010 | Visible text not passed through `t!` (i18n) | warn | 22 §4 |
+| PENOOS-L011 | Color or size literal instead of a design token | warn | 07 §6.1 |
+| PENOOS-L012 | Physical left and right CSS in a styled class (use logical properties) | warn | 07 §12.1 |
+| PENOOS-L013 | Prop or slot declared but never used in the view | warn | 07 §2 |
+| PENOOS-L014 | Server call in a view with no loading or error state | warn | 05 §5 |
+
+- Levels: `deny` fails `lint`. `warn` is printed, and fails only with `--deny-warnings`.
+- Configuration in `penoos.toml` under `[lint]` sets each rule to `allow`, `warn`, or `deny`. A component can suppress one rule on the next line with `// penoos-lint-allow PENOOS-L010: <reason>`. A suppression without a reason is itself an error.
+- `--fix` applies only fixes that cannot change behavior (formatting and the physical-to-logical CSS rename). A missing `key` (L001) is reported with a suggestion and is not auto-fixed.
+- `--json` prints one record per finding with code, level, file, span, and message, for CI annotations.
+- The compiler reports rules L003, L004, and L006 as well. Lint adds the policy rules and the reporting format.
+
+**Where it runs**
+
+- `penoos dev`: findings appear in the error overlay and the dev console.
+- `penoos build`: `deny` findings stop the build.
+- CI: `penoos fmt --check` and `penoos lint --json` (see [24](./24-build-package-deploy-and-cicd.md) §7).
+- Editors: diagnostics and format-on-save through a language server, if OQ-LINT-02 accepts it for 1.0.
+
+**Tests**
+
+- Golden tests: one input and expected output per rule, and one for each formatter rule.
+- Idempotence and semantic-preservation property tests on generated views.
+- `trybuild` tests for compile-time rules, with spans on the user's code.
+- Fuzzing of the template parser (shared with [15](./15-quality-security-accessibility.md) §3.2).
+
 ## 4. Devtools
 
 | Tool                    | Scope  | Priority |
@@ -161,7 +219,9 @@ flowchart LR
 
 ## 8. Open items
 
-Register IDs: OQ-TOOL-01 and OQ-TOOL-02 in [20](./20-decisions-and-open-questions.md).
+Register IDs: OQ-TOOL-01, OQ-TOOL-02, OQ-LINT-01, and OQ-LINT-02 in [20](./20-decisions-and-open-questions.md).
 
 - Feasibility of module-swap logic hot reload (spike in phase 2). Fallback is full reload.
 - Whether the CLI should use `clap` or a custom parser (D3 scope).
+- Whether `fmt` formats `view!` bodies with its own formatter or a macro-aware rustfmt plugin. OQ-LINT-01.
+- Whether lint and format ship as a language server in 1.0 or only as CLI commands. OQ-LINT-02.

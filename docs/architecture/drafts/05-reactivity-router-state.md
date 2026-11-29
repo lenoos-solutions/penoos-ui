@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.5.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -412,6 +412,16 @@ app.directive("tooltip", Tooltip);            // global
 - **Capabilities**: a directive declares the capabilities it needs (for example `Focus`, `Hover`, `Resize`). On a backend without a capability, the directive is a no-op with a dev warning, and the build fails if the target is known at compile time.
 - **Safety**: directives set attributes and properties only through the typed `ElementRef` API. They have no raw HTML or script access.
 
+### 9.4 Template lint and format
+
+- `penoos fmt` and `penoos lint` apply to every `view!` body. The full rule table and formatter rules are in [08](./08-tooling-cli-devtools.md) §3.1.
+- Rules that depend on this document's model:
+  - `for` needs a `key` (PENOOS-L001), so the diff can reuse nodes.
+  - Bindings and `model:` must match the declared props and their direction (PENOOS-L004 and L005).
+  - Slot names must match the component's declared slots (PENOOS-L006).
+  - Unused props and slots are reported (PENOOS-L013).
+- Formatting may reorder attributes (08 §3.1) but never changes which bindings or directives apply to an element.
+
 ## 10. Composable hooks and lifecycle
 
 ### 10.1 Hooks
@@ -525,6 +535,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.5.0 (2026-11-28): template lint and format rules for `view!` bodies, linked to [08](./08-tooling-cli-devtools.md) §3.1 (§9.4).
 - 0.4.0 (2026-11-28): named routes with add and remove, typed `url_for` (§4.6). Pattern and glob syntax with priority and conflict rules (§4.6). Route ACL guard example, sync and async (§4.7). Runtime register and unregister for routes, stores, directives, catalogs, and rules (§4.8). Test plan extended (§8). Benchmark gate aligned with 15 §4.3 (§7). Module loading and micro-frontend design is in [23](./23-modules-and-micro-frontends.md).
 - 0.3.0 (2026-11-28): route access (`meta.access`) cross-link to [22](./22-providers-i18n-and-access.md). `can:action` added to the built-in directive table (§9.2).
 - 0.2.0 (2026-11-28): Vue-style concepts added. Props, one-way and two-way binding, `model`, slots, and events (§2). Pinia-style stores, modules, and plugins (§3). Router concepts: meta, guards, lazy routes, keep-alive, route-scoped modules (§4.5). Template and directives, including custom directives (§9). Hooks and lifecycle (§10). Durable, persisted, and recoverable state (§11). Test plan extended (§8). Open items moved to §12 with OQ-CORE-03 to OQ-CORE-05.

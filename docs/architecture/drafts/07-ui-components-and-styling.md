@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -37,6 +37,7 @@ registry/components/dialog/
 - `component.toml` declares the registry version. The CLI uses it for `penoos add dialog` and for upgrades.
 - Props are typed structs. Optional props have defaults. Event props use `Callback<T>`.
 - Slots are typed fields, for example `header: View`, `footer: Option<View>`.
+- `penoos fmt` and `penoos lint` check the component's `view!` body. Rules and levels are in [08](./08-tooling-cli-devtools.md) §3.1.
 
 ## 3. Registry and CLI workflow
 
@@ -123,6 +124,7 @@ A component is "done" when it has:
 5. A demo and a README with a props table and an accessibility section.
 6. Dark mode and RTL checked in the visual test suite.
 7. No `unsafe` code.
+8. `penoos fmt --check` passes and `penoos lint` has no `deny` findings. Each `warn` finding is fixed or suppressed with a reason ([08](./08-tooling-cli-devtools.md) §3.1).
 
 ## 9. Forms, validation, and help text
 

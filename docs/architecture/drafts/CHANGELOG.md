@@ -3,6 +3,30 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.8.0] - 2026-11-29
+
+### Added
+
+- Template and component formatter, `penoos fmt` (08 §3.1): formatting rules for `view!` bodies, attribute order, idempotence, and `--check`.
+- Template and component lint, `penoos lint` (08 §3.1): 14 rules `PENOOS-L001` to `PENOOS-L014` with deny and warn levels, suppression with a reason, `--fix`, and `--json`.
+- Template lint and format rules in reactivity and templates (05 §9.4), and a component quality-bar item (07 §8, item 8).
+- Open questions OQ-LINT-01 (view formatter approach) and OQ-LINT-02 (language server in 1.0) (20, Epic 6). Total 55.
+- Roadmap phase 6 step for `penoos fmt` and `penoos lint` (10).
+- Feature matrix rows for the formatter, lint, and lint language server (16 §6).
+
+### Changed
+
+- Tooling, CLI and devtools (08): version 0.3.0. CLI table rows for `fmt` and `lint`.
+- Reactivity, router and state (05): version 0.5.0.
+- UI components and styling (07): version 0.3.0.
+- Workspace and scaffold (03): version 0.3.1. Linting row points to 08 §3.1.
+- Test strategy (09): version 0.3.1. Format and lint gate covers view templates.
+- Roadmap (10): version 0.6.0.
+- Build, package, deploy and CI/CD (24): version 0.1.1. Lint stage runs the new commands.
+- Feature support matrix (16): version 0.7.0.
+- Decisions and open questions (20): version 0.6.0.
+- README: version 0.8.0.
+
 ## [0.7.0] - 2026-11-28
 
 ### Added
