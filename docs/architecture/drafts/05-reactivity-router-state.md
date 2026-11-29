@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.11     |
+| Version      | 0.6.12     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -109,6 +109,7 @@ Two-way binding is a one-way binding plus a write-back event. It is not a shared
 - **Named slots**: `#[slot] header: Slot`. The parent targets it with `slot:header` on a child element.
 - **Scoped slots**: `#[slot] row: ScopedSlot<User>`. The child supplies data and the parent binds it with `slot:row="user"`.
 - **Fallback**: `#[slot(fallback = view!{...})]` renders when the parent gives no content. `Slot::is_provided()` lets a component branch on whether a slot was filled.
+- **Implemented (Phase 3)**: `Slot<R>` and `ScopedSlot<R, T>` hold the builder closure. Named slots are separate fields. `Slot::render_or` supplies a fallback. A slot builds one node, so several nodes go in one wrapper element. The `slot:name` template syntax and `#[slot]` attribute wait for component tags in `view!`.
 - **Scope**: reactive reads inside slot content belong to the parent's owner scope. Disposing the parent disposes them. A child changes parent state only through events or `model`.
 
 ### 2.6 Context and error boundary
@@ -387,6 +388,8 @@ app.unregister(handle);
 | `once` | `once` | Renders the bound value once and never updates it |
 | `text` / `html` | `text={expr}` / `html={expr}` | `text` is the default. `html` is off unless a sanitizer is configured |
 
+Implemented in `view!` (Phase 3): `class:`, `on:`, `model:value`, `style:prop`, `show`, `ref`, and `use:`. `if`, `for` and `can` use the `<Show>`/`<For>` tags and the ACL provider, so they are not separate attributes yet.
+
 ### 9.3 Custom directives
 
 A custom directive attaches behavior to an element. The element is a platform-neutral handle, so directives work on every backend that supports their capabilities.
@@ -408,7 +411,7 @@ impl Directive for Tooltip {
     }
 }
 
-app.directive("tooltip", Tooltip);            // global
+app.directive("tooltip", Tooltip);            // global (registry: Phase 5)
 // or: directives! { "tooltip" => Tooltip }   // local to one component
 // usage: <button use:tooltip={hint}>Save</button>
 ```

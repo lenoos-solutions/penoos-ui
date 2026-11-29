@@ -561,6 +561,11 @@ pub(crate) fn with_owner<R>(owner: ScopeId, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// Returns the scope that currently receives new nodes, if any.
+pub(crate) fn current_owner() -> Option<ScopeId> {
+    with_inner(|rt| rt.owner)
+}
+
 /// Creates a scope under the current owner, if any.
 pub(crate) fn create_scope() -> ScopeId {
     with_inner(|rt| {

@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{Renderer, Shared};
+use crate::{ListenerId, Renderer, Shared};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,15 +18,17 @@ struct Record {
     text: Option<String>,
     attrs: BTreeMap<String, String>,
     classes: BTreeSet<String>,
+    styles: BTreeMap<String, String>,
     parent: Option<RecordedNode>,
     children: Vec<RecordedNode>,
-    listeners: Vec<(String, Handler)>,
+    listeners: Vec<(ListenerId, String, Handler)>,
 }
 
 /// Records every node a view creates and lets tests read or trigger them.
 #[derive(Default)]
 pub struct RecordingRenderer {
     nodes: Vec<Record>,
+    next_listener: u64,
 }
 
 impl RecordingRenderer {
@@ -55,12 +57,21 @@ impl RecordingRenderer {
         self.nodes[node.0].classes.contains(class)
     }
 
+    /// Returns an inline style property value, if set.
+    pub fn style(&self, node: RecordedNode, property: &str) -> Option<&str> {
+        self.nodes[node.0].styles.get(property).map(String::as_str)
+    }
+
     /// Returns the children in insertion order.
     pub fn children(&self, node: RecordedNode) -> &[RecordedNode] {
         &self.nodes[node.0].children
     }
 
-    /// Runs every handler registered for `event` on `node`. Returns how many ran.
+    /// Returns how many listeners are registered across all nodes.
+    pub fn listener_count(&self) -> usize {
+        self.nodes.iter().map(|n| n.listeners.len()).sum()
+    }
+
     /// Runs the listeners for `event` on `node`.
     ///
     /// Takes the shared handle and releases the borrow before any handler runs,
@@ -71,8 +82,8 @@ impl RecordingRenderer {
             renderer.nodes[node.0]
                 .listeners
                 .iter()
-                .filter(|(name, _)| name == event)
-                .map(|(_, handler)| Rc::clone(handler))
+                .filter(|(_, name, _)| name == event)
+                .map(|(_, _, handler)| Rc::clone(handler))
                 .collect()
         };
         for handler in &handlers {
@@ -124,6 +135,15 @@ impl Renderer for RecordingRenderer {
         }
     }
 
+    fn set_style(&mut self, node: &RecordedNode, property: &str, value: &str) {
+        let styles = &mut self.nodes[node.0].styles;
+        if value.is_empty() {
+            styles.remove(property);
+        } else {
+            styles.insert(property.to_owned(), value.to_owned());
+        }
+    }
+
     fn read_value(&self, node: &RecordedNode) -> String {
         self.nodes[node.0]
             .attrs
@@ -138,10 +158,24 @@ impl Renderer for RecordingRenderer {
             .insert("value".to_owned(), value.to_owned());
     }
 
-    fn add_listener(&mut self, node: &RecordedNode, event: &str, handler: Box<dyn FnMut()>) {
+    fn add_listener(
+        &mut self,
+        node: &RecordedNode,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+    ) -> ListenerId {
+        let id = ListenerId(self.next_listener);
+        self.next_listener += 1;
         self.nodes[node.0]
             .listeners
-            .push((event.to_owned(), Rc::new(RefCell::new(handler))));
+            .push((id, event.to_owned(), Rc::new(RefCell::new(handler))));
+        id
+    }
+
+    fn remove_listener(&mut self, id: ListenerId) {
+        for node in &mut self.nodes {
+            node.listeners.retain(|(listener, _, _)| *listener != id);
+        }
     }
 
     fn append_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {

@@ -15,11 +15,13 @@ wasm-bindgen = "0.2"
 web-sys = { version = "0.3.107", features = [
     "Window", "Document", "Node", "Element", "HtmlElement", "HtmlInputElement",
     "HtmlTextAreaElement", "HtmlSelectElement", "Text", "EventTarget", "DomTokenList",
+    "CssStyleDeclaration",
 ] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
 wasm-bindgen-test = { version = "0.3.80" }
+web-sys = { version = "0.3.107", features = ["Event", "NodeList", "console"] }
 
 [lints]
 workspace = true

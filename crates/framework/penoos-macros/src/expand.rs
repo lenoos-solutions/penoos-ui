@@ -178,6 +178,32 @@ impl Gen {
                     ::penoos_view::add_listener(__r, &#node, #event, ::std::boxed::Box::new(#handler));
                 });
             }
+            AttrKind::Style { property, value } => {
+                self.bind(node, |r, n| {
+                    quote! {
+                        let __v = (#value);
+                        ::penoos_view::set_style(&#r, &#n, #property, &::std::format!("{}", __v));
+                    }
+                });
+            }
+            AttrKind::Show { value } => {
+                self.bind(node, |r, n| {
+                    quote! {
+                        let __v: bool = (#value);
+                        ::penoos_view::set_style(&#r, &#n, "display", if __v { "" } else { "none" });
+                    }
+                });
+            }
+            AttrKind::Ref { value } => {
+                self.stmts.push(quote! {
+                    (#value).set(&#node);
+                });
+            }
+            AttrKind::Use { directive, value } => {
+                self.stmts.push(quote! {
+                    ::penoos_view::use_directive(__r, &#node, #directive, move || (#value));
+                });
+            }
             AttrKind::Model { value } => {
                 self.stmts.push(quote! {
                     ::penoos_view::bind_model(__r, &#node, #value);
@@ -211,9 +237,7 @@ fn check_attrs(element: &Element, allowed: &[&str]) -> Result<()> {
     for attr in &element.attrs {
         let name = match &attr.kind {
             AttrKind::Static { name, .. } | AttrKind::Dynamic { name, .. } => name,
-            AttrKind::Class { .. } | AttrKind::Listener { .. } | AttrKind::Model { .. } => {
-                return Err(unsupported_attr(element))
-            }
+            _ => return Err(unsupported_attr(element)),
         };
         if !allowed.contains(&name.as_str()) {
             return Err(unsupported_attr(element));

@@ -12,15 +12,17 @@
 #![cfg(target_arch = "wasm32")]
 
 use js_sys::Function;
-use penoos_view::Renderer;
+use penoos_view::{ListenerId, Renderer};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{
-    Document, Element, EventTarget, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, Node,
+    Document, Element, EventTarget, HtmlElement, HtmlInputElement, HtmlSelectElement,
+    HtmlTextAreaElement, Node,
 };
 
 /// An event listener that the renderer keeps alive until its target leaves the page.
 struct Listener {
+    id: ListenerId,
     target: Node,
     event: String,
     closure: Closure<dyn FnMut()>,
@@ -30,6 +32,7 @@ struct Listener {
 pub struct WebRenderer {
     document: Document,
     listeners: Vec<Listener>,
+    next_listener: u64,
 }
 
 impl WebRenderer {
@@ -40,6 +43,7 @@ impl WebRenderer {
         Some(Self {
             document,
             listeners: Vec::new(),
+            next_listener: 0,
         })
     }
 
@@ -101,6 +105,19 @@ impl Renderer for WebRenderer {
         result.expect("set_class: class name has no whitespace");
     }
 
+    fn set_style(&mut self, node: &Node, property: &str, value: &str) {
+        let style = node
+            .dyn_ref::<HtmlElement>()
+            .expect("styles apply only to HTML elements")
+            .style();
+        let result = if value.is_empty() {
+            style.remove_property(property).map(|_| ())
+        } else {
+            style.set_property(property, value)
+        };
+        result.expect("set_style: property name is valid");
+    }
+
     fn read_value(&self, node: &Node) -> String {
         if let Some(input) = node.dyn_ref::<HtmlInputElement>() {
             input.value()
@@ -123,16 +140,32 @@ impl Renderer for WebRenderer {
         }
     }
 
-    fn add_listener(&mut self, node: &Node, event: &str, handler: Box<dyn FnMut()>) {
+    fn add_listener(&mut self, node: &Node, event: &str, handler: Box<dyn FnMut()>) -> ListenerId {
+        let id = ListenerId(self.next_listener);
+        self.next_listener += 1;
         let closure = Closure::wrap(handler);
         let target: &EventTarget = node.unchecked_ref();
         target
             .add_event_listener_with_callback(event, closure.as_ref().unchecked_ref::<Function>())
             .expect("add_event_listener: event name is valid");
         self.listeners.push(Listener {
+            id,
             target: node.clone(),
             event: event.to_owned(),
             closure,
+        });
+        id
+    }
+
+    fn remove_listener(&mut self, id: ListenerId) {
+        self.listeners.retain(|listener| {
+            if listener.id != id {
+                return true;
+            }
+            let target: &EventTarget = listener.target.unchecked_ref();
+            let function: &Function = listener.closure.as_ref().unchecked_ref();
+            let _ = target.remove_event_listener_with_callback(&listener.event, function);
+            false
         });
     }
 

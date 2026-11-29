@@ -32,6 +32,9 @@ mod props;
 /// - `{expr}` children are text bound to a signal. The effect reruns when its signals change.
 /// - `class:name={expr}` adds or removes a class. `on:event={handler}` registers a handler.
 /// - `model:value={model}` binds a form control's value to a `Model<String>` in both directions.
+/// - `style:prop={expr}` sets an inline style property. `show={cond}` toggles `display: none`
+///   and keeps the node. `ref={handle}` stores the node in a `NodeRef`. `use:name={value}`
+///   attaches the `Directive` named by the in-scope value `name`.
 /// - Void elements take no children. Closing tags must match.
 /// - `<Show when={expr}>child</Show>` shows its child while `expr` is true. It must be a direct
 ///   child of an element and take exactly one child.

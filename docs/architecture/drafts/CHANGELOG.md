@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.43.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 3 step 7 (finish): listener cleanup on scope disposal (`ListenerId`, `Renderer::add_listener` and `remove_listener`), `Slot` and `ScopedSlot` with `penoos_reactive::Owner`, the built-in directives `style:`, `show`, `ref` and `use:` (with the `Directive` trait and `NodeRef`), `Renderer::set_style`, the 1000-row list benchmark (`cargo bench -p penoos-view`), and browser tests for listener cleanup, `model:` on a real input, style, and the 1000-row build and clear on the real DOM.
+
+### Changed
+
+- Roadmap (v0.30.0): Phase 3 exit gate met. Deferred items are listed in step 7.
+- Doc 05 (v0.6.12): §2.5 and §9.2 note what is implemented.
+- Index version 0.43.0.
+
 ## [0.42.0] - 2026-11-29
 
 ### Added

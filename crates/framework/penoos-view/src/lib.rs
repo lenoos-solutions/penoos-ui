@@ -12,16 +12,24 @@ use std::rc::Rc;
 
 pub mod block;
 pub mod boundary;
+pub mod directive;
 mod mount;
 pub mod prop;
 pub mod props;
+pub mod slot;
 pub mod testing;
 
 pub use block::{for_each, show, switch, Branch};
 pub use boundary::boundary;
+pub use directive::{use_directive, Directive, NodeRef};
 pub use mount::on_mount;
 pub use prop::{Model, Prop};
 pub use props::PropsError;
+pub use slot::{ScopedSlot, Slot};
+
+/// Identifies one registered event listener, so that it can be removed again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ListenerId(pub u64);
 
 /// The operations a backend must provide to build and update a view.
 pub trait Renderer: 'static {
@@ -38,12 +46,21 @@ pub trait Renderer: 'static {
     fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
     /// Adds or removes a class on an element.
     fn set_class(&mut self, node: &Self::Node, class: &str, enabled: bool);
+    /// Sets one inline style property on an element. An empty value removes the property.
+    fn set_style(&mut self, node: &Self::Node, property: &str, value: &str);
     /// Returns the current value of a form control, such as text typed into an input.
     fn read_value(&self, node: &Self::Node) -> String;
     /// Sets the current value of a form control.
     fn write_value(&mut self, node: &Self::Node, value: &str);
-    /// Registers a handler for an event on an element.
-    fn add_listener(&mut self, node: &Self::Node, event: &str, handler: Box<dyn FnMut()>);
+    /// Registers a handler for an event on an element and returns its id.
+    fn add_listener(
+        &mut self,
+        node: &Self::Node,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+    ) -> ListenerId;
+    /// Removes a listener. An id that is already gone is ignored.
+    fn remove_listener(&mut self, id: ListenerId);
     /// Appends `child` as the last child of `parent`.
     fn append_child(&mut self, parent: &Self::Node, child: &Self::Node);
     /// Inserts `child` into `parent` before `anchor`, or at the end when `anchor` is `None`.
@@ -87,6 +104,11 @@ pub fn set_class<R: Renderer>(r: &Shared<R>, node: &R::Node, class: &str, enable
     r.borrow_mut().set_class(node, class, enabled);
 }
 
+/// Sets one inline style property through the shared renderer.
+pub fn set_style<R: Renderer>(r: &Shared<R>, node: &R::Node, property: &str, value: &str) {
+    r.borrow_mut().set_style(node, property, value);
+}
+
 /// Binds a form control's value to a `Model<String>` in both directions.
 ///
 /// The model is written to the control whenever it changes, and each `input` event writes
@@ -106,7 +128,8 @@ pub fn bind_model<R: Renderer>(r: &Shared<R>, node: &R::Node, model: Model<Strin
     }
     let r2 = Rc::clone(r);
     let node2 = node.clone();
-    r.borrow_mut().add_listener(
+    add_listener(
+        r,
         node,
         "input",
         Box::new(move || {
@@ -117,13 +140,20 @@ pub fn bind_model<R: Renderer>(r: &Shared<R>, node: &R::Node, model: Model<Strin
 }
 
 /// Registers an event handler through the shared renderer.
+///
+/// Inside a reactive scope the listener is removed when the scope is disposed, so a handler
+/// never outlives the component that created it. Outside a scope it stays until its node is
+/// removed.
 pub fn add_listener<R: Renderer>(
     r: &Shared<R>,
     node: &R::Node,
     event: &str,
     handler: Box<dyn FnMut()>,
 ) {
-    r.borrow_mut().add_listener(node, event, handler);
+    let id = r.borrow_mut().add_listener(node, event, handler);
+    let r = Rc::clone(r);
+    // `NoOwner` means there is no scope to tie the listener to, which is allowed.
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
 }
 
 /// Appends a child node through the shared renderer.

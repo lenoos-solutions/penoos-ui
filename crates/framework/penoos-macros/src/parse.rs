@@ -3,7 +3,8 @@
 //! ```text
 //! node      = element | string | "{" expr "}"
 //! element   = "<" tag attr* ( "/>" | ">" node* "</" tag ">" )
-//! attr      = name "=" value | name | ("on" | "class" | "model") ":" name "=" value
+//! attr      = name "=" value | name | ("on" | "class" | "model" | "style" | "use") ":" name "=" value
+//!           | "show" "=" value | "ref" "=" value
 //! value     = string | path | "{" expr "}"
 //! ```
 //!
@@ -58,6 +59,14 @@ pub enum AttrKind {
     Listener { event: String, handler: Expr },
     /// `model:value={model}`: two-way binding of a form control's value to a `Model<String>`.
     Model { value: Expr },
+    /// `style:property={expr}`: sets one inline style property from an expression.
+    Style { property: String, value: Expr },
+    /// `show={cond}`: toggles visibility with `display: none`, keeping the node and its effects.
+    Show { value: Expr },
+    /// `ref={handle}`: stores the element's node in a `NodeRef`.
+    Ref { value: Expr },
+    /// `use:directive={value}`: attaches a `Directive` to the element.
+    Use { directive: Ident, value: Expr },
 }
 
 impl Parse for Template {
@@ -229,10 +238,26 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
                     value: parse_value_expr(input, "model:")?,
                 }
             }
+            "style" => AttrKind::Style {
+                property: sub,
+                value: parse_value_expr(input, "style:")?,
+            },
+            "use" => AttrKind::Use {
+                directive: syn::parse_str::<Ident>(&sub).map_err(|_| {
+                    Error::new(
+                        span,
+                        format!("`use:` needs a Rust identifier, found `{sub}`"),
+                    )
+                })?,
+                value: parse_value_expr(input, "use:")?,
+            },
             _ => {
                 return Err(Error::new(
                     span,
-                    format!("unknown directive `{name}:`; expected `on:`, `class:` or `model:`"),
+                    format!(
+                        "unknown directive `{name}:`; expected `on:`, `class:`, `model:`, \
+                         `style:` or `use:`"
+                    ),
                 ))
             }
         };
@@ -249,6 +274,16 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
         });
     }
     input.parse::<Token![=]>()?;
+
+    if name == "show" || name == "ref" {
+        let value = parse_value_expr(input, &format!("{name}="))?;
+        let kind = if name == "show" {
+            AttrKind::Show { value }
+        } else {
+            AttrKind::Ref { value }
+        };
+        return Ok(Attr { kind });
+    }
 
     let kind = if input.peek(LitStr) {
         let value: LitStr = input.parse()?;

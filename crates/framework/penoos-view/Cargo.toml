@@ -13,3 +13,7 @@ penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "list"
+harness = false
