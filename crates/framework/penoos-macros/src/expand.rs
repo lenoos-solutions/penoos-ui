@@ -16,7 +16,7 @@ pub fn expand(template: &Template) -> Result<TokenStream> {
     let root = gen.node(&template.root)?;
     let stmts = gen.stmts;
     Ok(quote! {
-        |__r| {
+        move |__r| {
             #(#stmts)*
             #root
         }

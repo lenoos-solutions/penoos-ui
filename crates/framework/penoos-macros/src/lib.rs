@@ -8,8 +8,10 @@
 use proc_macro::TokenStream;
 
 mod catalogue;
+mod component;
 mod expand;
 mod parse;
+mod props;
 
 /// Builds a view from markup. The result is a closure for `penoos_view::mount`.
 ///
@@ -34,6 +36,36 @@ mod parse;
 pub fn view(input: TokenStream) -> TokenStream {
     match syn::parse::<parse::Template>(input) {
         Ok(template) => expand::expand(&template)
+            .unwrap_or_else(|error| error.to_compile_error())
+            .into(),
+        Err(error) => error.to_compile_error().into(),
+    }
+}
+
+/// Derives a `<Name>Builder` for a props struct. See the `props` module for the rules.
+#[proc_macro_derive(Props, attributes(prop))]
+pub fn derive_props(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::DeriveInput>(input) {
+        Ok(input) => props::expand(&input)
+            .unwrap_or_else(|error| error.to_compile_error())
+            .into(),
+        Err(error) => error.to_compile_error().into(),
+    }
+}
+
+/// Marks a function as a component and checks its signature.
+#[proc_macro_attribute]
+pub fn component(attr: TokenStream, item: TokenStream) -> TokenStream {
+    if !attr.is_empty() {
+        return syn::Error::new(
+            proc_macro2::Span::call_site(),
+            "`#[component]` takes no arguments",
+        )
+        .to_compile_error()
+        .into();
+    }
+    match syn::parse::<syn::ItemFn>(item) {
+        Ok(function) => component::expand(&function)
             .unwrap_or_else(|error| error.to_compile_error())
             .into(),
         Err(error) => error.to_compile_error().into(),

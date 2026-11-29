@@ -3,6 +3,7 @@ name = "penoos-module-swap-spike"
 description = "Phase 2 step 6 spike: swap wasm logic modules over one shared memory without losing state."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

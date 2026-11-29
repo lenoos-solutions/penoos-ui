@@ -3,6 +3,21 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.33.0] - 2026-11-29
+
+### Changed
+
+- Roadmap (v0.20.0): Phase 3 step 2 is done. `#[component]` and `#[derive(Props)]` are implemented with a builder, `PropsError`, and tests.
+- Doc 05 (v0.6.3): implementation status added under §2.1.
+- Drafts index version 0.33.0.
+
+## [0.32.0] - 2026-11-29
+
+### Changed
+
+- Doc 03 (v0.3.4): the minimum Rust is `rust-version = "1.100"`, declared in `[workspace.package]` and inherited by every member. This is approved.
+- Drafts index version 0.32.0.
+
 ## [0.31.0] - 2026-11-29
 
 ### Added

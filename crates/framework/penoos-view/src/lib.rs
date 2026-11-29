@@ -10,7 +10,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+pub mod props;
 pub mod testing;
+
+pub use props::PropsError;
 
 /// The operations a backend must provide to build and update a view.
 pub trait Renderer: 'static {

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.3      |
+| Version      | 0.3.4      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -230,7 +230,7 @@ Each template includes:
 | Linting             | `cargo clippy -- -D warnings`, `rustfmt`, `cargo deny`, and the dependency-rule script. `penoos fmt` and `penoos lint` cover `view!` bodies ([08](./08-tooling-cli-devtools.md) §3.1). |
 | Documentation       | `cargo doc` with `-D warnings` for missing docs on public items.                          |
 | Release             | `cargo-release`-style flow, changelog per crate, semver checks with `cargo-semver-checks`. |
-| Minimum Rust        | Declared as `rust-version` in the workspace. Raising it is a MINOR change with a changelog note. |
+| Minimum Rust        | Declared as `rust-version = "1.100"` in `[workspace.package]`, inherited by every member (approved). Raising it is a MINOR change with a changelog note. |
 
 ## 6. Workspace conventions
 

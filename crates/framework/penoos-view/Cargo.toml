@@ -3,6 +3,7 @@ name = "penoos-view"
 description = "Renderer-agnostic view runtime for Penoos UI: the target of the view! macro."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

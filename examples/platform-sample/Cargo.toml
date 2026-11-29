@@ -3,6 +3,7 @@ name = "penoos-platform-sample"
 description = "Phase 2 exit-gate sample: fetch, storage, and socket events through platform ports, without the UI layer."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

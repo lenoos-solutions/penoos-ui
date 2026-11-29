@@ -3,6 +3,7 @@ name = "penoos-web-api"
 description = "Browser adapters for Penoos UI platform ports (storage, clock, fetch) and a reconnect policy, over wasm-bindgen."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
