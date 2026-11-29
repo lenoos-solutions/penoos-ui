@@ -58,6 +58,8 @@ pub trait Renderer: 'static {
     fn set_text(&mut self, node: &Self::Node, text: &str);
     /// Sets an attribute on an element.
     fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
+    /// Removes an attribute from an element. Removing one that is not set does nothing.
+    fn remove_attribute(&mut self, node: &Self::Node, name: &str);
     /// Adds or removes a class on an element.
     fn set_class(&mut self, node: &Self::Node, class: &str, enabled: bool);
     /// Sets one inline style property on an element. An empty value removes the property.
@@ -123,6 +125,11 @@ pub fn set_text<R: Renderer>(r: &Shared<R>, node: &R::Node, text: &str) {
 /// Sets an attribute through the shared renderer.
 pub fn set_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str, value: &str) {
     r.borrow_mut().set_attribute(node, name, value);
+}
+
+/// Removes an attribute through the shared renderer.
+pub fn remove_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str) {
+    r.borrow_mut().remove_attribute(node, name);
 }
 
 /// Adds or removes a class through the shared renderer.

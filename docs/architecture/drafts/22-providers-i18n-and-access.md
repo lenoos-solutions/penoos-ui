@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -308,6 +308,17 @@ Phase numbers are proposals and are tracked in [10](./10-roadmap.md).
 | D | `penoos i18n check` in the CLI | 6 |
 | E | ICU4X formatting on native and SSR (opt-in) | 8–9 |
 
+### 7.1 Implementation status (Phase 4)
+
+Stage A is done, and stage B is done apart from timeouts and `Gate`.
+
+- **Contract** (`penoos-providers`): `Provider`, `install`, `nearest`. Nearest provider wins, and a subtree override leaves the parent alone. `ThemeProvider` (light, dark, system, resolved mode, `bind` to `data-theme` and `color-scheme`) and `LayoutProvider` (shell, form factor by width, drawer or persistent sidebar, `follow_router` for `meta.layout`) both have a `fake()`. The `Fake` rule holds for access (`Policy` and `Acl` need no outside input) and stores (`Stores::new`).
+- **Engine** (`penoos-acl`): `Policy` is thread-safe and has no I/O. All rules run, `Deny` overrides `Allow`, no rule or all `Undecided` is a denial, and a panicking rule is a denial. `Policy::require` returns `Denied`, which a server function turns into a 403 through `From<Denied> for ServerFnError`. An action with no rule is refused (tested in `penoos-server-fn`).
+- **Reactive layer** (`penoos-acl`, feature `ui`): `Acl` holds the subject as a signal and a version. Sync rules decide first. Async rules (typed by resource, or subject only) run when no sync rule decided, with a cache (TTL, default 60 s) keyed by action, resource kind and id. A subject change clears the cache and forgets checks in flight, so a late answer is dropped, and `invalidate` does the same for one entry. A check is `Allow`, `Deny` or `Pending`.
+- **`can` directive**: `can:verb={resource}` checks `kind.verb` (for example `delete` on a post checks `post.delete`). `.hide` is the default and `.disable` keeps the element. Denied elements get `hidden` or `disabled` with `aria-disabled`, and pending ones also get `aria-busy`. Nothing is enabled before the decision. Deviation from §6.3: the element is not removed from the tree, because a detached node would lose its listeners and place. Use `<Show>` to remove.
+- **Route check**: `access_guard(acl, action, fallback)` redirects when denied and cancels the navigation while pending.
+- **Not yet**: async timeouts (they need a timer port; a rule that never ends stays `Pending`), `Gate` (needs the UI kit, Phase 5), decision traces in devtools, and the locale provider (Phase 5).
+
 ## 8. Open questions
 
 Each question is tracked in [20](./20-decisions-and-open-questions.md):
@@ -320,6 +331,7 @@ Each question is tracked in [20](./20-decisions-and-open-questions.md):
 
 ## 9. Change log for this document
 
+- 0.2.2 (2026-11-29): implementation status (§7.1) for stages A and B.
 - 0.2.1 (2026-11-29): OQ-I18N-01, OQ-I18N-02, OQ-LAYOUT-01, OQ-ACL-01, and OQ-ACL-02 accepted. Their defaults in §8 are decisions (register 20 v0.10.0).
 - 0.2.0 (2026-11-29): OQ-I18N-02 leaning changed to a bundled Jalali calendar plug-in in 1.0. This removes the mismatch with the Persian date picker in [25](./25-ui-components-catalog.md) and the matrix in [16](./16-feature-support-matrix.md). Leaning, not Accepted.
 - 0.1.2 (2026-11-28): cross-links to the route guard example (05 §4.7) and the guard E2E scenarios (09 §2.5) in §6.9.

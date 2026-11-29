@@ -243,6 +243,13 @@ impl Renderer for SsrRenderer {
         }
     }
 
+    fn remove_attribute(&mut self, node: &SsrNode, name: &str) {
+        let name = name.to_ascii_lowercase();
+        if let Kind::Element { attrs, .. } = &mut self.nodes[node.0].kind {
+            attrs.retain(|(n, _)| *n != name);
+        }
+    }
+
     fn set_class(&mut self, node: &SsrNode, class: &str, enabled: bool) {
         if let Kind::Element { classes, .. } = &mut self.nodes[node.0].kind {
             classes.retain(|c| c != class);

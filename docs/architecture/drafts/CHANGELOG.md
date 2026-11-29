@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.48.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 4 steps 7 to 12: new crates `penoos-state` (store registry, route-scoped modules), `penoos-providers` (provider contract, `ThemeProvider`, `LayoutProvider`), and `penoos-acl` (thread-safe `Policy` with deny-by-default, reactive `Acl` with async rules, cache and stale-answer dropping, the `can:verb` directive with `.hide` and `.disable`, `access_guard`). `penoos-server-fn` turns a denied check into a 403 (`From<Denied>`), and refuses actions with no rule.
+- `Renderer::remove_attribute`.
+
+### Changed
+
+- Roadmap (v0.35.0): Phase 4 steps 7 to 12. Doc 22 (v0.2.2): new §7.1, with one deviation from §6.3 (`can` hides or disables, it does not detach the element). Doc 05 (v0.6.14): §3.2 notes. Index version 0.48.0.
+
 ## [0.47.0] - 2026-11-29
 
 ### Added

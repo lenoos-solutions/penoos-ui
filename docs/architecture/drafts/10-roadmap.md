@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.34.0      |
+| Version      | 0.35.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -113,14 +113,14 @@ Steps:
 4. Hydration with mismatch detection in dev. Done: compare-and-swap hydration with a DOM-path mismatch report (06 §3.3.1). Adopting server nodes in place is open.
 5. `penoos-server-fn` and an HTTP adapter (one adapter first). Done: `penoos-server-fn` has `ServerFns` (typed and raw JSON functions, content-type and same-origin checks, panic and internal-error masking), a strict HTTP/1.1 parser and writer with hard limits, a std-only `Server` (read timeout, connection limit, 503 when busy), and the client `call` over any `Network`. The built-in server is the first adapter. 403 for a denied call is covered by `ServerFnError::Forbidden`; the ACL provider arrives with step 12.
 6. `todo-ssr-hydrate` example and Playwright test. Done: `examples/todo-ssr-hydrate` (server, view, hydration, server function) with 7 server tests and a 7-step Chrome test driven by `playwright-core` (`e2e/todo.spec.mjs`).
-7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5).
-8. Provider contract for theme, locale, layout, and ACL, with nesting rules (22 §2).
-9. Layout provider with named shells and `meta.layout` (22 §5).
-10. `can:action` directive and route and feature access checks (05 §9.2, 22 §6.2, §6.3, §6.5).
-11. ACL provider with sync and async rules, caching, and timeouts (22 §6.4).
-12. Server-side re-check of access in server functions, returning 403 (22 §6.6).
+7. Modular stores, route-scoped store modules, and Vue-style router concepts (05 §3.2, §4.5). Partly done: `penoos-state` (registry, namespaced ids, scopes, route-scoped modules with `persist`). Keep-alive, lazy routes, and the other Vue-style router items are open.
+8. Provider contract for theme, locale, layout, and ACL, with nesting rules (22 §2). Done for theme, layout, and ACL (`penoos-providers`, `penoos-acl`); locale arrives with Phase 5 step 7.
+9. Layout provider with named shells and `meta.layout` (22 §5). Done: `LayoutProvider` and `follow_router`. The shell components themselves are Phase 5.
+10. `can:action` directive and route and feature access checks (05 §9.2, 22 §6.2, §6.3, §6.5). Done: `can:verb`, `access_guard`, and `Acl::check` for features. `Gate` needs the UI kit (Phase 5).
+11. ACL provider with sync and async rules, caching, and timeouts (22 §6.4). Done except timeouts, which need a timer port.
+12. Server-side re-check of access in server functions, returning 403 (22 §6.6). Done: `Policy::require`, `From<Denied>`, and a test that an action with no rule is refused.
 
-Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes. Met for steps 1 to 6. Steps 7 to 12 (stores, providers, layouts, `can:`, ACL) are open, so Phase 4 is not complete.
+Exit gate: SSR snapshot tests pass, hydration round-trip test passes, example e2e passes. Met for steps 1 to 6. Steps 7 to 12 are done apart from keep-alive, lazy routes, async loaders and suspended regions, hash and static router modes, ACL timeouts, and `Gate`, which are tracked in the step notes above.
 
 ### Phase 5: Components and styling (5 weeks)
 

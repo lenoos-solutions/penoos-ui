@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+penoos-acl = { path = "../penoos-acl", version = "0.1.0", default-features = false }
 penoos-json = { path = "../../platform-api/penoos-json", version = "0.1.0" }
 penoos-platform = { path = "../../core/penoos-platform", version = "0.1.0" }
 

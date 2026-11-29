@@ -3,10 +3,11 @@
 //! ```text
 //! node      = element | string | "{" expr "}"
 //! element   = "<" tag attr* ( "/>" | ">" node* "</" tag ">" )
-//! attr      = name "=" value | name | ("on" | "class" | "model" | "style" | "use") ":" name "=" value
-//!           | "on" ":" name ("." modifier)+ "=" value
+//! attr      = name "=" value | name | ("on" | "class" | "model" | "style" | "can" | "use") ":" name "=" value
+//!           | ("on" | "can") ":" name ("." modifier)+ "=" value
 //!           | "show" "=" value | "ref" "=" value
-//! modifier  = "prevent" | "stop" | "once" | "passive"
+//! modifier  = "prevent" | "stop" | "once" | "passive"   (on:)
+//!           | "hide" | "disable"                          (can:)
 //! value     = string | path | "{" expr "}"
 //! ```
 //!
@@ -71,6 +72,12 @@ pub enum AttrKind {
     Show { value: Expr },
     /// `ref={handle}`: stores the element's node in a `NodeRef`.
     Ref { value: Expr },
+    /// `can:action.mode={resource}`: shows or enables the element by an access check.
+    Can {
+        action: String,
+        modifiers: Vec<String>,
+        resource: Expr,
+    },
     /// `use:directive={value}`: attaches a `Directive` to the element.
     Use { directive: Ident, value: Expr },
 }
@@ -220,13 +227,23 @@ fn parse_modifiers(input: ParseStream, directive: &str, span: Span) -> Result<Ve
     while input.peek(Token![.]) {
         input.parse::<Token![.]>()?;
         let (modifier, modifier_span) = parse_name(input)?;
-        if directive != "on" {
+        let allowed: &[&str] = match directive {
+            "on" => &["prevent", "stop", "once", "passive"],
+            "can" => &["hide", "disable"],
+            _ => {
+                return Err(Error::new(
+                    modifier_span,
+                    format!("`{directive}:` does not take modifiers"),
+                ))
+            }
+        };
+        if directive == "can" && !allowed.contains(&modifier.as_str()) {
             return Err(Error::new(
                 modifier_span,
-                format!("`{directive}:` does not take modifiers"),
+                format!("unknown modifier `.{modifier}`; expected `.hide` or `.disable`"),
             ));
         }
-        if !matches!(modifier.as_str(), "prevent" | "stop" | "once" | "passive") {
+        if !allowed.contains(&modifier.as_str()) {
             return Err(Error::new(
                 modifier_span,
                 format!(
@@ -284,6 +301,11 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
                     value: parse_value_expr(input, "model:")?,
                 }
             }
+            "can" => AttrKind::Can {
+                action: sub,
+                modifiers,
+                resource: parse_value_expr(input, "can:")?,
+            },
             "style" => AttrKind::Style {
                 property: sub,
                 value: parse_value_expr(input, "style:")?,
@@ -302,7 +324,7 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
                     span,
                     format!(
                         "unknown directive `{name}:`; expected `on:`, `class:`, `model:`, \
-                         `style:` or `use:`"
+                         `style:`, `can:` or `use:`"
                     ),
                 ))
             }

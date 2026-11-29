@@ -273,3 +273,50 @@ fn handlers_can_read_request_headers() {
         200
     );
 }
+
+#[test]
+fn a_server_function_enforces_the_policy_and_refuses_actions_without_a_rule() {
+    use penoos_acl::{Decision, Policy, Subject};
+
+    let policy = Policy::new().rule("post.delete", |s| Decision::allow_if(s.has_role("admin")));
+    let mut fns = ServerFns::new();
+    let p = policy.clone();
+    fns.register("delete_post", move |ctx, _| {
+        // The subject comes from the request, never from the body the client controls.
+        let subject = match ctx.request.get("authorization") {
+            Some("Bearer admin") => Subject::new("1").role("admin"),
+            Some("Bearer user") => Subject::new("2"),
+            _ => return Err(ServerFnError::Unauthorized),
+        };
+        p.require(&subject, "post.delete", None)?;
+        Ok(Value::Bool(true))
+    })
+    .unwrap();
+    let p = policy;
+    fns.register("unguarded", move |_, _| {
+        p.require(&Subject::new("1").role("admin"), "post.archive", None)?;
+        Ok(Value::Null)
+    })
+    .unwrap();
+
+    let call = |name: &str, auth: Option<&str>| {
+        let mut request = Request::new("POST", &format!("/_fn/{name}"))
+            .header("content-type", "application/json")
+            .body(br#"{"role":"admin"}"#);
+        if let Some(auth) = auth {
+            request = request.header("authorization", auth);
+        }
+        let response = fns.handle(&request);
+        (response.status, String::from_utf8(response.body).unwrap())
+    };
+    assert_eq!(call("delete_post", Some("Bearer admin")).0, 200);
+    assert_eq!(call("delete_post", None).0, 401);
+    let (status, body) = call("delete_post", Some("Bearer user"));
+    assert_eq!(status, 403);
+    assert!(body.contains("forbidden") && body.contains("post.delete"));
+    assert_eq!(
+        call("unguarded", None).0,
+        403,
+        "an action with no rule is refused"
+    );
+}

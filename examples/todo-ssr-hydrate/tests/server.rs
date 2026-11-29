@@ -1,4 +1,5 @@
 //! The todo server in-process: the page, server functions, and static files.
+#![cfg(not(target_arch = "wasm32"))]
 
 use std::sync::Arc;
 

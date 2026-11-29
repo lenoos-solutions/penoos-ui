@@ -138,6 +138,10 @@ impl Renderer for RecordingRenderer {
             .insert(name.to_owned(), value.to_owned());
     }
 
+    fn remove_attribute(&mut self, node: &RecordedNode, name: &str) {
+        self.nodes[node.0].attrs.remove(name);
+    }
+
     fn set_class(&mut self, node: &RecordedNode, class: &str, enabled: bool) {
         let classes = &mut self.nodes[node.0].classes;
         if enabled {

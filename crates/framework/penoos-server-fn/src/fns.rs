@@ -77,6 +77,13 @@ impl ServerFnError {
     }
 }
 
+/// A denied check is a `403`. The message names the action but not the rule or the subject.
+impl From<penoos_acl::Denied> for ServerFnError {
+    fn from(denied: penoos_acl::Denied) -> Self {
+        Self::Forbidden(format!("you may not {}", denied.action))
+    }
+}
+
 type Handler = Arc<dyn Fn(&Context<'_>, &Value) -> Result<Value, ServerFnError> + Send + Sync>;
 type Logger = Arc<dyn Fn(&str) + Send + Sync>;
 

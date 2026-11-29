@@ -159,6 +159,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
 
 [[package]]
+name = "penoos-acl"
+version = "0.1.0"
+dependencies = [
+ "penoos-macros",
+ "penoos-platform",
+ "penoos-reactive",
+ "penoos-router",
+ "penoos-runtime",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-backend-web"
 version = "0.1.0"
 dependencies = [
@@ -228,6 +240,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-providers"
+version = "0.1.0"
+dependencies = [
+ "penoos-reactive",
+ "penoos-router",
+ "penoos-view",
+]
+
+[[package]]
 name = "penoos-reactive"
 version = "0.1.0"
 
@@ -247,6 +268,7 @@ version = "0.1.0"
 name = "penoos-server-fn"
 version = "0.1.0"
 dependencies = [
+ "penoos-acl",
  "penoos-json",
  "penoos-platform",
  "penoos-runtime",
@@ -261,6 +283,14 @@ dependencies = [
  "penoos-reactive",
  "penoos-router",
  "penoos-view",
+]
+
+[[package]]
+name = "penoos-state"
+version = "0.1.0"
+dependencies = [
+ "penoos-reactive",
+ "penoos-router",
 ]
 
 [[package]]

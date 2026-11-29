@@ -218,6 +218,20 @@ impl Gen {
                     }
                 });
             }
+            AttrKind::Can {
+                action,
+                modifiers,
+                resource,
+            } => {
+                let mode = if modifiers.iter().any(|m| m == "disable") {
+                    quote! { ::penoos_acl::CanMode::Disable }
+                } else {
+                    quote! { ::penoos_acl::CanMode::Hide }
+                };
+                self.stmts.push(quote! {
+                    ::penoos_acl::can(__r, &#node, #action, #mode, move || (#resource));
+                });
+            }
             AttrKind::Ref { value } => {
                 self.stmts.push(quote! {
                     (#value).set(&#node);

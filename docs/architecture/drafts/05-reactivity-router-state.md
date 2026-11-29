@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.13     |
+| Version      | 0.6.14     |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -175,6 +175,8 @@ cart.subscribe(|s| log(s));   // observe every committed change
 - Modules depend on each other only through public getters and actions. A module that needs data from another module calls its action or getter through `use_store`. Two modules never write each other's fields.
 - Each module can declare its own persistence and migration policy (section 11).
 - The registry is an explicit value. Tests create an isolated registry per test, as in section 3.
+
+Implementation (`penoos-state`, Phase 4 step 7): `Stores` is the explicit registry. A module has a namespaced id (`cart/items`, validated before the module is built), is created inside its own scope, and `remove` disposes that scope, so its signals and effects go with it. `get::<T>(id)` returns the handle only for the type it was registered with. `provide_stores` and `use_stores` follow the provider contract. `scope_to_route(router, stores, prefix, id, persist, make)` registers a module when the router enters `prefix` (by whole segments) and removes it when the router leaves, unless `persist` is set. Persistence and migration policies (§11), plugins (§3.3) and lazy loading of module code are open.
 
 ### 3.3 Store plugins
 
@@ -558,6 +560,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ## 13. Change log for this document
 
+- 0.6.14 (2026-11-29): `penoos-state` implementation notes in §3.2.
 - 0.6.13 (2026-11-29): router implementation notes (§4.9). Implementation notes for slots, directives, and lifecycle hooks are in §2.5, §9.2, and §10.2 (0.6.2 to 0.6.12).
 - 0.6.1 (2026-11-29): OQ-CORE-04 accepted (platform keystore, non-extractable WebCrypto keys on web, key IDs for rotation). Register status is Accepted (20 v0.10.0).
 - 0.6.0 (2026-11-29): secrets section records the leaning for encrypted storage: platform keystore, non-extractable WebCrypto keys on web, and key IDs for rotation (OQ-CORE-04, Leaning, not Accepted).

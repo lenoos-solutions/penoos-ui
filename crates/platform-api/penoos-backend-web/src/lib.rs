@@ -101,6 +101,12 @@ impl Renderer for WebRenderer {
             .expect("set_attribute: attribute name is valid");
     }
 
+    fn remove_attribute(&mut self, node: &Node, name: &str) {
+        element(node)
+            .remove_attribute(name)
+            .expect("remove_attribute: attribute name is valid");
+    }
+
     fn set_class(&mut self, node: &Node, class: &str, enabled: bool) {
         let list = element(node).class_list();
         let result = if enabled {
