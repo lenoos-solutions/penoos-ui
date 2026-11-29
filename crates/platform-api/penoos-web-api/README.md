@@ -7,9 +7,10 @@ Browser adapters for the `penoos-platform` ports, built on `wasm-bindgen`.
 | Clock | `WebClock` (`performance.now()`, monotonic) |
 | Storage | `WebStorage::local()` and `WebStorage::session()`, with quota errors mapped to `StorageError::QuotaExceeded` |
 | Network | `FetchNetwork` (`fetch` with headers, body, and abort mapping) |
+| WebSocket | `WebSocket::connect` (text frames, callback events, drop-based cleanup). Binary frames and the reconnect driver are pending |
 | Reconnect | `ReconnectPolicy` (pure exponential backoff with a cap and attempt limit, runs on every target) |
 
-Not yet implemented: DOM, events, timers, history, media, IndexedDB, and the WebSocket client.
+Not yet implemented: DOM, events, timers, history, media, IndexedDB, binary WebSocket frames, and the reconnect driver.
 
 ## Running the browser tests
 

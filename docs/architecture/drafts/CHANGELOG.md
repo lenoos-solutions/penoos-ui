@@ -3,6 +3,17 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.28.0] - 2026-11-29
+
+### Added
+
+- Implementation, Phase 2 step 3 (partial): `WebSocket` client in `penoos-web-api` (`src/socket.rs`). It delivers open, text, error, and close events through a callback. Dropping the socket detaches its handlers and closes the connection. Browser tests cover an invalid URL, a refused connection (error then close), and handler detachment on drop.
+
+### Changed
+
+- Doc 10 Phase 2: step 3 updated to partial with the pending items listed (binary frames, reconnect driver). Roadmap version 0.16.0.
+- Phase 1 exit gate reviewed: `penoos-reactive` and `penoos-runtime` have no dependencies, and the baseline benchmark is published in `crates/core/penoos-reactive/README.md`.
+
 ## [0.27.0] - 2026-11-29
 
 ### Added

@@ -11,9 +11,11 @@ publish.workspace = true
 penoos-platform = { path = "../../core/penoos-platform", version = "0.1.0" }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = { version = "0.4.80" }
-web-sys = { version = "0.3.107", features = ["Window", "Storage", "Performance", "Request", "RequestInit", "Headers", "Response", "DomException"] }
+web-sys = { version = "0.3.107", features = ["Window", "Storage", "Performance", "Request", "RequestInit", "Headers", "Response", "DomException", "WebSocket", "MessageEvent", "CloseEvent", "ErrorEvent"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+js-sys = "0.3.107"
+wasm-bindgen-futures = { version = "0.4.80" }
 wasm-bindgen-test = { version = "0.3.80" }
 
 [lints]

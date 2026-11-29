@@ -1,0 +1,157 @@
+//! Browser `WebSocket` client with callback delivery and drop-based cleanup.
+//!
+//! Text frames are delivered as [`SocketEvent::Text`]. Binary frames are not
+//! delivered yet; they are ignored and listed as a gap in the crate README.
+//! Dropping a [`WebSocket`] detaches its handlers and closes the connection,
+//! so no callback can fire after the owner is gone.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::{CloseEvent, ErrorEvent, MessageEvent, WebSocket as RawSocket};
+
+/// Events delivered to the callback passed to [`WebSocket::connect`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SocketEvent {
+    /// The handshake completed and the socket is open.
+    Open,
+    /// A text frame arrived.
+    Text(String),
+    /// A transport error occurred. The browser gives no detail here; a `Close` follows.
+    Error,
+    /// The connection closed.
+    Close {
+        /// RFC 6455 close code.
+        code: u16,
+        /// Close reason sent by the peer, possibly empty.
+        reason: String,
+        /// `true` when the closing handshake completed.
+        clean: bool,
+    },
+}
+
+/// Errors from creating or using a socket.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SocketError {
+    /// The URL is not a valid `ws://` or `wss://` URL.
+    InvalidUrl(String),
+    /// The send failed, usually because the socket is not open.
+    Send(String),
+}
+
+impl std::fmt::Display for SocketError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidUrl(reason) => write!(f, "invalid WebSocket URL: {reason}"),
+            Self::Send(reason) => write!(f, "WebSocket send failed: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for SocketError {}
+
+type Handler = Rc<RefCell<Box<dyn FnMut(SocketEvent)>>>;
+
+/// A live browser WebSocket. Dropping it detaches handlers and closes the connection.
+pub struct WebSocket {
+    raw: RawSocket,
+    _on_open: Closure<dyn FnMut()>,
+    _on_message: Closure<dyn FnMut(MessageEvent)>,
+    _on_error: Closure<dyn FnMut(ErrorEvent)>,
+    _on_close: Closure<dyn FnMut(CloseEvent)>,
+}
+
+impl WebSocket {
+    /// Opens a connection to `url` and routes its events to `on_event`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SocketError::InvalidUrl`] when the browser rejects the URL.
+    pub fn connect(
+        url: &str,
+        on_event: impl FnMut(SocketEvent) + 'static,
+    ) -> Result<Self, SocketError> {
+        let raw = RawSocket::new(url).map_err(|e| SocketError::InvalidUrl(describe(&e)))?;
+        let handler: Handler = Rc::new(RefCell::new(Box::new(on_event)));
+
+        let on_open = {
+            let handler = Rc::clone(&handler);
+            Closure::<dyn FnMut()>::new(move || (handler.borrow_mut())(SocketEvent::Open))
+        };
+        let on_message = {
+            let handler = Rc::clone(&handler);
+            Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
+                if let Some(text) = event.data().as_string() {
+                    (handler.borrow_mut())(SocketEvent::Text(text));
+                }
+            })
+        };
+        let on_error = {
+            let handler = Rc::clone(&handler);
+            Closure::<dyn FnMut(ErrorEvent)>::new(move |_: ErrorEvent| {
+                (handler.borrow_mut())(SocketEvent::Error);
+            })
+        };
+        let on_close = {
+            let handler = Rc::clone(&handler);
+            Closure::<dyn FnMut(CloseEvent)>::new(move |event: CloseEvent| {
+                (handler.borrow_mut())(SocketEvent::Close {
+                    code: event.code(),
+                    reason: event.reason(),
+                    clean: event.was_clean(),
+                });
+            })
+        };
+
+        raw.set_onopen(Some(on_open.as_ref().unchecked_ref()));
+        raw.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
+        raw.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+        raw.set_onclose(Some(on_close.as_ref().unchecked_ref()));
+
+        Ok(Self {
+            raw,
+            _on_open: on_open,
+            _on_message: on_message,
+            _on_error: on_error,
+            _on_close: on_close,
+        })
+    }
+
+    /// Returns `true` once the handshake has completed and before the close starts.
+    pub fn is_open(&self) -> bool {
+        self.raw.ready_state() == RawSocket::OPEN
+    }
+
+    /// Sends a text frame.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SocketError::Send`] when the socket is not open.
+    pub fn send_text(&self, text: &str) -> Result<(), SocketError> {
+        self.raw
+            .send_with_str(text)
+            .map_err(|e| SocketError::Send(describe(&e)))
+    }
+
+    /// Starts the closing handshake. The `Close` event arrives later.
+    pub fn close(&self) {
+        // Closing a socket that is already closed is a no-op in browsers, so the result is ignored.
+        let _ = self.raw.close();
+    }
+}
+
+impl Drop for WebSocket {
+    fn drop(&mut self) {
+        self.raw.set_onopen(None);
+        self.raw.set_onmessage(None);
+        self.raw.set_onerror(None);
+        self.raw.set_onclose(None);
+        self.close();
+    }
+}
+
+fn describe(value: &JsValue) -> String {
+    value.as_string().unwrap_or_else(|| format!("{value:?}"))
+}

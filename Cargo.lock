@@ -160,6 +160,7 @@ dependencies = [
 name = "penoos-web-api"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "penoos-platform",
  "wasm-bindgen",
  "wasm-bindgen-futures",

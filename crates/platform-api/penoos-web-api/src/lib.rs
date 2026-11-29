@@ -10,6 +10,8 @@ mod clock;
 #[cfg(target_arch = "wasm32")]
 mod network;
 #[cfg(target_arch = "wasm32")]
+mod socket;
+#[cfg(target_arch = "wasm32")]
 mod storage;
 
 pub use backoff::ReconnectPolicy;
@@ -17,5 +19,7 @@ pub use backoff::ReconnectPolicy;
 pub use clock::WebClock;
 #[cfg(target_arch = "wasm32")]
 pub use network::FetchNetwork;
+#[cfg(target_arch = "wasm32")]
+pub use socket::{SocketError, SocketEvent, WebSocket};
 #[cfg(target_arch = "wasm32")]
 pub use storage::WebStorage;
