@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.1      |
+| Version      | 0.3.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -77,7 +77,7 @@ penoos-ui/
 └── .github/workflows/            # CI pipelines
 ```
 
-Note: the current repository already uses `src/`, `modules/`, and `test/e2e/` placeholders. The migration to the layout above is a MAJOR decision for the first implementation milestone. The mapping is listed in [10-roadmap.md](./10-roadmap.md) (phase 0).
+Note: the current repository already uses `src/`, `modules/`, and `test/e2e/` placeholders. The migration to the layout above is a MAJOR decision for the first implementation milestone. The mapping is listed in [10-roadmap.md](./10-roadmap.md) (phase 0). The full target tree, with test and agent locations, is in [29-project-structure-plan.md](./29-project-structure-plan.md).
 
 ## 2. Crate map and responsibilities
 

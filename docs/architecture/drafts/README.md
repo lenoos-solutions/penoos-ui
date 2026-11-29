@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.16.0                    |
+| Version      | 0.17.0                    |
 | Last updated | 2026-11-29                |
 | Owner        | Architecture working group |
 
@@ -45,6 +45,7 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 26 | [Web platform and Penoos API catalog](./26-web-platform-api-catalog.md) | About 60 browser APIs (input, media, storage, networking, PWA, files, a11y) and Penoos utilities (clickaway, shortcuts, undo and redo, thumbnails) with tiers and fallbacks |
 | 27 | [UI directives and composables](./27-ui-directives-and-composables.md) | Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) and composables (timers, events, media query, transport, meta, drop zone) |
 | 28 | [Rich editor and onscreen keyboard](./28-rich-editor-and-onscreen-keyboard.md) | Pluggable WYSIWYG rich editor and multi-language onscreen keyboard with accessibility and security rules |
+| 29 | [Project structure plan](./29-project-structure-plan.md) | Agent-readable repository tree, layer rules, where to find tests and docs, and the migration from placeholder folders |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 
@@ -57,7 +58,7 @@ Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 - Every change to any document adds an entry to [CHANGELOG.md](./CHANGELOG.md).
 - When a proposal in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md) is decided,
   its status changes to `Accepted`, the affected documents move to the next MAJOR version, and the decision
-  is copied into an ADR under `docs/architecture/adr/` (to be created when the first ADR is accepted).
+  is copied into an ADR under [adr/](./adr/) (ADR-001 to ADR-004 exist; the next number is ADR-005).
 
 ## Conventions
 

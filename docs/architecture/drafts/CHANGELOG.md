@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.17.0] - 2026-11-29
+
+### Added
+
+- [29 — Project structure plan](./29-project-structure-plan.md) v0.1.0: agent-readable repository tree, layer rules, locations table, and migration from placeholder folders.
+
+### Changed
+
+- Roadmap 10 v0.9.0: Phase 0 links the structure plan and adds the git hook step.
+- [03 — Workspace and scaffold](./03-workspace-and-scaffold.md) v0.3.2: points to doc 29.
+- README index: added doc 29 and corrected the ADR path to `adr/`.
+
 ## [0.16.0] - 2026-11-29
 
 ### Added

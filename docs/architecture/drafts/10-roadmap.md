@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.8.1      |
+| Version      | 0.9.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -54,10 +54,11 @@ Steps:
 1. Accept or amend this draft set. Decisions D1 to D4 are accepted (see [11](./11-recommendations-and-decisions.md)).
 2. Create the workspace with the crate layout from [03](./03-workspace-and-scaffold.md), empty crates with docs.
 3. Set up CI: format, clippy, tests, `cargo deny`, dependency-rule script, docs check.
-4. Migrate the placeholder folders (`src/`, `modules/`, `scripts/`, `test/e2e/`) to the new layout, with a note in the changelog.
+4. Migrate the placeholder folders (`src/`, `modules/`, `scripts/`, `test/e2e/`) to the new layout, per [29](./29-project-structure-plan.md) §5, with a note in the changelog.
 5. Write ADR-001 (reactive model) and ADR-002 (dependency policy) once accepted.
+6. Install the git hooks with `scripts/install-hooks.sh` and check that they match the CI checks in [AGENTS.md](../../../AGENTS.md) §4.
 
-Exit gate: CI green on an empty workspace, decisions D1 to D4 recorded as ADRs.
+Exit gate: CI green on an empty workspace, decisions D1 to D4 recorded as ADRs, and the hooks run on a clean clone.
 
 ### Phase 1: Core reactivity (4 weeks)
 

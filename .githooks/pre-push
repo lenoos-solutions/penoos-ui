@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Full verification before push. Rules: AGENTS.md §4.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+if [ ! -f Cargo.toml ]; then
+  echo "pre-push: no Cargo workspace yet, skipping Rust checks"
+  exit 0
+fi
+
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  echo "pre-push: cargo-deny is required (cargo install cargo-deny)" >&2
+  exit 1
+fi
+
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
+cargo build --workspace
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+cargo deny check
