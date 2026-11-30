@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Empty mockup</title><desc id="d">A centered empty state with a tray icon in a circle, a title, a two-line description, and a primary Create project action.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<circle cx="240" cy="98" r="36" fill="#f4f4f5" stroke="#d4d4d8"/>
+<path d="M 222 98 L 230 84 L 250 84 L 258 98 L 258 110 L 222 110 Z" fill="none" stroke="#71717a" stroke-width="2" stroke-linejoin="round"/>
+<line x1="222" y1="98" x2="236" y2="98" stroke="#71717a" stroke-width="2"/>
+<line x1="244" y1="98" x2="258" y2="98" stroke="#71717a" stroke-width="2"/>
+<text x="240" y="162" font-size="16" font-weight="600" text-anchor="middle" fill="#18181b">No projects yet</text>
+<text x="240" y="184" font-size="12" text-anchor="middle" fill="#71717a">Projects you create or join will appear here.</text>
+<text x="240" y="200" font-size="12" text-anchor="middle" fill="#71717a">Start with a blank project or import one.</text>
+<rect x="180" y="224" width="120" height="34" rx="6" fill="#2563eb"/>
+<text x="240" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#ffffff">Create project</text>
+<text x="240" y="284" font-size="11" text-anchor="middle" fill="#71717a">Need help? Read the getting started guide.</text>
+</g>
+</svg>

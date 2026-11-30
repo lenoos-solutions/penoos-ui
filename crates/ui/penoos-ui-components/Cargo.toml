@@ -1,0 +1,26 @@
+[package]
+name = "penoos-ui-components"
+description = "Accessible UI components for Penoos UI: Button, TextField, Checkbox, Switch, Card, Badge, Alert, Separator, Spinner, Progress, and Skeleton, with a token-based stylesheet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
+penoos-view = { path = "../../framework/penoos-view", version = "0.1.0" }
+
+[dev-dependencies]
+penoos-ssr = { path = "../../framework/penoos-ssr", version = "0.1.0" }
+penoos-ui-tokens = { path = "../penoos-ui-tokens", version = "0.1.0" }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+penoos-backend-web = { path = "../../platform-api/penoos-backend-web", version = "0.1.0" }
+wasm-bindgen = "0.2"
+wasm-bindgen-test = "0.3.80"
+web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "HtmlElement", "CssStyleDeclaration", "Node", "DomRect"] }
+
+[lints]
+workspace = true

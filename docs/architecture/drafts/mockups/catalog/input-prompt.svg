@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Input Prompt mockup</title>
+<desc id="d">An auto-growing prompt textarea with a footer toolbar holding attach and model select controls and a round send button, shown in idle and streaming states.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="36" font-size="12" fill="#71717a">Idle, grows to 4 lines</text>
+<rect x="40.5" y="46.5" width="400" height="128" rx="14" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="56" y="74" font-size="14" fill="#18181b">Summarize the open pull request</text>
+<text x="56" y="94" font-size="14" fill="#18181b">and list the failing checks.</text>
+<rect x="56" y="104" width="2" height="16" fill="#2563eb"/>
+<line x1="56" y1="140" x2="424" y2="140" stroke="#f4f4f5"/>
+<path d="M68 152 l-7 7 a5 5 0 0 0 7 7 l8 -8 a3 3 0 0 0 -4 -4 l-7 7" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<rect x="88" y="150" width="128" height="24" rx="12" fill="#f4f4f5"/>
+<text x="100" y="166" font-size="12" fill="#18181b">Model: GPT-5</text>
+<polyline points="200,160 204,164 208,160" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<circle cx="406" cy="162" r="16" fill="#2563eb"/>
+<polygon points="406,154 412,164 400,164" fill="#ffffff" transform="rotate(0 406 162)"/>
+
+<text x="40" y="206" font-size="12" fill="#71717a">Streaming response</text>
+<rect x="40.5" y="216.5" width="400" height="44" rx="22" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="62" y="243" font-size="14" fill="#71717a">Generating, please wait...</text>
+<circle cx="406" cy="238" r="16" fill="#18181b"/>
+<rect x="400" y="232" width="12" height="12" rx="2" fill="#ffffff"/>
+<text x="40" y="290" font-size="11" fill="#71717a">Stop button replaces send while a response streams.</text>
+</g>
+</svg>

@@ -1,0 +1,18 @@
+[package]
+name = "penoos-state"
+description = "Modular state for Penoos UI: a registry of store modules that can be added and removed at runtime, including per route."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-json = { path = "../../platform-api/penoos-json", version = "0.1.0" }
+penoos-platform = { path = "../../core/penoos-platform", version = "0.1.0" }
+penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
+penoos-router = { path = "../penoos-router", version = "0.1.0" }
+
+[lints]
+workspace = true

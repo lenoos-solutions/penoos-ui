@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Context Menu mockup</title><desc id="d">A context menu opened at a pointer position over a file list, showing edit actions with shortcut hints, a separator, and a destructive delete item.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="36" font-size="13" font-weight="600" fill="#18181b">Files</text>
+<rect x="24" y="48" width="200" height="30" rx="6" fill="#f4f4f5"/>
+<text x="36" y="67" font-size="12" fill="#18181b">quarterly-report.pdf</text>
+<rect x="24" y="82" width="200" height="30" rx="6" fill="#ffffff"/>
+<text x="36" y="101" font-size="12" fill="#18181b">budget-2026.xlsx</text>
+<rect x="24" y="116" width="200" height="30" rx="6" fill="#ffffff"/>
+<text x="36" y="135" font-size="12" fill="#18181b">meeting-notes.md</text>
+<rect x="24" y="150" width="200" height="30" rx="6" fill="#ffffff"/>
+<text x="36" y="169" font-size="12" fill="#18181b">logo-final.png</text>
+<circle cx="180" cy="120" r="4" fill="#2563eb"/>
+<rect x="180" y="120" width="210" height="186" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="196" y="142" font-size="12" fill="#18181b">Cut</text>
+<text x="374" y="142" font-size="11" text-anchor="end" fill="#71717a">Cmd+X</text>
+<text x="196" y="170" font-size="12" fill="#18181b">Copy</text>
+<text x="374" y="170" font-size="11" text-anchor="end" fill="#71717a">Cmd+C</text>
+<text x="196" y="198" font-size="12" fill="#18181b">Paste</text>
+<text x="374" y="198" font-size="11" text-anchor="end" fill="#71717a">Cmd+V</text>
+<line x1="188" y1="212" x2="382" y2="212" stroke="#d4d4d8"/>
+<text x="196" y="236" font-size="12" fill="#18181b">Rename</text>
+<text x="374" y="236" font-size="11" text-anchor="end" fill="#71717a">F2</text>
+<text x="196" y="270" font-size="12" fill="#dc2626">Delete</text>
+<text x="374" y="270" font-size="11" text-anchor="end" fill="#71717a">Del</text>
+<text x="24" y="300" font-size="11" fill="#71717a">Opens at the pointer; arrows move focus, Esc closes.</text>
+</g>
+</svg>

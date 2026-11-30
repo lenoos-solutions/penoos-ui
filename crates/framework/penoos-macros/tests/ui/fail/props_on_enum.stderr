@@ -1,0 +1,8 @@
+error: `#[derive(Props)]` supports structs only
+ --> tests/ui/fail/props_on_enum.rs:4:1
+  |
+4 | / enum Mode {
+5 | |     Light,
+6 | |     Dark,
+7 | | }
+  | |_^

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Card mockup</title>
+<desc id="d">A bordered card with a header showing title and description, a content area with placeholder rows, and a footer with Cancel and Deploy action buttons.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="40.5" y="20.5" width="400" height="280" rx="10" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="60" y="52" font-size="16" font-weight="600" fill="#18181b">Project Penoos</text>
+<text x="60" y="74" font-size="12" fill="#71717a">Shared components for the Penoos design system.</text>
+<line x1="40" y1="92" x2="440" y2="92" stroke="#d4d4d8"/>
+<rect x="60" y="108" width="360" height="100" rx="6" fill="#f4f4f5"/>
+<rect x="76" y="124" width="140" height="10" rx="5" fill="#d4d4d8"/>
+<rect x="76" y="144" width="250" height="8" rx="4" fill="#d4d4d8"/>
+<rect x="76" y="162" width="200" height="8" rx="4" fill="#d4d4d8"/>
+<rect x="76" y="180" width="120" height="8" rx="4" fill="#d4d4d8"/>
+<line x1="40" y1="228" x2="440" y2="228" stroke="#d4d4d8"/>
+<rect x="260.5" y="244.5" width="80" height="32" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="300" y="265" font-size="13" fill="#18181b" text-anchor="middle">Cancel</text>
+<rect x="352" y="244" width="88" height="32" rx="6" fill="#2563eb"/>
+<text x="396" y="265" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">Deploy</text>
+</g>
+</svg>

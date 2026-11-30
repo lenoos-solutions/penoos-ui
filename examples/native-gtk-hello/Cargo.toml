@@ -1,0 +1,17 @@
+[package]
+name = "penoos-native-gtk-hello"
+description = "Phase 8 GTK exit gate: a native hello app through the GTK backend."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-backend-gtk = { path = "../../crates/backends/penoos-backend-gtk", version = "0.1.0" }
+penoos-reactive = { path = "../../crates/core/penoos-reactive", version = "0.1.0" }
+penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+
+[lints]
+workspace = true

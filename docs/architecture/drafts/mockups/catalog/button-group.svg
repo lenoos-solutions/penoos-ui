@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Button Group mockup</title>
+<desc id="d">Three joined buttons share a single outline with the middle Week segment selected, next to a vertical joined group where the middle item is selected.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="44" font-size="11" fill="#71717a">Horizontal, Week selected</text>
+<rect x="40.5" y="60.5" width="300" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="140" y="61" width="100" height="39" fill="#2563eb"/>
+<line x1="140.5" y1="60" x2="140.5" y2="100" stroke="#d4d4d8"/>
+<line x1="240.5" y1="60" x2="240.5" y2="100" stroke="#d4d4d8"/>
+<text x="90" y="85" font-size="13" fill="#18181b" text-anchor="middle">Day</text>
+<text x="190" y="85" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">Week</text>
+<text x="290" y="85" font-size="13" fill="#18181b" text-anchor="middle">Month</text>
+<text x="40" y="124" font-size="11" fill="#71717a">Only one segment is selected at a time.</text>
+<text x="380" y="44" font-size="11" fill="#71717a">Vertical</text>
+<rect x="380.5" y="60.5" width="80" height="108" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="381" y="97" width="79" height="35" fill="#2563eb"/>
+<line x1="380" y1="96.5" x2="460" y2="96.5" stroke="#d4d4d8"/>
+<line x1="380" y1="132.5" x2="460" y2="132.5" stroke="#d4d4d8"/>
+<text x="420" y="84" font-size="13" fill="#18181b" text-anchor="middle">List</text>
+<text x="420" y="120" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">Grid</text>
+<text x="420" y="156" font-size="13" fill="#18181b" text-anchor="middle">Map</text>
+<line x1="24" y1="210" x2="456" y2="210" stroke="#d4d4d8"/>
+<text x="24" y="236" font-size="11" fill="#71717a">Shared borders join segments; outer corners are rounded.</text>
+</g>
+</svg>

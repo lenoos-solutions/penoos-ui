@@ -1,2 +1,26 @@
 #!/usr/bin/env bash
+# Fast checks before each commit. Rules: AGENTS.md §3.1 and §4.
 set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if printf '%s\n' "$staged" | grep -q '^docs/architecture/drafts/' \
+  && ! printf '%s\n' "$staged" | grep -qx 'docs/architecture/drafts/CHANGELOG.md'; then
+  echo "pre-commit: architecture drafts changed without docs/architecture/drafts/CHANGELOG.md" >&2
+  exit 1
+fi
+
+if [ ! -f Cargo.toml ]; then
+  echo "pre-commit: no Cargo workspace yet, skipping Rust checks"
+  exit 0
+fi
+
+if ! printf '%s\n' "$staged" | grep -Eq '(\.rs|Cargo\.toml|Cargo\.lock|rust-toolchain\.toml)$'; then
+  echo "pre-commit: no Rust changes staged, skipping Rust checks"
+  exit 0
+fi
+
+cargo fmt --all -- --check
+cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+cargo test --workspace --lib --bins --tests --examples

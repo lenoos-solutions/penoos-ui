@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Popup proxy mockup</title>
+<desc id="d">A form field that opens a picker in a popup on wide screens and in a full-height bottom sheet on narrow screens, with the same content in both.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Popup proxy</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Wide screen: popup</text>
+<rect x="24" y="72" width="200" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="91" font-size="12" fill="#18181b">Choose option</text>
+<rect x="24" y="112" width="200" height="110" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="34" y="122" width="180" height="24" rx="4" fill="#2563eb"/>
+<text x="46" y="138" font-size="11" fill="#ffffff">Option A</text>
+<text x="46" y="166" font-size="11" fill="#18181b">Option B</text>
+<text x="46" y="190" font-size="11" fill="#18181b">Option C</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Narrow screen: bottom sheet</text>
+<rect x="256" y="72" width="200" height="230" rx="14" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="346" y="80" width="20" height="4" rx="2" fill="#a1a1aa"/>
+<text x="272" y="110" font-size="12" font-weight="600" fill="#18181b">Choose option</text>
+<rect x="272" y="124" width="168" height="34" rx="6" fill="#2563eb"/>
+<text x="286" y="146" font-size="12" fill="#ffffff">Option A</text>
+<rect x="272" y="164" width="168" height="34" rx="6" fill="#ffffff"/>
+<text x="286" y="186" font-size="12" fill="#18181b">Option B</text>
+<rect x="272" y="204" width="168" height="34" rx="6" fill="#ffffff"/>
+<text x="286" y="226" font-size="12" fill="#18181b">Option C</text>
+<text x="24" y="250" font-size="11" fill="#71717a">One content tree. The proxy chooses popup or sheet from the breakpoint.</text>
+<text x="24" y="266" font-size="11" fill="#71717a">The sheet closes with a drag handle, Escape, or the close button.</text>
+</g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Onscreen keyboard mockup</title>
+<desc id="d">A multi-language onscreen keyboard docked at the bottom, with a language switch key, a shift state, and a candidate bar for an input method.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Onscreen keyboard</text>
+<rect x="24" y="50" width="432" height="36" rx="6" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="36" y="73" font-size="12" fill="#18181b">salam</text>
+<rect x="150" y="124" width="60" height="22" rx="4" fill="#e4e4e7"/>
+<text x="180" y="139" font-size="11" text-anchor="middle" fill="#18181b">سلام</text>
+<rect x="216" y="124" width="60" height="22" rx="4" fill="#e4e4e7"/>
+<text x="246" y="139" font-size="11" text-anchor="middle" fill="#18181b">سلامت</text>
+<rect x="282" y="124" width="60" height="22" rx="4" fill="#e4e4e7"/>
+<text x="312" y="139" font-size="11" text-anchor="middle" fill="#18181b">سلم</text>
+<rect x="24" y="156" width="432" height="144" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<g fill="#ffffff" stroke="#d4d4d8">
+<rect x="34" y="166" width="36" height="28" rx="4"/>
+<rect x="76" y="166" width="36" height="28" rx="4"/>
+<rect x="118" y="166" width="36" height="28" rx="4"/>
+<rect x="160" y="166" width="36" height="28" rx="4"/>
+<rect x="202" y="166" width="36" height="28" rx="4"/>
+<rect x="244" y="166" width="36" height="28" rx="4"/>
+<rect x="286" y="166" width="36" height="28" rx="4"/>
+<rect x="328" y="166" width="36" height="28" rx="4"/>
+<rect x="370" y="166" width="36" height="28" rx="4"/>
+<rect x="60" y="202" width="36" height="28" rx="4"/>
+<rect x="102" y="202" width="36" height="28" rx="4"/>
+<rect x="144" y="202" width="36" height="28" rx="4"/>
+<rect x="186" y="202" width="36" height="28" rx="4"/>
+<rect x="228" y="202" width="36" height="28" rx="4"/>
+<rect x="270" y="202" width="36" height="28" rx="4"/>
+<rect x="312" y="202" width="36" height="28" rx="4"/>
+<rect x="354" y="202" width="36" height="28" rx="4"/>
+<rect x="34" y="238" width="60" height="28" rx="4" fill="#e4e4e7"/>
+<rect x="100" y="238" width="216" height="28" rx="4"/>
+<rect x="322" y="238" width="60" height="28" rx="4" fill="#e4e4e7"/>
+<rect x="388" y="238" width="60" height="28" rx="4" fill="#e4e4e7"/>
+</g>
+<g font-size="11" text-anchor="middle" fill="#18181b">
+<text x="52" y="184">ض</text>
+<text x="94" y="184">ص</text>
+<text x="136" y="184">ث</text>
+<text x="178" y="184">ق</text>
+<text x="220" y="184">ف</text>
+<text x="262" y="184">غ</text>
+<text x="304" y="184">ع</text>
+<text x="346" y="184">ه</text>
+<text x="388" y="184">خ</text>
+<text x="78" y="220">ش</text>
+<text x="120" y="220">س</text>
+<text x="162" y="220">ی</text>
+<text x="204" y="220">ب</text>
+<text x="246" y="220">ل</text>
+<text x="288" y="220">ا</text>
+<text x="330" y="220">ت</text>
+<text x="372" y="220">ن</text>
+<text x="64" y="256">Shift</text>
+<text x="208" y="256">Space</text>
+<text x="352" y="256">123</text>
+<text x="418" y="256">FA</text>
+</g>
+<text x="24" y="316" font-size="11" fill="#71717a">Language key shows the next layout. Candidate bar appears for IME input.</text>
+</g>
+</svg>

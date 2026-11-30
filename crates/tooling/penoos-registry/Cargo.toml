@@ -1,0 +1,17 @@
+[package]
+name = "penoos-registry"
+description = "The component registry for Penoos UI: manifests, a checksummed static index, and dependency resolution for penoos add."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-json = { path = "../../platform-api/penoos-json", version = "0.1.0" }
+penoos-toml = { path = "../../platform-api/penoos-toml", version = "0.1.0" }
+penoos-ui-tokens = { path = "../../ui/penoos-ui-tokens", version = "0.1.0" }
+
+[lints]
+workspace = true

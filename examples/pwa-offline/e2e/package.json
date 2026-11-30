@@ -1,0 +1,12 @@
+{
+  "name": "penoos-pwa-offline-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser test for the offline PWA example. Not part of the Rust workspace.",
+  "scripts": {
+    "test": "node offline.spec.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

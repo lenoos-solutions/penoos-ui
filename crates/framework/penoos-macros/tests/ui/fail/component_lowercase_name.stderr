@@ -1,0 +1,5 @@
+error: a component name must start with an uppercase letter
+ --> tests/ui/fail/component_lowercase_name.rs:4:4
+  |
+4 | fn greeting(props: u32) -> u32 {
+  |    ^^^^^^^^

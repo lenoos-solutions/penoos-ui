@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Marker mockup</title>
+<desc id="d">An inline system note shown as a labelled separator rule, followed by success and danger bordered status rows.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="52" font-size="12" fill="#71717a">Labelled separator</text>
+<line x1="40" y1="78" x2="200" y2="78" stroke="#d4d4d8"/>
+<rect x="206" y="68" width="68" height="20" fill="#ffffff"/>
+<text x="240" y="82" font-size="12" fill="#71717a" text-anchor="middle">Today</text>
+<line x1="280" y1="78" x2="440" y2="78" stroke="#d4d4d8"/>
+
+<text x="40" y="118" font-size="12" fill="#71717a">Status row (success)</text>
+<rect x="40.5" y="128.5" width="400" height="44" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="60" cy="150" r="6" fill="#16a34a"/>
+<text x="76" y="147" font-size="13" font-weight="500" fill="#18181b">Build passed</text>
+<text x="76" y="164" font-size="12" fill="#71717a">All 142 tests green, 2 minutes ago</text>
+
+<text x="40" y="200" font-size="12" fill="#71717a">Status row (danger)</text>
+<rect x="40.5" y="210.5" width="400" height="44" rx="8" fill="#ffffff" stroke="#dc2626"/>
+<circle cx="60" cy="232" r="6" fill="#dc2626"/>
+<text x="76" y="229" font-size="13" font-weight="500" fill="#18181b">Deploy failed</text>
+<text x="76" y="246" font-size="12" fill="#71717a">Health check timed out on staging</text>
+<text x="40" y="288" font-size="11" fill="#71717a">Markers are non-interactive and sit inline with content.</text>
+</g>
+</svg>

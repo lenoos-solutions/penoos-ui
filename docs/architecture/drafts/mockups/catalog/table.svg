@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Table mockup</title>
+<desc id="d">A static invoice table with a shaded header row, four item rows with right-aligned numbers, and a shaded footer row showing the total.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Table</text>
+<rect x="24" y="60" width="432" height="32" rx="8" fill="#f4f4f5"/>
+<rect x="24" y="220" width="432" height="32" fill="#f4f4f5"/>
+<line x1="24" y1="92" x2="456" y2="92" stroke="#e4e4e7"/>
+<line x1="24" y1="124" x2="456" y2="124" stroke="#e4e4e7"/>
+<line x1="24" y1="156" x2="456" y2="156" stroke="#e4e4e7"/>
+<line x1="24" y1="188" x2="456" y2="188" stroke="#e4e4e7"/>
+<line x1="24" y1="220" x2="456" y2="220" stroke="#d4d4d8"/>
+<text x="40" y="80" font-size="11" font-weight="600" fill="#71717a">Item</text>
+<text x="300" y="80" font-size="11" font-weight="600" fill="#71717a" text-anchor="end">Qty</text>
+<text x="380" y="80" font-size="11" font-weight="600" fill="#71717a" text-anchor="end">Unit</text>
+<text x="440" y="80" font-size="11" font-weight="600" fill="#71717a" text-anchor="end">Amount</text>
+<text x="40" y="112" font-size="12" fill="#18181b">Design system license</text>
+<text x="300" y="112" font-size="12" fill="#18181b" text-anchor="end">2</text>
+<text x="380" y="112" font-size="12" fill="#18181b" text-anchor="end">$120</text>
+<text x="440" y="112" font-size="12" fill="#18181b" text-anchor="end">$240</text>
+<text x="40" y="144" font-size="12" fill="#18181b">Icon pack</text>
+<text x="300" y="144" font-size="12" fill="#18181b" text-anchor="end">1</text>
+<text x="380" y="144" font-size="12" fill="#18181b" text-anchor="end">$45</text>
+<text x="440" y="144" font-size="12" fill="#18181b" text-anchor="end">$45</text>
+<text x="40" y="176" font-size="12" fill="#18181b">Support plan</text>
+<text x="300" y="176" font-size="12" fill="#18181b" text-anchor="end">3</text>
+<text x="380" y="176" font-size="12" fill="#18181b" text-anchor="end">$90</text>
+<text x="440" y="176" font-size="12" fill="#18181b" text-anchor="end">$270</text>
+<text x="40" y="208" font-size="12" fill="#18181b">Hosting (monthly)</text>
+<text x="300" y="208" font-size="12" fill="#18181b" text-anchor="end">1</text>
+<text x="380" y="208" font-size="12" fill="#18181b" text-anchor="end">$80</text>
+<text x="440" y="208" font-size="12" fill="#18181b" text-anchor="end">$80</text>
+<text x="40" y="240" font-size="12" font-weight="600" fill="#18181b">Total</text>
+<text x="440" y="240" font-size="12" font-weight="600" fill="#18181b" text-anchor="end">$635</text>
+<rect x="24" y="60" width="432" height="192" rx="8" fill="none" stroke="#d4d4d8"/>
+<text x="24" y="284" font-size="11" fill="#71717a">Static table: header, body rows, and a footer total row.</text>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Breadcrumb mockup</title>
+<desc id="d">A breadcrumb trail reading Home, Projects and Penoos separated by slashes with the last item shown as current, plus a collapsed variant using an ellipsis.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="60" font-size="11" fill="#71717a">Default</text>
+<text x="40" y="94" font-size="14" fill="#2563eb">Home</text>
+<text x="94" y="94" font-size="14" fill="#71717a">/</text>
+<text x="110" y="94" font-size="14" fill="#2563eb">Projects</text>
+<text x="188" y="94" font-size="14" fill="#71717a">/</text>
+<text x="204" y="94" font-size="14" font-weight="600" fill="#18181b" aria-current="page">Penoos</text>
+<text x="40" y="170" font-size="11" fill="#71717a">Collapsed on small screens</text>
+<text x="40" y="204" font-size="14" fill="#2563eb">Home</text>
+<text x="94" y="204" font-size="14" fill="#71717a">/</text>
+<text x="110" y="204" font-size="14" fill="#71717a">...</text>
+<text x="146" y="204" font-size="14" fill="#71717a">/</text>
+<text x="162" y="204" font-size="14" font-weight="600" fill="#18181b">Penoos</text>
+<line x1="40" y1="236" x2="440" y2="236" stroke="#d4d4d8"/>
+<text x="40" y="262" font-size="11" fill="#71717a">Links use primary color; the current page is bold and not a link.</text>
+</g>
+</svg>

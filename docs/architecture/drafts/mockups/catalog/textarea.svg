@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Textarea mockup</title>
+<desc id="d">A multi-line textarea with a label, placeholder, character counter and resize handle in the default state, next to an error state with a danger border and helper message.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Textarea</text>
+<text x="24" y="60" font-size="12" font-weight="600" fill="#18181b">Message</text>
+<text x="256" y="60" font-size="12" font-weight="600" fill="#18181b">Message</text>
+<rect x="24" y="68" width="200" height="120" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="92" font-size="12" fill="#71717a">Describe the issue...</text>
+<line x1="212" y1="186" x2="222" y2="176" stroke="#71717a" stroke-width="1"/>
+<line x1="217" y1="186" x2="222" y2="181" stroke="#71717a" stroke-width="1"/>
+<text x="200" y="180" font-size="11" text-anchor="end" fill="#71717a">0 / 280</text>
+<rect x="256" y="68" width="200" height="120" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+<text x="268" y="92" font-size="12" fill="#18181b">Hi</text>
+<line x1="444" y1="186" x2="454" y2="176" stroke="#71717a" stroke-width="1"/>
+<line x1="449" y1="186" x2="454" y2="181" stroke="#71717a" stroke-width="1"/>
+<text x="432" y="180" font-size="11" text-anchor="end" fill="#dc2626">2 / 10 min</text>
+<text x="256" y="206" font-size="11" fill="#dc2626">Minimum 10 characters.</text>
+<text x="24" y="262" font-size="11" fill="#71717a">Default and error states; resize handle at bottom-right.</text>
+</g>
+</svg>

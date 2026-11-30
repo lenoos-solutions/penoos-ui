@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Shimmer mockup</title>
+<desc id="d">A shimmering placeholder card mirroring a profile card layout with avatar, two text lines, and a block, shown beside the same card once loaded.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Shimmer</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Loading</text>
+<text x="256" y="60" font-size="11" fill="#71717a">Loaded</text>
+<rect x="24" y="68" width="200" height="200" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="60" cy="110" r="20" fill="#e4e4e7"/>
+<rect x="92" y="100" width="100" height="12" rx="6" fill="#e4e4e7"/>
+<rect x="92" y="120" width="70" height="10" rx="5" fill="#e4e4e7"/>
+<rect x="40" y="152" width="160" height="88" rx="8" fill="#e4e4e7"/>
+<rect x="72" y="69" width="36" height="198" fill="#ffffff" fill-opacity="0.6"/>
+<rect x="256" y="68" width="200" height="200" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="292" cy="110" r="20" fill="#2563eb"/>
+<text x="292" y="115" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">AK</text>
+<text x="324" y="106" font-size="13" font-weight="600" fill="#18181b">Alex Kim</text>
+<text x="324" y="124" font-size="11" fill="#71717a">Product designer</text>
+<rect x="272" y="152" width="160" height="88" rx="8" fill="#f4f4f5"/>
+<text x="284" y="200" font-size="11" fill="#71717a">Last login 2 hours ago</text>
+<text x="24" y="296" font-size="11" fill="#71717a">Placeholder keeps the card size and layout of the loaded state.</text>
+</g>
+</svg>

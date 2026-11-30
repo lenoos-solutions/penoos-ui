@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Sheet mockup</title>
+<desc id="d">A side sheet sliding in from the right over a dimmed page, showing a header with close control, a form body, and footer Cancel and Save buttons.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="24" width="180" height="20" rx="4" fill="#e4e4e7"/>
+<rect x="24" y="60" width="240" height="12" rx="6" fill="#e4e4e7"/>
+<rect x="24" y="84" width="220" height="12" rx="6" fill="#e4e4e7"/>
+<rect x="24" y="108" width="200" height="12" rx="6" fill="#e4e4e7"/>
+<rect x="24" y="140" width="240" height="12" rx="6" fill="#e4e4e7"/>
+<rect x="0" y="0" width="480" height="320" rx="12" fill="#18181b" fill-opacity="0.35"/>
+<rect x="280" y="0" width="200" height="320" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="296" y="42" font-size="14" font-weight="600" fill="#18181b">Edit profile</text>
+<text x="296" y="60" font-size="11" fill="#71717a">Update your public details.</text>
+<line x1="456" y1="32" x2="466" y2="42" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="466" y1="32" x2="456" y2="42" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="280" y1="72" x2="480" y2="72" stroke="#e4e4e7"/>
+<text x="296" y="96" font-size="11" font-weight="600" fill="#18181b">Display name</text>
+<rect x="296" y="104" width="168" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="306" y="123" font-size="12" fill="#18181b">Alex Kim</text>
+<text x="296" y="158" font-size="11" font-weight="600" fill="#18181b">Email</text>
+<rect x="296" y="166" width="168" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="306" y="185" font-size="12" fill="#71717a">alex@example.com</text>
+<line x1="280" y1="262" x2="480" y2="262" stroke="#e4e4e7"/>
+<rect x="296" y="276" width="76" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="334" y="294" font-size="12" text-anchor="middle" fill="#18181b">Cancel</text>
+<rect x="380" y="276" width="68" height="28" rx="6" fill="#2563eb"/>
+<text x="414" y="294" font-size="12" text-anchor="middle" fill="#ffffff">Save</text>
+<text x="24" y="296" font-size="11" fill="#ffffff">Slides in from the right; page is dimmed.</text>
+</g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Dropdown Menu mockup</title><desc id="d">A trigger button with a chevron and an open menu below it containing plain items, a checked checkbox item, a separator, and a destructive delete item.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="30" width="140" height="34" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="38" y="52" font-size="13" font-weight="600" fill="#18181b">Project options</text>
+<polyline points="144,44 150,50 156,44" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="24" y="74" width="230" height="212" rx="8" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="40" y="98" font-size="12" fill="#18181b">Profile</text>
+<text x="40" y="124" font-size="12" fill="#18181b">Settings</text>
+<line x1="32" y1="136" x2="246" y2="136" stroke="#d4d4d8"/>
+<rect x="40" y="146" width="14" height="14" rx="3" fill="#2563eb"/>
+<polyline points="43,153 46,156 51,149" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+<text x="64" y="158" font-size="12" fill="#18181b">Show hidden files</text>
+<line x1="32" y1="172" x2="246" y2="172" stroke="#d4d4d8"/>
+<text x="40" y="196" font-size="12" fill="#18181b">Duplicate</text>
+<text x="40" y="222" font-size="12" fill="#18181b">Export as CSV</text>
+<line x1="32" y1="234" x2="246" y2="234" stroke="#d4d4d8"/>
+<text x="40" y="258" font-size="12" font-weight="600" fill="#dc2626">Delete project</text>
+<rect x="280" y="74" width="176" height="212" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="296" y="98" font-size="12" font-weight="600" fill="#71717a">Notes</text>
+<text x="296" y="118" font-size="11" fill="#71717a">Checkbox items toggle</text>
+<text x="296" y="134" font-size="11" fill="#71717a">in place and keep the</text>
+<text x="296" y="150" font-size="11" fill="#71717a">menu open.</text>
+<text x="296" y="184" font-size="11" fill="#71717a">Destructive items use</text>
+<text x="296" y="200" font-size="11" fill="#71717a">danger color and a</text>
+<text x="296" y="216" font-size="11" fill="#71717a">confirmation step.</text>
+</g>
+</svg>

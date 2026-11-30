@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Input mockup</title><desc id="d">Two stacked text fields: the first shows a label, placeholder, and blue focus ring, and the second is in an error state with a red border, value, and error message.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="50" font-size="13" font-weight="600" fill="#18181b">Full name</text>
+<rect x="20" y="56" width="440" height="44" rx="10" fill="none" stroke="#bfdbfe" stroke-width="4"/>
+<rect x="24" y="60" width="432" height="36" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="38" y="83" font-size="13" fill="#a1a1aa">Jane Doe</text>
+<line x1="106" y1="70" x2="106" y2="88" stroke="#18181b" stroke-width="1.5"/>
+<text x="24" y="134" font-size="11" fill="#71717a">As it appears on your ID.</text>
+<text x="24" y="168" font-size="13" font-weight="600" fill="#18181b">Email</text>
+<rect x="24" y="178" width="432" height="36" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<text x="38" y="201" font-size="13" fill="#18181b">jane@</text>
+<circle cx="440" cy="196" r="7" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+<line x1="440" y1="192" x2="440" y2="197" stroke="#dc2626" stroke-width="1.5"/>
+<circle cx="440" cy="200" r="0.8" fill="#dc2626"/>
+<text x="24" y="232" font-size="12" fill="#dc2626">Enter a valid email address.</text>
+<line x1="24" y1="256" x2="456" y2="256" stroke="#d4d4d8"/>
+<text x="24" y="282" font-size="11" fill="#71717a">Focus ring: 2px primary border plus 4px tint. Error: danger border and message.</text>
+</g>
+</svg>

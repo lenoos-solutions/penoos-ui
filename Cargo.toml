@@ -1,0 +1,71 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core/penoos-platform",
+    "crates/backends/penoos-backend-android",
+    "crates/backends/penoos-backend-desktop",
+    "crates/backends/penoos-backend-ios",
+    "crates/backends/penoos-backend-gtk",
+    "crates/core/penoos-reactive",
+    "crates/core/penoos-runtime",
+    "crates/domain/penoos-3d-core",
+    "crates/domain/penoos-pdf-core",
+    "crates/domain/penoos-pdf-viewer",
+    "crates/framework/penoos-acl",
+    "crates/framework/penoos-i18n",
+    "crates/framework/penoos-macros",
+    "crates/framework/penoos-providers",
+    "crates/framework/penoos-pwa",
+    "crates/framework/penoos-router",
+    "crates/framework/penoos-server-fn",
+    "crates/framework/penoos-ssg",
+    "crates/framework/penoos-state",
+    "crates/domain/penoos-local-ai",
+    "crates/platform-api/penoos-speech-api",
+    "crates/quality/penoos-a11y-check",
+    "crates/quality/penoos-bench",
+    "crates/quality/penoos-security-tests",
+    "crates/tooling/penoos-cli",
+    "crates/tooling/penoos-plugin-api",
+    "crates/tooling/penoos-registry",
+    "crates/ui/penoos-ui-components",
+    "crates/ui/penoos-ui-tokens",
+    "crates/framework/penoos-ssr",
+    "crates/framework/penoos-view",
+    "crates/platform-api/penoos-backend-web",
+    "crates/platform-api/penoos-webgl-api",
+    "crates/platform-api/penoos-json",
+    "crates/platform-api/penoos-toml",
+    "crates/platform-api/penoos-validate",
+    "crates/platform-api/penoos-web-api",
+    "examples/blog-ssg",
+    "examples/native-gtk-hello",
+    "examples/desktop-hello",
+    "examples/native-mobile-hello",
+    "examples/counter-csr",
+    "examples/module-swap-spike",
+    "examples/platform-sample",
+    "examples/pwa-offline",
+    "examples/responsive-dashboard",
+    "examples/todo-ssr-hydrate",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/lenoos-solutions/penoos-ui"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

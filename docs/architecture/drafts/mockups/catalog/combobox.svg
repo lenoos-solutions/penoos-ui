@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Combobox mockup</title><desc id="d">A text input with a caret and chevron above an open listbox of filtered suggestions, where the first option is highlighted, plus a no-results note.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="40" font-size="13" font-weight="600" fill="#18181b">Fruit</text>
+<rect x="24" y="50" width="432" height="36" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="38" y="73" font-size="13" fill="#18181b">Ap</text>
+<line x1="54" y1="62" x2="54" y2="78" stroke="#18181b" stroke-width="1.5"/>
+<polyline points="432,66 440,74 448,66" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="24" y="94" width="432" height="128" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="25" y="95" width="430" height="30" rx="7" fill="#dbeafe"/>
+<text x="38" y="115" font-size="13" font-weight="600" fill="#2563eb">Apple</text>
+<text x="430" y="115" font-size="11" text-anchor="end" fill="#2563eb">Selected</text>
+<text x="38" y="145" font-size="13" fill="#18181b">Apricot</text>
+<text x="38" y="173" font-size="13" fill="#18181b">Application</text>
+<text x="38" y="201" font-size="13" fill="#18181b">Avocado</text>
+<text x="24" y="250" font-size="12" font-weight="600" fill="#71717a">Variant: no matches</text>
+<rect x="24" y="260" width="432" height="36" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="38" y="283" font-size="12" fill="#71717a">No fruit matches "Zq". Press Esc to clear.</text>
+</g>
+</svg>

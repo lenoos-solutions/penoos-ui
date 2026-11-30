@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Animate mockup</title>
+<desc id="d">A wrapped card shown at its start keyframe on the left and its end keyframe on the right, joined by a motion arrow, with a keyframe timeline underneath.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="36" font-size="13" font-weight="600" fill="#18181b">Animate: fade and slide</text>
+<rect x="40.5" y="70.5" width="150" height="100" rx="8" fill="#f4f4f5" stroke="#71717a" stroke-dasharray="4 3"/>
+<text x="115" y="124" font-size="12" fill="#71717a" text-anchor="middle">Card (from)</text>
+<rect x="290.5" y="70.5" width="150" height="100" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="365" y="124" font-size="12" fill="#18181b" text-anchor="middle">Card (to)</text>
+<line x1="200" y1="120" x2="280" y2="120" stroke="#2563eb" stroke-width="2"/>
+<polygon points="280,115 288,120 280,125" fill="#2563eb"/>
+<text x="240" y="108" font-size="11" fill="#2563eb" text-anchor="middle">fade + slide</text>
+<text x="40" y="190" font-size="11" fill="#71717a">opacity 0, translateX(-24px)</text>
+<text x="290" y="190" font-size="11" fill="#71717a">opacity 1, translateX(0)</text>
+<line x1="40" y1="250" x2="440" y2="250" stroke="#d4d4d8" stroke-width="2"/>
+<circle cx="40" cy="250" r="5" fill="#2563eb"/>
+<circle cx="240" cy="250" r="5" fill="#2563eb"/>
+<circle cx="440" cy="250" r="5" fill="#2563eb"/>
+<text x="40" y="272" font-size="11" fill="#71717a" text-anchor="middle">0%</text>
+<text x="240" y="272" font-size="11" fill="#71717a" text-anchor="middle">50%</text>
+<text x="440" y="272" font-size="11" fill="#71717a" text-anchor="middle">100%</text>
+<text x="240" y="300" font-size="11" fill="#71717a" text-anchor="middle">Keyframes run over 300ms with ease-out</text>
+</g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Knob mockup</title>
+<desc id="d">Two rotary knobs with a value arc and a pointer, one for volume and one for a bass setting, with the numeric value shown in the center.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Knob</text>
+<circle cx="120" cy="150" r="60" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="10"/>
+<path d="M 73.4 196.6 A 60 60 0 1 1 166.6 196.6" fill="none" stroke="#2563eb" stroke-width="10" stroke-linecap="round"/>
+<line x1="120" y1="150" x2="120" y2="104" stroke="#18181b" stroke-width="4" stroke-linecap="round"/>
+<text x="120" y="158" font-size="20" font-weight="600" text-anchor="middle" fill="#18181b">65</text>
+<text x="120" y="232" font-size="12" text-anchor="middle" fill="#71717a">Volume</text>
+<circle cx="340" cy="150" r="60" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="10"/>
+<path d="M 293.4 196.6 A 60 60 0 0 1 340 90" fill="none" stroke="#2563eb" stroke-width="10" stroke-linecap="round"/>
+<line x1="340" y1="150" x2="340" y2="104" stroke="#18181b" stroke-width="4" stroke-linecap="round" transform="rotate(-60 340 150)"/>
+<text x="340" y="158" font-size="20" font-weight="600" text-anchor="middle" fill="#18181b">-20</text>
+<text x="340" y="232" font-size="12" text-anchor="middle" fill="#71717a">Bass</text>
+<text x="24" y="276" font-size="11" fill="#71717a">Drag or use arrow keys to change the value. Mouse wheel changes it by one step.</text>
+<text x="24" y="292" font-size="11" fill="#71717a">Value is announced. Range and step come from props.</text>
+</g>
+</svg>

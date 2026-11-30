@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Image mockup</title><desc id="d">Two image frames side by side: the left shows a blurred low-quality preview with a loading spinner, and the right shows the fallback placeholder with an image-off icon when loading fails.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="40" font-size="12" font-weight="600" fill="#71717a">Loading with blur-up preview</text>
+<rect x="24" y="52" width="204" height="170" rx="8" fill="#f4f4f5"/>
+<g opacity="0.85">
+<rect x="24" y="52" width="68" height="57" fill="#bfdbfe"/>
+<rect x="92" y="52" width="68" height="57" fill="#93c5fd"/>
+<rect x="160" y="52" width="68" height="57" fill="#dbeafe"/>
+<rect x="24" y="109" width="68" height="56" fill="#fde68a"/>
+<rect x="92" y="109" width="68" height="56" fill="#fcd34d"/>
+<rect x="160" y="109" width="68" height="56" fill="#bfdbfe"/>
+<rect x="24" y="165" width="68" height="57" fill="#a7f3d0"/>
+<rect x="92" y="165" width="68" height="57" fill="#bbf7d0"/>
+<rect x="160" y="165" width="68" height="57" fill="#93c5fd"/>
+</g>
+<circle cx="126" cy="137" r="16" fill="#ffffff" stroke="#d4d4d8"/>
+<path d="M 126 124 A 13 13 0 0 1 139 137" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+<rect x="24" y="52" width="204" height="170" rx="8" fill="none" stroke="#d4d4d8"/>
+<text x="24" y="246" font-size="11" fill="#71717a">Tiny 20px JPEG shown first, then swapped.</text>
+<text x="252" y="40" font-size="12" font-weight="600" fill="#71717a">Fallback after error</text>
+<rect x="252" y="52" width="204" height="170" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="326" y="98" width="56" height="44" rx="6" fill="none" stroke="#a1a1aa" stroke-width="2"/>
+<circle cx="340" cy="110" r="4" fill="none" stroke="#a1a1aa" stroke-width="2"/>
+<polyline points="330,138 344,124 354,134 362,128 378,140" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linejoin="round"/>
+<line x1="324" y1="92" x2="384" y2="148" stroke="#dc2626" stroke-width="2"/>
+<text x="354" y="170" font-size="11" text-anchor="middle" fill="#71717a">Image unavailable</text>
+<text x="252" y="246" font-size="11" fill="#71717a">Shows alt text and a retry link on error.</text>
+</g>
+</svg>

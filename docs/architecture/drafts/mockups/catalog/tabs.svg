@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Tabs preview</title>
+  <desc id="d1">A tab list with three tabs. The first tab is selected. The panel below shows its content.</desc>
+  <rect width="480" height="280" fill="#f8fafc"/>
+  <rect x="24" y="40" width="432" height="40" fill="#e2e8f0"/>
+  <rect x="24" y="40" width="140" height="40" fill="#ffffff"/>
+  <rect x="24" y="76" width="140" height="4" fill="#2563eb"/>
+  <text x="94" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1e3a8a">Overview</text>
+  <text x="234" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">Details</text>
+  <text x="374" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">History</text>
+  <rect x="24" y="84" width="432" height="120" fill="#ffffff"/>
+  <text x="44" y="118" font-family="sans-serif" font-size="14" fill="#0f172a">Overview panel content</text>
+  <text x="44" y="146" font-family="sans-serif" font-size="12" fill="#64748b">Arrow keys move between tabs. Home and End jump to the first and last tab.</text>
+</svg>

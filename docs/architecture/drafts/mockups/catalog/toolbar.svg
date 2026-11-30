@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Toolbar mockup</title>
+<desc id="d">A horizontal toolbar containing a toggle group, icon buttons, a separator, and a link, shown in default state and with a hovered icon button.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Toolbar</text>
+<text x="24" y="60" font-size="11" fill="#71717a">Default</text>
+<rect x="24" y="68" width="432" height="44" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="36" y="76" width="84" height="28" rx="6" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="38" y="78" width="24" height="24" rx="5" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="50" y="94" font-size="12" font-weight="600" text-anchor="middle" fill="#2563eb">B</text>
+<text x="78" y="94" font-size="12" text-anchor="middle" fill="#71717a">I</text>
+<text x="106" y="94" font-size="12" text-anchor="middle" fill="#71717a">U</text>
+<line x1="132" y1="80" x2="132" y2="104" stroke="#d4d4d8"/>
+<path d="M150 84 H162 M150 90 H158 M150 96 H162" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M178 84 H194 M181 90 H191 M178 96 H194" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M190 84 H206 M196 90 H206 M190 96 H206" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="232" y1="80" x2="232" y2="104" stroke="#d4d4d8"/>
+<text x="244" y="94" font-size="12" fill="#2563eb">Learn more</text>
+<line x1="244" y1="98" x2="304" y2="98" stroke="#2563eb"/>
+<text x="24" y="140" font-size="11" fill="#71717a">Hover on icon button</text>
+<rect x="24" y="148" width="432" height="44" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="36" y="156" width="84" height="28" rx="6" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="38" y="158" width="24" height="24" rx="5" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="50" y="174" font-size="12" font-weight="600" text-anchor="middle" fill="#2563eb">B</text>
+<text x="78" y="174" font-size="12" text-anchor="middle" fill="#71717a">I</text>
+<text x="106" y="174" font-size="12" text-anchor="middle" fill="#71717a">U</text>
+<line x1="132" y1="160" x2="132" y2="184" stroke="#d4d4d8"/>
+<rect x="142" y="156" width="28" height="28" rx="6" fill="#ffffff"/>
+<rect x="172" y="156" width="28" height="28" rx="6" fill="#f4f4f5"/>
+<rect x="202" y="156" width="28" height="28" rx="6" fill="#ffffff"/>
+<path d="M150 164 H162 M150 170 H158 M150 176 H162" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M178 164 H194 M181 170 H191 M178 176 H194" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M190 164 H206 M196 170 H206 M190 176 H206" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="232" y1="160" x2="232" y2="184" stroke="#d4d4d8"/>
+<text x="244" y="174" font-size="12" fill="#2563eb">Learn more</text>
+<line x1="244" y1="178" x2="304" y2="178" stroke="#2563eb"/>
+<text x="24" y="230" font-size="11" fill="#71717a">Keyboard focus shows a 2px primary outline.</text>
+<text x="24" y="248" font-size="11" fill="#71717a">Hovered icon button uses the surface fill.</text>
+</g>
+</svg>

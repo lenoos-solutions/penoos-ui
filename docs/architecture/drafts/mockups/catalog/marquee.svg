@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Marquee mockup</title>
+<desc id="d">A horizontal strip of logo placeholders with white fade edges and a direction arrow, shown scrolling left and scrolling right in a second row.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="52" font-size="12" fill="#71717a">Scrolling left</text>
+<rect x="40" y="62" width="400" height="60" fill="#f4f4f5"/>
+<rect x="56" y="78" width="80" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="96" y="97" font-size="12" fill="#71717a" text-anchor="middle">ACME</text>
+<rect x="156" y="78" width="80" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="196" y="97" font-size="12" fill="#71717a" text-anchor="middle">GLOBEX</text>
+<rect x="256" y="78" width="80" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="296" y="97" font-size="12" fill="#71717a" text-anchor="middle">INITECH</text>
+<rect x="356" y="78" width="80" height="28" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="396" y="97" font-size="12" fill="#71717a" text-anchor="middle">UMBRA</text>
+<rect x="40" y="62" width="40" height="60" fill="#ffffff" opacity="0.9"/>
+<rect x="80" y="62" width="20" height="60" fill="#ffffff" opacity="0.6"/>
+<rect x="100" y="62" width="20" height="60" fill="#ffffff" opacity="0.3"/>
+<rect x="400" y="62" width="40" height="60" fill="#ffffff" opacity="0.9"/>
+<rect x="380" y="62" width="20" height="60" fill="#ffffff" opacity="0.6"/>
+<rect x="360" y="62" width="20" height="60" fill="#ffffff" opacity="0.3"/>
+<line x1="200" y1="142" x2="296" y2="142" stroke="#2563eb" stroke-width="2"/>
+<polygon points="200,142 210,137 210,147" fill="#2563eb"/>
+<text x="248" y="162" font-size="11" fill="#71717a" text-anchor="middle">Direction: left</text>
+
+<text x="40" y="200" font-size="12" fill="#71717a">Scrolling right, paused on hover</text>
+<rect x="40" y="210" width="400" height="50" fill="#f4f4f5"/>
+<rect x="60" y="222" width="80" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="100" y="239" font-size="12" fill="#71717a" text-anchor="middle">HOOLI</text>
+<rect x="160" y="222" width="80" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="200" y="239" font-size="12" fill="#71717a" text-anchor="middle">VEHEMENT</text>
+<rect x="260" y="222" width="80" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="300" y="239" font-size="12" fill="#71717a" text-anchor="middle">STARK</text>
+<rect x="40" y="210" width="40" height="50" fill="#ffffff" opacity="0.9"/>
+<rect x="400" y="210" width="40" height="50" fill="#ffffff" opacity="0.9"/>
+<line x1="296" y1="284" x2="200" y2="284" stroke="#2563eb" stroke-width="2"/>
+<polygon points="296,284 286,279 286,289" fill="#2563eb"/>
+<text x="248" y="300" font-size="11" fill="#71717a" text-anchor="middle">Direction: right</text>
+</g>
+</svg>

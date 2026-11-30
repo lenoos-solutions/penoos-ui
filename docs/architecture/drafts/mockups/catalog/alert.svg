@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Alert mockup</title>
+<desc id="d">Four full-width inline alert banners stacked vertically, each with an icon, bold title and body text, shown in info, success, warning and destructive variants.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="14" width="432" height="60" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="46" cy="44" r="10" fill="#2563eb"/>
+<text x="46" y="48" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">i</text>
+<text x="66" y="39" font-size="13" font-weight="600" fill="#18181b">Update available</text>
+<text x="66" y="57" font-size="12" fill="#71717a">Version 2.4 is ready to install.</text>
+<rect x="24" y="86" width="432" height="60" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="46" cy="116" r="10" fill="#16a34a"/>
+<text x="46" y="120" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">&#10003;</text>
+<text x="66" y="111" font-size="13" font-weight="600" fill="#18181b">Changes saved</text>
+<text x="66" y="129" font-size="12" fill="#71717a">Your profile was updated.</text>
+<rect x="24" y="158" width="432" height="60" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="46" cy="188" r="10" fill="#d97706"/>
+<text x="46" y="192" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">!</text>
+<text x="66" y="183" font-size="13" font-weight="600" fill="#18181b">Storage almost full</text>
+<text x="66" y="201" font-size="12" fill="#71717a">You have used 90% of your quota.</text>
+<rect x="24" y="230" width="432" height="60" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="46" cy="260" r="10" fill="#dc2626"/>
+<text x="46" y="264" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">!</text>
+<text x="66" y="255" font-size="13" font-weight="600" fill="#18181b">Payment failed</text>
+<text x="66" y="273" font-size="12" fill="#71717a">Check your card details and try again.</text>
+</g>
+</svg>

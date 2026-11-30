@@ -1,0 +1,19 @@
+[package]
+name = "penoos-ssg"
+description = "Static site generation for Penoos UI: pre-render routes to files, with a sitemap, a 404 page, safe output paths, and an optional no-wasm mode."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-router = { path = "../penoos-router", version = "0.1.0" }
+penoos-ssr = { path = "../penoos-ssr", version = "0.1.0" }
+
+[dev-dependencies]
+penoos-view = { path = "../penoos-view", version = "0.1.0" }
+
+[lints]
+workspace = true

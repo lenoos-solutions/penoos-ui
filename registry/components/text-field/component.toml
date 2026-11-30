@@ -1,0 +1,8 @@
+[component]
+name = "text-field"
+version = "0.1.0"
+description = "A labelled text input with help text, a live error message, and a required marker."
+deps = ["base"]
+tokens = ["color.surface", "color.text.primary", "color.text.secondary", "color.border", "color.danger", "size.control.height", "radius.control", "space.1", "space.3", "font.size.small"]
+files = ["crates/ui/penoos-ui-components/src/field.rs"]
+a11y = "The label is bound with for, help and error text with aria-describedby, and the error is a polite live region with aria-invalid on the input."

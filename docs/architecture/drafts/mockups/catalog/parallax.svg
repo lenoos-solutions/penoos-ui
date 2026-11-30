@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Parallax mockup</title>
+<desc id="d">A hero section where a background layer moves slower than the foreground text as the page scrolls, with layer labels and a reduced-motion note.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Parallax</text>
+<rect x="24" y="50" width="432" height="150" rx="8" fill="#e4e4e7"/>
+<rect x="24" y="110" width="432" height="90" fill="#d4d4d8"/>
+<path d="M24 170 Q120 140 240 170 T456 170 V200 H24 Z" fill="#a1a1aa"/>
+<circle cx="380" cy="82" r="18" fill="#f4f4f5"/>
+<text x="48" y="104" font-size="18" font-weight="700" fill="#18181b">Layer text moves at 1.0x</text>
+<text x="48" y="126" font-size="12" fill="#18181b">Background moves at 0.4x</text>
+<text x="24" y="222" font-size="11" fill="#71717a">Background layer: slow speed. Text layer: normal scroll speed.</text>
+<text x="24" y="240" font-size="11" fill="#71717a">Speed factor is a prop. Values outside 0.0 to 1.0 are clamped.</text>
+<text x="24" y="258" font-size="11" fill="#71717a">With prefers-reduced-motion, layers stay still.</text>
+<rect x="24" y="274" width="200" height="28" rx="14" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="124" y="293" font-size="11" text-anchor="middle" fill="#18181b">Motion: reduced</text>
+</g>
+</svg>

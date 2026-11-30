@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Data Table mockup</title><desc id="d">A data table with a filter input above, a checkbox column, sortable headers with arrows, and a pagination footer showing one row selected.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="20" width="200" height="30" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="39" font-size="12" fill="#71717a">Filter invoices...</text>
+<rect x="336" y="20" width="120" height="30" rx="6" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="352" y="39" font-size="12" fill="#18181b">Columns</text>
+<rect x="24" y="62" width="432" height="150" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="24" y="62" width="432" height="30" rx="6" fill="#f4f4f5"/>
+<rect x="24" y="80" width="432" height="12" fill="#f4f4f5"/>
+<line x1="24" y1="92" x2="456" y2="92" stroke="#d4d4d8"/>
+<rect x="36" y="71" width="12" height="12" rx="2" fill="#ffffff" stroke="#71717a"/>
+<text x="64" y="82" font-size="11" font-weight="600" fill="#18181b">Customer</text>
+<polygon points="134,78 140,86 128,86" fill="#2563eb"/>
+<text x="216" y="82" font-size="11" font-weight="600" fill="#18181b">Status</text>
+<text x="330" y="82" font-size="11" font-weight="600" fill="#18181b">Amount</text>
+<polygon points="382,86 388,78 376,78" fill="#71717a"/>
+<rect x="36" y="100" width="12" height="12" rx="2" fill="#2563eb"/>
+<polyline points="38,106 41,109 46,103" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="24" y="96" width="432" height="26" fill="#dbeafe" opacity="0.6"/>
+<text x="64" y="113" font-size="12" fill="#18181b">Acme Corp</text>
+<text x="216" y="113" font-size="12" fill="#16a34a">Paid</text>
+<text x="330" y="113" font-size="12" fill="#18181b">$4,200</text>
+<rect x="36" y="130" width="12" height="12" rx="2" fill="#ffffff" stroke="#71717a"/>
+<text x="64" y="141" font-size="12" fill="#18181b">Globex</text>
+<text x="216" y="141" font-size="12" fill="#d97706">Pending</text>
+<text x="330" y="141" font-size="12" fill="#18181b">$1,850</text>
+<rect x="36" y="158" width="12" height="12" rx="2" fill="#ffffff" stroke="#71717a"/>
+<text x="64" y="169" font-size="12" fill="#18181b">Initech</text>
+<text x="216" y="169" font-size="12" fill="#dc2626">Overdue</text>
+<text x="330" y="169" font-size="12" fill="#18181b">$920</text>
+<rect x="36" y="184" width="12" height="12" rx="2" fill="#ffffff" stroke="#71717a"/>
+<text x="64" y="195" font-size="12" fill="#18181b">Umbrella</text>
+<text x="216" y="195" font-size="12" fill="#16a34a">Paid</text>
+<text x="330" y="195" font-size="12" fill="#18181b">$7,300</text>
+<text x="24" y="236" font-size="12" fill="#71717a">1 of 4 selected</text>
+<rect x="290" y="224" width="70" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="305" y="241" font-size="12" fill="#18181b">Prev</text>
+<rect x="366" y="224" width="90" height="26" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="381" y="241" font-size="12" fill="#18181b">Next</text>
+<text x="24" y="276" font-size="12" fill="#71717a">Page 1 of 12 - 10 rows per page</text>
+<text x="24" y="300" font-size="11" fill="#71717a">Header arrows cycle ascending, descending, and none on click.</text>
+</g>
+</svg>

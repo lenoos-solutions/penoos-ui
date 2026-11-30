@@ -1,0 +1,5 @@
+error: `<Show>` requires `when={expr}`
+ --> tests/ui/fail/show_without_when.rs:6:33
+  |
+6 |     let _ = mount(view! { <div><Show><span>"x"</span></Show></div> }, RecordingRenderer::new());
+  |                                 ^^^^

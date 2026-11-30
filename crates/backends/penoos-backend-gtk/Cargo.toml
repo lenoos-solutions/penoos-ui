@@ -1,0 +1,23 @@
+[package]
+name = "penoos-backend-gtk"
+description = "Native GTK 4 backend for penoos-view; an in-memory widget tree in the default build and gtk4 widgets behind the gtk4 feature."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+gtk4 = ["dep:gtk4"]
+
+[dependencies]
+penoos-view = { path = "../../framework/penoos-view", version = "0.1.0" }
+gtk4 = { version = "0.9", optional = true }
+
+[dev-dependencies]
+penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
+
+[lints]
+workspace = true

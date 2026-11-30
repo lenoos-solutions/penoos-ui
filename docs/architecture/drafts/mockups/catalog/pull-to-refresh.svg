@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Pull to refresh mockup</title>
+<desc id="d">A phone-sized list with a pull indicator at the top in three states: pulling with an arrow, ready to release, and refreshing with a spinner.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="34" font-size="14" font-weight="600" fill="#18181b">Pull to refresh</text>
+<g>
+<rect x="24" y="50" width="130" height="250" rx="12" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="89" cy="78" r="10" fill="#ffffff" stroke="#d4d4d8"/>
+<path d="M89 72 V82 M86 79 L89 82 L92 79" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<text x="89" y="104" font-size="10" text-anchor="middle" fill="#71717a">Pull down</text>
+<rect x="36" y="116" width="106" height="30" rx="6" fill="#ffffff"/>
+<rect x="36" y="154" width="106" height="30" rx="6" fill="#ffffff"/>
+<rect x="36" y="192" width="106" height="30" rx="6" fill="#ffffff"/>
+<text x="46" y="136" font-size="10" fill="#18181b">Mail 1</text>
+</g>
+<g>
+<rect x="175" y="50" width="130" height="250" rx="12" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="240" cy="80" r="10" fill="#2563eb"/>
+<path d="M240 74 V86 M236 82 L240 86 L244 82" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+<text x="240" y="104" font-size="10" text-anchor="middle" fill="#2563eb">Release</text>
+<rect x="187" y="116" width="106" height="30" rx="6" fill="#ffffff"/>
+<rect x="187" y="154" width="106" height="30" rx="6" fill="#ffffff"/>
+</g>
+<g>
+<rect x="326" y="50" width="130" height="250" rx="12" fill="#f4f4f5" stroke="#d4d4d8"/>
+<circle cx="391" cy="80" r="10" fill="none" stroke="#e4e4e7" stroke-width="3"/>
+<path d="M391 70 A10 10 0 0 1 401 80" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+<text x="391" y="104" font-size="10" text-anchor="middle" fill="#16a34a">Refreshing</text>
+<rect x="338" y="116" width="106" height="30" rx="6" fill="#ffffff"/>
+<rect x="338" y="154" width="106" height="30" rx="6" fill="#ffffff"/>
+</g>
+<text x="24" y="318" font-size="11" fill="#71717a">Keyboard users get a refresh button. The result is announced when done.</text>
+</g>
+</svg>

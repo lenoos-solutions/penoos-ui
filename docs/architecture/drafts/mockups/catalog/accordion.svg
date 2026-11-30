@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Accordion mockup</title>
+<desc id="d">Stacked expandable rows in one panel, with the first row open showing its content and an up chevron while the other rows stay closed with down chevrons.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="24" width="432" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="40" y="49" font-size="14" fill="#18181b">Shipping details</text>
+<path d="M436 46 L442 40 L448 46" fill="none" stroke="#2563eb" stroke-width="2"/>
+<rect x="24" y="64" width="432" height="56" fill="#f4f4f5" stroke="#d4d4d8"/>
+<text x="40" y="97" font-size="12" fill="#71717a">Ships within 2 business days to most regions.</text>
+<rect x="24" y="120" width="432" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="40" y="145" font-size="14" fill="#18181b">Returns</text>
+<path d="M436 140 L442 146 L448 140" fill="none" stroke="#71717a" stroke-width="2"/>
+<rect x="24" y="160" width="432" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="40" y="185" font-size="14" fill="#18181b">Warranty</text>
+<path d="M436 180 L442 186 L448 180" fill="none" stroke="#71717a" stroke-width="2"/>
+<text x="24" y="230" font-size="11" fill="#71717a">Default: first item open, others collapsed</text>
+</g>
+</svg>

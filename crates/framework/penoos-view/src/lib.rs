@@ -1,0 +1,287 @@
+//! Renderer-agnostic view runtime. It is the target of the `view!` macro.
+//!
+//! A view is a closure that builds the static node tree once through a [`Renderer`]. The
+//! dynamic parts (text, attributes, classes) are bound to signals by effects that the macro
+//! creates. Each binding updates only its own node, so there is no re-render of the tree.
+//!
+//! The runtime depends on no DOM. Backends such as `penoos-backend-web` implement [`Renderer`],
+//! and [`testing::RecordingRenderer`] implements it for host tests.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub mod block;
+pub mod boundary;
+pub mod directive;
+mod mount;
+pub mod prop;
+pub mod props;
+pub mod slot;
+pub mod testing;
+
+pub use block::{for_each, show, switch, Branch};
+pub use boundary::boundary;
+pub use directive::{use_directive, Directive, NodeRef, UnsupportedCapability};
+pub use mount::on_mount;
+pub use prop::{Model, Prop};
+pub use props::PropsError;
+pub use slot::{ScopedSlot, Slot};
+
+/// A platform feature that a directive may need. A backend says which it supports, so a
+/// directive that cannot work there is skipped instead of failing at run time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Capability {
+    /// Moving keyboard focus to an element.
+    Focus,
+    /// Overlay layers above the page, for tooltips and popovers.
+    Layers,
+    /// Reading from and writing to the clipboard.
+    Clipboard,
+    /// A pointer device, such as a mouse or a touch screen.
+    Pointer,
+}
+
+/// Identifies one registered event listener, so that it can be removed again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ListenerId(pub u64);
+
+/// Options for a listener, matching the `.prevent`, `.stop`, `.once`, and `.passive` modifiers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ListenerOptions {
+    /// Call `preventDefault` before the handler, for example to keep a link from reloading.
+    pub prevent_default: bool,
+    /// Call `stopPropagation` before the handler.
+    pub stop_propagation: bool,
+    /// Remove the listener after it has run once.
+    pub once: bool,
+    /// Promise never to call `preventDefault`, so scrolling stays smooth. Excludes
+    /// `prevent_default`.
+    pub passive: bool,
+}
+
+/// The operations a backend must provide to build and update a view.
+pub trait Renderer: 'static {
+    /// Handle to a node owned by the backend.
+    type Node: Clone + 'static;
+
+    /// Creates an element with the given tag name.
+    fn create_element(&mut self, tag: &str) -> Self::Node;
+    /// Creates a text node.
+    fn create_text(&mut self, text: &str) -> Self::Node;
+    /// Replaces the text of a text node.
+    fn set_text(&mut self, node: &Self::Node, text: &str);
+    /// Sets an attribute on an element.
+    fn set_attribute(&mut self, node: &Self::Node, name: &str, value: &str);
+    /// Removes an attribute from an element. Removing one that is not set does nothing.
+    fn remove_attribute(&mut self, node: &Self::Node, name: &str);
+    /// Adds or removes a class on an element.
+    fn set_class(&mut self, node: &Self::Node, class: &str, enabled: bool);
+    /// Sets one inline style property on an element. An empty value removes the property.
+    fn set_style(&mut self, node: &Self::Node, property: &str, value: &str);
+    /// Returns the current value of a form control, such as text typed into an input.
+    fn read_value(&self, node: &Self::Node) -> String;
+    /// Sets the current value of a form control.
+    fn write_value(&mut self, node: &Self::Node, value: &str);
+    /// Registers a handler for an event on an element and returns its id.
+    fn add_listener(
+        &mut self,
+        node: &Self::Node,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+    ) -> ListenerId;
+    /// Registers a handler with options such as `prevent_default`.
+    ///
+    /// Backends without default actions ignore the options, which is what the default does.
+    fn add_listener_with(
+        &mut self,
+        node: &Self::Node,
+        event: &str,
+        handler: Box<dyn FnMut()>,
+        _options: ListenerOptions,
+    ) -> ListenerId {
+        self.add_listener(node, event, handler)
+    }
+    /// Removes a listener. An id that is already gone is ignored.
+    fn remove_listener(&mut self, id: ListenerId);
+    /// Returns whether this backend supports `capability`. The default is yes. A server renderer
+    /// says no to all of them, because nothing there can focus an element or show a layer.
+    fn supports(&self, _capability: Capability) -> bool {
+        true
+    }
+    /// Appends `child` as the last child of `parent`.
+    fn append_child(&mut self, parent: &Self::Node, child: &Self::Node);
+    /// Inserts `child` into `parent` before `anchor`, or at the end when `anchor` is `None`.
+    ///
+    /// A node that already has a parent is moved, so the backend must detach it first.
+    fn insert_before(
+        &mut self,
+        parent: &Self::Node,
+        child: &Self::Node,
+        anchor: Option<&Self::Node>,
+    );
+    /// Removes `child` from `parent`. The node stays alive so it can be reinserted.
+    fn remove_child(&mut self, parent: &Self::Node, child: &Self::Node);
+}
+
+/// A renderer shared by a view and the effects that update it.
+pub type Shared<R> = Rc<RefCell<R>>;
+
+/// Creates an element through the shared renderer.
+pub fn create_element<R: Renderer>(r: &Shared<R>, tag: &str) -> R::Node {
+    r.borrow_mut().create_element(tag)
+}
+
+/// Creates a text node through the shared renderer.
+pub fn create_text<R: Renderer>(r: &Shared<R>, text: &str) -> R::Node {
+    r.borrow_mut().create_text(text)
+}
+
+/// Replaces the text of a text node through the shared renderer.
+pub fn set_text<R: Renderer>(r: &Shared<R>, node: &R::Node, text: &str) {
+    r.borrow_mut().set_text(node, text);
+}
+
+/// Sets an attribute through the shared renderer.
+pub fn set_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str, value: &str) {
+    r.borrow_mut().set_attribute(node, name, value);
+}
+
+/// Removes an attribute through the shared renderer.
+pub fn remove_attribute<R: Renderer>(r: &Shared<R>, node: &R::Node, name: &str) {
+    r.borrow_mut().remove_attribute(node, name);
+}
+
+/// Adds or removes a class through the shared renderer.
+pub fn set_class<R: Renderer>(r: &Shared<R>, node: &R::Node, class: &str, enabled: bool) {
+    r.borrow_mut().set_class(node, class, enabled);
+}
+
+/// Sets one inline style property through the shared renderer.
+pub fn set_style<R: Renderer>(r: &Shared<R>, node: &R::Node, property: &str, value: &str) {
+    r.borrow_mut().set_style(node, property, value);
+}
+
+/// Binds a form control's value to a `Model<String>` in both directions.
+///
+/// The model is written to the control whenever it changes, and each `input` event writes
+/// the control's value back to the model. A write that matches the current value is skipped,
+/// so typing does not move the caret.
+pub fn bind_model<R: Renderer>(r: &Shared<R>, node: &R::Node, model: Model<String>) {
+    {
+        let r = Rc::clone(r);
+        let node = node.clone();
+        penoos_reactive::effect(move || {
+            let value = model.get();
+            let mut renderer = r.borrow_mut();
+            if renderer.read_value(&node) != value {
+                renderer.write_value(&node, &value);
+            }
+        });
+    }
+    let r2 = Rc::clone(r);
+    let node2 = node.clone();
+    add_listener(
+        r,
+        node,
+        "input",
+        Box::new(move || {
+            let value = r2.borrow().read_value(&node2);
+            model.set(value);
+        }),
+    );
+}
+
+/// Registers an event handler through the shared renderer.
+///
+/// Inside a reactive scope the listener is removed when the scope is disposed, so a handler
+/// never outlives the component that created it. Outside a scope it stays until its node is
+/// removed.
+pub fn add_listener<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    event: &str,
+    handler: Box<dyn FnMut()>,
+) {
+    let id = r.borrow_mut().add_listener(node, event, handler);
+    let r = Rc::clone(r);
+    // `NoOwner` means there is no scope to tie the listener to, which is allowed.
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
+}
+
+/// Registers an event handler with options. Like [`add_listener`], it is removed with the scope.
+pub fn add_listener_with<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    event: &str,
+    handler: Box<dyn FnMut()>,
+    options: ListenerOptions,
+) {
+    let id = r
+        .borrow_mut()
+        .add_listener_with(node, event, handler, options);
+    let r = Rc::clone(r);
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
+}
+
+/// Appends a child node through the shared renderer.
+pub fn append_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
+    r.borrow_mut().append_child(parent, child);
+}
+
+/// Inserts a child before an anchor through the shared renderer.
+pub fn insert_before<R: Renderer>(
+    r: &Shared<R>,
+    parent: &R::Node,
+    child: &R::Node,
+    anchor: Option<&R::Node>,
+) {
+    r.borrow_mut().insert_before(parent, child, anchor);
+}
+
+/// Removes a child through the shared renderer.
+pub fn remove_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
+    r.borrow_mut().remove_child(parent, child);
+}
+
+/// A view that has been built by a renderer.
+pub struct Mounted<R: Renderer> {
+    /// The renderer that owns the nodes. Effects keep a clone of it.
+    pub renderer: Shared<R>,
+    /// The root node of the view.
+    pub root: R::Node,
+}
+
+impl<R: Renderer> Mounted<R> {
+    /// Drops the `on_mount` hooks queued while building this view, without running them.
+    ///
+    /// A server render calls it: mount hooks belong to the browser, and a hook left in the queue
+    /// would run during a later build on the same thread.
+    pub fn discard_mount_hooks(&self) {
+        mount::discard_pending();
+    }
+
+    /// Runs the `on_mount` hooks queued while building this view.
+    ///
+    /// Call it after attaching [`Mounted::root`] to the document. Hooks that are still queued
+    /// run at the end of the next build that finishes outside `mount`.
+    pub fn run_mount_hooks(&self) {
+        mount::run_pending();
+    }
+}
+
+/// Builds a view with `renderer` and returns the mounted result.
+///
+/// Create the view inside a `penoos_reactive::Scope` so that its effects are disposed with
+/// the scope.
+pub fn mount<R, F>(build: F, renderer: R) -> Mounted<R>
+where
+    R: Renderer,
+    F: FnOnce(&Shared<R>) -> R::Node,
+{
+    let renderer = Rc::new(RefCell::new(renderer));
+    let root = {
+        let _build = mount::BuildGuard::enter(false);
+        build(&renderer)
+    };
+    Mounted { renderer, root }
+}

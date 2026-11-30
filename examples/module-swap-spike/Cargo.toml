@@ -1,0 +1,26 @@
+[package]
+name = "penoos-module-swap-spike"
+description = "Phase 2 step 6 spike: swap wasm logic modules over one shared memory without losing state."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Builds the "v2" logic. Same exports and state layout, different behavior.
+v2 = []
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The spike crosses the wasm FFI boundary with raw pointers, so it opts out
+# of the workspace `unsafe_code = "forbid"` rule. Nothing else in the crate
+# is allowed to use unsafe code.
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

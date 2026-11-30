@@ -1,0 +1,108 @@
+# AGENTS.md — Rules for AI agents working on Penoos UI
+
+This is the single source of truth for AI agents (Claude, GitHub Copilot, and others). `CLAUDE.md` and `.github/copilot-instructions.md` only point here. Keep this file short. Put detail in the linked documents, not here.
+
+## 1. Project
+
+Penoos UI is a Rust-first UI framework for CSR, SSR, SSG, PWA, GTK, desktop, Android, and iOS. Architecture is in [docs/architecture/drafts/](docs/architecture/drafts/README.md). The Cargo workspace exists and currently contains only `crates/core/penoos-reactive` (Phase 1 of [10-roadmap](docs/architecture/drafts/10-roadmap.md)). Other crates are added in the phase that implements them.
+
+Read first, in this order:
+1. [02-architecture-overview](docs/architecture/drafts/02-architecture-overview.md)
+2. [29-project-structure-plan](docs/architecture/drafts/29-project-structure-plan.md) (where code goes)
+3. [20-decisions-and-open-questions](docs/architecture/drafts/20-decisions-and-open-questions.md) (what is decided)
+4. The ADRs in [docs/architecture/drafts/adr/](docs/architecture/drafts/adr/)
+
+## 2. Roles
+
+Use one role per task. A role file in `.agents/roles/` has the full instructions. Hand off between roles through the plan, not through hidden state.
+
+| Role       | File                             | Purpose                                              | Sub-agent use                        |
+|------------|----------------------------------|------------------------------------------------------|--------------------------------------|
+| Architect  | `.agents/roles/architect.md`     | Decide structure, record ADRs, keep drafts consistent | Explore for cross-doc consistency    |
+| Designer   | `.agents/roles/designer.md`      | Component behavior, mockups, accessibility design     | Explore for catalog lookups          |
+| Planner    | `.agents/roles/planner.md`       | Break work into phases, todos, and dependencies       | None                                 |
+| Developer  | `.agents/roles/developer.md`     | Implement crates, tests, and docs                     | Task agent for long builds and tests |
+| Tester     | `.agents/roles/tester.md`        | Unit, integration, e2e, security, a11y, bench tests   | Task agent for test runs             |
+| Reviewer   | `.agents/roles/reviewer.md`      | Review diffs for correctness, rules, and security     | Code-review agent                    |
+| Deployer   | `.agents/roles/deployer.md`      | Packaging, CI, release, versioning, and hooks         | Task agent for pipeline logs         |
+
+Sub-agents are for independent, bounded work with a clear stop condition. Do not delegate a single continuous trace, and do not run a sub-agent for something you can finish in five direct tool calls.
+
+## 3. Rules
+
+### 3.1 Architecture
+
+- Architecture artifacts (design docs, ADRs, diagrams, mockups) go only under `docs/architecture/drafts/`.
+- Every edited document bumps its `Version` table (MINOR for decisions and status, PATCH for wording) and gets a change-log entry. `drafts/README.md` and `drafts/CHANGELOG.md` must match.
+- Do not reopen an Accepted decision. Propose a change through a new ADR that supersedes it.
+- Record each new open question in `20-decisions-and-open-questions.md` with an ID, category, and recommendation.
+
+### 3.2 Code
+
+- Follow the layer rules in doc 29 §3. A crate must not import a layer it may not depend on.
+- Public API is re-exported from `src/lib.rs`. Internal modules are `pub(crate)`.
+- Keep dependencies minimal. Any new external dependency needs a reason in the commit body and must pass `cargo deny`.
+- Comment only code that needs clarification. Do not add comments that restate the code.
+- Do not add `unsafe` without a `// SAFETY:` note and a test.
+- Never commit secrets, tokens, or personal data. Never log them.
+
+### 3.3 Tests
+
+- Every implemented behavior ships with a test in the same change. Bug fixes ship with a test that fails before the fix.
+- Test the edge cases of the change. Do not write tests that only check constants, re-exports, or language behavior.
+- Unit tests go in `#[cfg(test)]` beside the code. Integration tests go in `crates/<layer>/<crate>/tests/`. Cross-crate and browser tests go in `tests/`.
+- Do not copy the same test into mirrored crates. Write it once.
+
+### 3.4 Documentation
+
+- Each crate has a `README.md` (purpose line, feature table, minimal example).
+- Public items have rustdoc. `cargo doc` must pass with `-D warnings`.
+- Update the directly related docs in the same change.
+
+## 4. Checks (must pass before commit and push)
+
+The git hooks in `.githooks/` run these. Run them yourself when you change code.
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+cargo test --workspace --lib --bins --tests --examples
+cargo build --workspace
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+cargo deny check
+```
+
+The hooks run the commit-message and drafts checks always, and the Rust checks whenever `Cargo.toml` exists (it does now). Never remove a check to make a commit pass. Fix the cause.
+
+## 5. Commits and versioning
+
+Use Conventional Commits. The `commit-msg` hook enforces the format. Full procedure: [.agents/skills/semver-commit/SKILL.md](.agents/skills/semver-commit/SKILL.md).
+
+| Type       | Meaning                                  | SemVer effect       |
+|------------|------------------------------------------|---------------------|
+| `feat`     | New user-visible capability              | MINOR               |
+| `fix`      | Bug fix                                  | PATCH               |
+| `hotfix`   | Urgent production fix                    | PATCH               |
+| `perf`     | Performance change without behavior change | PATCH             |
+| `docs`     | Documentation only                       | none                |
+| `test`     | Tests only                               | none                |
+| `refactor` | Code change without behavior change      | none                |
+| `chore`    | Tooling, dependencies, housekeeping      | none                |
+| `ci`       | CI and pipeline changes                  | none                |
+| `build`    | Build system and packaging               | none                |
+
+A breaking change uses `!` after the type (for example `feat(penoos-router)!: ...`) or a `BREAKING CHANGE:` footer, and is MAJOR. Scope is the crate or area, for example `feat(penoos-router): ...`. Add the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` unless the user asks otherwise.
+
+## 6. Safety, security, accessibility, and efficiency
+
+These are critical principles (doc 15). Treat a violation as a bug.
+
+- Security: OWASP Top 10:2025 applies to every change. Validate all input at the boundary. Escape output. Use no `innerHTML` with untrusted data.
+- Accessibility: WCAG 2.2 AA is the target. Every interactive component needs keyboard, focus, and name or role behavior, with a test.
+- Performance: no unbounded allocation in render paths. Benchmark any change to the reactive core.
+- Energy: avoid polling and needless re-render. Prefer event-driven updates.
+- Token economy: read only the files you need. Use the doc index instead of rereading every doc. Do not restate architecture in code comments or commits.
+
+## 7. Where to find things
+
+Use [29-project-structure-plan](docs/architecture/drafts/29-project-structure-plan.md) §4 for a table of locations. Skills are in `.agents/skills/`. Do not create markdown files for planning or notes unless asked.

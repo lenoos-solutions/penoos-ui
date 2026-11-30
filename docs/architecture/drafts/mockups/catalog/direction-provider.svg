@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Direction Provider mockup</title><desc id="d">Two side-by-side panels show the same card layout in LTR on the left and mirrored RTL on the right, with avatars, labels, and chevrons flipped to match reading direction.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="24" y="36" font-size="12" font-weight="600" fill="#71717a">LTR (dir="ltr")</text>
+<rect x="24" y="48" width="208" height="232" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="36" y="60" width="184" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="56" cy="80" r="11" fill="#2563eb"/>
+<text x="76" y="77" font-size="12" font-weight="600" fill="#18181b">Inbox</text>
+<text x="76" y="91" font-size="10" fill="#71717a">3 unread messages</text>
+<rect x="36" y="112" width="184" height="60" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="48" y="132" font-size="12" fill="#18181b">Start date</text>
+<text x="48" y="152" font-size="11" fill="#71717a">Mar 3, 2026</text>
+<polyline points="200,144 208,152 200,160" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<rect x="36" y="184" width="100" height="28" rx="6" fill="#2563eb"/>
+<text x="86" y="202" font-size="12" text-anchor="middle" fill="#ffffff">Continue</text>
+<rect x="36" y="224" width="184" height="36" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="48" y="246" font-size="11" fill="#18181b">Progress</text>
+<rect x="110" y="241" width="100" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="110" y="241" width="62" height="6" rx="3" fill="#16a34a"/>
+<text x="256" y="36" font-size="12" font-weight="600" fill="#71717a">RTL (dir="rtl")</text>
+<rect x="248" y="48" width="208" height="232" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>
+<rect x="260" y="60" width="184" height="40" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="440" cy="80" r="11" fill="#2563eb"/>
+<text x="420" y="77" font-size="12" font-weight="600" text-anchor="end" fill="#18181b">Inbox</text>
+<text x="420" y="91" font-size="10" text-anchor="end" fill="#71717a">3 unread messages</text>
+<rect x="260" y="112" width="184" height="60" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="432" y="132" font-size="12" text-anchor="end" fill="#18181b">Start date</text>
+<text x="432" y="152" font-size="11" text-anchor="end" fill="#71717a">Mar 3, 2026</text>
+<polyline points="280,144 272,152 280,160" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<rect x="344" y="184" width="100" height="28" rx="6" fill="#2563eb"/>
+<text x="394" y="202" font-size="12" text-anchor="middle" fill="#ffffff">Continue</text>
+<rect x="260" y="224" width="184" height="36" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="432" y="246" font-size="11" text-anchor="end" fill="#18181b">Progress</text>
+<rect x="270" y="241" width="100" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="308" y="241" width="62" height="6" rx="3" fill="#16a34a"/>
+<text x="24" y="300" font-size="11" fill="#71717a">Same components; start and end swap with the inherited direction.</text>
+</g>
+</svg>

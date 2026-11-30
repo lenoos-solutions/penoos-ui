@@ -1,0 +1,8 @@
+[component]
+name = "checkbox"
+version = "0.1.0"
+description = "A two-state checkbox bound to a boolean model."
+deps = ["base"]
+tokens = ["color.surface", "color.accent", "color.border", "color.text.on-accent", "radius.control", "space.3"]
+files = ["crates/ui/penoos-ui-components/src/toggle.rs"]
+a11y = "role checkbox with aria-checked driven by the model, named by its visible label, and operable with Space and Enter."

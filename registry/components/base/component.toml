@@ -1,0 +1,8 @@
+[component]
+name = "base"
+version = "0.1.0"
+description = "Shared helpers and the component stylesheet that every other component builds on."
+deps = []
+tokens = ["font.family.sans", "font.size.body", "font.line-height.body", "border.width.focus", "color.focus-ring", "motion.duration.fast", "motion.easing.standard"]
+files = ["crates/ui/penoos-ui-components/src/util.rs", "crates/ui/penoos-ui-components/css/components.css"]
+a11y = "Provides the focus ring, the reduced-motion rules, and the forced-colors rules that all components share."

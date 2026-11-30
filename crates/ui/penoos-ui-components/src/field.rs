@@ -1,0 +1,234 @@
+//! TextField: a label, an input, help text, and an error message, wired together.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `id` | required | The input's id. Ids for help and error text derive from it. |
+//! | `label` | required | A visible `<label for>`. A field without a label is not possible. |
+//! | `value` | required | A `Model<String>`: typing writes it, and writing it updates the input. |
+//! | `kind` | `Text` | The input `type`. |
+//! | `description` | none | Help text, linked with `aria-describedby`. |
+//! | `error` | none | A reactive message. It sets `aria-invalid` and is announced politely. |
+//! | `required` | `false` | Sets `required` and `aria-required`. The label shows an asterisk. |
+//! | `disabled` | `false` | Reactive. |
+//! | `placeholder`, `autocomplete` | none | Never a replacement for the label. |
+//!
+//! Accessibility (WCAG 1.3.1, 3.3.1, 3.3.2, 4.1.2): the label is bound by `for`, help and error
+//! text by `aria-describedby`, and the error is a polite live region so it is read when it
+//! appears without moving focus.
+
+use penoos_reactive::Signal;
+use penoos_view::{bind_model, set_attribute, Model, Prop, Renderer, Shared};
+
+use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
+
+/// The `type` of the input.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum InputKind {
+    /// Plain text.
+    #[default]
+    Text,
+    /// An email address.
+    Email,
+    /// A password.
+    Password,
+    /// A search query.
+    Search,
+    /// A telephone number.
+    Tel,
+    /// A web address.
+    Url,
+}
+
+impl InputKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Email => "email",
+            Self::Password => "password",
+            Self::Search => "search",
+            Self::Tel => "tel",
+            Self::Url => "url",
+        }
+    }
+}
+
+/// The props of [`text_field`].
+pub struct TextFieldProps {
+    id: String,
+    label: String,
+    value: Model<String>,
+    kind: InputKind,
+    description: Option<String>,
+    error: Option<Prop<Option<String>>>,
+    required: bool,
+    disabled: Option<Prop<bool>>,
+    placeholder: Option<String>,
+    autocomplete: Option<String>,
+}
+
+impl TextFieldProps {
+    /// Props for a field with an input `id`, a visible `label`, and a bound `value`.
+    pub fn new(id: &str, label: &str, value: Model<String>) -> Self {
+        Self {
+            id: id.to_owned(),
+            label: label.to_owned(),
+            value,
+            kind: InputKind::default(),
+            description: None,
+            error: None,
+            required: false,
+            disabled: None,
+            placeholder: None,
+            autocomplete: None,
+        }
+    }
+
+    /// Sets the input type.
+    #[must_use]
+    pub fn kind(mut self, kind: InputKind) -> Self {
+        self.kind = kind;
+        self
+    }
+
+    /// Adds help text.
+    #[must_use]
+    pub fn description(mut self, text: &str) -> Self {
+        self.description = Some(text.to_owned());
+        self
+    }
+
+    /// Binds an error message. `None` means no error.
+    #[must_use]
+    pub fn error(mut self, error: Signal<Option<String>>) -> Self {
+        self.error = Some(Prop::new(error));
+        self
+    }
+
+    /// Marks the field as required.
+    #[must_use]
+    pub fn required(mut self) -> Self {
+        self.required = true;
+        self
+    }
+
+    /// Binds `disabled` to the parent's signal.
+    #[must_use]
+    pub fn disabled(mut self, disabled: Signal<bool>) -> Self {
+        self.disabled = Some(Prop::new(disabled));
+        self
+    }
+
+    /// Sets a placeholder.
+    #[must_use]
+    pub fn placeholder(mut self, text: &str) -> Self {
+        self.placeholder = Some(text.to_owned());
+        self
+    }
+
+    /// Sets the `autocomplete` token, such as `email` or `current-password`.
+    #[must_use]
+    pub fn autocomplete(mut self, token: &str) -> Self {
+        self.autocomplete = Some(token.to_owned());
+        self
+    }
+}
+
+/// Builds a labelled text field and returns its wrapper.
+pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node {
+    let TextFieldProps {
+        id,
+        label,
+        value,
+        kind,
+        description,
+        error,
+        required,
+        disabled,
+        placeholder,
+        autocomplete,
+    } = props;
+    let (desc_id, error_id) = (format!("{id}-description"), format!("{id}-error"));
+
+    let wrapper = el(r, "div", &[("class", "penoos-field")]);
+    let label_node = el(r, "label", &[("class", "penoos-label"), ("for", &id)]);
+    text_in(r, &label_node, &label);
+    if required {
+        // The asterisk is decoration: `required` already tells assistive technology.
+        let star = el(
+            r,
+            "span",
+            &[("aria-hidden", "true"), ("class", "penoos-required")],
+        );
+        text_in(r, &star, " *");
+        penoos_view::append_child(r, &label_node, &star);
+    }
+    penoos_view::append_child(r, &wrapper, &label_node);
+
+    let input = el(
+        r,
+        "input",
+        &[
+            ("id", &id),
+            ("type", kind.as_str()),
+            ("class", "penoos-input"),
+        ],
+    );
+    for (name, v) in [
+        ("placeholder", &placeholder),
+        ("autocomplete", &autocomplete),
+    ] {
+        if let Some(v) = v {
+            set_attribute(r, &input, name, v);
+        }
+    }
+    if required {
+        set_attribute(r, &input, "required", "");
+        set_attribute(r, &input, "aria-required", "true");
+    }
+    bind_attr(r, &input, "disabled", move || {
+        html_bool(disabled.is_some_and(|d| d.get()))
+    });
+    bind_model(r, &input, value);
+    penoos_view::append_child(r, &wrapper, &input);
+
+    if let Some(text) = &description {
+        let help = el(r, "p", &[("id", &desc_id), ("class", "penoos-help")]);
+        text_in(r, &help, text);
+        penoos_view::append_child(r, &wrapper, &help);
+    }
+
+    // The error element is always present, so the live region exists before the message.
+    let error_node = el(
+        r,
+        "p",
+        &[
+            ("id", &error_id),
+            ("class", "penoos-error"),
+            ("aria-live", "polite"),
+        ],
+    );
+    let message = penoos_view::create_text(r, "");
+    penoos_view::append_child(r, &error_node, &message);
+    penoos_view::append_child(r, &wrapper, &error_node);
+    {
+        let current = move || error.and_then(|e| e.get());
+        let has_description = description.is_some();
+        bind(r, &message, move |r, node| {
+            penoos_view::set_text(r, node, &current().unwrap_or_default());
+        });
+        bind_attr(r, &input, "aria-invalid", move || {
+            aria_bool(current().is_some())
+        });
+        bind_attr(r, &input, "aria-describedby", move || {
+            let mut ids: Vec<&str> = Vec::new();
+            if has_description {
+                ids.push(&desc_id);
+            }
+            if current().is_some() {
+                ids.push(&error_id);
+            }
+            (!ids.is_empty()).then(|| ids.join(" "))
+        });
+    }
+    wrapper
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Badge mockup</title>
+<desc id="d">A row of four pill badges in default, secondary, outline and destructive styles, followed by badges used in context next to labels.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="34" font-size="11" fill="#71717a">Variants</text>
+<rect x="40" y="44" width="84" height="26" rx="13" fill="#2563eb"/>
+<text x="82" y="61" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">Default</text>
+<rect x="136" y="44" width="104" height="26" rx="13" fill="#f4f4f5"/>
+<text x="188" y="61" font-size="12" font-weight="600" fill="#18181b" text-anchor="middle">Secondary</text>
+<rect x="252.5" y="44.5" width="84" height="25" rx="12.5" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="294" y="61" font-size="12" font-weight="600" fill="#18181b" text-anchor="middle">Outline</text>
+<rect x="348" y="44" width="104" height="26" rx="13" fill="#dc2626"/>
+<text x="400" y="61" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">Destructive</text>
+<text x="40" y="132" font-size="11" fill="#71717a">In context</text>
+<text x="40" y="160" font-size="13" fill="#18181b">Inbox</text>
+<rect x="88" y="146" width="28" height="20" rx="10" fill="#2563eb"/>
+<text x="102" y="160" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">12</text>
+<text x="180" y="160" font-size="13" fill="#18181b">Deploy</text>
+<rect x="234" y="146" width="56" height="20" rx="10" fill="#dc2626"/>
+<text x="262" y="160" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Failed</text>
+<text x="330" y="160" font-size="13" fill="#18181b">Review</text>
+<rect x="386" y="146" width="62" height="20" rx="10" fill="#16a34a"/>
+<text x="417" y="160" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Approved</text>
+</g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Input Phone mockup</title>
+<desc id="d">A country-code select on the left joined to a formatted phone number input on the right, shown in default and invalid states.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<text x="40" y="60" font-size="13" fill="#18181b">Phone number</text>
+<rect x="40.5" y="70.5" width="110" height="40" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="56" y="95" font-size="14" fill="#18181b">+1</text>
+<polyline points="122,91 127,96 132,91" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<rect x="158.5" y="70.5" width="282" height="40" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="174" y="95" font-size="14" fill="#18181b">(555) 123-4567</text>
+<text x="40" y="128" font-size="12" fill="#71717a">We will send a code to this number</text>
+
+<text x="40" y="172" font-size="13" fill="#18181b">Phone number (invalid)</text>
+<rect x="40.5" y="182.5" width="110" height="40" rx="8" fill="#ffffff" stroke="#dc2626"/>
+<text x="56" y="207" font-size="14" fill="#18181b">+44</text>
+<polyline points="122,203 127,208 132,203" fill="none" stroke="#71717a" stroke-width="1.5"/>
+<rect x="158.5" y="182.5" width="282" height="40" rx="8" fill="#ffffff" stroke="#dc2626"/>
+<text x="174" y="207" font-size="14" fill="#18181b">(020) 7946</text>
+<text x="40" y="240" font-size="12" fill="#dc2626">Enter a complete UK phone number</text>
+
+<text x="40" y="278" font-size="11" fill="#71717a">Country select: 2 columns, 110px wide. Input: formats as you type.</text>
+</g>
+</svg>

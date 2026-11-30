@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Dropzone mockup</title><desc id="d">A dashed drop area with an upload icon and instructions above a list of accepted files, showing completed, in-progress, and failed upload states with progress bars.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="24" y="20" width="432" height="112" rx="10" fill="#f4f4f5" stroke="#71717a" stroke-dasharray="6 4"/>
+<line x1="240" y1="52" x2="240" y2="80" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+<polyline points="229,63 240,52 251,63" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 224 84 L 224 90 L 256 90 L 256 84" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<text x="240" y="108" font-size="13" font-weight="600" text-anchor="middle" fill="#18181b">Drop files here or click to browse</text>
+<text x="240" y="124" font-size="11" text-anchor="middle" fill="#71717a">PDF, PNG, DOCX up to 10 MB each</text>
+<text x="24" y="158" font-size="11" font-weight="600" fill="#71717a">UPLOADS</text>
+<rect x="24" y="166" width="432" height="36" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="188" font-size="12" fill="#18181b">report-q3.pdf</text>
+<rect x="300" y="182" width="120" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="300" y="182" width="120" height="6" rx="3" fill="#16a34a"/>
+<text x="430" y="188" font-size="11" text-anchor="end" fill="#16a34a">Done</text>
+<rect x="24" y="210" width="432" height="36" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="36" y="232" font-size="12" fill="#18181b">logo-final.png</text>
+<rect x="300" y="226" width="120" height="6" rx="3" fill="#e4e4e7"/>
+<rect x="300" y="226" width="72" height="6" rx="3" fill="#2563eb"/>
+<text x="430" y="232" font-size="11" text-anchor="end" fill="#2563eb">60%</text>
+<rect x="24" y="254" width="432" height="36" rx="6" fill="#ffffff" stroke="#fecaca"/>
+<text x="36" y="276" font-size="12" fill="#18181b">notes-archive.docx</text>
+<rect x="300" y="270" width="120" height="6" rx="3" fill="#e4e4e7"/>
+<text x="430" y="276" font-size="11" text-anchor="end" fill="#dc2626">File too large</text>
+</g>
+</svg>

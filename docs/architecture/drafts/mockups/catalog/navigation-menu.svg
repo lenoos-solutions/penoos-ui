@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="t d">
+<title id="t">Navigation Menu mockup</title>
+<desc id="d">A top navigation bar with Products hovered and its panel open showing a two-by-two grid of links with icons, titles, and descriptions.</desc>
+<rect x="0.5" y="0.5" width="479" height="319" rx="12" fill="#ffffff" stroke="#d4d4d8"/>
+<g font-family="system-ui, sans-serif">
+<rect x="40.5" y="30.5" width="400" height="40" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<text x="60" y="56" font-size="14" font-weight="600" fill="#18181b">Penoos</text>
+<text x="170" y="56" font-size="13" fill="#2563eb" font-weight="500">Products</text>
+<line x1="170" y1="64" x2="226" y2="64" stroke="#2563eb" stroke-width="2"/>
+<text x="252" y="56" font-size="13" fill="#18181b">Solutions</text>
+<text x="338" y="56" font-size="13" fill="#18181b">Docs</text>
+<text x="390" y="56" font-size="13" fill="#18181b">Pricing</text>
+
+<rect x="40.5" y="80.5" width="400" height="160" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+<rect x="56" y="96" width="184" height="60" rx="6" fill="#f4f4f5"/>
+<rect x="66" y="106" width="28" height="28" rx="6" fill="#2563eb"/>
+<text x="106" y="118" font-size="13" font-weight="600" fill="#18181b">Components</text>
+<text x="106" y="136" font-size="11" fill="#71717a">Prebuilt UI blocks</text>
+<rect x="256" y="96" width="184" height="60" rx="6" fill="#ffffff"/>
+<rect x="266" y="106" width="28" height="28" rx="6" fill="#e4e4e7"/>
+<text x="306" y="118" font-size="13" font-weight="600" fill="#18181b">Themes</text>
+<text x="306" y="136" font-size="11" fill="#71717a">Tokens for light and dark</text>
+<rect x="56" y="166" width="184" height="60" rx="6" fill="#ffffff"/>
+<rect x="66" y="176" width="28" height="28" rx="6" fill="#e4e4e7"/>
+<text x="106" y="188" font-size="13" font-weight="600" fill="#18181b">Templates</text>
+<text x="106" y="206" font-size="11" fill="#71717a">Starter pages to clone</text>
+<rect x="256" y="166" width="184" height="60" rx="6" fill="#ffffff"/>
+<rect x="266" y="176" width="28" height="28" rx="6" fill="#e4e4e7"/>
+<text x="306" y="188" font-size="13" font-weight="600" fill="#18181b">Changelog</text>
+<text x="306" y="206" font-size="11" fill="#71717a">Release notes by version</text>
+<text x="40" y="272" font-size="11" fill="#71717a">Hover panel opens below the active trigger and closes on leave.</text>
+</g>
+</svg>

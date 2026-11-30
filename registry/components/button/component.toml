@@ -1,0 +1,8 @@
+[component]
+name = "button"
+version = "0.1.0"
+description = "A button with Default, Outline, Ghost, and Destructive variants, three sizes, and disabled and loading states."
+deps = ["base"]
+tokens = ["color.accent", "color.text.on-accent", "color.danger", "color.border", "size.control.height", "radius.control", "space.2", "space.3", "space.4", "space.6"]
+files = ["crates/ui/penoos-ui-components/src/button.rs"]
+a11y = "A native button element. Loading keeps focus and sets aria-busy and aria-disabled. A disabled button leaves the tab order."
