@@ -81,3 +81,30 @@ fn frame_stats_enforce_ms_draw_calls_and_triangles() {
     }
     .within(budget));
 }
+
+#[test]
+fn animation_clips_interpolate_position_rotation_and_scale() {
+    use penoos_3d_core::{AnimationClip, Keyframe, Vec3};
+    let a = Transform::default();
+    let mut b = a;
+    b.position = Vec3::new(10.0, 0.0, 0.0);
+    b.rotation.y = 1.0;
+    b.scale = Vec3::new(2.0, 2.0, 2.0);
+    let clip = AnimationClip {
+        node_id: 1,
+        keyframes: vec![
+            Keyframe {
+                time_ms: 0.0,
+                transform: a,
+            },
+            Keyframe {
+                time_ms: 1000.0,
+                transform: b,
+            },
+        ],
+    };
+    let mid = clip.sample(500.0);
+    assert_eq!(mid.position.x, 5.0);
+    assert_eq!(mid.rotation.y, 0.5);
+    assert_eq!(mid.scale.x, 1.5);
+}

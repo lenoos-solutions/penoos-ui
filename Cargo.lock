@@ -708,6 +708,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-onscreen-keyboard"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-pdf-core"
 version = "0.1.0"
 
@@ -792,6 +796,10 @@ dependencies = [
  "penoos-ui-tokens",
  "penoos-view",
 ]
+
+[[package]]
+name = "penoos-rich-editor"
+version = "0.1.0"
 
 [[package]]
 name = "penoos-router"

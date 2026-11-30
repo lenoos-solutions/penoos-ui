@@ -16,6 +16,8 @@ members = [
     "crates/framework/penoos-macros",
     "crates/framework/penoos-providers",
     "crates/framework/penoos-pwa",
+    "crates/framework/penoos-onscreen-keyboard",
+    "crates/framework/penoos-rich-editor",
     "crates/framework/penoos-router",
     "crates/framework/penoos-server-fn",
     "crates/framework/penoos-ssg",

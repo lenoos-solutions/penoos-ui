@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.63.0      |
+| Version      | 0.64.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 

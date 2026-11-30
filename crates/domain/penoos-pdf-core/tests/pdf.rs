@@ -120,3 +120,13 @@ fn search_is_case_insensitive_and_utf8_offsets_are_roughly_bounded() {
     assert_eq!(hits.len(), 2);
     assert!(doc.text_len() <= 4096);
 }
+
+#[test]
+fn signing_requests_reserve_byte_ranges_and_reject_empty_documents() {
+    use penoos_pdf_core::{SigningPlan, SigningRequest};
+    let request = SigningRequest::new("signature-1", "I reviewed this PDF");
+    let plan = SigningPlan::reserve(1000, request.clone()).unwrap();
+    assert_eq!(plan.request, request);
+    assert_eq!(plan.ranges, [(0, 1000), (1000, 1000)]);
+    assert!(SigningPlan::reserve(0, request).is_err());
+}

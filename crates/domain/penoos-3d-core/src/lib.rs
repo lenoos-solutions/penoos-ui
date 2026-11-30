@@ -290,6 +290,76 @@ impl fmt::Display for SceneError {
 
 impl std::error::Error for SceneError {}
 
+/// One animation keyframe.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Keyframe {
+    /// Time in milliseconds.
+    pub time_ms: f64,
+    /// Transform at this time.
+    pub transform: Transform,
+}
+
+/// A property animation clip.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AnimationClip {
+    /// Node that is animated.
+    pub node_id: u64,
+    /// Ordered keyframes.
+    pub keyframes: Vec<Keyframe>,
+}
+
+impl AnimationClip {
+    /// Samples the transform at `time_ms`.
+    pub fn sample(&self, time_ms: f64) -> Transform {
+        if self.keyframes.is_empty() {
+            return Transform::default();
+        }
+        if time_ms <= self.keyframes[0].time_ms {
+            return self.keyframes[0].transform;
+        }
+        for pair in self.keyframes.windows(2) {
+            if time_ms <= pair[1].time_ms {
+                let span = (pair[1].time_ms - pair[0].time_ms).max(f64::EPSILON);
+                let t = ((time_ms - pair[0].time_ms) / span).clamp(0.0, 1.0) as f32;
+                let a = pair[0].transform;
+                let b = pair[1].transform;
+                let mix = |x: f32, y: f32| x + (y - x) * t;
+                return Transform {
+                    position: Vec3::new(
+                        mix(a.position.x, b.position.x),
+                        mix(a.position.y, b.position.y),
+                        mix(a.position.z, b.position.z),
+                    ),
+                    rotation: Rotation {
+                        x: mix(a.rotation.x, b.rotation.x),
+                        y: mix(a.rotation.y, b.rotation.y),
+                        z: mix(a.rotation.z, b.rotation.z),
+                    },
+                    scale: Vec3::new(
+                        mix(a.scale.x, b.scale.x),
+                        mix(a.scale.y, b.scale.y),
+                        mix(a.scale.z, b.scale.z),
+                    ),
+                };
+            }
+        }
+        self.keyframes
+            .last()
+            .map_or(Transform::default(), |k| k.transform)
+    }
+}
+
+/// Progressive model update.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StreamChunk {
+    /// Byte offset.
+    pub offset: u64,
+    /// Chunk length.
+    pub length: u64,
+    /// Whether this is the final chunk.
+    pub final_chunk: bool,
+}
+
 /// Validates the scene graph and every geometry.
 pub fn validate(scene: &Scene) -> Result<(), SceneError> {
     fn walk(node: &Node, seen: &mut Vec<u64>) -> Result<(), SceneError> {
@@ -316,6 +386,80 @@ pub fn validate(scene: &Scene) -> Result<(), SceneError> {
             walk(child, seen)?;
         }
         Ok(())
+    }
+
+    /// One animation keyframe.
+    #[allow(dead_code)]
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Keyframe {
+        /// Time in milliseconds.
+        pub time_ms: f64,
+        /// Transform at this time.
+        pub transform: Transform,
+    }
+
+    /// A property animation clip.
+    #[allow(dead_code)]
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AnimationClip {
+        /// Node that is animated.
+        pub node_id: u64,
+        /// Ordered keyframes.
+        pub keyframes: Vec<Keyframe>,
+    }
+
+    #[allow(dead_code)]
+    impl AnimationClip {
+        /// The transform at `time_ms`, linear between keyframes.
+        pub fn sample(&self, time_ms: f64) -> Transform {
+            if self.keyframes.is_empty() {
+                return Transform::default();
+            }
+            if time_ms <= self.keyframes[0].time_ms {
+                return self.keyframes[0].transform;
+            }
+            for pair in self.keyframes.windows(2) {
+                if time_ms <= pair[1].time_ms {
+                    let span = (pair[1].time_ms - pair[0].time_ms).max(f64::EPSILON);
+                    let t = ((time_ms - pair[0].time_ms) / span).clamp(0.0, 1.0) as f32;
+                    let a = pair[0].transform;
+                    let b = pair[1].transform;
+                    let mix = |x: f32, y: f32| x + (y - x) * t;
+                    return Transform {
+                        position: Vec3::new(
+                            mix(a.position.x, b.position.x),
+                            mix(a.position.y, b.position.y),
+                            mix(a.position.z, b.position.z),
+                        ),
+                        rotation: Rotation {
+                            x: mix(a.rotation.x, b.rotation.x),
+                            y: mix(a.rotation.y, b.rotation.y),
+                            z: mix(a.rotation.z, b.rotation.z),
+                        },
+                        scale: Vec3::new(
+                            mix(a.scale.x, b.scale.x),
+                            mix(a.scale.y, b.scale.y),
+                            mix(a.scale.z, b.scale.z),
+                        ),
+                    };
+                }
+            }
+            self.keyframes
+                .last()
+                .map_or(Transform::default(), |k| k.transform)
+        }
+    }
+
+    /// Progressive model update.
+    #[allow(dead_code)]
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct StreamChunk {
+        /// Byte offset.
+        pub offset: u64,
+        /// Chunk length.
+        pub length: u64,
+        /// Whether this is the final chunk.
+        pub final_chunk: bool,
     }
     let mut seen = Vec::new();
     for root in &scene.roots {

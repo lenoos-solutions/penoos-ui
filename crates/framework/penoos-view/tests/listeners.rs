@@ -38,3 +38,35 @@ fn a_listener_outside_a_scope_stays() {
     );
     assert_eq!(m.renderer.borrow().listener_count(), 1);
 }
+
+#[test]
+fn platform_neutral_gestures_register_named_events() {
+    use penoos_view::{add_gesture, create_element, Gesture};
+    let m = penoos_view::mount(
+        |r| {
+            let node = create_element(r, "button");
+            add_gesture(r, &node, Gesture::Tap, Box::new(|| {}));
+            add_gesture(r, &node, Gesture::Hold, Box::new(|| {}));
+            add_gesture(r, &node, Gesture::Swipe, Box::new(|| {}));
+            add_gesture(r, &node, Gesture::Repeat, Box::new(|| {}));
+            node
+        },
+        RecordingRenderer::new(),
+    );
+    assert_eq!(
+        penoos_view::testing::RecordingRenderer::fire(&m.renderer, m.root, "click"),
+        1
+    );
+    assert_eq!(
+        penoos_view::testing::RecordingRenderer::fire(&m.renderer, m.root, "touchhold"),
+        1
+    );
+    assert_eq!(
+        penoos_view::testing::RecordingRenderer::fire(&m.renderer, m.root, "touchswipe"),
+        1
+    );
+    assert_eq!(
+        penoos_view::testing::RecordingRenderer::fire(&m.renderer, m.root, "touchrepeat"),
+        1
+    );
+}

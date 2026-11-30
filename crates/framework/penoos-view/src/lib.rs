@@ -223,6 +223,38 @@ pub fn add_listener_with<R: Renderer>(
     let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
 }
 
+/// A gesture that the host backend can recognize.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gesture {
+    /// A touch or pointer press and release with no drag.
+    Tap,
+    /// A long press that passed the hold threshold.
+    Hold,
+    /// Horizontal or vertical movement beyond the swipe threshold.
+    Swipe,
+    /// Repeated activation, such as pressing and holding a key or control.
+    Repeat,
+}
+
+/// Registers a platform-neutral gesture listener.
+///
+/// `tap` uses `click`, `hold` uses `touchhold`, `swipe` uses `touchswipe`, and `repeat` uses
+/// `touchrepeat`. Native and web backends map these names to their platform events.
+pub fn add_gesture<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    gesture: Gesture,
+    handler: Box<dyn FnMut()>,
+) {
+    let event = match gesture {
+        Gesture::Tap => "click",
+        Gesture::Hold => "touchhold",
+        Gesture::Swipe => "touchswipe",
+        Gesture::Repeat => "touchrepeat",
+    };
+    add_listener(r, node, event, handler);
+}
+
 /// Appends a child node through the shared renderer.
 pub fn append_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Node) {
     r.borrow_mut().append_child(parent, child);

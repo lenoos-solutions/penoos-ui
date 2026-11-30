@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.64.0] - 2026-11-30
+
+### Added
+
+- Extra follow-up pass: platform-neutral gestures (`tap`, `hold`, `swipe`, `repeat`), a PDF signing-plan and byte-range foundation, 3D keyframe clips and sampling, progressive stream chunks, a sanitizer/document model for rich editing, and English/Persian onscreen keyboard layouts.
+
+### Changed
+
+- Roadmap (v0.64.0): first implementation status for gestures, signing plans, timelines and rich-editor/keyboard foundations. Index version 0.64.0.
+
 ## [0.63.0] - 2026-11-30
 
 ### Added

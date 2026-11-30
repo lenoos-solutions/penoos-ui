@@ -513,3 +513,60 @@ fn outline(text: &str) -> Vec<String> {
     }
     out
 }
+
+/// A signing or encryption request. Cryptography is provided by an audited backend; this core
+/// only validates the request and reserves the byte ranges.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SigningRequest {
+    /// Field name.
+    pub field: String,
+    /// Reason shown in the signature field.
+    pub reason: String,
+    /// Location name.
+    pub location: String,
+    /// A stable page index for the visible signature.
+    pub page: usize,
+}
+
+impl SigningRequest {
+    /// A signing request with a field name and reason.
+    pub fn new(field: &str, reason: &str) -> Self {
+        Self {
+            field: field.to_owned(),
+            reason: reason.to_owned(),
+            location: String::new(),
+            page: 0,
+        }
+    }
+}
+
+/// A backend that signs a byte range. The backend is responsible for certificate and PKCS#7
+/// correctness; the PDF core never claims that an unverified backend created a valid signature.
+pub trait SigningBackend {
+    /// Signs `sha256` and returns DER or CMS bytes.
+    fn sign(&mut self, sha256: &[u8; 32]) -> Result<Vec<u8>, String>;
+}
+
+/// A signing plan with reserved PDF byte ranges.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SigningPlan {
+    /// The request.
+    pub request: SigningRequest,
+    /// Byte range `[start,end]` pairs reserved for the signature.
+    pub ranges: Vec<(usize, usize)>,
+}
+
+impl SigningPlan {
+    /// Creates a plan with one document byte range and one signature-content range.
+    pub fn reserve(bytes: usize, request: SigningRequest) -> Result<Self, PdfError> {
+        if bytes == 0 {
+            return Err(PdfError::Invalid(
+                "cannot sign an empty document".to_owned(),
+            ));
+        }
+        Ok(Self {
+            request,
+            ranges: vec![(0, bytes), (bytes, bytes)],
+        })
+    }
+}
