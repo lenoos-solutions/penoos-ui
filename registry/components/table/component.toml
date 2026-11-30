@@ -4,5 +4,5 @@ version="0.1.0"
 description="A semantic table with column headers and rows."
 deps=["base"]
 tokens=["color.border","space.2","space.3"]
-files=["crates/ui/penoos-ui-components/src/extended.rs"]
+files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
 a11y="Uses th scope col and semantic tbody/thead structures, with keyboard focus left to links inside cells."

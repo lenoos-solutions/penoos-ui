@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.65.0] - 2026-11-30
+
+### Added
+
+- Component source split: public P0/P1/P2 components now have individual modules and files (for example `textarea.rs`, `radio-group.rs`, `data-table.rs`, `accordion.rs`, `chat-bubble.rs`). Aggregate `extended.rs` and `catalog2.rs` names are removed. Agent rules require one component per file and `button.rs` as the implementation sample. A 54-component registry remains consistent after the split.
+
+### Changed
+
+- Roadmap (v0.65.0): component implementation structure updated. Doc 07 (v0.3.8): one-file-per-component rule. Index version 0.65.0.
+
 ## [0.64.0] - 2026-11-30
 
 ### Added

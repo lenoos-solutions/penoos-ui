@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.7      |
+| Version      | 0.3.8      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -307,7 +307,7 @@ Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md
 
 | Version | Date       | Change |
 |---------|------------|--------|
-| 0.3.7   | 2026-11-30 | P1/P2 catalogue breadth pass: 54 registry entries. |
+| 0.3.7   | 2026-11-30 | P1/P2 catalogue breadth pass: 54 registry entries. Component implementations are one public component module per file; private implementation sources are not part of the public layout. |
 | 0.3.6   | 2026-11-29 | P0 component completion pass: Textarea, Radio, Select, Avatar, Dialog, Sheet, Tabs, Tooltip, Popover, Toast and Table. |
 | 0.3.5   | 2026-11-29 | Implementation status (§8.1) for the first P0 components and the registry. |
 | 0.3.4   | 2026-11-29 | OQ-TIME-01 decided (register 20 v0.11.0): `jiff` behind opt-in feature `time-jiff`, Penoos-owned wrappers, no bundled JS Temporal polyfill. |

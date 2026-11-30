@@ -4,5 +4,5 @@ version="0.1.0"
 description="A text input with a datalist."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.control","size.control.height"]
-files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
 a11y="role combobox and a visible label in the surrounding form."

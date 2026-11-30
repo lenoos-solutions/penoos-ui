@@ -1,7 +1,7 @@
 //! Remaining P0 components: textarea, radio group, select, dialog, sheet, tabs,
-//! tooltip, popover, toast, avatar, table, and form.
+//! Legacy private implementation for P0 component breadth.
 
-#![allow(missing_docs)]
+#![allow(dead_code, missing_docs)]
 
 use penoos_reactive::Signal;
 use penoos_view::{

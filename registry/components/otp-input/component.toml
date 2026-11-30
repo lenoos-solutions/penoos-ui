@@ -4,5 +4,5 @@ version="0.1.0"
 description="One numeric input per OTP position."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.control","size.control.height"]
-files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
 a11y="A role group with an aria-label and numeric inputmode on each box."

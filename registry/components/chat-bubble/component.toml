@@ -4,5 +4,5 @@ version="0.1.0"
 description="A labelled chat message bubble."
 deps=["base"]
 tokens=["color.surface-raised","color.text.primary","radius.control","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
 a11y="An article with an author label and text paragraph."

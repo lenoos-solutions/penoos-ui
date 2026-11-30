@@ -1,5 +1,5 @@
 //! P1 and P2 component implementations: catalog breadth over the same Renderer contract.
-#![allow(missing_docs)]
+#![allow(dead_code, missing_docs)]
 
 use penoos_view::{append_child, Renderer, Shared, Slot};
 
@@ -242,9 +242,9 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, title: &str, description: &str) -
     n
 }
 pub fn data_table<R: Renderer>(r: &Shared<R>, headers: &[&str], rows: &[&[&str]]) -> R::Node {
-    super::extended::table(
+    super::p0_impl::table(
         r,
-        super::extended::TableProps::new(
+        super::p0_impl::TableProps::new(
             headers.to_vec(),
             rows.iter().map(|r| r.to_vec()).collect(),
         ),

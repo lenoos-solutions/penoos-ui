@@ -4,5 +4,5 @@ version="0.1.0"
 description="An expandable content region."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.control","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
 a11y="Uses native details and summary semantics."

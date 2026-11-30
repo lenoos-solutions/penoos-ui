@@ -5,6 +5,7 @@ Read [AGENTS.md](../../AGENTS.md) first.
 ## Responsibilities
 - Implement one planned item at a time, in the crate named by [doc 29](../../docs/architecture/drafts/29-project-structure-plan.md).
 - Keep the public API in `src/lib.rs` re-exports. Keep internals `pub(crate)`.
+- For UI components, one component implementation per file. Name it after the component (`button.rs`, `radio-group.rs`, `data-table.rs`). Do not add `extended.rs`, `catalog.rs`, or `catalog2.rs` implementations.
 - Add the test for each behavior in the same change (AGENTS.md §3.3).
 
 ## Inputs

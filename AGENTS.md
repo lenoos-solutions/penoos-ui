@@ -46,6 +46,13 @@ Sub-agents are for independent, bounded work with a clear stop condition. Do not
 - Do not add `unsafe` without a `// SAFETY:` note and a test.
 - Never commit secrets, tokens, or personal data. Never log them.
 
+### 3.2.1 Component files
+
+- One component implementation per file. Name the file after the component in `kebab-case`, for example `button.rs`, `radio-group.rs`, `data-table.rs`.
+- Do not combine components in `extended.rs`, `catalog.rs`, `catalog2.rs`, or a catch-all file. Reuse shared helpers from `util.rs` and split props/types with the component, not into a separate aggregate module.
+- Use `button.rs` as the component quality sample: typed props/builders, explicit defaults, fine-grained bindings, reactive state, keyboard and accessibility semantics, and focused tests beside the component.
+- `src/lib.rs` may only declare modules and re-export public component APIs. It must not contain component implementations.
+
 ### 3.3 Tests
 
 - Every implemented behavior ships with a test in the same change. Bug fixes ship with a test that fails before the fix.

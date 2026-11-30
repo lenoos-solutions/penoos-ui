@@ -4,5 +4,5 @@ version="0.1.0"
 description="A modal command list."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.card","shadow.popover","z.modal","space.3"]
-files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
 a11y="role dialog and aria-modal. Focus trap and shortcut handling remain follow-ups."

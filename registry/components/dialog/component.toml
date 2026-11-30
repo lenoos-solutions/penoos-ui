@@ -4,5 +4,5 @@ version="0.1.0"
 description="A modal dialog with a title, body slot and open state."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.card","space.6","shadow.popover"]
-files=["crates/ui/penoos-ui-components/src/extended.rs"]
+files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
 a11y="role dialog, aria-modal, labelled by the title, and hidden from assistive technology while closed."
