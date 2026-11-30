@@ -4,5 +4,5 @@ version="0.1.0"
 description="A trigger and a dialog-like panel controlled by an open signal."
 deps=["base"]
 tokens=["color.surface","color.border","radius.card","shadow.popover","z.popover","space.3"]
-files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/popover.rs"]
 a11y="role dialog on the panel, hidden with the HTML hidden attribute while closed."

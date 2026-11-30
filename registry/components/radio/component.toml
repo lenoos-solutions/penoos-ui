@@ -4,5 +4,5 @@ version="0.1.0"
 description="A labelled radio group with a two-way selected value."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.accent","color.border","radius.control","space.2","space.3"]
-files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/radio-group.rs"]
 a11y="role radiogroup and role radio, with aria-checked and visible keyboard focus."

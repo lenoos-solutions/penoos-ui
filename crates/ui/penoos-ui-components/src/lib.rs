@@ -38,9 +38,6 @@ pub use util::classes;
 /// The component stylesheet.
 pub const CSS: &str = include_str!("../css/components.css");
 
-mod catalog_impl;
-mod p0_impl;
-
 mod accordion;
 mod alert;
 mod avatar;

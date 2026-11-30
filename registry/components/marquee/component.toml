@@ -4,5 +4,5 @@ version="0.1.0"
 description="Scrolling text with reduced-motion-safe CSS."
 deps=["base"]
 tokens=["motion.duration.normal","color.text.primary"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/marquee.rs"]
 a11y="Motion stops under prefers-reduced-motion."

@@ -4,5 +4,5 @@ version="0.1.0"
 description="A native range slider with ARIA value attributes."
 deps=["base"]
 tokens=["color.accent","color.surface","color.border","size.control.height"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/slider.rs"]
 a11y="Uses input type=range and aria-valuemin, aria-valuemax and aria-valuenow."

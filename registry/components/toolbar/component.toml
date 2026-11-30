@@ -4,5 +4,5 @@ version="0.1.0"
 description="A role-toolbar container for actions."
 deps=["base"]
 tokens=["color.surface","color.border","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/toolbar.rs"]
 a11y="role toolbar and real buttons. Roving tabindex is a follow-up."

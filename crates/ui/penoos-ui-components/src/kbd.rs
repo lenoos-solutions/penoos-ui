@@ -1,2 +1,14 @@
 //! Kbd component.
-pub use super::catalog_impl::kbd;
+
+use penoos_view::{Renderer, Shared};
+
+fn node<R: Renderer>(r: &Shared<R>, tag: &str, class: &str, text: &str) -> R::Node {
+    let n = penoos_view::create_element(r, tag);
+    penoos_view::set_attribute(r, &n, "class", class);
+    penoos_view::append_child(r, &n, &penoos_view::create_text(r, text));
+    n
+}
+
+pub fn kbd<R: Renderer>(r: &Shared<R>, key: &str) -> R::Node {
+    node(r, "kbd", "penoos-kbd", key)
+}

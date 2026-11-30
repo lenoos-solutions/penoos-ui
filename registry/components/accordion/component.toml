@@ -4,5 +4,5 @@ version="0.1.0"
 description="A single or multiple-section accordion built on native details."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.control","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/accordion.rs"]
 a11y="Native summary and details expose expanded state. Each title is a keyboard-operable summary."

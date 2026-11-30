@@ -4,5 +4,5 @@ version="0.1.0"
 description="A keyboard key label."
 deps=["base"]
 tokens=["color.surface-raised","color.text.primary","radius.control","font.family.mono","font.size.small"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/kbd.rs"]
 a11y="Semantic kbd element and visible text."

@@ -4,5 +4,5 @@ version="0.1.0"
 description="A title and description for an empty result."
 deps=["base"]
 tokens=["color.text.primary","color.text.secondary","space.2","space.4"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/empty-state.rs"]
 a11y="role status and heading and paragraph text."

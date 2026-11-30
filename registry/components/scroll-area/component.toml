@@ -4,5 +4,5 @@ version="0.1.0"
 description="A scrollable content region."
 deps=["base"]
 tokens=["color.border","radius.control","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/scroll-area.rs"]
 a11y="Content remains in document flow and keyboard scroll works with native overflow."

@@ -4,5 +4,5 @@ version="0.1.0"
 description="A group of pressed-state buttons."
 deps=["base"]
 tokens=["color.surface","color.accent","color.border","radius.control","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/toggle-group.rs"]
 a11y="role group and aria-pressed on each button."

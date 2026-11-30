@@ -4,5 +4,5 @@ version="0.1.0"
 description="A text tooltip wrapped around a trigger slot."
 deps=["base"]
 tokens=["color.text.primary","color.surface","radius.control","space.1","space.2"]
-files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/tooltip.rs"]
 a11y="role tooltip for the text. The trigger remains keyboard-operable."

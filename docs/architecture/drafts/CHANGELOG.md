@@ -3,6 +3,13 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.69.0] - 2026-11-30
+
+### Changed
+
+- Completed the P0/P1/P2 component implementation split: all 54 registry components now resolve to individual source files, and the private `p0_impl.rs` and `catalog_impl.rs` aggregate implementations were removed.
+- Rebuilt `registry/index.json` with source paths and checksums for the individual component modules.
+
 ## [0.68.0] - 2026-11-30
 
 ### Added

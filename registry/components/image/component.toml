@@ -4,5 +4,5 @@ version="0.1.0"
 description="An image with required alternative text."
 deps=["base"]
 tokens=["color.surface-raised","radius.control"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/image.rs"]
 a11y="alt text is required by the props."

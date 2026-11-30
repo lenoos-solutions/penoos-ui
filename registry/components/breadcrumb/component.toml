@@ -4,5 +4,5 @@ version="0.1.0"
 description="A breadcrumb trail."
 deps=["base"]
 tokens=["color.text.primary","color.text.secondary","space.2"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/breadcrumb.rs"]
 a11y="nav with an aria-label and an ordered list."

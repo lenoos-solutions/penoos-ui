@@ -4,5 +4,5 @@ version="0.1.0"
 description="A semantic data table."
 deps=["table","base"]
 tokens=["color.border","space.2","space.3"]
-files=["crates/ui/penoos-ui-components/src/catalog_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/data-table.rs"]
 a11y="Uses the semantic Table component and column headers."

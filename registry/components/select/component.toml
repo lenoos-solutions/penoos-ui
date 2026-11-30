@@ -4,5 +4,5 @@ version="0.1.0"
 description="A native labelled select with a model and typed options."
 deps=["base"]
 tokens=["color.surface","color.text.primary","color.border","radius.control","space.3","size.control.height"]
-files=["crates/ui/penoos-ui-components/src/p0_impl.rs"]
+files=["crates/ui/penoos-ui-components/src/select.rs"]
 a11y="Uses the native select element and a visible label bound with for."
