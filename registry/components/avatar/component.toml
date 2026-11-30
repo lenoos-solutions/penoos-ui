@@ -1,0 +1,8 @@
+[component]
+name="avatar"
+version="0.1.0"
+description="An image or initials avatar with an accessible name."
+deps=["base"]
+tokens=["color.accent","color.text.on-accent"]
+files=["crates/ui/penoos-ui-components/src/extended.rs"]
+a11y="An image gets alt text; initials are role img with an aria-label."

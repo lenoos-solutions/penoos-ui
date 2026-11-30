@@ -1,0 +1,8 @@
+[component]
+name="pagination"
+version="0.1.0"
+description="Page controls with aria-current."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.accent","radius.control","space.2"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="nav aria-label and aria-current on the selected page."

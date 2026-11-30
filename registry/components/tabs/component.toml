@@ -1,0 +1,8 @@
+[component]
+name="tabs"
+version="0.1.0"
+description="A tablist with selected-state tabs and indexed panels."
+deps=["base"]
+tokens=["color.text.primary","color.accent","size.control.height","space.2"]
+files=["crates/ui/penoos-ui-components/src/extended.rs"]
+a11y="role tablist, tab and tabpanel with aria-selected. Arrow-key roving focus is a follow-up."

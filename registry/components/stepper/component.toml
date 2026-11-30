@@ -1,0 +1,8 @@
+[component]
+name="stepper"
+version="0.1.0"
+description="A numbered process with one active step."
+deps=["base"]
+tokens=["color.accent","color.text.primary","color.border","space.2"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="An ordered list; the active step uses aria-current=step."

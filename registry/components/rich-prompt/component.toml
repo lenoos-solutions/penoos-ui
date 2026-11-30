@@ -1,0 +1,8 @@
+[component]
+name="rich-prompt"
+version="0.1.0"
+description="A multiline prompt input."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.border","radius.control","space.3"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Uses textarea semantics and a caller-provided aria-label."

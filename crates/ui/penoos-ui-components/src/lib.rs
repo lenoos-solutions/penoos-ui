@@ -41,3 +41,18 @@ pub use util::classes;
 
 /// The component stylesheet.
 pub const CSS: &str = include_str!("../css/components.css");
+
+mod extended;
+pub use extended::{
+    avatar, dialog, popover, radio_group, select, sheet, table, tabs, textarea, toast, tooltip,
+    AvatarProps, DialogProps, RadioOption, RadioProps, SelectProps, TableProps, TextareaProps,
+    ToastTone,
+};
+
+mod catalog2;
+pub use catalog2::{
+    accordion, bottom_navigation, breadcrumb, carousel, chat_bubble, chips, collapsible, combobox,
+    command_palette, context_menu, data_table, date_picker, dropdown_menu, dropzone, empty_state,
+    image_blur, kbd, marquee, menubar, multi_select, navigation_menu, otp_input, pagination,
+    phone_input, rich_prompt, scroll_area, shimmer, slider, stepper, toggle_group, toolbar,
+};

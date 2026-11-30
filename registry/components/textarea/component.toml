@@ -1,0 +1,8 @@
+[component]
+name="textarea"
+version="0.1.0"
+description="A labelled multi-line text field with two-way model binding."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.border","radius.control","space.3","size.control.height"]
+files=["crates/ui/penoos-ui-components/src/extended.rs"]
+a11y="A visible label is bound with for. Textarea value and help text follow the field model."

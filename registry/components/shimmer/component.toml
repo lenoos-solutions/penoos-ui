@@ -1,0 +1,8 @@
+[component]
+name="shimmer"
+version="0.1.0"
+description="A reduced-motion-safe loading placeholder."
+deps=["skeleton","base"]
+tokens=["color.surface-raised","radius.control","motion.duration.normal"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Hidden from assistive technology while loading has a separate status."

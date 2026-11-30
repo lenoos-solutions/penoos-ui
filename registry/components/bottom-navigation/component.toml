@@ -1,0 +1,8 @@
+[component]
+name="bottom-navigation"
+version="0.1.0"
+description="A compact mobile navigation bar."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.accent","space.2"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="A nav with a label and real buttons; active state is a follow-up."

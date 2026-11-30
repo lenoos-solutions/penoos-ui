@@ -1,0 +1,8 @@
+[component]
+name="context-menu"
+version="0.1.0"
+description="A contextual menu list."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.border","radius.control","space.2"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Uses menu and menuitem roles and text alternatives."

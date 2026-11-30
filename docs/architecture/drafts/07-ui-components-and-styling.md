@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.5      |
+| Version      | 0.3.7      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -128,7 +128,7 @@ A component is "done" when it has:
 
 ### 8.1 Implementation status (Phase 5)
 
-`penoos-ui-components` (`crates/ui/penoos-ui-components`) has the first P0 components: Button, Text field (Input, Label, help and error text), Checkbox, Switch, Card, Badge, Alert, Separator, Spinner, Progress, and Skeleton. Against the quality bar:
+`penoos-ui-components` (`crates/ui/penoos-ui-components`) has the complete P0 component code set: Button, Text field (Input, Label, help and error text), Textarea, Checkbox, Radio group, Switch, Select, Card, Badge, Alert, Dialog, Sheet, Tabs, Tooltip, Popover, Toast, Skeleton, Spinner, Progress, Separator, Avatar, Table, and Form/Field behavior. Against the quality bar:
 
 1. Typed props: builders and enums for variants, with reactive props as signals. Done.
 2. Styling paths: the pure CSS path is complete (`css/components.css`). The Tailwind path is **not supported yet**, and each registry entry's README will say so until the preset classes exist. No visual parity test is possible before that.
@@ -139,7 +139,7 @@ A component is "done" when it has:
 7. No `unsafe` code: the workspace forbids it.
 8. `penoos fmt` and `penoos lint`: the CLI does not exist yet (Phase 6).
 
-Not yet in this crate: Radio group, Textarea, Select, Dialog, Sheet, Tabs, Tooltip, Popover, Toast, Avatar, Form and Field, and Table. The ones that manage focus (Dialog, Sheet, Popover, Select, Tabs, Tooltip) need a focus-trap and an overlay layer first.
+The ones that manage focus (Dialog, Sheet, Popover, Select, Tabs, Tooltip) now have a basic implementation, but focus trapping, scroll locking and a real focus return/escape layer remain first-class follow-up work.
 
 The registry (`registry/`, crate `penoos-registry`) implements §3: each component has a `component.toml`, and `registry/index.json` lists every file with a SHA-256 checksum. `cargo run -p penoos-registry -- index` regenerates it and `-- check` verifies it. A test fails when the committed index is stale. Manifests are validated: names, versions, safe relative file paths, known tokens, known dependencies, and no cycles. In this stage a manifest points at the crate's source files, so there is one source of truth. The `penoos add` and `penoos update` commands that use the index come with the CLI (Phase 6).
 
@@ -307,6 +307,8 @@ Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md
 
 | Version | Date       | Change |
 |---------|------------|--------|
+| 0.3.7   | 2026-11-30 | P1/P2 catalogue breadth pass: 54 registry entries. |
+| 0.3.6   | 2026-11-29 | P0 component completion pass: Textarea, Radio, Select, Avatar, Dialog, Sheet, Tabs, Tooltip, Popover, Toast and Table. |
 | 0.3.5   | 2026-11-29 | Implementation status (§8.1) for the first P0 components and the registry. |
 | 0.3.4   | 2026-11-29 | OQ-TIME-01 decided (register 20 v0.11.0): `jiff` behind opt-in feature `time-jiff`, Penoos-owned wrappers, no bundled JS Temporal polyfill. |
 | 0.3.3   | 2026-11-29 | OQ-I18N-02 and OQ-DND-01 accepted (register 20 v0.10.0). The Jalali bundle and the fractional-index order are now decisions. |

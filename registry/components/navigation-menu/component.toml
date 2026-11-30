@@ -1,0 +1,8 @@
+[component]
+name="navigation-menu"
+version="0.1.0"
+description="A semantic navigation list."
+deps=["base"]
+tokens=["color.text.primary","color.accent","space.2"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Uses nav and list structure; links need real destinations."

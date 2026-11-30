@@ -1,0 +1,8 @@
+[component]
+name="date-picker"
+version="0.1.0"
+description="A native date input."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.border","radius.control","size.control.height"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Uses input type=date with native calendar, label and validation semantics."

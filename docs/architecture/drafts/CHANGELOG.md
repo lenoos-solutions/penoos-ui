@@ -3,6 +3,26 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.63.0] - 2026-11-30
+
+### Added
+
+- P1/P2 component breadth pass: 31 catalogue entries join the registry, bringing the registry to 54 components. The implementation module adds accordion, menus, breadcrumb, pagination, command palette, combobox, multi-select, date picker, slider, stepper, carousel, scroll area, bottom navigation, toolbar, toggle group, kbd, chips, empty state, data table, dropzone, chat bubble, rich prompt, marquee, shimmer, image, phone input and OTP input. P1/P2 smoke tests run in the recording renderer.
+
+### Changed
+
+- Roadmap (v0.63.0): component and registry breadth updated. Doc 07 (v0.3.7): P1/P2 pass. Index version 0.63.0.
+
+## [0.62.0] - 2026-11-29
+
+### Added
+
+- P0 component completion pass: Textarea, Radio, Select, Avatar, Dialog, Sheet, Tabs, Tooltip, Popover, Toast and Table join the UI component crate and registry. The P1/P2 pass adds 31 catalogue entries. The registry now contains 54 entries including base. Label, Form and Field behavior are covered through TextField and the field tests.
+
+### Changed
+
+- Roadmap (v0.62.0): P0 component code is complete; the Tailwind utility layer and visual-parity reference suite remain open. Index version 0.62.0.
+
 ## [0.61.0] - 2026-11-29
 
 ### Added

@@ -357,7 +357,7 @@ fn list_shows_every_registry_component() {
     let dir = Scratch::new("list");
     let (code, out, _) = cli(&["list", "--source", &source_arg()], &dir.0, &Fake::all());
     assert_eq!(code, 0);
-    assert_eq!(out.lines().count(), 12);
+    assert_eq!(out.lines().count(), 54);
     assert!(out.contains("button") && out.contains("A button with Default, Outline"));
 }
 

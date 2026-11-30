@@ -1,0 +1,8 @@
+[component]
+name="toast"
+version="0.1.0"
+description="A live-region notification with Info, Success, Warning and Danger tones."
+deps=["base"]
+tokens=["color.surface-raised","color.text.primary","color.border","color.success","color.warning","color.danger","radius.control","shadow.popover","space.3","space.4"]
+files=["crates/ui/penoos-ui-components/src/extended.rs"]
+a11y="role status for neutral and success, role alert for warning and danger."

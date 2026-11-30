@@ -1,0 +1,8 @@
+[component]
+name="sheet"
+version="0.1.0"
+description="A side-panel dialog with an open state and a typed body slot."
+deps=["base"]
+tokens=["color.surface","border.width.default","shadow.popover","z.modal","space.4"]
+files=["crates/ui/penoos-ui-components/src/extended.rs"]
+a11y="role dialog and aria-modal, labelled by its title, with no keyboard focus trap in this first pass."

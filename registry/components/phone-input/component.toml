@@ -1,0 +1,8 @@
+[component]
+name="phone-input"
+version="0.1.0"
+description="A telephone input with autocomplete."
+deps=["base"]
+tokens=["color.surface","color.text.primary","color.border","radius.control","size.control.height"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Uses input type=tel and autocomplete=tel."

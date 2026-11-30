@@ -1,0 +1,8 @@
+[component]
+name="carousel"
+version="0.1.0"
+description="A region of labelled carousel items."
+deps=["base"]
+tokens=["color.surface","color.border","radius.card","space.3"]
+files=["crates/ui/penoos-ui-components/src/catalog2.rs"]
+a11y="Region role and carousel roledescription. Play/pause and keyboard controls remain follow-ups."
