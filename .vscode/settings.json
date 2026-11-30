@@ -1,5 +1,6 @@
 {
   "rust-analyzer.cargo.target": "wasm32-unknown-unknown",
   "chat.sessionSync.enabled": true,
-  "github.copilot.chat.localIndex.enabled": true
+  "github.copilot.chat.localIndex.enabled": true,
+  "chat.experimental.sessionStateIndicator.enabled": true
 }
