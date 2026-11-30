@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.65.0      |
+| Version      | 0.66.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -137,7 +137,7 @@ Steps:
 8. Theme handle `use_theme` on top of the theme provider (22 §3). Done (22 §3.1).
 9. Responsive primitive: breakpoint tokens, the layout switch, and the Penoos `useMediaQuery` composable. Done (22 §3.1) (not a Quasar composable; see [25](./25-ui-components-catalog.md) Responsive and [27](./27-ui-directives-and-composables.md) §4).
 
-Exit gate: all P0 component code is present: all 25 P0 entries are represented in `penoos-ui-components` or `text_field`/`form` behavior, and 54 registry entries are registered. The pure CSS path is tested; the Tailwind component utility layer and visual parity reference suite remain open. Steps 1, 3 to 9 are done.
+Exit gate: all P0 component code is present: all 25 P0 entries are represented in `penoos-ui-components` or `text_field`/`form` behavior, and 54 registry entries are registered. Public components are one Rust module per component file; private implementation breadth does not change the public layout. The pure CSS path is tested; the Tailwind component utility layer and visual parity reference suite remain open. Steps 1, 3 to 9 are done.
 
 ### Phase 6: CLI, dev server, and hot reload (6 weeks)
 

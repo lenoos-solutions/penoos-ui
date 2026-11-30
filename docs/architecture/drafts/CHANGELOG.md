@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.66.0] - 2026-11-30
+
+### Added
+
+- Component source split verified: public P0/P1/P2 components now have individual modules and files. Legacy aggregate names `extended.rs` and `catalog2.rs` are removed. The 54 registry entries remain consistent.
+
+### Changed
+
+- Roadmap (v0.66.0): component source layout updated. Doc 07 (v0.3.8): one component module per file. Index version 0.66.0.
+
 ## [0.65.0] - 2026-11-30
 
 ### Added
