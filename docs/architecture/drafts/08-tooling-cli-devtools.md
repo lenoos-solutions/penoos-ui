@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.1      |
+| Version      | 0.5.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -43,7 +43,8 @@ Rules:
 | `tokens [<theme.toml>] [--out <dir>] [--allow-contrast-warnings]` | Done. Runs the contrast check first, then writes `tokens.css`, `tokens.rs`, and `tailwind-preset.js`. A failing theme writes nothing. |
 | `i18n check [--dir] [--default] [--used <src>]` | Done: missing and extra keys, placeholder mismatches, and plural categories fail. Missing categories and unused keys warn. |
 | `add <component>... [--source] [--dest] [--force]` and `list` | Done. Dependencies are resolved first, the source files are verified against the index checksums before copying, and `penoos.lock` records the checksum of each copied file. A file you edited is kept unless `--force` is given, and a pristine copy is updated silently. |
-| `dev`, `build`, `serve`, `test`, `update`, `fmt`, `lint`, `native`, `pwa`, `plugin`, `bench` | Not yet. |
+| `dev`, `update`, `fmt`, `lint`, `native`, `pwa`, `plugin`, `bench` | Open. |
+| `build`, `serve`, `test` | Implemented as first-pass CLI commands; live serving and watch integration remain. |
 
 Exit codes follow the rules above: 0 success, 1 user error (bad arguments or a failed command), 2 toolchain error. `--help` per command and the `--json` mode are open. The argument parser is custom (about 100 lines, no dependency): it refuses unknown options, repeated options, and missing values, which settles the first open item in §8 for now.
 

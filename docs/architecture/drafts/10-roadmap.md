@@ -144,7 +144,7 @@ Exit gate: all P0 component code is present: all 25 P0 entries are represented i
 **Goal**: developer experience that makes the framework enjoyable to use.
 
 Steps:
-1. `penoos new`, `build`, `serve`, `doctor`, `test` with golden tests. Partly done: `new` and `doctor` (08 §1.1). `build`, `serve`, and `test` are open.
+1. `penoos new`, `build`, `serve`, `doctor`, `test` with golden tests. Done for first pass: `new`, `doctor`, `build`, `serve`, and `test` are in `penoos-cli` (08 §1.1). Live static serving and watch integration remain follow-ups.
 2. `penoos add` and `update` with checksums. Partly done: `add` and `list` with checksums, edit detection, and `penoos.lock`. `update` with a diff is open.
 3. Dev server with file watcher, debouncer, and WebSocket channel. First pass: `penoos-hot-reload` and `penoos-devserver` implement snapshots, patches, change classes and coalescing; WebSocket I/O and the file watcher are follow-ups.
 4. View hot patch protocol and client runtime support. Partly done: the protocol and remount/value patches exist in `penoos-hot-reload`; client runtime support is pending.

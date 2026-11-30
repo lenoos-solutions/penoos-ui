@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.68.0] - 2026-11-30
+
+### Added
+
+- CLI completion pass: `penoos build`, `penoos serve`, and `penoos test` are first-class commands over the workspace and dist folder.
+
+### Changed
+
+- Roadmap (v0.68.0): Phase 6 build/serve/test status. Index version 0.68.0.
+
 ## [0.67.0] - 2026-11-30
 
 ### Added

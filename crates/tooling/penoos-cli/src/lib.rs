@@ -10,9 +10,12 @@
 //! | `tokens` | Builds CSS, Rust constants, and a Tailwind preset from a theme, after a contrast check. |
 //! | `i18n check` | Compares message catalogs with the default locale. |
 //! | `add`, `list` | Copy components from the registry, with checksums and edit detection. |
+//! | `build` | Runs `cargo build --workspace`, with `--release` and `--ssg` flags. |
+//! | `serve` | Validates a dist folder and prints the static address. |
+//! | `test` | Runs `cargo test --workspace`. |
 //!
-//! Not yet: `build`, `serve`, `test`, `update`, `fmt`, and `lint`, which need the dev server and
-//! the hot reload protocol (Phase 6 steps 3 to 8).
+//! Not yet: live static serving and watch integration, `update`, `fmt`, `lint`, `native`,
+//! `pwa`, `plugin`, and `bench`.
 
 mod args;
 mod commands;

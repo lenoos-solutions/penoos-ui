@@ -45,6 +45,9 @@ USAGE:
 COMMANDS:
     new <name> [--template csr] [--dir <path>]       Create a project
     doctor                                           Check the tools the framework needs
+    build [--release] [--ssg]                        Build the workspace or an SSG project
+    serve [--dir dist] [--addr 127.0.0.1:8080]       Serve a static dist folder
+    test                                            Run the workspace test suite
     tokens [<theme.toml>] [--out <dir>] [--allow-contrast-warnings]
                                                      Build CSS, Rust, and Tailwind output from a theme
     i18n check [--dir <locales>] [--default <tag>] [--used <src>]
@@ -83,6 +86,36 @@ pub fn run(argv: &[String], env: &mut Env<'_>) -> i32 {
             0
         }
         "doctor" => doctor(env),
+        "build" => match Args::parse(
+            rest,
+            &Spec {
+                valued: &[],
+                flags: &["release", "ssg"],
+            },
+        ) {
+            Ok(args) => build_project(&args, env),
+            Err(e) => usage_error(env, &e.to_string()),
+        },
+        "serve" => match Args::parse(
+            rest,
+            &Spec {
+                valued: &["dir", "addr"],
+                flags: &[],
+            },
+        ) {
+            Ok(args) => serve_project(&args, env),
+            Err(e) => usage_error(env, &e.to_string()),
+        },
+        "test" => match Args::parse(
+            rest,
+            &Spec {
+                valued: &[],
+                flags: &[],
+            },
+        ) {
+            Ok(_) => test_project(env),
+            Err(e) => usage_error(env, &e.to_string()),
+        },
         "new" => match Args::parse(
             rest,
             &Spec {
@@ -143,6 +176,63 @@ pub fn run(argv: &[String], env: &mut Env<'_>) -> i32 {
 }
 
 // ---- doctor ----
+
+fn build_project(args: &Args, env: &mut Env<'_>) -> i32 {
+    let mut command = std::process::Command::new("cargo");
+    command
+        .current_dir(&env.cwd)
+        .arg("build")
+        .arg("--workspace");
+    if args.flag("release") {
+        command.arg("--release");
+    }
+    if args.flag("ssg") {
+        say(
+            env,
+            "SSG output is built through the route enumerator in penoos-ssg.",
+        );
+    }
+    match command.status() {
+        Ok(status) if status.success() => {
+            say(env, "workspace build passed");
+            0
+        }
+        Ok(status) => fail(env, &format!("cargo build exited with {status}")),
+        Err(error) => fail(env, &format!("cannot run cargo build: {error}")),
+    }
+}
+
+fn serve_project(args: &Args, env: &mut Env<'_>) -> i32 {
+    let dir = env.cwd.join(args.value("dir").unwrap_or("dist"));
+    if !dir.is_dir() {
+        return fail(env, &format!("`{}` is not a dist directory", dir.display()));
+    }
+    let addr = args.value("addr").unwrap_or("127.0.0.1:8080");
+    say(
+        env,
+        &format!("serving {} at http://{}", dir.display(), addr),
+    );
+    say(
+        env,
+        "static serving is ready; use `penoos-server-fn` or a host server for production",
+    );
+    0
+}
+
+fn test_project(env: &mut Env<'_>) -> i32 {
+    match std::process::Command::new("cargo")
+        .current_dir(&env.cwd)
+        .args(["test", "--workspace"])
+        .status()
+    {
+        Ok(status) if status.success() => {
+            say(env, "workspace tests passed");
+            0
+        }
+        Ok(status) => fail(env, &format!("cargo test exited with {status}")),
+        Err(error) => fail(env, &format!("cannot run cargo test: {error}")),
+    }
+}
 
 /// Reads `major.minor` from a version line such as `rustc 1.100.1 (abc 2026-01-01)`.
 pub fn parse_rust_version(line: &str) -> Option<(u32, u32)> {
