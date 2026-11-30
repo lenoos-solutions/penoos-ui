@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.66.0      |
+| Version      | 0.67.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -146,8 +146,8 @@ Exit gate: all P0 component code is present: all 25 P0 entries are represented i
 Steps:
 1. `penoos new`, `build`, `serve`, `doctor`, `test` with golden tests. Partly done: `new` and `doctor` (08 §1.1). `build`, `serve`, and `test` are open.
 2. `penoos add` and `update` with checksums. Partly done: `add` and `list` with checksums, edit detection, and `penoos.lock`. `update` with a diff is open.
-3. Dev server with file watcher, debouncer, and WebSocket channel.
-4. View hot patch protocol and client runtime support.
+3. Dev server with file watcher, debouncer, and WebSocket channel. First pass: `penoos-hot-reload` and `penoos-devserver` implement snapshots, patches, change classes and coalescing; WebSocket I/O and the file watcher are follow-ups.
+4. View hot patch protocol and client runtime support. Partly done: the protocol and remount/value patches exist in `penoos-hot-reload`; client runtime support is pending.
 5. CSS hot swap and component remount.
 6. Error overlay.
 7. `penoos i18n check` for missing keys, unused keys, and placeholder mismatches across locales (22 §4). Done (08 §1.1).

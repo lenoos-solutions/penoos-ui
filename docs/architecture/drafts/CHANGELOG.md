@@ -3,6 +3,16 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.67.0] - 2026-11-30
+
+### Added
+
+- Phase 6 tooling foundations: `penoos-hot-reload` (versioned snapshots and value/remount/reload patches) and `penoos-devserver` (change classification and debounced patch state), with tests.
+
+### Changed
+
+- Roadmap (v0.67.0): Phase 6 hot reload status. Index version 0.67.0.
+
 ## [0.66.0] - 2026-11-30
 
 ### Added

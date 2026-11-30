@@ -656,6 +656,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-devserver"
+version = "0.1.0"
+dependencies = [
+ "penoos-hot-reload",
+]
+
+[[package]]
+name = "penoos-hot-reload"
+version = "0.1.0"
+
+[[package]]
 name = "penoos-i18n"
 version = "0.1.0"
 dependencies = [

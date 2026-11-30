@@ -28,6 +28,8 @@ members = [
     "crates/quality/penoos-bench",
     "crates/quality/penoos-security-tests",
     "crates/tooling/penoos-cli",
+    "crates/tooling/penoos-devserver",
+    "crates/tooling/penoos-hot-reload",
     "crates/tooling/penoos-plugin-api",
     "crates/tooling/penoos-registry",
     "crates/ui/penoos-ui-components",
