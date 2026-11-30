@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "A horizontal or vertical rule."
 deps = ["base"]
 tokens = ["color.border", "border.width.default"]
-files = ["crates/ui/penoos-ui-components/src/display.rs"]
+files = ["crates/ui/penoos-ui-components/src/separator.rs"]
 a11y = "role separator with its orientation, or role none when decorative."

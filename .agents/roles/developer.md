@@ -7,6 +7,8 @@ Read [AGENTS.md](../../AGENTS.md) first.
 - Keep the public API in `src/lib.rs` re-exports. Keep internals `pub(crate)`.
 - For UI components, one component implementation per file. Name it after the component (`button.rs`, `radio-group.rs`, `data-table.rs`). Do not add `extended.rs`, `catalog.rs`, or `catalog2.rs` implementations.
 - Add the test for each behavior in the same change (AGENTS.md §3.3).
+- Follow the engineering principles in AGENTS.md §3.0: one responsibility per file, KISS, DRY, SOLID, YAGNI, and comments only where code needs clarification.
+- For each UI component, keep its docs page in `docs/components/` in step with its props and behavior.
 
 ## Inputs
 - The plan item, the crate README, and the ADRs that govern the crate.

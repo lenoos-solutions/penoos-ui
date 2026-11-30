@@ -7,7 +7,7 @@
 //! The runtime depends on no DOM. Backends such as `penoos-backend-web` implement [`Renderer`],
 //! and [`testing::RecordingRenderer`] implements it for host tests.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 pub mod block;
@@ -59,6 +59,48 @@ pub struct ListenerOptions {
     pub passive: bool,
 }
 
+/// A key press delivered to a keyboard handler. `key` uses the W3C UI Events names, such as
+/// `"ArrowDown"`, `"Enter"`, `"Escape"`, or the character typed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeyEvent {
+    /// The key name.
+    pub key: String,
+    /// Shift was held.
+    pub shift: bool,
+    /// Control was held.
+    pub ctrl: bool,
+    /// Alt was held.
+    pub alt: bool,
+    /// The Meta or Command key was held.
+    pub meta: bool,
+    prevented: Cell<bool>,
+}
+
+impl KeyEvent {
+    /// A key press with no modifiers.
+    pub fn new(key: &str) -> Self {
+        Self {
+            key: key.to_owned(),
+            shift: false,
+            ctrl: false,
+            alt: false,
+            meta: false,
+            prevented: Cell::new(false),
+        }
+    }
+
+    /// Stops the browser's default action for this key, such as scrolling on an arrow key or
+    /// inserting a newline on Enter. A handler may call it through a shared reference.
+    pub fn prevent_default(&self) {
+        self.prevented.set(true);
+    }
+
+    /// Whether a handler asked to stop the default action.
+    pub fn is_default_prevented(&self) -> bool {
+        self.prevented.get()
+    }
+}
+
 /// The operations a backend must provide to build and update a view.
 pub trait Renderer: 'static {
     /// Handle to a node owned by the backend.
@@ -100,6 +142,20 @@ pub trait Renderer: 'static {
         _options: ListenerOptions,
     ) -> ListenerId {
         self.add_listener(node, event, handler)
+    }
+    /// Moves keyboard focus to `node`. Backends without focus support ignore the call.
+    fn focus(&mut self, _node: &Self::Node) {}
+    /// Registers a handler that receives each `keydown` with its key name.
+    ///
+    /// Backends that cannot report key names keep the listener registered and never call the
+    /// handler. Web and test renderers deliver key events.
+    fn add_key_listener(
+        &mut self,
+        node: &Self::Node,
+        handler: Box<dyn FnMut(&KeyEvent)>,
+    ) -> ListenerId {
+        let _ = handler;
+        self.add_listener(node, "keydown", Box::new(|| {}))
     }
     /// Removes a listener. An id that is already gone is ignored.
     fn remove_listener(&mut self, id: ListenerId);
@@ -219,6 +275,23 @@ pub fn add_listener_with<R: Renderer>(
     let id = r
         .borrow_mut()
         .add_listener_with(node, event, handler, options);
+    let r = Rc::clone(r);
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
+}
+
+/// Moves keyboard focus to `node`, if the backend supports focus.
+pub fn focus<R: Renderer>(r: &Shared<R>, node: &R::Node) {
+    r.borrow_mut().focus(node);
+}
+
+/// Registers a keyboard handler that receives each key press. Like [`add_listener`], it is
+/// removed with the scope.
+pub fn add_key_listener<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    handler: impl FnMut(&KeyEvent) + 'static,
+) {
+    let id = r.borrow_mut().add_key_listener(node, Box::new(handler));
     let r = Rc::clone(r);
     let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
 }

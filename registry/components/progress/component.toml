@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "A progress bar, determinate or indeterminate."
 deps = ["base"]
 tokens = ["color.surface-raised", "color.border", "color.accent", "motion.duration.normal", "motion.easing.standard"]
-files = ["crates/ui/penoos-ui-components/src/display.rs"]
+files = ["crates/ui/penoos-ui-components/src/progress.rs"]
 a11y = "role progressbar with aria-valuenow, clamped to its range. Indeterminate progress omits the value."

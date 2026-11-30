@@ -70,3 +70,39 @@ fn platform_neutral_gestures_register_named_events() {
         1
     );
 }
+
+#[test]
+fn key_handlers_receive_the_key_name_and_are_removed_with_the_scope() {
+    use penoos_view::add_key_listener;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let keys = Rc::new(RefCell::new(Vec::new()));
+    let scope = Scope::new();
+    let seen = Rc::clone(&keys);
+    let m = scope.run(|| {
+        mount(
+            |r| {
+                let input = create_element(r, "input");
+                add_key_listener(r, &input, move |event| {
+                    seen.borrow_mut().push(event.key.clone())
+                });
+                input
+            },
+            RecordingRenderer::new(),
+        )
+    });
+
+    assert_eq!(
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowDown"),
+        1
+    );
+    assert_eq!(
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Escape"),
+        1
+    );
+    assert_eq!(*keys.borrow(), ["ArrowDown", "Escape"]);
+
+    scope.dispose();
+    assert_eq!(RecordingRenderer::fire_key(&m.renderer, m.root, "Enter"), 0);
+}

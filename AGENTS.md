@@ -37,6 +37,19 @@ Sub-agents are for independent, bounded work with a clear stop condition. Do not
 - Do not reopen an Accepted decision. Propose a change through a new ADR that supersedes it.
 - Record each new open question in `20-decisions-and-open-questions.md` with an ID, category, and recommendation.
 
+### 3.0 Engineering principles
+
+These principles apply to every change, human or agent. A review rejects code that breaks them.
+
+- **One responsibility per file.** A file serves one component, one domain concept, or one helper, and its name says which. A component file contains only that component. A file named after a component must not contain another component.
+- **KISS.** Choose the simplest code that meets the stated behavior. No clever abstractions, no hidden state.
+- **DRY.** Shared behavior lives once, in `util.rs` or the owning crate. Do not copy helpers or markup between components.
+- **YAGNI.** Build only what the current roadmap item needs. Do not add options, traits, or features for a future that is not planned.
+- **SOLID.** Depend on small traits and props, not concrete renderers or global state. A component takes its inputs through props and exposes behavior through events.
+- **Complete behavior.** A component implements its documented props, variants, reactive state, keyboard, pointer, and accessibility behavior, not just the markup.
+- **Documentation and tests travel together.** Each component has a page in `docs/components/` (behavior, props, variants, example) and tests beside its code.
+- **Comments.** Comment only code that needs clarification, such as a non-obvious invariant. Do not comment what the code already says.
+
 ### 3.2 Code
 
 - Follow the layer rules in doc 29 §3. A crate must not import a layer it may not depend on.

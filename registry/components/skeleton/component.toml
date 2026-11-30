@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "A placeholder shape that stands in for content that is still loading."
 deps = ["base"]
 tokens = ["color.surface-raised", "radius.control", "motion.duration.normal"]
-files = ["crates/ui/penoos-ui-components/src/display.rs"]
+files = ["crates/ui/penoos-ui-components/src/skeleton.rs"]
 a11y = "Hidden from assistive technology. Announce the loading state with a spinner or a busy region."

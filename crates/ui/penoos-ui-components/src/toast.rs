@@ -1,8 +1,22 @@
-//! A live-region toast notification.
+//! Toast: a short message that is announced to assistive technology.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `tone` | required | `Info`, `Success`, `Warning`, `Danger`. Sets the role and the color. |
+//! | `message` | required | The text. |
+//! | `title` | none | A bold line above the message. |
+//! | `visible` | `true` | Reactive `Signal<bool>`. When `false` the toast is hidden with the `hidden` attribute. |
+//! | `on_dismiss` | none | Runs when the "Dismiss" button is pressed. The button appears only when this is set. |
+//!
+//! Role: `alert` for `Warning` and `Danger`, which interrupt the user. `status` for `Info` and
+//! `Success`, which are announced politely. The region exists in the page before it shows, so
+//! its content is announced when it changes. The dismiss handler should set the `visible`
+//! signal to `false`.
 
-use penoos_view::{Renderer, Shared};
+use penoos_reactive::Signal;
+use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
 
-use crate::util::{el, text_in};
+use crate::util::{bind_attr, classes, el, html_bool, text_in};
 
 /// Toast tone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,21 +31,195 @@ pub enum ToastTone {
     Danger,
 }
 
+impl ToastTone {
+    fn role(self) -> &'static str {
+        match self {
+            Self::Warning | Self::Danger => "alert",
+            Self::Info | Self::Success => "status",
+        }
+    }
+
+    fn class(self) -> &'static str {
+        match self {
+            Self::Info => "penoos-toast--info",
+            Self::Success => "penoos-toast--success",
+            Self::Warning => "penoos-toast--warning",
+            Self::Danger => "penoos-toast--danger",
+        }
+    }
+}
+
+/// The props of [`toast`].
+pub struct ToastProps {
+    tone: ToastTone,
+    message: String,
+    title: Option<String>,
+    visible: Option<Prop<bool>>,
+    on_dismiss: Option<Box<dyn FnMut()>>,
+}
+
+impl ToastProps {
+    /// Props for a toast with a `tone` and a `message`.
+    pub fn new(tone: ToastTone, message: &str) -> Self {
+        Self {
+            tone,
+            message: message.to_owned(),
+            title: None,
+            visible: None,
+            on_dismiss: None,
+        }
+    }
+
+    /// Sets a bold title above the message.
+    #[must_use]
+    pub fn title(mut self, title: &str) -> Self {
+        self.title = Some(title.to_owned());
+        self
+    }
+
+    /// Binds visibility to the parent's signal.
+    #[must_use]
+    pub fn visible(mut self, visible: Signal<bool>) -> Self {
+        self.visible = Some(Prop::new(visible));
+        self
+    }
+
+    /// Sets the handler for the "Dismiss" button, which makes the button appear.
+    #[must_use]
+    pub fn on_dismiss(mut self, handler: impl FnMut() + 'static) -> Self {
+        self.on_dismiss = Some(Box::new(handler));
+        self
+    }
+}
+
 /// Builds a toast.
-pub fn toast<R: Renderer>(r: &Shared<R>, tone: ToastTone, text: &str) -> R::Node {
-    let role = if matches!(tone, ToastTone::Danger | ToastTone::Warning) {
-        "alert"
-    } else {
-        "status"
-    };
-    let tone_class = match tone {
-        ToastTone::Info => "penoos-toast--info",
-        ToastTone::Success => "penoos-toast--success",
-        ToastTone::Warning => "penoos-toast--warning",
-        ToastTone::Danger => "penoos-toast--danger",
-    };
-    let class = format!("penoos-toast {tone_class}");
-    let node = el(r, "div", &[("role", role), ("class", &class)]);
-    text_in(r, &node, text);
+pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
+    let ToastProps {
+        tone,
+        message,
+        title,
+        visible,
+        on_dismiss,
+    } = props;
+    let class = classes(["penoos-toast", tone.class()]);
+    let node = el(r, "div", &[("role", tone.role()), ("class", &class)]);
+    if let Some(visible) = visible {
+        bind_attr(r, &node, "hidden", move || html_bool(!visible.get()));
+    }
+    if let Some(title) = &title {
+        let heading = el(r, "strong", &[("class", "penoos-toast__title")]);
+        text_in(r, &heading, title);
+        append_child(r, &node, &heading);
+    }
+    let body = el(r, "span", &[("class", "penoos-toast__message")]);
+    text_in(r, &body, &message);
+    append_child(r, &node, &body);
+    if let Some(on_dismiss) = on_dismiss {
+        // The label is the only text, so the icon is drawn by CSS and the message stays the
+        // only text in the toast.
+        let dismiss = el(
+            r,
+            "button",
+            &[
+                ("type", "button"),
+                ("class", "penoos-toast__dismiss"),
+                ("aria-label", "Dismiss"),
+            ],
+        );
+        add_listener(r, &dismiss, "click", on_dismiss);
+        append_child(r, &node, &dismiss);
+    }
     node
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use penoos_reactive::Signal;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{mount, Mounted};
+
+    use super::*;
+
+    fn build(props: ToastProps) -> Mounted<RecordingRenderer> {
+        mount(|r| toast(r, props), RecordingRenderer::new())
+    }
+
+    fn last_child(m: &Mounted<RecordingRenderer>) -> RecordedNode {
+        let r = m.renderer.borrow();
+        *r.children(m.root).last().expect("the toast has children")
+    }
+
+    #[test]
+    fn danger_and_warning_interrupt_as_alerts_and_the_rest_are_status() {
+        let cases = [
+            (ToastTone::Danger, "alert"),
+            (ToastTone::Warning, "alert"),
+            (ToastTone::Info, "status"),
+            (ToastTone::Success, "status"),
+        ];
+        for (tone, role) in cases {
+            let m = build(ToastProps::new(tone, "Saved"));
+            assert_eq!(m.renderer.borrow().attr(m.root, "role"), Some(role));
+        }
+    }
+
+    #[test]
+    fn tone_selects_its_class() {
+        let m = build(ToastProps::new(ToastTone::Success, "Saved"));
+        let r = m.renderer.borrow();
+        let class = r.attr(m.root, "class").unwrap_or_default();
+        assert!(class.contains("penoos-toast--success"));
+        assert!(!class.contains("penoos-toast--danger"));
+    }
+
+    #[test]
+    fn title_comes_before_the_message_only_when_set() {
+        let plain = build(ToastProps::new(ToastTone::Info, "Saved"));
+        assert_eq!(plain.renderer.borrow().children(plain.root).len(), 1);
+
+        let titled = build(ToastProps::new(ToastTone::Info, "Saved").title("Done"));
+        let r = titled.renderer.borrow();
+        let children = r.children(titled.root);
+        assert_eq!(r.attr(children[0], "class"), Some("penoos-toast__title"));
+        assert_eq!(r.text(children[0]), None);
+        assert_eq!(r.attr(children[1], "class"), Some("penoos-toast__message"));
+    }
+
+    #[test]
+    fn dismiss_button_appears_only_with_a_handler_and_runs_it() {
+        let plain = build(ToastProps::new(ToastTone::Info, "Saved"));
+        assert_eq!(plain.renderer.borrow().children(plain.root).len(), 1);
+
+        let presses = Rc::new(Cell::new(0));
+        let counter = Rc::clone(&presses);
+        let m = build(
+            ToastProps::new(ToastTone::Info, "Saved").on_dismiss(move || {
+                counter.set(counter.get() + 1);
+            }),
+        );
+        let button = last_child(&m);
+        assert_eq!(
+            m.renderer.borrow().attr(button, "aria-label"),
+            Some("Dismiss")
+        );
+        assert_eq!(m.renderer.borrow().attr(button, "type"), Some("button"));
+        RecordingRenderer::fire(&m.renderer, button, "click");
+        assert_eq!(presses.get(), 1);
+    }
+
+    #[test]
+    fn visibility_signal_hides_and_shows_the_toast() {
+        let visible = Signal::new(true);
+        let m = build(ToastProps::new(ToastTone::Info, "Saved").visible(visible));
+        assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), None);
+
+        visible.set(false);
+        assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), Some(""));
+
+        visible.set(true);
+        assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), None);
+    }
 }

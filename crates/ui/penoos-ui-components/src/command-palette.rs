@@ -1,26 +1,478 @@
-//! Command Palette component.
+//! Command palette: a searchable list of commands in a dialog.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `id` | required | Prefixes the ids of the input, the list, and the options. |
+//! | `items` | required | [`CommandItem`] values, in display order. |
+//! | `label` | `Command palette` | The accessible name of the dialog. |
+//! | `placeholder` | `Type a command or search` | The hint of the search input, and its accessible name. |
+//! | `open` | closed | A `Model<bool>`. Bind it to show, hide, and read the palette. |
+//!
+//! Filtering: each typed query keeps the items whose label contains it, ignoring case. The other
+//! items stay in the tree, hidden. When nothing matches, a "No results" status appears.
+//!
+//! Keyboard, from the search input: ArrowDown and ArrowUp move through the visible items and wrap.
+//! Enter runs the active item and closes the palette. Escape closes the palette.
+//!
+//! Pointer: a click on a visible item runs it and closes the palette.
+//!
+//! Accessibility: the dialog is `role="dialog"` with `aria-modal`. The input is a `combobox` that
+//! controls the `listbox` and names its active option with `aria-activedescendant`. Options are
+//! `role="option"` with `aria-selected`. The "No results" message is a `status` region.
 
-use penoos_view::{Renderer, Shared};
+use std::cell::RefCell;
+use std::rc::Rc;
 
-fn node<R: Renderer>(r: &Shared<R>, tag: &str, class: &str, text: &str) -> R::Node {
-    let n = penoos_view::create_element(r, tag);
-    penoos_view::set_attribute(r, &n, "class", class);
-    penoos_view::append_child(r, &n, &penoos_view::create_text(r, text));
-    n
+use penoos_reactive::Signal;
+use penoos_view::{
+    add_key_listener, add_listener, append_child, bind_model, set_class, KeyEvent, Model, Renderer,
+    Shared,
+};
+
+use crate::util::{bind, bind_attr, el, html_bool, text_in};
+
+/// One command in a palette.
+pub struct CommandItem {
+    label: String,
+    on_select: Option<Box<dyn FnMut()>>,
 }
 
-pub fn command_palette<R: Renderer>(r: &Shared<R>, open: bool, items: &[&str]) -> R::Node {
-    let d = penoos_view::create_element(r, "div");
-    penoos_view::set_attribute(r, &d, "role", "dialog");
-    penoos_view::set_attribute(r, &d, "aria-modal", "true");
-    if !open {
-        penoos_view::set_attribute(r, &d, "hidden", "")
+impl CommandItem {
+    /// A command with `label` as its visible text.
+    pub fn new(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            on_select: None,
+        }
     }
-    let input = penoos_view::create_element(r, "input");
-    penoos_view::set_attribute(r, &input, "role", "combobox");
-    penoos_view::append_child(r, &d, &input);
-    for i in items {
-        penoos_view::append_child(r, &d, &node(r, "div", "penoos-command", i))
+
+    /// Sets the handler that runs when the command is chosen.
+    #[must_use]
+    pub fn on_select(mut self, handler: impl FnMut() + 'static) -> Self {
+        self.on_select = Some(Box::new(handler));
+        self
     }
-    d
+}
+
+/// The props of [`command_palette`].
+pub struct CommandPaletteProps {
+    id: String,
+    label: String,
+    placeholder: String,
+    items: Vec<CommandItem>,
+    open: Option<Model<bool>>,
+}
+
+impl CommandPaletteProps {
+    /// Props for a palette with `id` and its `items`, in order.
+    pub fn new(id: &str, items: Vec<CommandItem>) -> Self {
+        Self {
+            id: id.to_owned(),
+            label: "Command palette".to_owned(),
+            placeholder: "Type a command or search".to_owned(),
+            items,
+            open: None,
+        }
+    }
+
+    /// Sets the accessible name of the dialog.
+    #[must_use]
+    pub fn label(mut self, label: &str) -> Self {
+        self.label = label.to_owned();
+        self
+    }
+
+    /// Sets the hint of the search input.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: &str) -> Self {
+        self.placeholder = placeholder.to_owned();
+        self
+    }
+
+    /// Binds the open state to the parent's model.
+    #[must_use]
+    pub fn open(mut self, open: Model<bool>) -> Self {
+        self.open = Some(open);
+        self
+    }
+}
+
+/// The state of one palette, shared by its event handlers and bindings.
+#[derive(Clone)]
+struct Palette {
+    labels: Rc<Vec<String>>,
+    items: Rc<RefCell<Vec<CommandItem>>>,
+    query: Model<String>,
+    open: Model<bool>,
+    active: Signal<Option<usize>>,
+}
+
+impl Palette {
+    fn visible(&self, index: usize) -> bool {
+        self.query.with(|query| {
+            query.is_empty()
+                || self.labels[index]
+                    .to_lowercase()
+                    .contains(&query.to_lowercase())
+        })
+    }
+
+    fn visible_indices(&self) -> Vec<usize> {
+        (0..self.labels.len())
+            .filter(|&i| self.visible(i))
+            .collect()
+    }
+
+    /// The active item, or `None` when it is hidden by the current query.
+    fn current(&self) -> Option<usize> {
+        self.active.get().filter(|&index| self.visible(index))
+    }
+
+    fn move_active(&self, step: isize) {
+        let visible = self.visible_indices();
+        if visible.is_empty() {
+            return;
+        }
+        let position = self
+            .current()
+            .and_then(|active| visible.iter().position(|&index| index == active));
+        let next = match position {
+            None if step > 0 => 0,
+            None => visible.len() - 1,
+            Some(position) => {
+                (position as isize + step).rem_euclid(visible.len() as isize) as usize
+            }
+        };
+        self.active.set(Some(visible[next]));
+    }
+
+    fn select(&self, index: usize) {
+        if let Some(on_select) = self.items.borrow_mut()[index].on_select.as_mut() {
+            on_select();
+        }
+        self.close();
+    }
+
+    fn close(&self) {
+        self.active.set(None);
+        self.open.set(false);
+    }
+
+    fn key(&self, event: &KeyEvent) {
+        match event.key.as_str() {
+            "ArrowDown" => self.move_active(1),
+            "ArrowUp" => self.move_active(-1),
+            "Enter" => match self.current() {
+                Some(index) => self.select(index),
+                None => return,
+            },
+            "Escape" => {
+                self.close();
+                return;
+            }
+            _ => return,
+        }
+        event.prevent_default();
+    }
+}
+
+fn option_id(id: &str, index: usize) -> String {
+    format!("{id}-option-{index}")
+}
+
+/// Builds a command palette.
+pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -> R::Node {
+    let CommandPaletteProps {
+        id,
+        label,
+        placeholder,
+        items,
+        open,
+    } = props;
+    let palette = Palette {
+        labels: Rc::new(items.iter().map(|item| item.label.clone()).collect()),
+        items: Rc::new(RefCell::new(items)),
+        query: Model::new(Signal::new(String::new())),
+        open: open.unwrap_or_else(|| Model::new(Signal::new(false))),
+        active: Signal::new(None),
+    };
+    let (input_id, list_id, empty_id) = (
+        format!("{id}-input"),
+        format!("{id}-listbox"),
+        format!("{id}-empty"),
+    );
+
+    let root = el(
+        r,
+        "div",
+        &[
+            ("id", &id),
+            ("role", "dialog"),
+            ("aria-modal", "true"),
+            ("aria-label", &label),
+            ("class", "penoos-command-palette"),
+        ],
+    );
+    let shown = palette.open;
+    bind_attr(r, &root, "hidden", move || html_bool(!shown.get()));
+
+    let input = el(
+        r,
+        "input",
+        &[
+            ("id", &input_id),
+            ("type", "text"),
+            ("role", "combobox"),
+            ("class", "penoos-command__input"),
+            ("aria-autocomplete", "list"),
+            ("aria-expanded", "true"),
+            ("aria-controls", &list_id),
+            ("aria-label", &placeholder),
+            ("placeholder", &placeholder),
+        ],
+    );
+    bind_model(r, &input, palette.query);
+    let prefix = id.clone();
+    let active = palette.clone();
+    bind_attr(r, &input, "aria-activedescendant", move || {
+        active.current().map(|index| option_id(&prefix, index))
+    });
+    let keys = palette.clone();
+    add_key_listener(r, &input, move |event| keys.key(event));
+    append_child(r, &root, &input);
+
+    let list = el(
+        r,
+        "div",
+        &[
+            ("id", &list_id),
+            ("role", "listbox"),
+            ("class", "penoos-command__list"),
+        ],
+    );
+    for index in 0..palette.labels.len() {
+        let option = el(
+            r,
+            "div",
+            &[
+                ("id", &option_id(&id, index)),
+                ("role", "option"),
+                ("class", "penoos-command__item"),
+            ],
+        );
+        text_in(r, &option, &palette.labels[index]);
+        let (filter, current) = (palette.clone(), palette.clone());
+        bind_attr(r, &option, "hidden", move || {
+            html_bool(!filter.visible(index))
+        });
+        bind_attr(r, &option, "aria-selected", move || {
+            Some(
+                if current.current() == Some(index) {
+                    "true"
+                } else {
+                    "false"
+                }
+                .to_owned(),
+            )
+        });
+        let active = palette.active;
+        bind(r, &option, move |r, node| {
+            set_class(r, node, "is-active", active.get() == Some(index));
+        });
+        let chosen = palette.clone();
+        add_listener(r, &option, "click", Box::new(move || chosen.select(index)));
+        append_child(r, &list, &option);
+    }
+    append_child(r, &root, &list);
+
+    let empty = el(
+        r,
+        "div",
+        &[
+            ("id", &empty_id),
+            ("role", "status"),
+            ("class", "penoos-command__empty"),
+        ],
+    );
+    text_in(r, &empty, "No results");
+    let any = palette.clone();
+    bind_attr(r, &empty, "hidden", move || {
+        html_bool(!any.visible_indices().is_empty())
+    });
+    append_child(r, &root, &empty);
+    root
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{mount, Mounted};
+
+    struct Palette3 {
+        m: Mounted<RecordingRenderer>,
+        input: RecordedNode,
+        options: Vec<RecordedNode>,
+        empty: RecordedNode,
+    }
+
+    fn attr(p: &Palette3, node: RecordedNode, name: &str) -> Option<String> {
+        p.m.renderer.borrow().attr(node, name).map(str::to_owned)
+    }
+
+    fn key(p: &Palette3, key: &str) {
+        RecordingRenderer::fire_key(&p.m.renderer, p.input, key);
+    }
+
+    fn type_text(p: &Palette3, text: &str) {
+        p.m.renderer.borrow_mut().write_value(&p.input, text);
+        RecordingRenderer::fire(&p.m.renderer, p.input, "input");
+    }
+
+    fn palette(open: Model<bool>, picked: Signal<usize>) -> Palette3 {
+        let m = mount(
+            |r| {
+                let items = vec![
+                    CommandItem::new("Save").on_select(move || picked.set(1)),
+                    CommandItem::new("Open file").on_select(move || picked.set(2)),
+                    CommandItem::new("Save as").on_select(move || picked.set(3)),
+                ];
+                command_palette(r, CommandPaletteProps::new("cmd", items).open(open))
+            },
+            RecordingRenderer::new(),
+        );
+        let (input, options, empty) = {
+            let r = m.renderer.borrow();
+            let children = r.children(m.root).to_vec();
+            let options = r.children(children[1]).to_vec();
+            (children[0], options, children[2])
+        };
+        Palette3 {
+            m,
+            input,
+            options,
+            empty,
+        }
+    }
+
+    fn open_palette() -> (Palette3, Model<bool>, Signal<usize>) {
+        let open = Model::new(Signal::new(true));
+        let picked = Signal::new(0);
+        (palette(open, picked), open, picked)
+    }
+
+    #[test]
+    fn dialog_is_modal_and_named_and_hidden_when_closed() {
+        let open = Model::new(Signal::new(false));
+        let p = palette(open, Signal::new(0));
+        assert_eq!(attr(&p, p.m.root, "role").as_deref(), Some("dialog"));
+        assert_eq!(attr(&p, p.m.root, "aria-modal").as_deref(), Some("true"));
+        assert_eq!(
+            attr(&p, p.m.root, "aria-label").as_deref(),
+            Some("Command palette")
+        );
+        assert!(attr(&p, p.m.root, "hidden").is_some());
+        open.set(true);
+        assert!(attr(&p, p.m.root, "hidden").is_none());
+    }
+
+    #[test]
+    fn input_is_a_combobox_controlling_the_listbox() {
+        let (p, _, _) = open_palette();
+        assert_eq!(attr(&p, p.input, "role").as_deref(), Some("combobox"));
+        assert_eq!(
+            attr(&p, p.input, "aria-controls").as_deref(),
+            Some("cmd-listbox")
+        );
+        assert_eq!(attr(&p, p.input, "aria-activedescendant"), None);
+    }
+
+    #[test]
+    fn typing_hides_items_that_do_not_match() {
+        let (p, _, _) = open_palette();
+        type_text(&p, "SAVE");
+        assert!(attr(&p, p.options[0], "hidden").is_none());
+        assert!(attr(&p, p.options[1], "hidden").is_some());
+        assert!(attr(&p, p.options[2], "hidden").is_none());
+        assert!(attr(&p, p.empty, "hidden").is_some());
+    }
+
+    #[test]
+    fn no_match_shows_the_status_message() {
+        let (p, _, _) = open_palette();
+        type_text(&p, "zzz");
+        assert!(attr(&p, p.empty, "hidden").is_none());
+        assert_eq!(attr(&p, p.empty, "role").as_deref(), Some("status"));
+    }
+
+    #[test]
+    fn arrows_move_over_visible_items_and_enter_runs_the_active_one() {
+        let (p, open, picked) = open_palette();
+        type_text(&p, "save");
+        key(&p, "ArrowDown");
+        assert_eq!(
+            attr(&p, p.input, "aria-activedescendant").as_deref(),
+            Some("cmd-option-0")
+        );
+        key(&p, "ArrowDown");
+        assert_eq!(
+            attr(&p, p.input, "aria-activedescendant").as_deref(),
+            Some("cmd-option-2")
+        );
+        assert_eq!(
+            attr(&p, p.options[2], "aria-selected").as_deref(),
+            Some("true")
+        );
+        key(&p, "ArrowDown");
+        assert_eq!(
+            attr(&p, p.input, "aria-activedescendant").as_deref(),
+            Some("cmd-option-0")
+        );
+        key(&p, "ArrowUp");
+        key(&p, "Enter");
+        assert_eq!(picked.get(), 3);
+        assert!(!open.get());
+    }
+
+    #[test]
+    fn escape_closes_the_palette() {
+        let (p, open, _) = open_palette();
+        key(&p, "ArrowDown");
+        key(&p, "Escape");
+        assert!(!open.get());
+        assert_eq!(attr(&p, p.input, "aria-activedescendant"), None);
+    }
+
+    #[test]
+    fn clicking_an_option_runs_it_and_closes() {
+        let (p, open, picked) = open_palette();
+        RecordingRenderer::fire(&p.m.renderer, p.options[1], "click");
+        assert_eq!(picked.get(), 2);
+        assert!(!open.get());
+    }
+
+    #[test]
+    fn hidden_active_item_is_not_announced() {
+        let (p, _, _) = open_palette();
+        key(&p, "ArrowDown");
+        assert_eq!(
+            attr(&p, p.input, "aria-activedescendant").as_deref(),
+            Some("cmd-option-0")
+        );
+        type_text(&p, "open");
+        assert_eq!(attr(&p, p.input, "aria-activedescendant"), None);
+    }
+
+    #[test]
+    fn handled_keys_are_default_prevented_and_escape_is_not() {
+        let (p, _, _) = open_palette();
+        for name in ["ArrowDown", "ArrowUp", "Enter"] {
+            let event = penoos_view::KeyEvent::new(name);
+            RecordingRenderer::fire_key_event(&p.m.renderer, p.input, &event);
+            assert!(event.is_default_prevented(), "{name} should be prevented");
+        }
+        let escape = penoos_view::KeyEvent::new("Escape");
+        RecordingRenderer::fire_key_event(&p.m.renderer, p.input, &escape);
+        assert!(!escape.is_default_prevented());
+    }
 }

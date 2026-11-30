@@ -385,13 +385,13 @@ fn add_copies_a_component_with_its_dependencies_and_records_checksums() {
     assert_eq!(lock.lines().count(), 3);
     assert!(lock.contains("\"src/components/ui/button.rs\" = \""));
 
-    // Components that share a source file copy it once.
+    // Components that share a dependency copy it once.
     let (_, out, _) = cli(
         &["add", "card", "badge", "--source", &source_arg()],
         &dir.0,
         &Fake::all(),
     );
-    assert_eq!(out.matches("display.rs").count(), 1, "{out}");
+    assert_eq!(out.matches("util.rs").count(), 1, "{out}");
 }
 
 #[test]

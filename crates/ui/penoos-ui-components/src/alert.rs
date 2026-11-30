@@ -1,2 +1,95 @@
-//! Alert component.
-pub use super::display::{alert, AlertVariant};
+//! Alert: a titled message with a tone. Warnings and errors interrupt; information waits.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `variant` | `Info` | `Info`, `Success`, `Warning`, `Danger`. |
+//! | `title` | required | A short heading. The tone is also in the text, never only in colour. |
+//! | `message` | required | The body text. |
+//!
+//! Accessibility: `role="alert"` for `Warning` and `Danger` (read at once), `role="status"` for
+//! `Info` and `Success` (read when the user is idle).
+
+use penoos_view::{append_child, Renderer, Shared};
+
+use crate::util::{classes, el, text_in};
+
+/// The kind of an alert.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AlertVariant {
+    /// Information. Read when the user is idle.
+    #[default]
+    Info,
+    /// A success. Read when the user is idle.
+    Success,
+    /// A warning. Read at once.
+    Warning,
+    /// An error. Read at once.
+    Danger,
+}
+
+impl AlertVariant {
+    /// The ARIA role: `alert` interrupts the user, `status` waits.
+    pub fn role(self) -> &'static str {
+        match self {
+            Self::Info | Self::Success => "status",
+            Self::Warning | Self::Danger => "alert",
+        }
+    }
+
+    fn class(self) -> &'static str {
+        match self {
+            Self::Info => "penoos-alert--info",
+            Self::Success => "penoos-alert--success",
+            Self::Warning => "penoos-alert--warning",
+            Self::Danger => "penoos-alert--danger",
+        }
+    }
+}
+
+/// Builds an alert with a short `title` and a `message`.
+pub fn alert<R: Renderer>(
+    r: &Shared<R>,
+    variant: AlertVariant,
+    title: &str,
+    message: &str,
+) -> R::Node {
+    let node = el(
+        r,
+        "div",
+        &[
+            ("role", variant.role()),
+            ("class", &classes(["penoos-alert", variant.class()])),
+        ],
+    );
+    let heading = el(r, "strong", &[("class", "penoos-alert__title")]);
+    text_in(r, &heading, title);
+    append_child(r, &node, &heading);
+    let body = el(r, "p", &[("class", "penoos-alert__message")]);
+    text_in(r, &body, message);
+    append_child(r, &node, &body);
+    node
+}
+
+#[cfg(test)]
+mod tests {
+    use penoos_ssr::render_to_string;
+
+    use super::{alert, AlertVariant};
+
+    #[test]
+    fn each_variant_sets_its_tone_and_keeps_title_before_message() {
+        for (variant, tone) in [
+            (AlertVariant::Info, "penoos-alert--info"),
+            (AlertVariant::Success, "penoos-alert--success"),
+            (AlertVariant::Warning, "penoos-alert--warning"),
+            (AlertVariant::Danger, "penoos-alert--danger"),
+        ] {
+            let page = render_to_string(|r| alert(r, variant, "Saved", "Changes stored"));
+            assert!(page.html.contains(tone), "{variant:?}: {}", page.html);
+            assert!(page.html.ends_with(
+                "<strong class=\"penoos-alert__title\">Saved</strong>\
+                 <p class=\"penoos-alert__message\">Changes stored</p></div>"
+            ));
+        }
+    }
+}

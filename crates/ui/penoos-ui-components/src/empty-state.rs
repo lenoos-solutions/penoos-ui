@@ -1,20 +1,168 @@
-//! Empty State component.
+//! Empty State: a message for a view with no content, with an optional action.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `title` | required | The heading that names the empty view. |
+//! | `description` | required | Says why the view is empty and what to do next. |
+//! | `heading_level` | `H2` | `H1` to `H6`, so the heading fits the page outline. |
+//! | `action` | none | A slot for a button or link, shown after the description. |
+//!
+//! Accessibility: the wrapper has `role="status"`, so assistive technology announces the message
+//! when it appears. The heading is a real heading at the configured level.
 
-use penoos_view::{Renderer, Shared};
+use penoos_view::{append_child, Renderer, Shared, Slot};
 
-fn node<R: Renderer>(r: &Shared<R>, tag: &str, class: &str, text: &str) -> R::Node {
-    let n = penoos_view::create_element(r, tag);
-    penoos_view::set_attribute(r, &n, "class", class);
-    penoos_view::append_child(r, &n, &penoos_view::create_text(r, text));
-    n
+use crate::util::{el, text_in};
+
+/// The level of the title heading.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HeadingLevel {
+    /// `<h1>`.
+    H1,
+    /// `<h2>`.
+    #[default]
+    H2,
+    /// `<h3>`.
+    H3,
+    /// `<h4>`.
+    H4,
+    /// `<h5>`.
+    H5,
+    /// `<h6>`.
+    H6,
 }
 
-pub fn empty_state<R: Renderer>(r: &Shared<R>, title: &str, description: &str) -> R::Node {
-    let n = penoos_view::create_element(r, "div");
-    penoos_view::set_attribute(r, &n, "role", "status");
-    let h = node(r, "h2", "penoos-empty-title", title);
-    let p = node(r, "p", "penoos-empty-description", description);
-    penoos_view::append_child(r, &n, &h);
-    penoos_view::append_child(r, &n, &p);
-    n
+impl HeadingLevel {
+    fn tag(self) -> &'static str {
+        match self {
+            Self::H1 => "h1",
+            Self::H2 => "h2",
+            Self::H3 => "h3",
+            Self::H4 => "h4",
+            Self::H5 => "h5",
+            Self::H6 => "h6",
+        }
+    }
+}
+
+/// The props of [`empty_state`].
+pub struct EmptyStateProps<R: Renderer> {
+    title: String,
+    description: String,
+    heading: HeadingLevel,
+    action: Option<Slot<R>>,
+}
+
+impl<R: Renderer> EmptyStateProps<R> {
+    /// Props for an empty state with a `title` and a `description`.
+    pub fn new(title: &str, description: &str) -> Self {
+        Self {
+            title: title.to_owned(),
+            description: description.to_owned(),
+            heading: HeadingLevel::default(),
+            action: None,
+        }
+    }
+
+    /// Sets the heading level.
+    #[must_use]
+    pub fn heading_level(mut self, heading: HeadingLevel) -> Self {
+        self.heading = heading;
+        self
+    }
+
+    /// Sets the action rendered after the description, such as a button.
+    #[must_use]
+    pub fn action(mut self, action: Slot<R>) -> Self {
+        self.action = Some(action);
+        self
+    }
+}
+
+/// Builds an empty state.
+pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::Node {
+    let EmptyStateProps {
+        title,
+        description,
+        heading,
+        action,
+    } = props;
+    let root = el(
+        r,
+        "div",
+        &[("role", "status"), ("class", "penoos-empty-state")],
+    );
+    let title_node = el(r, heading.tag(), &[("class", "penoos-empty-title")]);
+    text_in(r, &title_node, &title);
+    append_child(r, &root, &title_node);
+
+    let text = el(r, "p", &[("class", "penoos-empty-description")]);
+    text_in(r, &text, &description);
+    append_child(r, &root, &text);
+
+    if let Some(action) = action {
+        if let Some(node) = action.render(r) {
+            append_child(r, &root, &node);
+        }
+    }
+    root
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{create_text, mount};
+
+    fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
+        let mut out = String::new();
+        if let Some(t) = r.text(node) {
+            out.push_str(t);
+        }
+        for child in r.children(node) {
+            out.push_str(&text(r, *child));
+        }
+        out
+    }
+
+    #[test]
+    fn title_and_description_are_announced_in_a_status_region() {
+        let m = mount(
+            |r| empty_state(r, EmptyStateProps::new("Nothing", "Try again")),
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(m.root, "role"), Some("status"));
+        assert_eq!(text(&r, m.root), "NothingTry again");
+    }
+
+    #[test]
+    fn heading_level_is_configurable() {
+        let m = mount(
+            |r| {
+                let props =
+                    EmptyStateProps::new("Nothing", "Try again").heading_level(HeadingLevel::H4);
+                empty_state(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        assert_eq!(r.tag(r.children(m.root)[0]), Some("h4"));
+    }
+
+    #[test]
+    fn action_slot_renders_after_the_description() {
+        let m = mount(
+            |r| {
+                let props = EmptyStateProps::new("Nothing", "Try again")
+                    .action(Slot::new(|r| create_text(r, "Add item")));
+                empty_state(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let children = r.children(m.root);
+        assert_eq!(children.len(), 3);
+        assert_eq!(text(&r, children[2]), "Add item");
+    }
 }

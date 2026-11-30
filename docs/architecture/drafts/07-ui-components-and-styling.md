@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.8      |
+| Version      | 0.3.9      |
 | Status       | Draft      |
 | Last updated | 2026-11-30 |
 
@@ -307,6 +307,7 @@ Register IDs: OQ-UI-01 and OQ-UI-02 in [20](./20-decisions-and-open-questions.md
 
 | Version | Date       | Change |
 |---------|------------|--------|
+| 0.3.9   | 2026-11-30 | Component behavior pass: every public component has a props struct or documented signature, keyboard and focus behavior following the WAI-ARIA Authoring Practices, `prevent_default` on widget-owned keys, and a page in `crates/ui/penoos-ui-components/docs/components/`. `display.rs` split into one file per component. Engineering principles added to AGENTS.md §3.0. |
 | 0.3.8   | 2026-11-30 | Public component source split verified: no `extended.rs` or `catalog2.rs`; one public module and file per component name. |
 | 0.3.7   | 2026-11-30 | P1/P2 catalogue breadth pass: 54 registry entries. Component implementations are one public component module per file; private implementation sources are not part of the public layout. |
 | 0.3.6   | 2026-11-29 | P0 component completion pass: Textarea, Radio, Select, Avatar, Dialog, Sheet, Tabs, Tooltip, Popover, Toast and Table. |

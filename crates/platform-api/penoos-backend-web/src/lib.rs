@@ -20,12 +20,12 @@ pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
 pub use media::WebMedia;
 
 use js_sys::Function;
-use penoos_view::{ListenerId, ListenerOptions, Renderer};
+use penoos_view::{KeyEvent, ListenerId, ListenerOptions, Renderer};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{
     AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlElement, HtmlInputElement,
-    HtmlSelectElement, HtmlTextAreaElement, Node,
+    HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, Node,
 };
 
 /// An event listener that the renderer keeps alive until its target leaves the page.
@@ -77,6 +77,51 @@ impl WebRenderer {
 fn element(node: &Node) -> &Element {
     node.dyn_ref::<Element>()
         .expect("attributes and classes apply only to element nodes")
+}
+
+impl WebRenderer {
+    /// Attaches `handler` to `event` on `node`. The closure is kept until the listener is removed.
+    fn register(
+        &mut self,
+        node: &Node,
+        event: &str,
+        options: ListenerOptions,
+        mut handler: Box<dyn FnMut(&Event)>,
+    ) -> ListenerId {
+        assert!(
+            !(options.passive && options.prevent_default),
+            "a passive listener cannot prevent the default action"
+        );
+        let id = ListenerId(self.next_listener);
+        self.next_listener += 1;
+        let target: &EventTarget = node.unchecked_ref();
+        let closure: Closure<dyn FnMut(Event)> = Closure::new(move |e: Event| {
+            if options.prevent_default {
+                e.prevent_default();
+            }
+            if options.stop_propagation {
+                e.stop_propagation();
+            }
+            handler(&e);
+        });
+        let add = AddEventListenerOptions::new();
+        add.set_once(options.once);
+        add.set_passive(options.passive);
+        target
+            .add_event_listener_with_callback_and_add_event_listener_options(
+                event,
+                closure.as_ref().unchecked_ref::<Function>(),
+                &add,
+            )
+            .expect("add_event_listener: event name is valid");
+        self.listeners.push(Listener {
+            id,
+            target: node.clone(),
+            event: event.to_owned(),
+            closure,
+        });
+        id
+    }
 }
 
 impl Renderer for WebRenderer {
@@ -165,40 +210,36 @@ impl Renderer for WebRenderer {
         handler: Box<dyn FnMut()>,
         options: ListenerOptions,
     ) -> ListenerId {
-        assert!(
-            !(options.passive && options.prevent_default),
-            "a passive listener cannot prevent the default action"
-        );
-        let id = ListenerId(self.next_listener);
-        self.next_listener += 1;
-        let target: &EventTarget = node.unchecked_ref();
         let mut handler = handler;
-        let closure: Closure<dyn FnMut(Event)> = Closure::new(move |e: Event| {
-            if options.prevent_default {
-                e.prevent_default();
-            }
-            if options.stop_propagation {
-                e.stop_propagation();
-            }
-            handler();
-        });
-        let add = AddEventListenerOptions::new();
-        add.set_once(options.once);
-        add.set_passive(options.passive);
-        target
-            .add_event_listener_with_callback_and_add_event_listener_options(
-                event,
-                closure.as_ref().unchecked_ref::<Function>(),
-                &add,
-            )
-            .expect("add_event_listener: event name is valid");
-        self.listeners.push(Listener {
-            id,
-            target: node.clone(),
-            event: event.to_owned(),
-            closure,
-        });
-        id
+        self.register(node, event, options, Box::new(move |_: &Event| handler()))
+    }
+
+    fn focus(&mut self, node: &Node) {
+        if let Some(element) = node.dyn_ref::<HtmlElement>() {
+            let _ = element.focus();
+        }
+    }
+
+    fn add_key_listener(&mut self, node: &Node, handler: Box<dyn FnMut(&KeyEvent)>) -> ListenerId {
+        let mut handler = handler;
+        self.register(
+            node,
+            "keydown",
+            ListenerOptions::default(),
+            Box::new(move |event: &Event| {
+                if let Some(key) = event.dyn_ref::<KeyboardEvent>() {
+                    let mut pressed = KeyEvent::new(&key.key());
+                    pressed.shift = key.shift_key();
+                    pressed.ctrl = key.ctrl_key();
+                    pressed.alt = key.alt_key();
+                    pressed.meta = key.meta_key();
+                    handler(&pressed);
+                    if pressed.is_default_prevented() {
+                        event.prevent_default();
+                    }
+                }
+            }),
+        )
     }
 
     fn remove_listener(&mut self, id: ListenerId) {

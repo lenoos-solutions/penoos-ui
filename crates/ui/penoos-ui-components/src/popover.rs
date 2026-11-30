@@ -1,8 +1,24 @@
-//! A popover panel controlled by an open signal.
+//! Popover: a panel of rich content that opens from a trigger and stays on screen until dismissed.
+//!
+//! | Parameter | Notes |
+//! |-----------|-------|
+//! | `open` | A `Signal<bool>` for the open state. The trigger and Escape write it. |
+//! | `trigger` | The element that opens the popover (a [`Slot`]). It gets the click handler and the ARIA state. |
+//! | `body` | The content of the panel (a [`Slot`]). |
+//!
+//! Behavior: a click on the trigger toggles the panel. Escape closes it from anywhere inside the
+//! popover and returns focus to the trigger. The panel stays in the document while closed and is
+//! `hidden`, so bound state is always consistent.
+//!
+//! Accessibility: the trigger carries `aria-haspopup="dialog"` and `aria-expanded`, and the panel
+//! is `role="dialog"`. The panel is not modal, so focus is not trapped in it.
+
+use penoos_reactive::Signal;
+use penoos_view::{
+    add_key_listener, add_listener, append_child, set_attribute, Renderer, Shared, Slot,
+};
 
 use crate::util::{bind_attr, el, html_bool};
-use penoos_reactive::Signal;
-use penoos_view::{Renderer, Shared, Slot};
 
 /// Builds a popover.
 pub fn popover<R: Renderer>(
@@ -12,8 +28,15 @@ pub fn popover<R: Renderer>(
     body: &Slot<R>,
 ) -> R::Node {
     let root = el(r, "div", &[("class", "penoos-popover")]);
-    if let Some(t) = trigger.render(r) {
-        penoos_view::append_child(r, &root, &t)
+    let mut trigger_node = None;
+    if let Some(node) = trigger.render(r) {
+        set_attribute(r, &node, "aria-haspopup", "dialog");
+        bind_attr(r, &node, "aria-expanded", move || {
+            Some(if open.get() { "true" } else { "false" }.to_owned())
+        });
+        add_listener(r, &node, "click", Box::new(move || open.set(!open.get())));
+        append_child(r, &root, &node);
+        trigger_node = Some(node);
     }
     let panel = el(
         r,
@@ -21,9 +44,85 @@ pub fn popover<R: Renderer>(
         &[("role", "dialog"), ("class", "penoos-popover__panel")],
     );
     if let Some(b) = body.render(r) {
-        penoos_view::append_child(r, &panel, &b)
+        append_child(r, &panel, &b)
     }
     bind_attr(r, &panel, "hidden", move || html_bool(!open.get()));
-    penoos_view::append_child(r, &root, &panel);
+    append_child(r, &root, &panel);
+    let focus_r = Shared::clone(r);
+    add_key_listener(r, &root, move |event| {
+        if event.key == "Escape" && open.get() {
+            open.set(false);
+            if let Some(node) = &trigger_node {
+                penoos_view::focus(&focus_r, node);
+            }
+        }
+    });
     root
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{create_text, mount, Mounted};
+
+    fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
+        m.renderer.borrow().attr(node, name).map(str::to_owned)
+    }
+
+    /// Returns (trigger, panel) of a popover built by `mount`.
+    fn parts(m: &Mounted<RecordingRenderer>) -> (RecordedNode, RecordedNode) {
+        let r = m.renderer.borrow();
+        (r.children(m.root)[0], r.children(m.root)[1])
+    }
+
+    fn build(open: Signal<bool>) -> Mounted<RecordingRenderer> {
+        mount(
+            |r| {
+                let trigger = Slot::new(|r| create_text(r, "Open"));
+                let body = Slot::new(|r| create_text(r, "Menu"));
+                popover(r, open, &trigger, &body)
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    #[test]
+    fn panel_is_a_dialog_and_follows_the_open_signal() {
+        let open = Signal::new(false);
+        let m = build(open);
+        let (_, panel) = parts(&m);
+        assert_eq!(attr(&m, panel, "role").as_deref(), Some("dialog"));
+        assert!(attr(&m, panel, "hidden").is_some());
+        open.set(true);
+        assert!(attr(&m, panel, "hidden").is_none());
+    }
+
+    #[test]
+    fn trigger_click_toggles_and_reports_expanded() {
+        let open = Signal::new(false);
+        let m = build(open);
+        let (trigger, _) = parts(&m);
+        assert_eq!(
+            attr(&m, trigger, "aria-haspopup").as_deref(),
+            Some("dialog")
+        );
+        assert_eq!(attr(&m, trigger, "aria-expanded").as_deref(), Some("false"));
+        RecordingRenderer::fire(&m.renderer, trigger, "click");
+        assert!(open.get());
+        assert_eq!(attr(&m, trigger, "aria-expanded").as_deref(), Some("true"));
+        RecordingRenderer::fire(&m.renderer, trigger, "click");
+        assert!(!open.get());
+    }
+
+    #[test]
+    fn escape_closes_from_inside_the_popover_and_returns_focus_to_the_trigger() {
+        let open = Signal::new(true);
+        let m = build(open);
+        let (trigger, panel) = parts(&m);
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Escape");
+        assert!(!open.get());
+        assert!(attr(&m, panel, "hidden").is_some());
+        assert_eq!(m.renderer.borrow().focused(), Some(trigger));
+    }
 }

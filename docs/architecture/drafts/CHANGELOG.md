@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.70.0] - 2026-11-30
+
+### Added
+
+- Component behavior pass: keyboard and focus behavior on roving widgets, `prevent_default` on widget-owned keys, and a `KeyEvent` and focus contract in `penoos-view`. Each public component has a documentation page under `crates/ui/penoos-ui-components/docs/components/` and a test that proves its behavior. A real-DOM test covers Backspace removal of a chip.
+- Engineering principles (one responsibility per file, KISS, DRY, SOLID, YAGNI, comments only where clarification is needed) in AGENTS.md §3.0.
+
+### Changed
+
+- `display.rs` is split into one file per component. Several component APIs moved to props structs; see each component page for the current signature.
+- Roadmap (v0.70.0) and component design (doc 07, v0.3.9) updated. Index version follows the registry.
+
 ## [0.69.0] - 2026-11-30
 
 ### Changed

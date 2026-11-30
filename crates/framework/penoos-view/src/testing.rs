@@ -4,13 +4,14 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{Capability, ListenerId, ListenerOptions, Renderer, Shared};
+use crate::{Capability, KeyEvent, ListenerId, ListenerOptions, Renderer, Shared};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordedNode(usize);
 
 type Handler = Rc<RefCell<Box<dyn FnMut()>>>;
+type KeyHandler = Rc<RefCell<Box<dyn FnMut(&KeyEvent)>>>;
 
 #[derive(Default)]
 struct Record {
@@ -31,6 +32,8 @@ pub struct RecordingRenderer {
     nodes: Vec<Record>,
     next_listener: u64,
     unsupported: Vec<Capability>,
+    key_handlers: Vec<(ListenerId, RecordedNode, KeyHandler)>,
+    focused: Option<RecordedNode>,
 }
 
 impl RecordingRenderer {
@@ -109,6 +112,33 @@ impl RecordingRenderer {
         for handler in &handlers {
             let mut callback = handler.borrow_mut();
             callback();
+        }
+        handlers.len()
+    }
+
+    /// The node that last received focus, if any.
+    pub fn focused(&self) -> Option<RecordedNode> {
+        self.focused
+    }
+
+    /// Runs the key handlers on `node` with a key press named `key`, and returns how many ran.
+    pub fn fire_key(shared: &Shared<Self>, node: RecordedNode, key: &str) -> usize {
+        Self::fire_key_event(shared, node, &KeyEvent::new(key))
+    }
+
+    /// Runs the key handlers on `node` with `event`, and returns how many ran.
+    pub fn fire_key_event(shared: &Shared<Self>, node: RecordedNode, event: &KeyEvent) -> usize {
+        let handlers: Vec<KeyHandler> = {
+            let renderer = shared.borrow();
+            renderer
+                .key_handlers
+                .iter()
+                .filter(|(_, target, _)| *target == node)
+                .map(|(_, _, handler)| Rc::clone(handler))
+                .collect()
+        };
+        for handler in &handlers {
+            (handler.borrow_mut())(event);
         }
         handlers.len()
     }
@@ -208,14 +238,31 @@ impl Renderer for RecordingRenderer {
         id
     }
 
+    fn add_key_listener(
+        &mut self,
+        node: &RecordedNode,
+        handler: Box<dyn FnMut(&KeyEvent)>,
+    ) -> ListenerId {
+        let id = ListenerId(self.next_listener);
+        self.next_listener += 1;
+        self.key_handlers
+            .push((id, *node, Rc::new(RefCell::new(handler))));
+        id
+    }
+
     fn supports(&self, capability: Capability) -> bool {
         !self.unsupported.contains(&capability)
+    }
+
+    fn focus(&mut self, node: &RecordedNode) {
+        self.focused = Some(*node);
     }
 
     fn remove_listener(&mut self, id: ListenerId) {
         for node in &mut self.nodes {
             node.listeners.retain(|(listener, _, _)| *listener != id);
         }
+        self.key_handlers.retain(|(listener, _, _)| *listener != id);
     }
 
     fn append_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {

@@ -24,20 +24,6 @@
 //! Styling paths: the pure CSS path is complete. The Tailwind path is not supported yet: the
 //! components emit `penoos-*` classes only.
 #![allow(missing_docs)]
-
-mod button;
-mod display;
-mod field;
-mod toggle;
-mod util;
-
-pub use button::{button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
-pub use field::{text_field, InputKind, TextFieldProps};
-pub use util::classes;
-
-/// The component stylesheet.
-pub const CSS: &str = include_str!("../css/components.css");
-
 mod accordion;
 mod alert;
 mod avatar;
@@ -45,11 +31,11 @@ mod badge;
 #[path = "bottom-navigation.rs"]
 mod bottom_navigation;
 mod breadcrumb;
+mod button;
 mod card;
 mod carousel;
 #[path = "chat-bubble.rs"]
 mod chat_bubble;
-mod checkbox;
 mod chips;
 mod collapsible;
 mod combobox;
@@ -67,6 +53,7 @@ mod dropdown_menu;
 mod dropzone;
 #[path = "empty-state.rs"]
 mod empty_state;
+mod field;
 mod form;
 mod image;
 mod kbd;
@@ -98,67 +85,71 @@ mod skeleton;
 mod slider;
 mod spinner;
 mod stepper;
-mod switch;
 mod table;
 mod tabs;
 mod textarea;
 mod toast;
+mod toggle;
 #[path = "toggle-group.rs"]
 mod toggle_group;
 mod toolbar;
 mod tooltip;
+mod util;
 
-pub use accordion::accordion;
+pub use accordion::{accordion, accordion_group, AccordionMode};
 pub use alert::{alert, AlertVariant};
-pub use avatar::{avatar, AvatarProps};
+pub use avatar::{avatar, AvatarProps, AvatarSize};
 pub use badge::{badge, BadgeVariant};
 pub use bottom_navigation::bottom_navigation;
 pub use breadcrumb::breadcrumb;
+pub use button::{button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
 pub use card::{card, CardProps};
-pub use carousel::carousel;
-pub use chat_bubble::chat_bubble;
-pub use checkbox::checkbox;
-pub use chips::chips;
+pub use carousel::{carousel, CarouselProps};
+pub use chat_bubble::{chat_bubble, BubbleSide, ChatBubbleProps};
+pub use chips::{chips, ChipsProps};
 pub use collapsible::collapsible;
-pub use combobox::combobox;
-pub use command_palette::command_palette;
-pub use context_menu::context_menu;
-pub use data_table::data_table;
-pub use date_picker::date_picker;
+pub use combobox::{combobox, ComboboxProps};
+pub use command_palette::{command_palette, CommandItem, CommandPaletteProps};
+pub use context_menu::{context_menu, ContextMenuProps};
+pub use data_table::{data_table, DataColumn, DataTableProps, Sort, SortDirection};
+pub use date_picker::{date_picker, DatePickerProps};
 pub use dialog::{dialog, DialogProps};
-pub use dropdown_menu::dropdown_menu;
-pub use dropzone::dropzone;
-pub use empty_state::empty_state;
+pub use dropdown_menu::{dropdown_menu, DropdownMenuProps, MenuEntry, MenuItem};
+pub use dropzone::{dropzone, DropzoneProps};
+pub use empty_state::{empty_state, EmptyStateProps, HeadingLevel};
+pub use field::{text_field, InputKind, TextFieldProps};
 pub use form::form;
-pub use image::image_blur;
+pub use image::{image_blur, ImageProps};
 pub use kbd::kbd;
 pub use label::label;
 pub use marquee::marquee;
-pub use menubar::menubar;
-pub use multi_select::multi_select;
-pub use navigation_menu::navigation_menu;
-pub use otp_input::otp_input;
+pub use menubar::{menubar, MenubarMenu, MenubarProps};
+pub use multi_select::{multi_select, MultiSelectProps};
+pub use navigation_menu::{navigation_menu, NavLink, NavigationEntry, NavigationMenuProps};
+pub use otp_input::{otp_input, OtpInputProps};
 pub use pagination::pagination;
-pub use phone_input::phone_input;
+pub use phone_input::{phone_input, PhoneInputProps};
 pub use popover::popover;
 pub use progress::progress;
 pub use radio_group::{radio_group, RadioOption, RadioProps};
-pub use rich_prompt::rich_prompt;
-pub use scroll_area::scroll_area;
-pub use select::{select, SelectProps};
+pub use rich_prompt::{rich_prompt, RichPromptProps};
+pub use scroll_area::{scroll_area, ScrollAreaProps};
+pub use select::{select, SelectOption, SelectProps};
 pub use separator::{separator, Orientation};
-pub use sheet::sheet;
+pub use sheet::{sheet, SheetProps, SheetSide};
 pub use shimmer::shimmer;
 pub use skeleton::skeleton;
-pub use slider::slider;
+pub use slider::{slider, SliderProps};
 pub use spinner::spinner;
 pub use stepper::stepper;
-pub use switch::switch;
 pub use table::{table, TableProps};
-pub use tabs::tabs;
+pub use tabs::{tabs, tabs_with_id};
 pub use textarea::{textarea, TextareaProps};
-pub use toast::{toast, ToastTone};
-pub use toggle::ToggleProps;
-pub use toggle_group::toggle_group;
+pub use toast::{toast, ToastProps, ToastTone};
+pub use toggle::{checkbox, switch, ToggleProps};
+pub use toggle_group::{toggle_group, ToggleGroupProps};
 pub use toolbar::toolbar;
 pub use tooltip::tooltip;
+
+/// The component stylesheet.
+pub const CSS: &str = include_str!("../css/components.css");

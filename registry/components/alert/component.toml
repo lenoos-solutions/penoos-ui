@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "A message with Info, Success, Warning, and Danger variants."
 deps = ["base"]
 tokens = ["color.surface-raised", "color.text.primary", "color.accent", "color.success", "color.warning", "color.danger", "radius.control", "space.1", "space.3", "space.4"]
-files = ["crates/ui/penoos-ui-components/src/display.rs"]
+files = ["crates/ui/penoos-ui-components/src/alert.rs"]
 a11y = "role alert for warnings and errors, role status for information and success. Each has a text title, so color is never the only signal."

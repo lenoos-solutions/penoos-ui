@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "A surface that groups content under an optional title and description."
 deps = ["base"]
 tokens = ["color.surface-raised", "color.text.primary", "color.text.secondary", "color.border", "radius.card", "shadow.page", "space.1", "space.4", "font.size.heading"]
-files = ["crates/ui/penoos-ui-components/src/display.rs"]
+files = ["crates/ui/penoos-ui-components/src/card.rs"]
 a11y = "A section labelled by its title. The heading level is configurable so the page keeps its heading order."

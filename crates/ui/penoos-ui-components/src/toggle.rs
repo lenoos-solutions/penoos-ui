@@ -136,3 +136,44 @@ fn toggle<R: Renderer>(
     }
     wrapper
 }
+
+#[cfg(test)]
+mod tests {
+    use penoos_reactive::Signal;
+    use penoos_ssr::render_to_string;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{mount, Model};
+
+    use super::{checkbox, switch, ToggleProps};
+
+    #[test]
+    fn the_control_is_a_native_button_so_space_and_enter_toggle_it() {
+        let m = mount(
+            |r| {
+                checkbox(
+                    r,
+                    ToggleProps::new("news", "News", Model::new(Signal::new(false))),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let control: RecordedNode = m.renderer.borrow().children(m.root)[0];
+        let renderer = m.renderer.borrow();
+        assert_eq!(renderer.tag(control), Some("button"));
+        assert_eq!(renderer.attr(control, "type"), Some("button"));
+        assert_eq!(renderer.attr(control, "tabindex"), None);
+    }
+
+    #[test]
+    fn without_a_description_there_is_no_help_text_to_link() {
+        let page = render_to_string(|r| {
+            switch(
+                r,
+                ToggleProps::new("s", "Sound", Model::new(Signal::new(true))),
+            )
+        });
+        assert!(!page.html.contains("aria-describedby"), "{}", page.html);
+        assert!(!page.html.contains("penoos-help"), "{}", page.html);
+        assert!(page.html.contains("aria-checked=\"true\""), "{}", page.html);
+    }
+}

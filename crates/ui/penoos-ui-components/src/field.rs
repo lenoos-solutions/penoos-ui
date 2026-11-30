@@ -232,3 +232,48 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
     }
     wrapper
 }
+
+#[cfg(test)]
+mod tests {
+    use penoos_reactive::Signal;
+    use penoos_ssr::render_to_string;
+    use penoos_view::testing::RecordingRenderer;
+    use penoos_view::{mount, Model};
+
+    use super::{text_field, TextFieldProps};
+
+    #[test]
+    fn disabled_follows_its_signal() {
+        let disabled = Signal::new(false);
+        let m = mount(
+            |r| {
+                let props =
+                    TextFieldProps::new("name", "Name", Model::new(Signal::new(String::new())))
+                        .disabled(disabled);
+                text_field(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let input = m.renderer.borrow().children(m.root)[1];
+        assert_eq!(m.renderer.borrow().attr(input, "disabled"), None);
+        disabled.set(true);
+        assert_eq!(m.renderer.borrow().attr(input, "disabled"), Some(""));
+    }
+
+    #[test]
+    fn an_error_without_a_description_is_the_only_thing_described() {
+        let page = render_to_string(|r| {
+            let props =
+                TextFieldProps::new("zip", "Postcode", Model::new(Signal::new(String::new())))
+                    .error(Signal::new(Some("Required".to_owned())));
+            text_field(r, props)
+        });
+        assert!(
+            page.html.contains("aria-describedby=\"zip-error\""),
+            "{}",
+            page.html
+        );
+        assert!(page.html.contains("aria-invalid=\"true\""), "{}", page.html);
+        assert!(!page.html.contains("zip-description"), "{}", page.html);
+    }
+}

@@ -3,8 +3,8 @@
 use penoos_reactive::Signal;
 use penoos_ui_components::{
     avatar, dialog, popover, radio_group, select, sheet, table, tabs, textarea, toast, tooltip,
-    AvatarProps, DialogProps, RadioOption, RadioProps, SelectProps, TableProps, TextareaProps,
-    ToastTone,
+    AvatarProps, AvatarSize, DialogProps, RadioOption, RadioProps, SelectOption, SelectProps,
+    SheetProps, TableProps, TextareaProps, ToastProps, ToastTone,
 };
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
 use penoos_view::{create_text, mount, Model, Slot};
@@ -99,15 +99,10 @@ fn native_select_uses_the_model_and_lists_options() {
         |r| {
             select(
                 r,
-                SelectProps {
-                    id: "lang".into(),
-                    label: "Language".into(),
-                    value: Model::new(value),
-                    options: vec![
-                        ("en".into(), "English".into()),
-                        ("de".into(), "Deutsch".into()),
-                    ],
-                },
+                SelectProps::new("lang", "Language", Model::new(value)).options(vec![
+                    SelectOption::new("en", "English"),
+                    SelectOption::new("de", "Deutsch"),
+                ]),
             )
         },
         RecordingRenderer::new(),
@@ -129,7 +124,14 @@ fn avatar_uses_initials_without_an_image_and_alt_with_an_image() {
     );
     assert_eq!(text(&initials.renderer.borrow(), initials.root), "AL");
     let image = mount(
-        |r| avatar(r, AvatarProps::new("Ada Lovelace").src("/ada.png").size(64)),
+        |r| {
+            avatar(
+                r,
+                AvatarProps::new("Ada Lovelace")
+                    .src("/ada.png")
+                    .size(AvatarSize::Lg),
+            )
+        },
         RecordingRenderer::new(),
     );
     assert_eq!(image.renderer.borrow().tag(image.root), Some("img"));
@@ -162,7 +164,7 @@ fn dialog_and_sheet_follow_open_state() {
     let m = mount(
         |r| {
             let slot = Slot::new(|r| create_text(r, "side"));
-            sheet(r, sheet_open, "Details", &slot)
+            sheet(r, SheetProps::new("details", "Details", sheet_open), &slot)
         },
         RecordingRenderer::new(),
     );
@@ -221,7 +223,7 @@ fn tooltip_popover_and_toast_have_semantic_text() {
         None
     );
     let toast = mount(
-        |r| toast(r, ToastTone::Danger, "Failed"),
+        |r| toast(r, ToastProps::new(ToastTone::Danger, "Failed")),
         RecordingRenderer::new(),
     );
     assert_eq!(

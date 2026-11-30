@@ -195,3 +195,38 @@ fn the_switch_thumb_moves_toward_the_end_in_both_directions() {
         );
     }
 }
+
+/// Removing a chip with Backspace in a real DOM disposes the handler that is running. It must
+/// not panic, must shrink the list, and must move focus to the chip that takes its place.
+#[wasm_bindgen_test]
+fn backspace_removes_a_chip_in_a_real_dom_and_moves_focus() {
+    use penoos_ui_components::{chips, ChipsProps};
+    let items = Signal::new(vec!["Rust".to_owned(), "UI".to_owned(), "Wasm".to_owned()]);
+    let host = host("light", "ltr");
+    let m = mount(
+        |r| chips(r, ChipsProps::new("Tags", Model::new(items))),
+        WebRenderer::new().unwrap(),
+    );
+    host.append_child(&m.root).unwrap();
+    let first = host.query_selector("li").unwrap().unwrap();
+    let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict(
+        "keydown",
+        web_sys::KeyboardEventInit::new()
+            .key("Backspace")
+            .bubbles(true)
+            .cancelable(true),
+    )
+    .unwrap();
+    first.dispatch_event(&event).unwrap();
+    assert_eq!(items.get().len(), 2);
+    let focused = document().active_element().unwrap();
+    assert_eq!(
+        focused
+            .text_content()
+            .unwrap_or_default()
+            .trim_end_matches('×')
+            .trim(),
+        "UI"
+    );
+    assert!(event.default_prevented());
+}
