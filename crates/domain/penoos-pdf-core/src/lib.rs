@@ -1,9 +1,11 @@
 //! Dependency-free PDF core subset.
 //!
 //! The first layer protects the process and finds the PDF structures the viewer uses. It parses
-//! only bounded plain objects and text, never executing a PDF action or a font program. Font
-//! rendering and content-stream painting are renderer work: this crate gives the renderer a
-//! page, a text layer, search hits, links, annotations, attachments and signature ranges.
+//! only bounded plain objects and text, never executing a PDF action or a font program. Glyph
+//! shapes and pixels are renderer work. This crate interprets page content into a
+//! [`DisplayList`] (paths, clips, text glyphs and images in user space, built once per page), and
+//! extracts positioned text with [`page_text`]. It also gives the renderer links, annotations,
+//! attachments and signature ranges.
 //!
 //! Resource limits are always on. A file over the byte or object limit is an error, a stream is
 //! never copied without an explicit size bound, and malformed input never panics.
@@ -14,17 +16,30 @@
 
 use std::fmt;
 
+mod content;
+mod display;
 mod document;
 mod filter;
 mod flate;
+mod font;
+mod graphics;
 mod lexer;
 mod object;
 mod parse;
+mod text;
 mod xref;
 
+#[cfg(test)]
+mod test_support;
+
+pub use display::{
+    display_list, DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Paint, PathSegment, Point,
+};
 pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
+pub use graphics::{LineStyle, Matrix, Rgb};
 pub use object::{Dict, ObjRef, Object, Stream};
+pub use text::{page_text, Match, PageText, Rect, TextRun};
 
 /// A PDF parser limit set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,8 +52,17 @@ pub struct Limits {
     pub max_stream_bytes: usize,
     /// Maximum page count.
     pub max_pages: usize,
-    /// Maximum nesting of arrays, dictionaries, page-tree levels and reference chains.
+    /// Maximum nesting of arrays, dictionaries, page-tree levels and reference chains. Also the
+    /// marked-content nesting (`BMC` and `BDC`) of a content stream.
     pub max_depth: usize,
+    /// Maximum content-stream operators per page, counting Form XObjects and inline images.
+    pub max_ops_per_page: usize,
+    /// Maximum items in a page's display list.
+    pub max_display_items: usize,
+    /// Maximum nesting of Form XObjects. Deeper nesting fails the page.
+    pub max_form_depth: usize,
+    /// Maximum depth of the graphics state stack (`q`).
+    pub max_gstate_depth: usize,
 }
 
 impl Default for Limits {
@@ -49,6 +73,10 @@ impl Default for Limits {
             max_stream_bytes: 16 * 1024 * 1024,
             max_pages: 100_000,
             max_depth: 64,
+            max_ops_per_page: 1_000_000,
+            max_display_items: 1_000_000,
+            max_form_depth: 16,
+            max_gstate_depth: 256,
         }
     }
 }
