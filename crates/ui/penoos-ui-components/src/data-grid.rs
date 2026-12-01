@@ -20,13 +20,13 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Signal};
+use penoos_reactive::{effect, untrack, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, create_text, focus, remove_attribute,
     remove_child, set_attribute, set_text, KeyEvent, Model, Renderer, Shared,
 };
 
-use crate::data_table::DataColumn;
+use crate::data_table::{active_direction, aria_sort, next_sort, DataColumn, Sort};
 use crate::util::{el, text_in};
 
 /// The props of [`data_grid`].
@@ -37,6 +37,8 @@ pub struct DataGridProps<T> {
     filter: Option<Model<String>>,
     page: Option<Model<usize>>,
     page_size: usize,
+    sort: Option<Model<Option<Sort>>>,
+    selection: Option<Model<Vec<usize>>>,
 }
 
 impl<T: 'static> DataGridProps<T> {
@@ -49,7 +51,24 @@ impl<T: 'static> DataGridProps<T> {
             filter: None,
             page: None,
             page_size: 10,
+            sort: None,
+            selection: None,
         }
+    }
+
+    /// Binds the sort state to the parent's model. A sortable column header sorts on click.
+    #[must_use]
+    pub fn sort(mut self, sort: Model<Option<Sort>>) -> Self {
+        self.sort = Some(sort);
+        self
+    }
+
+    /// Adds a checkbox to each row and a select-all checkbox to the header. The model holds the
+    /// positions in `rows` of the selected rows, in ascending order.
+    #[must_use]
+    pub fn selection(mut self, selection: Model<Vec<usize>>) -> Self {
+        self.selection = Some(selection);
+        self
     }
 
     /// Sets the caption that names the grid.
@@ -118,6 +137,36 @@ fn page_window(total: usize, page_size: usize, page: usize) -> PageWindow {
     }
 }
 
+/// The positions of `matches` in the order the sort asks for. Without a sort, or on a column that
+/// cannot be sorted, the order is unchanged. The sort is stable, and descending reverses the
+/// comparison, so ties keep their order.
+fn sorted_positions<T: 'static>(
+    rows: &[T],
+    columns: &[DataColumn<T>],
+    mut matches: Vec<usize>,
+    sort: Option<Sort>,
+) -> Vec<usize> {
+    let Some(sort) = sort else {
+        return matches;
+    };
+    let Some(column) = columns.get(sort.column) else {
+        return matches;
+    };
+    if !column.is_sortable() {
+        return matches;
+    }
+    matches.sort_by(|&a, &b| {
+        let ordering = column
+            .order(&rows[a], &rows[b])
+            .unwrap_or(std::cmp::Ordering::Equal);
+        match sort.direction {
+            crate::data_table::SortDirection::Ascending => ordering,
+            crate::data_table::SortDirection::Descending => ordering.reverse(),
+        }
+    });
+    matches
+}
+
 /// The cell that a navigation key moves to from `current`, or `None` for other keys and for a grid
 /// with no cells. `current` is clamped to the grid first.
 fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Option<(usize, usize)> {
@@ -136,6 +185,9 @@ fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Opti
     }
 }
 
+/// Nodes keyed by the row or column position they belong to.
+type Indexed<N> = Vec<(usize, N)>;
+
 /// Builds a data grid.
 pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>) -> R::Node {
     let DataGridProps {
@@ -145,13 +197,21 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         filter,
         page,
         page_size,
+        sort,
+        selection,
     } = props;
     let filter = filter.unwrap_or_else(|| Model::new(Signal::new(String::new())));
     let page = page.unwrap_or_else(|| Model::new(Signal::new(0)));
+    let sort = sort.unwrap_or_else(|| Model::new(Signal::new(None)));
+    let selectable = selection.is_some();
+    let selection = selection.unwrap_or_else(|| Model::new(Signal::new(Vec::new())));
     let columns = Rc::new(columns);
     let rows = Rc::new(rows);
     let cells: Rc<RefCell<Vec<Vec<R::Node>>>> = Rc::default();
     let active = Signal::new((0usize, 0usize));
+    let visible: Rc<RefCell<Vec<usize>>> = Rc::default();
+    let row_checks: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
+    let sort_headers: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
 
     let root = el(r, "div", &[("class", "penoos-data-grid")]);
     let table = el(
@@ -169,9 +229,47 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     }
     let head = el(r, "thead", &[]);
     let head_row = el(r, "tr", &[("role", "row")]);
-    for column in columns.iter() {
+    let select_all = selectable.then(|| {
         let th = el(r, "th", &[("role", "columnheader"), ("scope", "col")]);
-        text_in(r, &th, column.header());
+        let check = el(
+            r,
+            "button",
+            &[
+                ("type", "button"),
+                ("role", "checkbox"),
+                ("aria-label", "Select all rows on this page"),
+                ("aria-checked", "false"),
+            ],
+        );
+        append_child(r, &th, &check);
+        append_child(r, &head_row, &th);
+        add_listener(
+            r,
+            &check,
+            "click",
+            Box::new({
+                let visible = Rc::clone(&visible);
+                move || toggle_all(selection, &visible.borrow())
+            }),
+        );
+        check
+    });
+    for (index, column) in columns.iter().enumerate() {
+        let th = el(r, "th", &[("role", "columnheader"), ("scope", "col")]);
+        if column.is_sortable() {
+            let button = el(r, "button", &[("type", "button")]);
+            text_in(r, &button, column.header());
+            append_child(r, &th, &button);
+            add_listener(
+                r,
+                &button,
+                "click",
+                Box::new(move || sort.set(next_sort(sort.get(), index))),
+            );
+            sort_headers.borrow_mut().push((index, th.clone()));
+        } else {
+            text_in(r, &th, column.header());
+        }
         append_child(r, &head_row, &th);
     }
     append_child(r, &head, &head_row);
@@ -231,9 +329,12 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
             status_text.clone(),
             Rc::clone(&rendered),
         );
+        let (row_checks, visible, sort_for_rows) =
+            (Rc::clone(&row_checks), Rc::clone(&visible), sort);
         effect(move || {
             let matches = matching_rows(&rows, &columns, &filter.get());
-            let window = page_window(matches.len(), page_size, page.get());
+            let ordered = sorted_positions(&rows, &columns, matches, sort_for_rows.get());
+            let window = page_window(ordered.len(), page_size, page.get());
             if window.page != page.get() {
                 page.set(window.page);
             }
@@ -241,9 +342,36 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
                 remove_child(&r, &body, &row);
             }
             cells.borrow_mut().clear();
-            for &index in &matches[window.range.clone()] {
+            row_checks.borrow_mut().clear();
+            let page_rows: Vec<usize> = ordered[window.range.clone()].to_vec();
+            // Selection changes update the checkboxes in place. A rebuild would lose focus.
+            let chosen = untrack(|| selection.get());
+            for &index in &page_rows {
                 let tr = el(&r, "tr", &[("role", "row")]);
-                let mut row_cells = Vec::with_capacity(columns.len());
+                let mut row_cells = Vec::with_capacity(columns.len() + 1);
+                if selectable {
+                    let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
+                    let check = el(
+                        &r,
+                        "button",
+                        &[
+                            ("type", "button"),
+                            ("role", "checkbox"),
+                            ("aria-label", &format!("Select row {}", index + 1)),
+                            ("aria-checked", checked_word(chosen.contains(&index))),
+                        ],
+                    );
+                    add_listener(
+                        &r,
+                        &check,
+                        "click",
+                        Box::new(move || toggle_row(selection, index)),
+                    );
+                    append_child(&r, &td, &check);
+                    append_child(&r, &tr, &td);
+                    row_checks.borrow_mut().push((index, check));
+                    row_cells.push(td);
+                }
                 for column in columns.iter() {
                     let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
                     text_in(&r, &td, &column.cell_text(&rows[index]));
@@ -254,6 +382,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
                 rendered.borrow_mut().push(tr);
                 cells.borrow_mut().push(row_cells);
             }
+            *visible.borrow_mut() = page_rows;
             if let Some(first) = cells.borrow().first().and_then(|row| row.first()) {
                 set_attribute(&r, first, "tabindex", "0");
             }
@@ -265,6 +394,38 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
             );
             set_disabled(&r, &previous, window.page == 0);
             set_disabled(&r, &next, window.page + 1 >= window.count);
+        });
+    }
+
+    if let Some(select_all) = select_all {
+        let (r, row_checks, visible) = (
+            Shared::clone(r),
+            Rc::clone(&row_checks),
+            Rc::clone(&visible),
+        );
+        effect(move || {
+            let chosen = selection.get();
+            for (index, check) in row_checks.borrow().iter() {
+                set_attribute(
+                    &r,
+                    check,
+                    "aria-checked",
+                    checked_word(chosen.contains(index)),
+                );
+            }
+            let page = visible.borrow();
+            let all = !page.is_empty() && page.iter().all(|index| chosen.contains(index));
+            set_attribute(&r, &select_all, "aria-checked", checked_word(all));
+        });
+    }
+    {
+        let (r, sort_headers) = (Shared::clone(r), Rc::clone(&sort_headers));
+        effect(move || {
+            let current = sort.get();
+            for (column, th) in sort_headers.borrow().iter() {
+                let direction = active_direction(current, *column);
+                set_attribute(&r, th, "aria-sort", aria_sort(direction));
+            }
         });
     }
 
@@ -320,6 +481,43 @@ fn set_disabled<R: Renderer>(r: &Shared<R>, button: &R::Node, disabled: bool) {
     } else {
         remove_attribute(r, button, "disabled");
     }
+}
+
+/// The `aria-checked` value for a selection checkbox.
+fn checked_word(on: bool) -> &'static str {
+    if on {
+        "true"
+    } else {
+        "false"
+    }
+}
+
+/// Selects the row at `index` if it is not selected, and deselects it if it is.
+fn toggle_row(selection: Model<Vec<usize>>, index: usize) {
+    let mut chosen = selection.get();
+    match chosen.binary_search(&index) {
+        Ok(position) => {
+            chosen.remove(position);
+        }
+        Err(position) => chosen.insert(position, index),
+    }
+    selection.set(chosen);
+}
+
+/// Selects every row on the page, or clears them when they are all selected already.
+fn toggle_all(selection: Model<Vec<usize>>, page: &[usize]) {
+    let mut chosen = selection.get();
+    let all = !page.is_empty() && page.iter().all(|index| chosen.contains(index));
+    if all {
+        chosen.retain(|index| !page.contains(index));
+    } else {
+        for &index in page {
+            if let Err(position) = chosen.binary_search(&index) {
+                chosen.insert(position, index);
+            }
+        }
+    }
+    selection.set(chosen);
 }
 
 #[cfg(test)]
@@ -533,5 +731,167 @@ mod tests {
 
         RecordingRenderer::fire_key(&m.renderer, m.root, "End");
         assert_eq!(m.renderer.borrow().focused(), Some(cells[1][1]));
+    }
+
+    fn sortable_columns() -> Vec<DataColumn<Person>> {
+        vec![
+            DataColumn::new("Name", |p: &Person| p.name.to_owned())
+                .sortable(|a: &Person, b: &Person| a.name.cmp(b.name)),
+            DataColumn::new("City", |p: &Person| p.city.to_owned()),
+        ]
+    }
+
+    /// A button whose visible text is `text`.
+    fn button_text(m: &Mounted<R>, text: &str) -> RecordedNode {
+        let r = m.renderer.borrow();
+        let mut pending = vec![m.root];
+        while let Some(node) = pending.pop() {
+            if r.tag(node) == Some("button")
+                && r.children(node).iter().any(|c| r.text(*c) == Some(text))
+            {
+                return node;
+            }
+            pending.extend_from_slice(r.children(node));
+        }
+        panic!("no button with text {text}");
+    }
+
+    /// The `th` whose button is named `text`.
+    fn header_cell(m: &Mounted<R>, text: &str) -> RecordedNode {
+        let button = button_text(m, text);
+        let r = m.renderer.borrow();
+        let mut pending = vec![m.root];
+        while let Some(node) = pending.pop() {
+            if r.tag(node) == Some("th") && r.children(node).contains(&button) {
+                return node;
+            }
+            pending.extend_from_slice(r.children(node));
+        }
+        panic!("no header for {text}");
+    }
+
+    fn first_name(m: &Mounted<R>) -> &'static str {
+        let cells = body_cells(m);
+        let r = m.renderer.borrow();
+        let text = r.text(r.children(cells[0][0])[0]).unwrap();
+        match text {
+            "Ann" => "Ann",
+            "Ben" => "Ben",
+            "Cara" => "Cara",
+            "Dev" => "Dev",
+            _ => "Eve",
+        }
+    }
+
+    #[test]
+    fn sorted_positions_orders_ascending_descending_and_leaves_unsortable_columns() {
+        let rows = people(4);
+        let columns = sortable_columns();
+        let all: Vec<usize> = (0..4).collect();
+        let asc = Sort {
+            column: 0,
+            direction: crate::data_table::SortDirection::Ascending,
+        };
+        let desc = Sort {
+            column: 0,
+            direction: crate::data_table::SortDirection::Descending,
+        };
+        assert_eq!(
+            sorted_positions(&rows, &columns, all.clone(), Some(asc)),
+            [0, 1, 2, 3]
+        );
+        assert_eq!(
+            sorted_positions(&rows, &columns, all.clone(), Some(desc)),
+            [3, 2, 1, 0]
+        );
+        let city = Sort {
+            column: 1,
+            direction: crate::data_table::SortDirection::Ascending,
+        };
+        assert_eq!(
+            sorted_positions(&rows, &columns, all.clone(), Some(city)),
+            all
+        );
+        assert_eq!(sorted_positions(&rows, &columns, all.clone(), None), all);
+    }
+
+    #[test]
+    fn header_click_sorts_then_reverses_and_sets_aria_sort() {
+        let sort = Model::new(Signal::new(None));
+        let m = mount(
+            |r| {
+                data_grid(
+                    r,
+                    DataGridProps::new(sortable_columns(), people(5)).sort(sort),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Name"), "click");
+        assert_eq!(first_name(&m), "Ann");
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Name"), "click");
+        assert_eq!(first_name(&m), "Eve");
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(header_cell(&m, "Name"), "aria-sort"),
+            Some("descending")
+        );
+    }
+
+    #[test]
+    fn row_checkbox_toggles_its_row_in_the_selection() {
+        let selection = Model::new(Signal::new(Vec::new()));
+        let m = mount(
+            |r| {
+                data_grid(
+                    r,
+                    DataGridProps::new(columns(), people(3)).selection(selection),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire(&m.renderer, button(&m, "Select row 2"), "click");
+        assert_eq!(selection.get(), [1]);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(button(&m, "Select row 2"), "aria-checked"),
+            Some("true")
+        );
+        RecordingRenderer::fire(&m.renderer, button(&m, "Select row 2"), "click");
+        assert!(selection.get().is_empty());
+    }
+
+    #[test]
+    fn select_all_selects_the_page_and_clears_it_when_all_are_selected() {
+        let selection = Model::new(Signal::new(Vec::new()));
+        let m = mount(
+            |r| {
+                data_grid(
+                    r,
+                    DataGridProps::new(columns(), people(4)).selection(selection),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire(
+            &m.renderer,
+            button(&m, "Select all rows on this page"),
+            "click",
+        );
+        assert_eq!(selection.get(), [0, 1, 2, 3]);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(button(&m, "Select all rows on this page"), "aria-checked"),
+            Some("true")
+        );
+        RecordingRenderer::fire(
+            &m.renderer,
+            button(&m, "Select all rows on this page"),
+            "click",
+        );
+        assert!(selection.get().is_empty());
     }
 }

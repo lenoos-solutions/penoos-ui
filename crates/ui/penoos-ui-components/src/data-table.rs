@@ -63,6 +63,16 @@ impl<T: 'static> DataColumn<T> {
         }
     }
 
+    /// Whether the column can be sorted.
+    pub(crate) fn is_sortable(&self) -> bool {
+        self.compare.is_some()
+    }
+
+    /// Orders two rows by this column, or `None` when the column is not sortable.
+    pub(crate) fn order(&self, a: &T, b: &T) -> Option<Ordering> {
+        self.compare.as_ref().map(|compare| compare(a, b))
+    }
+
     /// The column's header text.
     pub(crate) fn header(&self) -> &str {
         &self.header
@@ -239,13 +249,13 @@ pub fn data_table<R: Renderer, T: 'static>(r: &Shared<R>, props: DataTableProps<
     table
 }
 
-fn active_direction(current: Option<Sort>, column: usize) -> Option<SortDirection> {
+pub(crate) fn active_direction(current: Option<Sort>, column: usize) -> Option<SortDirection> {
     current
         .filter(|sort| sort.column == column)
         .map(|sort| sort.direction)
 }
 
-fn next_sort(current: Option<Sort>, column: usize) -> Option<Sort> {
+pub(crate) fn next_sort(current: Option<Sort>, column: usize) -> Option<Sort> {
     let direction = match active_direction(current, column) {
         Some(SortDirection::Ascending) => SortDirection::Descending,
         _ => SortDirection::Ascending,
@@ -253,7 +263,7 @@ fn next_sort(current: Option<Sort>, column: usize) -> Option<Sort> {
     Some(Sort { column, direction })
 }
 
-fn aria_sort(direction: Option<SortDirection>) -> &'static str {
+pub(crate) fn aria_sort(direction: Option<SortDirection>) -> &'static str {
     match direction {
         Some(SortDirection::Ascending) => "ascending",
         Some(SortDirection::Descending) => "descending",
