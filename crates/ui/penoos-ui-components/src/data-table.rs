@@ -46,6 +46,7 @@ pub struct Sort {
 
 type Compare<T> = Box<dyn Fn(&T, &T) -> Ordering>;
 type Setter<T> = Box<dyn Fn(&mut T, &str)>;
+type Check = Box<dyn Fn(&str) -> Result<(), String>>;
 
 /// One column: its header, how to render a row's cell, and how to order rows by it.
 pub struct DataColumn<T> {
@@ -53,6 +54,7 @@ pub struct DataColumn<T> {
     cell: Box<dyn Fn(&T) -> String>,
     compare: Option<Compare<T>>,
     setter: Option<Setter<T>>,
+    check: Option<Check>,
 }
 
 impl<T: 'static> DataColumn<T> {
@@ -63,6 +65,7 @@ impl<T: 'static> DataColumn<T> {
             cell: Box::new(cell),
             compare: None,
             setter: None,
+            check: None,
         }
     }
 
@@ -71,6 +74,22 @@ impl<T: 'static> DataColumn<T> {
     pub fn editable(mut self, setter: impl Fn(&mut T, &str) + 'static) -> Self {
         self.setter = Some(Box::new(setter));
         self
+    }
+
+    /// Checks an edited text before it is written. `Err` keeps the editor open and shows the
+    /// message next to the cell. A column without a check accepts any text.
+    #[must_use]
+    pub fn validated(mut self, check: impl Fn(&str) -> Result<(), String> + 'static) -> Self {
+        self.check = Some(Box::new(check));
+        self
+    }
+
+    /// The first problem with `text`, if a check rejects it.
+    pub(crate) fn validate(&self, text: &str) -> Result<(), String> {
+        match &self.check {
+            Some(check) => check(text),
+            None => Ok(()),
+        }
     }
 
     /// Whether the column can be edited.
