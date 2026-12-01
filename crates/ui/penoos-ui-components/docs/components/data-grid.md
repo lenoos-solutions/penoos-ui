@@ -7,7 +7,7 @@ A data grid shows typed rows in a table that can be navigated with the keyboard,
 - A list of records with several fields, where a user moves between cells to read or compare them.
 - A list with more rows than fit on one screen, where the user needs to find rows by text and move through pages.
 - Use a [data table](data-table.md) for a static table that sorts but does not need cell-by-cell movement.
-- Infinite loading and keyboard movement into rows that are not rendered are not part of this component yet. See "Not yet".
+- Infinite loading (`feed`, `on_end`) and keyboard movement into rows that are not rendered are described under Behavior. See "Not yet" for the items still open.
 
 ## Example
 
@@ -52,6 +52,8 @@ let grid = data_grid(
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
 | `multi_sort` | `Model<Vec<Sort>>`, through `.multi_sort()` | none | Sorts by several columns. The first key is the primary one. When set, it replaces `sort`. |
 | `selection` | `Model<Vec<usize>>`, through `.selection()` | none | Adds a checkbox to each row and a select-all checkbox to the header. The model holds the positions in `rows` of the selected rows, ascending. |
+| `feed` | `RowFeed<T>`, through `.feed()` | none | Takes the rows from a `RowFeed` that the host can append to. The `rows` given to `DataGridProps::new` are then ignored. |
+| `on_end` | `FnMut()`, through `.on_end()` | none | Runs when the rendered rows reach the end of the rows (see Behavior). It runs while the grid is updating, so it only requests the next batch. The host appends the rows later, from its own task. |
 
 ## Variants
 
@@ -59,14 +61,15 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 
 ## Behavior
 
-- **Keyboard:** one cell is in the tab order, and the rest have `tabindex="-1"`. Arrow keys move one cell at a time and stop at the edges. Home and End move to the first and last column of the current row. Moving focus focuses the new cell.
+- **Keyboard:** one cell is in the tab order, and the rest have `tabindex="-1"`. Arrow keys move one cell at a time over the whole page and stop at the edges. Home and End move to the first and last column of the current row. Moving focus focuses the new cell. When a move reaches a row that is not rendered, the grid scrolls the row into view and focuses it.
 - **Filter:** typing in the bound query updates the rows at once. The grid returns to the first page when the query changes. While a query is set, the status line reads "Page x of y, n rows match".
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
 - **Multi-column sort:** a click on a sortable header adds its column as the last sort key, then cycles it ascending, descending, and off. Each header's `aria-sort` shows its key's direction, or `none` when it has no key. A "Clear sorts" button empties the keys. Later keys break ties of earlier ones.
-- **Virtualization:** spacer rows hold the height of the rows that are not rendered. The table reports `aria-rowcount` for every row on the page, and each rendered row reports its `aria-rowindex`. Keyboard movement covers the rendered rows only, so an arrow key at the last rendered row does not scroll the grid. Scrolling rebuilds the rendered rows, which moves focus back to the first cell.
+- **Virtualization:** spacer rows hold the height of the rows that are not rendered. The table reports `aria-rowcount` for every row on the page, and each rendered row reports its `aria-rowindex`. Scrolling rebuilds the rendered rows and keeps the active cell's position. Focus returns to the active cell only after a keyboard move, so a host scroll from the wheel or a scrollbar does not move focus.
 - **Editing:** a column built with `DataColumn::editable(setter)` can be edited. Enter on its cell opens a text input with the current value, and the input takes focus. Enter commits the value: the setter writes it into the row, `on_edit` runs, the rows are rebuilt, and focus returns to the cell. Escape cancels and leaves the row unchanged. While the editor is open, arrow keys move inside the input and not between cells. Enter on a column that is not editable does nothing. Double-clicking an editable cell opens its editor the same way. A column built with `DataColumn::validated(check)` checks the text on commit: a rejected value keeps the editor open, sets `aria-invalid="true"` on the input, and shows the message beside the cell in an alert. Ctrl+Z (Cmd+Z on macOS) outside an editor undoes the most recent committed edit: the previous text is written back, and `on_edit` reports it.
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
+- **Infinite loading:** with `feed`, the host appends rows to the `RowFeed`. `on_end` runs when the grid is on the last page and the rendered window reaches the last row. It runs once for each number of rows, so it does not run again until the rows grow. It runs while the grid is updating, so the handler must only request rows (for example, start a fetch). Appending from inside `on_end` is not supported, because the grid is still updating; append from a later task.
 - **Frozen columns:** the first columns carry a sticky class, so they stay at the start edge when the grid scrolls sideways.
 - **Resizing:** a resize handle is a focusable `separator` labelled "Resize {column}". Arrow keys change the column's width. With `pointer`, a press on a handle and a drag change it too, and the release ends the drag. Other columns keep their automatic width.
 - **Page size:** with `page_sizes`, a "Rows per page" select changes how many rows a page shows. The first page is shown again.
@@ -110,6 +113,10 @@ Unit (`src/data-grid.rs`):
 - `the_status_reports_how_many_rows_a_filter_matches`
 - `a_virtualized_grid_renders_only_the_rows_in_view_and_follows_the_scroll`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
+- `arrow_down_past_the_rendered_rows_scrolls_the_next_row_into_view`
+- `scroll_to_show_moves_the_offset_only_when_the_row_is_outside_the_viewport`
+- `on_end_runs_once_for_the_rows_shown_and_again_when_the_host_appends`
+- `on_end_waits_until_the_last_page_is_shown`
 - `a_rejected_edit_keeps_the_editor_open_with_its_message_until_it_is_valid`
 - `ctrl_z_restores_the_text_an_edit_replaced`
 - `double_clicking_a_cell_opens_its_editor`
@@ -118,8 +125,8 @@ Browser (`tests/browser.rs`):
 
 - `arrow_keys_move_real_focus_between_grid_cells`
 - `enter_in_a_grid_editor_commits_once_and_does_not_reopen_the_editor`
+- `arrow_down_past_the_rendered_rows_scrolls_and_focuses_the_next_row`
 
 ## Not yet
 
-- Infinite loading. Rows are added as the user scrolls to the end, which needs a callback when the scroll nears the end of the list.
-- Keyboard movement that scrolls the viewport to a row that is not rendered, and keeping focus when the rendered rows change on scroll.
+None for this component.

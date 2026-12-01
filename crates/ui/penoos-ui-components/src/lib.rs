@@ -116,7 +116,7 @@ pub use collapsible::collapsible;
 pub use combobox::{combobox, ComboboxProps};
 pub use command_palette::{command_palette, CommandItem, CommandPaletteProps};
 pub use context_menu::{context_menu, ContextMenuProps};
-pub use data_grid::{data_grid, DataGridProps};
+pub use data_grid::{data_grid, DataGridProps, RowFeed};
 pub use data_table::{data_table, DataColumn, DataTableProps, Sort, SortDirection};
 pub use date_picker::{date_picker, DatePickerProps};
 pub use dialog::{dialog, DialogProps};

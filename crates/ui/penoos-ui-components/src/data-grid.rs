@@ -59,6 +59,8 @@ pub struct DataGridProps<T, N> {
     sort: Option<Model<Option<Sort>>>,
     multi: Option<Model<Vec<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
+    feed: Option<RowFeed<T>>,
+    on_end: Option<EndHandler>,
 }
 
 impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
@@ -81,6 +83,8 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
             pointer: None,
             virtual_rows: None,
             on_edit: None,
+            feed: None,
+            on_end: None,
         }
     }
 
@@ -185,6 +189,25 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
     #[must_use]
     pub fn on_edit(mut self, handler: impl FnMut(usize, usize, &str) + 'static) -> Self {
         self.on_edit = Some(Rc::new(RefCell::new(Box::new(handler))));
+        self
+    }
+
+    /// Takes the rows from `feed`, so the host can append rows to them. The `rows` given to
+    /// [`DataGridProps::new`] are then ignored.
+    #[must_use]
+    pub fn feed(mut self, feed: RowFeed<T>) -> Self {
+        self.feed = Some(feed);
+        self
+    }
+
+    /// Runs when the rendered rows reach the end of the rows: on the last page, at the bottom of
+    /// the rendered window. It runs once per change in the number of rows, and not again until
+    /// the rows grow. It runs while the grid is updating, so it only requests the next batch (for
+    /// example by starting a fetch). The host appends the rows to the [`RowFeed`] later, from its
+    /// own task.
+    #[must_use]
+    pub fn on_end(mut self, handler: impl FnMut() + 'static) -> Self {
+        self.on_end = Some(Rc::new(RefCell::new(Box::new(handler))));
         self
     }
 
@@ -330,6 +353,48 @@ fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Opti
     }
 }
 
+/// Rows the host can append to while a grid shows them, for infinite loading. Clones share the
+/// same rows.
+pub struct RowFeed<T> {
+    rows: Rc<RefCell<Vec<T>>>,
+    revision: Signal<u64>,
+}
+
+impl<T> Clone for RowFeed<T> {
+    fn clone(&self) -> Self {
+        Self {
+            rows: Rc::clone(&self.rows),
+            revision: self.revision,
+        }
+    }
+}
+
+impl<T> RowFeed<T> {
+    /// A feed that starts with `rows`.
+    pub fn new(rows: Vec<T>) -> Self {
+        Self {
+            rows: Rc::new(RefCell::new(rows)),
+            revision: Signal::new(0),
+        }
+    }
+
+    /// Adds `more` after the rows already in the feed and rebuilds the grid.
+    pub fn append(&self, more: Vec<T>) {
+        self.rows.borrow_mut().extend(more);
+        self.revision.set(self.revision.get() + 1);
+    }
+
+    /// The number of rows in the feed.
+    pub fn len(&self) -> usize {
+        self.rows.borrow().len()
+    }
+
+    /// Whether the feed has no rows.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
 /// Rows rendered beyond each edge of the viewport, so a fast scroll does not show blank space.
 const OVERSCAN: usize = 3;
 
@@ -339,6 +404,21 @@ struct VirtualRows {
     row_height: f64,
     viewport: f64,
     scroll_top: Signal<f64>,
+}
+
+/// The scroll offset that brings `row` fully into the viewport. The offset stays put when the row
+/// is already visible.
+fn scroll_to_show(row: usize, geometry: &VirtualRows) -> f64 {
+    let top = row as f64 * geometry.row_height;
+    let bottom = top + geometry.row_height;
+    let current = geometry.scroll_top.get();
+    if top < current {
+        top
+    } else if bottom > current + geometry.viewport {
+        bottom - geometry.viewport
+    } else {
+        current
+    }
 }
 
 /// The rows of a page that fall in the viewport at `scroll_top`, plus `overscan` rows on each side.
@@ -364,6 +444,7 @@ fn visible_window(
 
 /// Called with the row's position in the rows given to the grid, the data column, and the new text.
 type EditHandler = Rc<RefCell<Box<dyn FnMut(usize, usize, &str)>>>;
+type EndHandler = Rc<RefCell<Box<dyn FnMut()>>>;
 
 /// The text node of each rendered cell, row by row. A selection checkbox has none.
 type CellTexts<N> = Vec<Vec<Option<N>>>;
@@ -441,6 +522,8 @@ pub fn data_grid<R: Renderer, T: 'static>(
         sort,
         multi,
         selection,
+        feed,
+        on_end,
     } = props;
     let size = Signal::new(page_size.max(1));
     let filter = filter.unwrap_or_else(|| Model::new(Signal::new(String::new())));
@@ -453,16 +536,23 @@ pub fn data_grid<R: Renderer, T: 'static>(
     let selectable = selection.is_some();
     let selection = selection.unwrap_or_else(|| Model::new(Signal::new(Vec::new())));
     let columns = Rc::new(columns);
-    let rows = Rc::new(RefCell::new(rows));
+    let (rows, revision) = match feed {
+        Some(feed) => (feed.rows, feed.revision),
+        None => (Rc::new(RefCell::new(rows)), Signal::new(0u64)),
+    };
     let cells: Rc<RefCell<Vec<Vec<R::Node>>>> = Rc::default();
     let active = Signal::new((0usize, 0usize));
     let visible: Rc<RefCell<Vec<usize>>> = Rc::default();
+    // Cell positions (`active`, `editing`, `restore`) are page positions. `cells` holds only the
+    // rendered rows, which start at this page position.
+    let first_rendered: Rc<Cell<usize>> = Rc::default();
+    // The row count `on_end` last ran for, so it runs once per change in the number of rows.
+    let requested_rows: Rc<Cell<usize>> = Rc::new(Cell::new(usize::MAX));
     let row_checks: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let sort_headers: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let header_cells: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let splitters: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     // Bumped to rebuild the rows after an edit. The edit itself is written to `rows` first.
-    let revision = Signal::new(0u64);
     let editing: Signal<Option<(usize, usize)>> = Signal::new(None);
     // Set by the editor when it handles a key, so the same key does not also reach the grid.
     let just_closed = Rc::new(Cell::new(false));
@@ -698,6 +788,11 @@ pub fn data_grid<R: Renderer, T: 'static>(
             on_edit.clone(),
             Rc::clone(&history),
         );
+        let (first, visible, geometry) = (
+            Rc::clone(&first_rendered),
+            Rc::clone(&visible),
+            virtual_rows.clone(),
+        );
         let handler: Rc<dyn Fn(&KeyEvent)> = Rc::new(move |event: &KeyEvent| {
             // The key that closed an editor also reaches the grid while bubbling. Skip it once.
             if editing.get().is_none()
@@ -731,18 +826,21 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 if !column.is_editable() {
                     return;
                 }
-                let Some(index) = rendered_rows.borrow().get(row).copied() else {
+                let Some(rel) = row.checked_sub(first.get()) else {
+                    return;
+                };
+                let Some(index) = rendered_rows.borrow().get(rel).copied() else {
                     return;
                 };
                 let cell_parts = (
                     cells
                         .borrow()
-                        .get(row)
+                        .get(rel)
                         .and_then(|cells| cells.get(col))
                         .cloned(),
                     texts
                         .borrow()
-                        .get(row)
+                        .get(rel)
                         .and_then(|cells| cells.get(col))
                         .cloned()
                         .flatten(),
@@ -804,24 +902,40 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 focus(&keyed, &input);
                 return;
             }
-            let grid = cells.borrow();
-            let (row_count, column_count) = (grid.len(), grid.first().map_or(0, Vec::len));
+            let row_count = visible.borrow().len();
+            let column_count = offset + columns.len();
             let Some(next) = step(active.get(), &event.key, row_count, column_count) else {
                 return;
             };
             event.prevent_default();
             active.set(next);
-            for (row_index, row) in grid.iter().enumerate() {
-                for (column_index, cell) in row.iter().enumerate() {
-                    let tab = if (row_index, column_index) == next {
-                        "0"
-                    } else {
-                        "-1"
-                    };
-                    set_attribute(&keyed, cell, "tabindex", tab);
+            let grid = cells.borrow();
+            if let Some(rel) = next
+                .0
+                .checked_sub(first.get())
+                .filter(|rel| *rel < grid.len())
+            {
+                for (row_index, row) in grid.iter().enumerate() {
+                    for (column_index, cell) in row.iter().enumerate() {
+                        let tab = if (row_index, column_index) == (rel, next.1) {
+                            "0"
+                        } else {
+                            "-1"
+                        };
+                        set_attribute(&keyed, cell, "tabindex", tab);
+                    }
                 }
+                if let Some(cell) = grid[rel].get(next.1) {
+                    focus(&keyed, cell);
+                }
+                return;
             }
-            focus(&keyed, &grid[next.0][next.1]);
+            drop(grid);
+            // The target row is not rendered. Scrolling to it rebuilds the rows and focuses it.
+            if let Some(geometry) = &geometry {
+                restore.set(Some(next));
+                geometry.scroll_top.set(scroll_to_show(next.0, geometry));
+            }
         });
         handler
     };
@@ -852,6 +966,11 @@ pub fn data_grid<R: Renderer, T: 'static>(
             Rc::clone(&keys),
         );
         let open_editor = Rc::clone(&handle_key);
+        let (on_end, requested_rows, first_rendered) = (
+            on_end.clone(),
+            Rc::clone(&requested_rows),
+            Rc::clone(&first_rendered),
+        );
         effect(move || {
             let _ = revision.get();
             let rows_now = rows.borrow();
@@ -894,7 +1013,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 append_child(&r, &body, &spacer);
                 rendered.borrow_mut().push(spacer);
             }
-            for (position, &index) in page_rows
+            for (page_pos, &index) in page_rows
                 .iter()
                 .enumerate()
                 .take(shown.end)
@@ -905,7 +1024,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
                     "tr",
                     &[
                         ("role", "row"),
-                        ("aria-rowindex", &(position + 2).to_string()),
+                        ("aria-rowindex", &(page_pos + 2).to_string()),
                     ],
                 );
                 let mut row_cells = Vec::with_capacity(columns.len() + 1);
@@ -941,7 +1060,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
                     }
                     let text = create_text(&r, &column.cell_text(&rows_now[index]));
                     append_child(&r, &td, &text);
-                    let (row_pos, col_pos) = (cells.borrow().len(), position + offset);
+                    let (row_pos, col_pos) = (page_pos, position + offset);
                     let (open, target) = (Rc::clone(&open_editor), active);
                     add_listener(
                         &r,
@@ -969,17 +1088,31 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 rendered.borrow_mut().push(spacer);
             }
             *visible.borrow_mut() = page_rows;
+            first_rendered.set(shown.start);
             let restored = restore.take().filter(|(row, col)| {
-                cells
-                    .borrow()
-                    .get(*row)
-                    .and_then(|cells| cells.get(*col))
-                    .is_some()
+                row.checked_sub(shown.start)
+                    .and_then(|rel| {
+                        cells
+                            .borrow()
+                            .get(rel)
+                            .map(|cells| cells.get(*col).is_some())
+                    })
+                    .unwrap_or(false)
             });
-            let target = restored.unwrap_or((0, 0));
+            let column_count = offset + columns.len();
+            let current = restored.unwrap_or_else(|| untrack(|| active.get()));
+            let rendered_rows_now = cells.borrow().len();
+            let target_rel = (
+                current
+                    .0
+                    .saturating_sub(shown.start)
+                    .min(rendered_rows_now.saturating_sub(1)),
+                current.1.min(column_count.saturating_sub(1)),
+            );
+            let target = (shown.start + target_rel.0, target_rel.1);
             for (row_index, row) in cells.borrow().iter().enumerate() {
                 for (column_index, cell) in row.iter().enumerate() {
-                    let tab = if (row_index, column_index) == target {
+                    let tab = if (row_index, column_index) == target_rel {
                         "0"
                     } else {
                         "-1"
@@ -989,7 +1122,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
             }
             active.set(target);
             if restored.is_some() {
-                focus(&r, &cells.borrow()[target.0][target.1]);
+                focus(&r, &cells.borrow()[target_rel.0][target_rel.1]);
             }
             let page_label = format!("Page {} of {}", window.page + 1, window.count);
             let status = if query.trim().is_empty() {
@@ -1000,6 +1133,15 @@ pub fn data_grid<R: Renderer, T: 'static>(
             set_text(&r, &status_text, &status);
             set_disabled(&r, &previous, window.page == 0);
             set_disabled(&r, &next, window.page + 1 >= window.count);
+            let total = rows_now.len();
+            drop(rows_now);
+            let at_end = shown.end == visible.borrow().len() && window.page + 1 >= window.count;
+            if at_end && on_end.is_some() && requested_rows.get() != total {
+                requested_rows.set(total);
+                if let Some(handler) = &on_end {
+                    (handler.borrow_mut())();
+                }
+            }
         });
     }
 
@@ -1856,6 +1998,103 @@ mod tests {
             Some("49"),
             "row 47 of the page is the first one rendered after the scroll"
         );
+    }
+
+    #[test]
+    fn arrow_down_past_the_rendered_rows_scrolls_the_next_row_into_view() {
+        let scroll = Signal::new(0.0);
+        let m = mount(
+            |r| {
+                let props = DataGridProps::new(columns(), people(100))
+                    .page_size(100)
+                    .virtualized(20.0, 100.0, scroll);
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        for _ in 0..8 {
+            RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowDown");
+        }
+        assert_eq!(
+            scroll.get(),
+            80.0,
+            "row 8 ends at the bottom of the viewport"
+        );
+        let focused = body_cells(&m)
+            .into_iter()
+            .flatten()
+            .find(|cell| m.renderer.borrow().attr(*cell, "tabindex") == Some("0"))
+            .expect("one cell is in the tab order");
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(first_row_of(&m, focused), "aria-rowindex"),
+            Some("10"),
+            "focus lands on page row 8, which was not rendered before the moves"
+        );
+    }
+
+    #[test]
+    fn scroll_to_show_moves_the_offset_only_when_the_row_is_outside_the_viewport() {
+        let geometry = |scroll| VirtualRows {
+            row_height: 20.0,
+            viewport: 100.0,
+            scroll_top: Signal::new(scroll),
+        };
+        assert_eq!(scroll_to_show(3, &geometry(0.0)), 0.0, "already visible");
+        assert_eq!(
+            scroll_to_show(10, &geometry(0.0)),
+            120.0,
+            "below the viewport"
+        );
+        assert_eq!(
+            scroll_to_show(2, &geometry(100.0)),
+            40.0,
+            "above the viewport"
+        );
+    }
+
+    #[test]
+    fn on_end_runs_once_for_the_rows_shown_and_again_when_the_host_appends() {
+        let feed = RowFeed::new(people(3));
+        let calls = Rc::new(Cell::new(0));
+        let m = mount(
+            {
+                let (feed, calls) = (feed.clone(), Rc::clone(&calls));
+                move |r| {
+                    let count = Rc::clone(&calls);
+                    let props = DataGridProps::new(columns(), Vec::new())
+                        .feed(feed.clone())
+                        .on_end(move || count.set(count.get() + 1));
+                    data_grid(r, props)
+                }
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(calls.get(), 1, "the three rows are the end of the list");
+        feed.append(people(2));
+        assert_eq!(calls.get(), 2, "the grown list has a new end");
+        assert_eq!(rendered_rows(&m).len(), 5);
+    }
+
+    #[test]
+    fn on_end_waits_until_the_last_page_is_shown() {
+        let calls = Rc::new(Cell::new(0));
+        let m = mount(
+            {
+                let calls = Rc::clone(&calls);
+                move |r| {
+                    let count = Rc::clone(&calls);
+                    let props = DataGridProps::new(columns(), people(25))
+                        .page_size(10)
+                        .on_end(move || count.set(count.get() + 1));
+                    data_grid(r, props)
+                }
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(calls.get(), 0, "the first of three pages is not the end");
+        drop(m);
     }
 
     /// The `tr` that holds the cell `cell`.

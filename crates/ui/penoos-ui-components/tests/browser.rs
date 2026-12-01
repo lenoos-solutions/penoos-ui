@@ -303,6 +303,64 @@ fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
 }
 
 #[wasm_bindgen_test]
+fn arrow_down_past_the_rendered_rows_scrolls_and_focuses_the_next_row() {
+    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+
+    let rows: Vec<String> = (0..100).map(|i| format!("Row {i}")).collect();
+    let columns = vec![DataColumn::new("Name", |row: &String| row.clone())];
+    let scroll = Signal::new(0.0);
+    let scroll_for_grid = scroll.clone();
+    let m = mount(
+        move |r| {
+            let props = DataGridProps::new(columns, rows)
+                .page_size(100)
+                .virtualized(20.0, 100.0, scroll_for_grid);
+            data_grid(r, props)
+        },
+        WebRenderer::new().unwrap(),
+    );
+    let page = host("light", "ltr");
+    page.append_child(&m.root).unwrap();
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    let first: HtmlElement = page
+        .query_selector("tbody td")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    first.focus().unwrap();
+
+    let press = |name: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(name);
+        init.set_bubbles(true);
+        let event =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        document
+            .active_element()
+            .expect("a cell has focus")
+            .dispatch_event(&event)
+            .unwrap();
+    };
+    for _ in 0..8 {
+        press("ArrowDown");
+    }
+
+    assert_eq!(
+        scroll.get(),
+        80.0,
+        "row 8 is scrolled to the bottom of the viewport"
+    );
+    let focused = document.active_element().expect("a cell has focus");
+    let row = focused
+        .closest("tr")
+        .unwrap()
+        .expect("the cell is in a row");
+    assert_eq!(row.get_attribute("aria-rowindex").as_deref(), Some("10"));
+}
+
+#[wasm_bindgen_test]
 fn arrow_keys_move_real_focus_between_grid_cells() {
     use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
 
