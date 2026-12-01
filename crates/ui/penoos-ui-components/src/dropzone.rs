@@ -12,22 +12,26 @@
 //! | `max_bytes` | none | Rejects a candidate larger than this. |
 //! | `allowed_types` | none | Rejects a candidate that matches none of these: a MIME type, a wildcard such as `image/*`, or an extension such as `.pdf`. |
 //! | `on_reject` | none | Runs with the [`Rejection`]s of a set of candidates. The rejections are also listed under the dropzone. |
+//! | `on_files` | none | Runs with the files that the user picks or drops, as [`FileInfo`]s. Setting it adds a hidden file input that the activation opens. |
 //!
 //! Accessibility: a `role="button"` that is focusable unless disabled. Enter and Space activate it
 //! like a native button. The file list and the error list sit inside the button, so their text is
-//! read as part of it. Platform step: the browser's file drop and file picker are handled by the
-//! platform layer, which reads `data-accept`, sets `drag_over`, and sets `incoming`.
+//! read as part of it. The browser's file picker and drop are handled here when `on_files` is set,
+//! and `incoming` takes candidates from the host, for example files it has already read.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_reactive::{effect, untrack, Signal};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, create_text, for_each, set_class, set_text,
-    KeyEvent, Prop, Renderer, Shared,
+    add_key_listener, add_listener, add_listener_with, append_child, create_text, for_each,
+    set_class, set_text, FileInfo, KeyEvent, ListenerOptions, Prop, Renderer, Shared,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
+
+/// The handler that receives the files from the picker or a drop.
+type FilesHandler = Rc<RefCell<Box<dyn FnMut(Vec<FileInfo>)>>>;
 
 /// A file offered to a dropzone by the platform layer.
 #[derive(Clone)]
@@ -112,6 +116,7 @@ pub struct DropzoneProps {
     max_bytes: Option<u64>,
     allowed: Vec<String>,
     on_reject: Option<RejectHandler>,
+    on_files: Option<Box<dyn FnMut(Vec<FileInfo>)>>,
 }
 
 impl DropzoneProps {
@@ -128,6 +133,7 @@ impl DropzoneProps {
             max_bytes: None,
             allowed: Vec::new(),
             on_reject: None,
+            on_files: None,
         }
     }
 
@@ -195,6 +201,14 @@ impl DropzoneProps {
         self.on_reject = Some(Box::new(handler));
         self
     }
+
+    /// Runs `handler` with the files that the user picks in the file picker or drops on the
+    /// dropzone. The picker opens when the dropzone is activated, and it accepts the `accept` types.
+    #[must_use]
+    pub fn on_files(mut self, handler: impl FnMut(Vec<FileInfo>) + 'static) -> Self {
+        self.on_files = Some(Box::new(handler));
+        self
+    }
 }
 
 /// Builds a dropzone.
@@ -210,6 +224,7 @@ pub fn dropzone<R: Renderer>(r: &Shared<R>, props: DropzoneProps) -> R::Node {
         max_bytes,
         allowed,
         on_reject,
+        on_files,
     } = props;
     let node = el(
         r,
@@ -237,21 +252,32 @@ pub fn dropzone<R: Renderer>(r: &Shared<R>, props: DropzoneProps) -> R::Node {
     });
 
     let handler = Rc::new(RefCell::new(on_activate.unwrap_or_else(|| Box::new(|| {}))));
-    let by_click = Rc::clone(&handler);
+    let picker =
+        on_files.map(|handler| file_picker(r, &node, accept.as_deref(), handler, is_disabled));
+    let activate: Rc<dyn Fn()> = {
+        let (picker_r, picker) = (Shared::clone(r), picker.clone());
+        Rc::new(move || {
+            run(&handler);
+            if let Some(picker) = &picker {
+                penoos_view::click(&picker_r, picker);
+            }
+        })
+    };
+    let by_click = Rc::clone(&activate);
     add_listener(
         r,
         &node,
         "click",
         Box::new(move || {
             if !untrack(is_disabled) {
-                run(&by_click);
+                by_click();
             }
         }),
     );
     add_key_listener(r, &node, move |event: &KeyEvent| {
         if matches!(event.key.as_str(), "Enter" | " ") && !untrack(is_disabled) {
             event.prevent_default();
-            run(&handler);
+            activate();
         }
     });
 
@@ -355,6 +381,79 @@ fn error_row<R: Renderer>(r: &Shared<R>, errors: Signal<Vec<String>>, index: usi
         set_text(r, node, &message);
     });
     item
+}
+
+/// Adds the browser's file input to the zone and returns it. The input stays hidden, since the
+/// zone's activation opens it. Its `change` event and the zone's drops both pass the files to
+/// `handler`, unless the zone is disabled. The zone allows drops, so the browser does not open a
+/// dropped file itself.
+fn file_picker<R: Renderer>(
+    r: &Shared<R>,
+    zone: &R::Node,
+    accept: Option<&str>,
+    handler: Box<dyn FnMut(Vec<FileInfo>)>,
+    disabled: impl Fn() -> bool + Copy + 'static,
+) -> R::Node {
+    let handler: FilesHandler = Rc::new(RefCell::new(handler));
+    let input = el(
+        r,
+        "input",
+        &[
+            ("type", "file"),
+            ("multiple", ""),
+            ("hidden", ""),
+            ("tabindex", "-1"),
+            ("aria-hidden", "true"),
+        ],
+    );
+    if let Some(types) = accept {
+        penoos_view::set_attribute(r, &input, "accept", types);
+    }
+    // The click that opens the picker comes from the zone. Stopping it here keeps the zone from
+    // activating again.
+    add_listener_with(
+        r,
+        &input,
+        "click",
+        Box::new(|| {}),
+        ListenerOptions {
+            stop_propagation: true,
+            ..ListenerOptions::default()
+        },
+    );
+    let (input_r, input_node, picked_to) = (Shared::clone(r), input.clone(), Rc::clone(&handler));
+    add_listener(
+        r,
+        &input,
+        "change",
+        Box::new(move || {
+            let chosen = penoos_view::files(&input_r, &input_node);
+            run_files(&picked_to, chosen);
+        }),
+    );
+    add_listener_with(
+        r,
+        zone,
+        "dragover",
+        Box::new(|| {}),
+        ListenerOptions {
+            prevent_default: true,
+            ..ListenerOptions::default()
+        },
+    );
+    let dropped_to = handler;
+    penoos_view::add_drop_listener(r, zone, move |dropped| {
+        if !untrack(disabled) {
+            run_files(&dropped_to, dropped);
+        }
+    });
+    append_child(r, zone, &input);
+    input
+}
+
+fn run_files(handler: &FilesHandler, files: Vec<FileInfo>) {
+    let mut call = handler.borrow_mut();
+    call(files);
 }
 
 fn run(handler: &RefCell<Box<dyn FnMut()>>) {
@@ -595,5 +694,62 @@ mod tests {
         assert!(!matches_type("video/*", &png));
         assert!(!matches_type(".pdf", &png));
         assert!(!matches_type("image/jpeg", &png));
+    }
+
+    #[test]
+    fn picker_change_and_a_drop_both_pass_their_files_to_on_files() {
+        let got: Rc<RefCell<Vec<Vec<FileInfo>>>> = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&got);
+        let m = mount(
+            |r| {
+                let props = DropzoneProps::new("Upload")
+                    .accept("image/*")
+                    .on_files(move |files| sink.borrow_mut().push(files));
+                dropzone(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let input = {
+            let r = m.renderer.borrow();
+            let input = *r
+                .children(m.root)
+                .iter()
+                .find(|n| r.tag(**n) == Some("input"))
+                .expect("a file input");
+            assert_eq!(r.attr(input, "type"), Some("file"));
+            assert_eq!(r.attr(input, "accept"), Some("image/*"));
+            assert_eq!(r.attr(input, "hidden"), Some(""));
+            input
+        };
+
+        let photo = FileInfo {
+            name: "photo.png".into(),
+            size: 4,
+            mime: "image/png".into(),
+        };
+        m.renderer
+            .borrow_mut()
+            .set_files(input, vec![photo.clone()]);
+        RecordingRenderer::fire(&m.renderer, input, "change");
+        RecordingRenderer::fire_drop(&m.renderer, m.root, vec![photo.clone()]);
+        assert_eq!(*got.borrow(), vec![vec![photo.clone()], vec![photo]]);
+    }
+
+    #[test]
+    fn a_disabled_dropzone_ignores_drops() {
+        let disabled = Signal::new(true);
+        let got = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&got);
+        let m = mount(
+            |r| {
+                let props = DropzoneProps::new("Upload")
+                    .disabled(disabled)
+                    .on_files(move |_| seen.set(seen.get() + 1));
+                dropzone(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire_drop(&m.renderer, m.root, Vec::new());
+        assert_eq!(got.get(), 0);
     }
 }

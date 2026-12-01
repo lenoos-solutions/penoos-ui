@@ -32,6 +32,7 @@ selected.set(1);
 | `badge` | `BottomNavigationProps::badge(index, count)` | none | A count on item `index`, such as unread messages. The count is announced as "n new". |
 | `icon` | `BottomNavigationProps::icon(index, text)` | none | A decorative glyph before the label of item `index`. It is `aria-hidden`, and the label stays the name. |
 | `hide_when` | `BottomNavigationProps::hide_when(Signal<bool>)` | none | Adds the `hidden` attribute to the bar while the signal is true, for example while the on-screen keyboard is open. |
+| `arrow_keys` | `BottomNavigationProps::arrow_keys()` | off | Opt-in. ArrowLeft and ArrowRight move focus to the previous or next item, wrapping at the ends, and Home and End move it to the first and last items. |
 | `BottomNavigationProps` | `BottomNavigationProps::new(active, items)`, used with `bottom_navigation_with(r, props)` | none | The builder for the options above. `bottom_navigation(r, active, items)` keeps the plain markup. |
 
 ## Variants
@@ -40,7 +41,7 @@ There is one layout: a row of equal buttons. The selected item has the class `is
 
 ## Behavior
 
-- **Keyboard:** each item is a native button in the tab order. Tab moves between items, and Enter or Space selects the focused one. The arrow keys are not handled, because a navigation landmark keeps the tab order.
+- **Keyboard:** each item is a native button in the tab order. Tab moves between items, and Enter or Space selects the focused one. By default the arrow keys are not handled, because a navigation landmark keeps the tab order. With `arrow_keys()`, ArrowLeft and ArrowRight move focus between items, wrapping at the ends, and Home and End move focus to the first and last items. Arrows only move focus, so the selection changes on Enter, Space, or a click.
 - **Pointer and touch:** a click or tap selects the item.
 - **State:** the model is the only source of the selection. Writing it from outside moves the selection in the same frame.
 - **Accessibility:** a `nav` labelled "Bottom navigation". The selected item has `aria-current="page"`, which screen readers announce as the current destination.
@@ -64,8 +65,10 @@ Unit (`src/bottom-navigation.rs`):
 - `badge_reads_as_a_count_with_an_accessible_name`
 - `icon_is_decorative_and_comes_before_the_label`
 - `hide_when_sets_the_hidden_attribute_on_the_bar`
+- `arrow_keys_move_focus_between_items_only_when_enabled`
+- `arrow_keys_are_not_handled_by_default`
 - `status_line_names_the_selected_item`
 
 ## Not yet
 
-- Arrow-key movement between items. Not planned: a navigation bar keeps the tab order.
+None.

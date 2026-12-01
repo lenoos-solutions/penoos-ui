@@ -44,6 +44,7 @@ The platform layer reads `data-accept` on the root to filter the picker and drop
 | `max_bytes` | `u64` (`.max_bytes(..)`) | none | Rejects a file larger than this many bytes. |
 | `allowed_types` | `&[&str]` (`.allowed_types(..)`) | any | Rejects a file that matches none of the types: a MIME type, a wildcard such as `image/*`, or an extension such as `.pdf`. |
 | `on_reject` | `impl FnMut(&[Rejection])` | none | Runs with the rejections of each set that has any. Each `Rejection` has the file `name` and a readable `message`. |
+| `on_files` | `impl FnMut(Vec<FileInfo>)` (`.on_files(..)`) | none | Runs with the files the user picks in the file picker or drops on the area, as `FileInfo` values with `name`, `size`, and `mime`. Setting it adds a hidden file input that the activation opens, and it honors `accept`. A disabled area ignores drops. |
 
 `FileCandidate` has `name`, `size`, `mime`, and an optional `progress` signal. The host creates the candidates, and a candidate's progress signal is copied to its accepted file, so the host can update the bar.
 
@@ -56,7 +57,7 @@ The component has one look. Style the active drop state with the `is-drag-over` 
 - **Keyboard:** the area is focusable (`tabindex="0"`) unless disabled. Enter and Space run the activation handler. Other keys do nothing.
 - **Pointer:** a click runs the activation handler. A disabled area ignores clicks.
 - **Touch:** a tap is a click, so it behaves like a pointer click.
-- **Drag and drop:** platform step. The platform layer handles the browser drop, reads `data-accept`, sets `drag_over`, and sets `incoming` with the files it received. The host also handles the browser's file picker, and calls the activation handler's picker itself.
+- **Drag and drop and picker:** with `on_files`, the browser's file picker and the drop are handled here. Activating the area (click, Enter, or Space) runs `on_activate` and then opens the hidden file input. A drop on the area, and a change in the picker, both pass the files to `on_files`. The area accepts drag-over events so the browser does not open a dropped file itself. `incoming` still takes candidates from the host, for example files it has read on its own.
 - **Validation:** each candidate in `incoming` is checked against `max_bytes` and `allowed_types`. Accepted candidates are appended to `files`. Rejected ones are listed in the error list, one message each, and `on_reject` runs with them. A later set with no rejections clears the list.
 - **File list:** each accepted file shows its name. A `<progress>` element with `max="1"` shows its progress signal, and is hidden for a file without one.
 - **Accessibility:** `role="button"` with an `aria-label` that matches the visible label. Disabled state is announced with `aria-disabled`. The file and error lists sit inside the button. The error list is `role="alert"`, so a rejection is announced.
@@ -75,7 +76,9 @@ Unit (`src/dropzone.rs`):
 - `rejected_candidates_are_reported_and_listed_as_errors`
 - `a_set_without_rejections_clears_the_error_list`
 - `type_patterns_match_wildcards_mime_types_and_extensions`
+- `picker_change_and_a_drop_both_pass_their_files_to_on_files`
+- `a_disabled_dropzone_ignores_drops`
 
 ## Not yet
 
-- Handling the browser's file drop and file picker inside this crate. Both are platform steps, so the host does them and feeds `incoming`.
+None.

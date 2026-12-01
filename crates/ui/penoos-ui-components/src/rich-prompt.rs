@@ -94,7 +94,8 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
     }
 
     add_key_listener(r, &area, move |event: &KeyEvent| {
-        if event.key != "Enter" || event.shift {
+        // An IME composition uses Enter to confirm its text, so the key is left to the input method.
+        if event.key != "Enter" || event.shift || event.composing {
             return;
         }
         // Enter belongs to the prompt, so it never adds a line break, even when it submits nothing.
@@ -169,6 +170,29 @@ mod tests {
         let letter = KeyEvent::new("a");
         RecordingRenderer::fire_key_event(&m.renderer, m.root, &letter);
         assert!(!letter.is_default_prevented());
+    }
+
+    #[test]
+    fn enter_during_ime_composition_is_left_to_the_input_method() {
+        let text = Signal::new("nihon".to_owned());
+        let submitted = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&submitted);
+        let m = mount(
+            |r| {
+                let props = RichPromptProps::new("Message", Model::new(text))
+                    .on_submit(move |text| sink.borrow_mut().push(text.to_owned()));
+                rich_prompt(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let mut composing = KeyEvent::new("Enter");
+        composing.composing = true;
+        RecordingRenderer::fire_key_event(&m.renderer, m.root, &composing);
+        assert!(!composing.is_default_prevented());
+        assert!(submitted.borrow().is_empty());
+
+        press(&m, m.root, "Enter");
+        assert_eq!(*submitted.borrow(), vec!["nihon".to_owned()]);
     }
 
     #[test]

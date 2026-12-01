@@ -24,6 +24,6 @@ pub use errors::{FieldError, ValidationErrors};
 pub use penoos_json::Segment;
 pub use rule::{
     array, boolean, custom, integer, string, ArrayRule, BooleanRule, CustomRule, IntegerRule,
-    Issue, Rule, StringRule,
+    Issue, Rule, RuleKind, StringRule,
 };
-pub use schema::Schema;
+pub use schema::{FieldSpec, Schema};

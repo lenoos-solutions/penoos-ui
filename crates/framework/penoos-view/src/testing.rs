@@ -4,7 +4,9 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{Capability, KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics, Shared};
+use crate::{
+    Capability, FileInfo, KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics, Shared,
+};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,6 +14,7 @@ pub struct RecordedNode(usize);
 
 type Handler = Rc<RefCell<Box<dyn FnMut()>>>;
 type KeyHandler = Rc<RefCell<Box<dyn FnMut(&KeyEvent)>>>;
+type DropHandler = Rc<RefCell<Box<dyn FnMut(Vec<FileInfo>)>>>;
 
 #[derive(Default)]
 struct Record {
@@ -25,6 +28,7 @@ struct Record {
     listeners: Vec<(ListenerId, String, Handler)>,
     options: Vec<(ListenerId, ListenerOptions)>,
     scroll: ScrollMetrics,
+    files: Vec<FileInfo>,
 }
 
 /// Records every node a view creates and lets tests read or trigger them.
@@ -34,6 +38,7 @@ pub struct RecordingRenderer {
     next_listener: u64,
     unsupported: Vec<Capability>,
     key_handlers: Vec<(ListenerId, RecordedNode, KeyHandler)>,
+    drop_handlers: Vec<(ListenerId, RecordedNode, DropHandler)>,
     focused: Option<RecordedNode>,
 }
 
@@ -87,9 +92,32 @@ impl RecordingRenderer {
     }
 
     /// Sets the scroll metrics that a test reads back through [`Renderer::scroll_metrics`], as a
-    /// browser layout would report them.
+    /// browser layout would report them. The horizontal fields are set the same way.
     pub fn set_scroll_metrics(&mut self, node: RecordedNode, metrics: ScrollMetrics) {
         self.nodes[node.0].scroll = metrics;
+    }
+
+    /// Sets the files that a test reads back through [`Renderer::files`], as a file input's list
+    /// would hold them.
+    pub fn set_files(&mut self, node: RecordedNode, files: Vec<FileInfo>) {
+        self.nodes[node.0].files = files;
+    }
+
+    /// Runs the drop handlers on `node` with `files`, and returns how many ran.
+    pub fn fire_drop(shared: &Shared<Self>, node: RecordedNode, files: Vec<FileInfo>) -> usize {
+        let handlers: Vec<DropHandler> = {
+            let renderer = shared.borrow();
+            renderer
+                .drop_handlers
+                .iter()
+                .filter(|(_, target, _)| *target == node)
+                .map(|(_, _, handler)| Rc::clone(handler))
+                .collect()
+        };
+        for handler in &handlers {
+            (handler.borrow_mut())(files.clone());
+        }
+        handlers.len()
     }
 
     /// Returns the children in insertion order.
@@ -309,6 +337,24 @@ impl Renderer for RecordingRenderer {
             node.listeners.retain(|(listener, _, _)| *listener != id);
         }
         self.key_handlers.retain(|(listener, _, _)| *listener != id);
+        self.drop_handlers
+            .retain(|(listener, _, _)| *listener != id);
+    }
+
+    fn files(&self, node: &RecordedNode) -> Vec<FileInfo> {
+        self.nodes[node.0].files.clone()
+    }
+
+    fn add_drop_listener(
+        &mut self,
+        node: &RecordedNode,
+        handler: Box<dyn FnMut(Vec<FileInfo>)>,
+    ) -> ListenerId {
+        let id = ListenerId(self.next_listener);
+        self.next_listener += 1;
+        self.drop_handlers
+            .push((id, *node, Rc::new(RefCell::new(handler))));
+        id
     }
 
     fn scroll_metrics(&self, node: &RecordedNode) -> ScrollMetrics {
@@ -371,6 +417,7 @@ mod tests {
                 top: 0.0,
                 client: 100.0,
                 height: 500.0,
+                ..ScrollMetrics::default()
             },
         );
         r.set_scroll_top(&node, 900.0);
@@ -389,6 +436,7 @@ mod tests {
                 top: 0.0,
                 client: 300.0,
                 height: 120.0,
+                ..ScrollMetrics::default()
             },
         );
         r.set_scroll_top(&node, 50.0);

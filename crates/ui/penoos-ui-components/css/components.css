@@ -412,4 +412,8 @@ nav[aria-label="Bottom navigation"][hidden] { display: none; }
 .penoos-toggle__confirm p { margin: 0; }
 .penoos-toggle__status { inline-size: 100%; margin: 0; }
 .penoos-checkbox-group { display: flex; flex-direction: column; gap: var(--penoos-space-2); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.penoos-dialog-layer { display: contents; }
+.penoos-dialog-layer > .penoos-dialog { position: relative; z-index: var(--penoos-z-modal); }
+.penoos-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--penoos-color-text-primary) 40%, transparent); z-index: var(--penoos-z-modal); }
+.penoos-backdrop[hidden] { display: none; }
 

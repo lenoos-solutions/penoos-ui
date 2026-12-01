@@ -19,11 +19,11 @@ use std::rc::Rc;
 use penoos_platform::Pointer;
 use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{
-    active_element, add_key_listener, focus, focusable_within, same_node, KeyEvent, Prop, Renderer,
-    Shared, Slot,
+    active_element, add_key_listener, add_listener, append_child, focus, focusable_within,
+    same_node, KeyEvent, Prop, Renderer, Shared, Slot,
 };
 
-use crate::util::{bind, bind_attr, el, text_in};
+use crate::util::{bind, bind_attr, el, html_bool, text_in};
 
 /// A close handler shared by the Escape key, the outside press, and the caller.
 pub(crate) type SharedClose = Rc<RefCell<Box<dyn FnMut()>>>;
@@ -94,6 +94,7 @@ pub struct DialogProps<N> {
     on_close: Option<SharedClose>,
     outside: Option<Rc<dyn Pointer<Target = N>>>,
     stack: Option<DialogStack>,
+    backdrop: bool,
 }
 
 impl<N: Clone + 'static> DialogProps<N> {
@@ -106,6 +107,7 @@ impl<N: Clone + 'static> DialogProps<N> {
             on_close: None,
             outside: None,
             stack: None,
+            backdrop: false,
         }
     }
 
@@ -132,6 +134,15 @@ impl<N: Clone + 'static> DialogProps<N> {
         self.stack = Some(stack);
         self
     }
+
+    /// Adds a backdrop: a full-screen layer behind the dialog, shown while it is open. A press on
+    /// the backdrop runs `on_close`, when it is set. The dialog is then returned inside a
+    /// `penoos-dialog-layer` wrapper that holds the backdrop before the dialog.
+    #[must_use]
+    pub fn backdrop(mut self, backdrop: bool) -> Self {
+        self.backdrop = backdrop;
+        self
+    }
 }
 
 /// Builds a dialog.
@@ -143,7 +154,9 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
         on_close,
         outside,
         stack,
+        backdrop,
     } = props;
+    let backdrop_close = on_close.clone();
     let title_id = format!("{id}-title");
     let root = el(
         r,
@@ -189,7 +202,40 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
         }
     }
     trap_tab(r, &root, open);
-    root
+    if backdrop {
+        with_backdrop(r, root, open, backdrop_close)
+    } else {
+        root
+    }
+}
+
+/// Wraps `panel` in a `penoos-dialog-layer` with a backdrop before it. The backdrop is a sibling
+/// that is hidden while `open` is false, and a press on it runs `close`. Dialogs and sheets share
+/// it.
+pub(crate) fn with_backdrop<R: Renderer>(
+    r: &Shared<R>,
+    panel: R::Node,
+    open: Signal<bool>,
+    close: Option<SharedClose>,
+) -> R::Node {
+    let layer = el(r, "div", &[("class", "penoos-dialog-layer")]);
+    let backdrop = el(
+        r,
+        "div",
+        &[("class", "penoos-backdrop"), ("aria-hidden", "true")],
+    );
+    bind_attr(r, &backdrop, "hidden", move || html_bool(!open.get()));
+    if let Some(close) = close {
+        add_listener(
+            r,
+            &backdrop,
+            "click",
+            Box::new(move || (close.borrow_mut())()),
+        );
+    }
+    append_child(r, &layer, &backdrop);
+    append_child(r, &layer, &panel);
+    layer
 }
 
 /// Runs `close` when a press lands outside `node` while `open` is true. The listener is removed
@@ -442,6 +488,37 @@ mod tests {
         );
         RecordingRenderer::fire_key(&m.renderer, m.root, "Escape");
         assert_eq!(closes.get(), 0);
+    }
+
+    #[test]
+    fn backdrop_is_a_hidden_sibling_before_the_dialog_and_a_press_closes_it() {
+        let open = Signal::new(true);
+        let closes = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&closes);
+        let m = mount(
+            |r| {
+                let props = DialogProps::new("dlg", "Title", open)
+                    .on_close(move || seen.set(seen.get() + 1))
+                    .backdrop(true);
+                dialog(r, props, &body())
+            },
+            RecordingRenderer::new(),
+        );
+        let (backdrop, panel) = {
+            let r = m.renderer.borrow();
+            (r.children(m.root)[0], r.children(m.root)[1])
+        };
+        let r = m.renderer.borrow();
+        assert!(crate::util::has_class_attr(&r, backdrop, "penoos-backdrop"));
+        assert_eq!(r.attr(backdrop, "aria-hidden"), Some("true"));
+        assert_eq!(r.attr(panel, "role"), Some("dialog"));
+        drop(r);
+
+        RecordingRenderer::fire(&m.renderer, backdrop, "click");
+        assert_eq!(closes.get(), 1);
+
+        open.set(false);
+        assert!(m.renderer.borrow().attr(backdrop, "hidden").is_some());
     }
 
     #[test]

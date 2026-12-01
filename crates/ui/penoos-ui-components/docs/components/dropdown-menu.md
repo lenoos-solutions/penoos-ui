@@ -53,6 +53,8 @@ let menu = dropdown_menu(
 | `MenuItem::new` | `&str` | required | The visible text of the item. |
 | `.disabled` | `Signal<bool>` | `false` | Reactive. A disabled item ignores clicks and keys, and the keyboard skips it. |
 | `.checkbox` | `Model<bool>` | none | Makes the item a checkbox that toggles the model when activated. |
+| `.radio` | `Model<String>` and `&str` value (`.radio(group, value)`) | none | Makes the item a radio option. It is checked while the group holds its value, and activating it stores the value. Items with one `group` form one radio set. |
+| `.submenu` | `Vec<MenuEntry>` | none | Makes the item open a nested menu of these entries, marked `aria-haspopup` and `aria-expanded`. |
 | `.on_select` | `impl FnMut()` | none | Runs when the item is activated. Selecting any item closes the menu. |
 
 `MenuEntry` is either `Item(MenuItem)` or `Separator`.
@@ -63,11 +65,12 @@ The trigger uses the outline button style. The menu itself has no variants.
 
 ## Behavior
 
-- **Keyboard:** ArrowDown and ArrowUp open the menu on its first or last enabled item. While open, ArrowDown and ArrowUp move through the enabled items and wrap. Home and End jump to the first and last enabled items. A letter moves to the next item that starts with it. Enter and Space activate the active item. Escape and Tab close the menu.
-- **Pointer:** a click on the trigger toggles the menu. A click on an enabled item activates it. A click on a disabled item does nothing.
+- **Keyboard:** ArrowDown and ArrowUp open the menu on its first or last enabled item. While open, ArrowDown and ArrowUp move through the enabled items and wrap. Home and End jump to the first and last enabled items. A letter moves to the next item that starts with it. Enter and Space activate the active item. Escape and Tab close the menu. On a submenu item, ArrowRight, Enter, or Space opens the nested menu with focus on its first item. Inside it, the arrows and letters work as in the parent. ArrowLeft or Escape closes only the nested menu and returns focus to its item, and Enter on a nested item closes the whole menu.
+- **Pointer:** a click on the trigger toggles the menu. A click on an enabled item activates it. A click on a disabled item does nothing. A pointer entering a submenu item opens its nested menu without moving focus.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Enter and Space:** the browser also sends a click to the trigger for these keys. The component drops that click, so activating an item does not reopen the menu.
-- **Accessibility:** the trigger has `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`. The menu is `role="menu"` and names itself with the trigger. Items are `menuitem`, checkbox items are `menuitemcheckbox` with `aria-checked`, and separators are `role="separator"`. The keyboard moves DOM focus to the active item, and focus returns to the trigger when the menu closes. Disabled items carry `aria-disabled`.
+- **Radio items:** a radio item is `menuitemradio` with `aria-checked`. Activating it stores its value in the group, so the other items of the group become unchecked.
+- **Accessibility:** the trigger has `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`. The menu is `role="menu"` and names itself with the trigger. Items are `menuitem`, checkbox items are `menuitemcheckbox` with `aria-checked`, radio items are `menuitemradio` with `aria-checked`, and separators are `role="separator"`. A submenu item has `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`, and its nested menu is labelled by that item. The keyboard moves DOM focus to the active item, and focus returns to the trigger when the menu closes. Disabled items carry `aria-disabled`.
 - `DropdownMenuProps::close_on_outside_press(pointer)`: a press outside closes the menu and returns focus to the trigger. Focus that moves outside closes it without moving focus.
 
 ## Tests
@@ -89,8 +92,14 @@ Unit (`src/dropdown-menu.rs`):
 - `escape_returns_focus_to_trigger`
 - `enter_on_active_item_runs_it_and_returns_focus_to_trigger`
 - `keys_the_menu_owns_are_default_prevented_and_tab_is_not`
+- `radio_items_show_the_group_value_and_select_it`
+- `submenu_item_opens_its_nested_panel_on_arrow_right_and_closes_on_arrow_left`
+- `escape_in_a_submenu_closes_only_the_submenu`
+- `arrows_move_inside_the_submenu_and_enter_chooses_and_closes_everything`
+- `hovering_a_submenu_item_opens_it_without_moving_focus`
+- `clicking_a_nested_item_chooses_it_and_closes_the_whole_menu`
+- `a_disabled_submenu_item_does_not_open`
 
 ## Not yet
 
-- Radio items and nested submenus.
 - Positioning the panel against the viewport edges. Placement is left to CSS.

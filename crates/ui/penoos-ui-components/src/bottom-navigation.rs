@@ -9,8 +9,11 @@
 //! | `hide_when` | none | A `Signal<bool>`. When true the bar gets the `hidden` attribute, for example while the on-screen keyboard is open. |
 //!
 //! Behavior: a click selects an item. The selected item has the `is-active` class. Keyboard: each
-//! item is a native button in the tab order, and Enter or Space selects it. Arrow keys are not
-//! handled, because a navigation landmark keeps the Tab order.
+//! item is a native button in the tab order, and Enter or Space selects it. By default the arrow
+//! keys are not handled, because a navigation landmark keeps the Tab order. With `arrow_keys`,
+//! ArrowLeft and ArrowRight move focus to the previous or next item, wrapping at the ends, and
+//! Home and End move focus to the first and last items. Arrows only move focus; Enter or Space
+//! still selects.
 //!
 //! Accessibility: a `nav` labelled "Bottom navigation". The selected item has
 //! `aria-current="page"`. A polite status line after the items repeats the selected label, for
@@ -20,7 +23,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_listener, append_child, create_text, set_attribute, set_text, Model, Prop, Renderer, Shared,
+    active_element, add_key_listener, add_listener, append_child, create_text, focus, same_node,
+    set_attribute, set_text, KeyEvent, Model, Prop, Renderer, Shared,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -32,6 +36,7 @@ pub struct BottomNavigationProps {
     icons: Vec<Option<String>>,
     badges: Vec<Option<usize>>,
     hide_when: Option<Prop<bool>>,
+    arrow_keys: bool,
 }
 
 impl BottomNavigationProps {
@@ -43,6 +48,7 @@ impl BottomNavigationProps {
             icons: Vec::new(),
             badges: Vec::new(),
             hide_when: None,
+            arrow_keys: false,
         }
     }
 
@@ -73,6 +79,15 @@ impl BottomNavigationProps {
         self.hide_when = Some(Prop::new(hidden));
         self
     }
+
+    /// Lets ArrowLeft and ArrowRight move focus between items, wrapping at the ends, and Home and
+    /// End move it to the first and last items. Without this, the arrow keys do nothing and the
+    /// Tab order is the only way between items.
+    #[must_use]
+    pub fn arrow_keys(mut self) -> Self {
+        self.arrow_keys = true;
+        self
+    }
 }
 
 /// Builds a bottom navigation bar bound to `active`.
@@ -92,11 +107,13 @@ pub fn bottom_navigation_with<R: Renderer>(r: &Shared<R>, props: BottomNavigatio
         icons,
         badges,
         hide_when,
+        arrow_keys,
     } = props;
     let nav = el(r, "nav", &[("aria-label", "Bottom navigation")]);
     if let Some(hidden) = hide_when {
         bind_attr(r, &nav, "hidden", move || html_bool(hidden.get()));
     }
+    let mut buttons: Vec<R::Node> = Vec::with_capacity(items.len());
     for (i, label) in items.iter().enumerate() {
         let item = el(
             r,
@@ -134,6 +151,31 @@ pub fn bottom_navigation_with<R: Renderer>(r: &Shared<R>, props: BottomNavigatio
         });
         add_listener(r, &item, "click", Box::new(move || active.set(i)));
         append_child(r, &nav, &item);
+        buttons.push(item);
+    }
+
+    if arrow_keys {
+        let keys = Shared::clone(r);
+        add_key_listener(r, &nav, move |event: &KeyEvent| {
+            let len = buttons.len();
+            let current = active_element(&keys).and_then(|focused| {
+                buttons
+                    .iter()
+                    .position(|button| same_node(&keys, button, &focused))
+            });
+            let Some(current) = current else {
+                return;
+            };
+            let target = match event.key.as_str() {
+                "ArrowRight" => (current + 1) % len,
+                "ArrowLeft" => (current + len - 1) % len,
+                "Home" => 0,
+                "End" => len - 1,
+                _ => return,
+            };
+            event.prevent_default();
+            focus(&keys, &buttons[target]);
+        });
     }
 
     let labels = Rc::new(items);
@@ -158,7 +200,7 @@ mod tests {
     use super::*;
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{focus, mount, Mounted};
 
     type R = RecordingRenderer;
 
@@ -262,6 +304,46 @@ mod tests {
         assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), None);
         hidden.set(true);
         assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), Some(""));
+    }
+
+    #[test]
+    fn arrow_keys_move_focus_between_items_only_when_enabled() {
+        let active = Model::new(Signal::new(0));
+        let m = mount(
+            |r| {
+                bottom_navigation_with(
+                    r,
+                    BottomNavigationProps::new(active, &["Home", "Search", "Profile"]).arrow_keys(),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let focused = |m: &Mounted<R>| m.renderer.borrow().focused();
+        focus(&m.renderer, &item(&m, 0));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowRight");
+        assert_eq!(focused(&m), Some(item(&m, 1)));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowLeft");
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowLeft");
+        assert_eq!(
+            focused(&m),
+            Some(item(&m, 2)),
+            "ArrowLeft wraps to the last item"
+        );
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Home");
+        assert_eq!(focused(&m), Some(item(&m, 0)));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "End");
+        assert_eq!(focused(&m), Some(item(&m, 2)));
+        assert_eq!(active.get(), 0, "arrows move focus, not the selection");
+    }
+
+    #[test]
+    fn arrow_keys_are_not_handled_by_default() {
+        let (m, _) = fixture(0);
+        focus(&m.renderer, &item(&m, 0));
+        let arrow = KeyEvent::new("ArrowRight");
+        RecordingRenderer::fire_key_event(&m.renderer, m.root, &arrow);
+        assert!(!arrow.is_default_prevented());
+        assert_eq!(m.renderer.borrow().focused(), Some(item(&m, 0)));
     }
 
     #[test]

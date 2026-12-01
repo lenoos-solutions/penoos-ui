@@ -74,5 +74,8 @@ Unit (`src/context-menu.rs`):
 
 ## Not yet
 
-- Radio items and submenus. The item types live in `dropdown-menu.rs`, which this change does not own. The menu needs a radio group on `MenuItem` and a submenu entry there first.
-- Focusing the first item on a pointer open is intentional, not a gap. APG moves focus only for keyboard opens, so a pointer open keeps focus where it was.
+- Radio items and submenus. The shared menu items in `dropdown-menu.rs` now support them, so this menu can use them, but no test here covers that yet.
+
+## Out of scope
+
+- Focusing the first item on a pointer open. This is intentional: APG moves focus only for keyboard opens, so a pointer open keeps focus where it was.

@@ -49,6 +49,7 @@ None. The prompt has one look; it uses the `penoos-textarea` and `penoos-rich-pr
 **Keyboard.**
 
 - Enter is default-prevented, so it never adds a line break, even when it submits nothing.
+- Enter during an IME composition (Japanese or Chinese input) is left alone: the component neither submits nor prevents it, so the input method can confirm its text. The check reads the key event's `composing` flag.
 - Shift+Enter is not handled by the component, so the browser inserts a line break.
 - Other keys are not handled.
 
@@ -76,12 +77,11 @@ Unit tests in `src/rich-prompt.rs`:
 - `submitting_disables_the_prompt_and_blocks_enter`
 - `model_changes_update_the_prompt`
 - `max_length_sets_the_native_limit_and_a_live_count`
+- `enter_during_ime_composition_is_left_to_the_input_method`
 
 ## Not yet
 
-- Ignoring Enter during IME composition (for Japanese or Chinese input). The key event does not carry
-  the composition state yet. The renderer's `KeyEvent` has no composing flag, and adding one is a
-  change to the `penoos-view` crate, so it is left for that update.
+None.
 
 ## Out of scope
 

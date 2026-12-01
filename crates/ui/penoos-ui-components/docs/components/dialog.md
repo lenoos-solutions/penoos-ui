@@ -35,6 +35,7 @@ The parent opens the dialog by setting `open` to `true`. The dialog is hidden wh
 | `open` | `Signal<bool>` (in `new`) | required | Reactive. `true` shows the dialog. `false` hides it with `aria-hidden="true"`. |
 | `on_close` | `impl FnMut()` | none | Runs when Escape is pressed while the dialog is open. Set `open` to `false` in the handler. |
 | `stack` | `DialogStack` (`.stack(..)`) | none | Joins the dialog to a stack shared with the dialogs that can open it. Escape then closes only the innermost dialog of the stack. |
+| `backdrop` | `bool` (`.backdrop(..)`) | `false` | Adds a visual backdrop behind the dialog while it is open. A press on it runs `on_close`. The dialog is then wrapped in a `div.penoos-dialog-layer` that holds the backdrop before the dialog. |
 | body | `&Slot<R>` (passed to `dialog`) | empty | The content below the title, such as text, a form, or buttons. |
 
 ## Variants
@@ -44,7 +45,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 ## Behavior
 
 - **Keyboard:** Escape closes the dialog when it is open. Tab moves between the controls in the body. Tab on the last control goes to the first, and Shift+Tab on the first goes to the last, so focus stays in the dialog. Opening moves focus to the dialog, and closing returns focus to the element that had it before. The trap works while focus is inside the dialog; see below.
-- **Pointer and touch:** the component has no backdrop. A tap outside does not close it unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
+- **Pointer and touch:** with `.backdrop(true)`, a translucent `div.penoos-backdrop` covers the page behind the open dialog, and a press on it runs `on_close`. It is `aria-hidden` and sits before the dialog as a sibling, so it is not part of the dialog's behavior or its accessible name. Without a backdrop, a tap outside does not close the dialog unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
 - With `close_on_outside_press(pointer)`, focus that moves outside the open dialog returns to the dialog, so keyboard users stay inside it.
@@ -63,6 +64,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - `closing_returns_focus_to_the_trigger`
 - `escape_closes_only_the_innermost_dialog_of_a_stack`
 - `closing_a_dialog_opened_from_another_returns_focus_through_the_stack`
+- `backdrop_is_a_hidden_sibling_before_the_dialog_and_a_press_closes_it`
 
 Browser (`tests/browser.rs`):
 
@@ -72,4 +74,4 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- A backdrop, which is a visual layer and not part of the dialog's behavior.
+None.

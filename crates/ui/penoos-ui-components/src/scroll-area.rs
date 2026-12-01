@@ -79,8 +79,8 @@ impl ScrollAreaProps {
     }
 
     /// Binds the tab stop to whether the content overflows the box. The component writes the
-    /// signal after it measures the layout, on build and on each scroll. The measurement covers
-    /// the vertical axis, so a `Horizontal` area keeps the value the host sets.
+    /// signal after it measures the layout, on build and on each scroll. Each axis is measured:
+    /// `Vertical` checks the height, `Horizontal` the width, and `Both` either one.
     #[must_use]
     pub fn overflowing(mut self, overflowing: Signal<bool>) -> Self {
         self.overflowing = Some(overflowing);
@@ -163,16 +163,19 @@ pub fn scroll_area<R: Renderer>(r: &Shared<R>, props: ScrollAreaProps, body: &Sl
         append_child(r, &node, &content);
     }
 
-    let measure: Option<Rc<dyn Fn()>> = match overflowing {
-        Some(flag) if axis != ScrollAxis::Horizontal => {
-            let (r, node) = (Shared::clone(r), node.clone());
-            Some(Rc::new(move || {
-                let metrics = scroll_metrics(&r, &node);
-                flag.set(metrics.height > metrics.client);
-            }))
-        }
-        _ => None,
-    };
+    let measure: Option<Rc<dyn Fn()>> = overflowing.map(|flag| {
+        let (r, node) = (Shared::clone(r), node.clone());
+        Rc::new(move || {
+            let metrics = scroll_metrics(&r, &node);
+            let vertical = metrics.height > metrics.client;
+            let horizontal = metrics.scroll_width > metrics.client_width;
+            flag.set(match axis {
+                ScrollAxis::Both => vertical || horizontal,
+                ScrollAxis::Horizontal => horizontal,
+                ScrollAxis::Vertical => vertical,
+            });
+        }) as Rc<dyn Fn()>
+    });
     if let Some(measure) = &measure {
         let on_build = Rc::clone(measure);
         on_mount(move || on_build());
@@ -294,6 +297,15 @@ mod tests {
             top,
             client,
             height,
+            ..ScrollMetrics::default()
+        }
+    }
+
+    fn sideways(scroll_width: f64, client_width: f64) -> ScrollMetrics {
+        ScrollMetrics {
+            scroll_width,
+            client_width,
+            ..ScrollMetrics::default()
         }
     }
 
@@ -373,17 +385,49 @@ mod tests {
     }
 
     #[test]
-    fn horizontal_area_keeps_the_overflow_value_the_host_sets() {
-        let overflowing = Signal::new(true);
+    fn horizontal_area_measures_the_width_and_ignores_vertical_overflow() {
+        let overflowing = Signal::new(false);
         let m = build(
             ScrollAreaProps::new()
                 .axis(ScrollAxis::Horizontal)
                 .overflowing(overflowing),
             Slot::empty(),
         );
+        m.renderer
+            .borrow_mut()
+            .set_scroll_metrics(m.root, metrics(0.0, 100.0, 900.0));
         m.run_mount_hooks();
+        assert!(
+            !overflowing.get(),
+            "tall content does not overflow a horizontal area"
+        );
+
+        m.renderer
+            .borrow_mut()
+            .set_scroll_metrics(m.root, sideways(640.0, 320.0));
         RecordingRenderer::fire(&m.renderer, m.root, "scroll");
         assert!(overflowing.get());
+        assert_eq!(m.renderer.borrow().attr(m.root, "tabindex"), Some("0"));
+    }
+
+    #[test]
+    fn both_axes_overflow_when_either_axis_does() {
+        let overflowing = Signal::new(false);
+        let m = build(
+            ScrollAreaProps::new().overflowing(overflowing),
+            Slot::empty(),
+        );
+        m.renderer
+            .borrow_mut()
+            .set_scroll_metrics(m.root, sideways(640.0, 320.0));
+        m.run_mount_hooks();
+        assert!(overflowing.get(), "wide content overflows the Both area");
+
+        m.renderer
+            .borrow_mut()
+            .set_scroll_metrics(m.root, metrics(0.0, 100.0, 50.0));
+        RecordingRenderer::fire(&m.renderer, m.root, "scroll");
+        assert!(!overflowing.get());
     }
 
     #[test]

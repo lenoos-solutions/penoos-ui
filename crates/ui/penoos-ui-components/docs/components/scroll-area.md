@@ -46,7 +46,7 @@ The scroll area has one look. Its scrollbar is thin and takes the design tokens'
 
 - **Keyboard:** a focused scroll area scrolls with the arrow keys, Page Up and Page Down, Home, and End. The browser does this, so the component adds no key handler. The area must be focused first, which is why it is a tab stop while it overflows.
 - **Focus:** the area is in the tab order only while `overflowing` is `true`. When the content fits, the area is not a tab stop, so keyboard users do not stop on nothing. Without an `overflowing` signal, the area is always a tab stop.
-- **Measuring:** on build, and on each scroll event, the component reads the scroll position and sizes through the renderer and sets `overflowing` to whether the content is taller than the box.
+- **Measuring:** on build, and on each scroll event, the component reads the scroll position and sizes through the renderer and sets `overflowing`. `Vertical` checks whether the content is taller than the box, `Horizontal` whether it is wider, and `Both` either one.
 - **Scroll events:** a scroll that reaches the end of the content (within 1 px) runs `on_reach_end`. Use it to load the next page of an infinite list.
 - **Scroll to bottom:** the button scrolls the content to its end. It is hidden while the content fits.
 - **Pointer and touch:** the mouse wheel, a trackpad, and a touch drag scroll the content. The component does not handle these.
@@ -69,7 +69,8 @@ Unit (`src/scroll-area.rs`):
 - `axis_and_max_size_set_the_class_and_the_limit`
 - `the_scroll_event_reports_reaching_the_end_only_at_the_bottom`
 - `overflow_is_measured_on_build_and_on_each_scroll`
-- `horizontal_area_keeps_the_overflow_value_the_host_sets`
+- `horizontal_area_measures_the_width_and_ignores_vertical_overflow`
+- `both_axes_overflow_when_either_axis_does`
 - `scroll_to_bottom_button_moves_to_the_end_of_the_content`
 
 Unit (`crates/framework/penoos-view/src/testing.rs`, the recording renderer):
@@ -79,4 +80,4 @@ Unit (`crates/framework/penoos-view/src/testing.rs`, the recording renderer):
 
 ## Not yet
 
-- Measuring overflow on the horizontal axis. The renderer reports the vertical metrics only, so a `Horizontal` area needs the host to set `overflowing`.
+None.

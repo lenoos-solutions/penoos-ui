@@ -41,7 +41,8 @@ pub enum Capability {
     Pointer,
 }
 
-/// The scroll position and the sizes of a scrollable element, in CSS pixels.
+/// The scroll position and the sizes of a scrollable element, in CSS pixels. Backends that
+/// report only the vertical axis leave the horizontal fields at zero.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ScrollMetrics {
     /// How far the content is scrolled from its top edge.
@@ -50,6 +51,23 @@ pub struct ScrollMetrics {
     pub client: f64,
     /// The full height of the content, including the part scrolled out of view.
     pub height: f64,
+    /// How far the content is scrolled from its left edge.
+    pub scroll_left: f64,
+    /// The visible width of the box.
+    pub client_width: f64,
+    /// The full width of the content, including the part scrolled out of view.
+    pub scroll_width: f64,
+}
+
+/// A file that the user picked or dropped, as the backend reports it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FileInfo {
+    /// The file name, such as `photo.png`.
+    pub name: String,
+    /// The size in bytes.
+    pub size: u64,
+    /// The MIME type. It is empty when the browser does not know it.
+    pub mime: String,
 }
 
 /// Identifies one registered event listener, so that it can be removed again.
@@ -84,6 +102,9 @@ pub struct KeyEvent {
     pub alt: bool,
     /// The Meta or Command key was held.
     pub meta: bool,
+    /// The key belongs to an input method composition, such as Enter that confirms Japanese or
+    /// Chinese text. Handlers should leave such a key alone.
+    pub composing: bool,
     prevented: Cell<bool>,
 }
 
@@ -96,6 +117,7 @@ impl KeyEvent {
             ctrl: false,
             alt: false,
             meta: false,
+            composing: false,
             prevented: Cell::new(false),
         }
     }
@@ -208,6 +230,23 @@ pub trait Renderer: 'static {
     /// Sets the scroll position of an element. The backend clamps it to the scrollable range.
     /// Backends without layout ignore the call.
     fn set_scroll_top(&mut self, _node: &Self::Node, _top: f64) {}
+    /// The files chosen in a file input, read from its file list. Other nodes have none.
+    fn files(&self, _node: &Self::Node) -> Vec<FileInfo> {
+        Vec::new()
+    }
+    /// Registers a handler that receives the files dropped on `node`. The backend keeps the
+    /// browser from opening a dropped file itself. Backends without drag and drop never call it.
+    fn add_drop_listener(
+        &mut self,
+        node: &Self::Node,
+        handler: Box<dyn FnMut(Vec<FileInfo>)>,
+    ) -> ListenerId {
+        let _ = handler;
+        self.add_listener(node, "drop", Box::new(|| {}))
+    }
+    /// Clicks `node` as if the user had, so a file input opens its picker. Backends without
+    /// events ignore the call.
+    fn click(&mut self, _node: &Self::Node) {}
 }
 
 /// A renderer shared by a view and the effects that update it.
@@ -404,6 +443,28 @@ pub fn set_scroll_top<R: Renderer>(r: &Shared<R>, node: &R::Node, top: f64) {
     r.borrow_mut().set_scroll_top(node, top);
 }
 
+/// The files chosen in a file input, through the shared renderer.
+pub fn files<R: Renderer>(r: &Shared<R>, node: &R::Node) -> Vec<FileInfo> {
+    r.borrow().files(node)
+}
+
+/// Registers a handler for files dropped on `node`. Like [`add_listener`], it is removed with the
+/// scope.
+pub fn add_drop_listener<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    handler: impl FnMut(Vec<FileInfo>) + 'static,
+) {
+    let id = r.borrow_mut().add_drop_listener(node, Box::new(handler));
+    let r = Rc::clone(r);
+    let _ = penoos_reactive::on_cleanup(move || r.borrow_mut().remove_listener(id));
+}
+
+/// Clicks `node` through the shared renderer.
+pub fn click<R: Renderer>(r: &Shared<R>, node: &R::Node) {
+    r.borrow_mut().click(node);
+}
+
 /// A view that has been built by a renderer.
 pub struct Mounted<R: Renderer> {
     /// The renderer that owns the nodes. Effects keep a clone of it.
@@ -462,9 +523,30 @@ mod tests {
                 top: 0.0,
                 client: 100.0,
                 height: 300.0,
+                ..ScrollMetrics::default()
             },
         );
         set_scroll_top(&r, &node, 150.0);
         assert_eq!(scroll_metrics(&r, &node).top, 150.0);
+    }
+
+    #[test]
+    fn dropped_files_reach_the_drop_handler_and_a_file_input_lists_its_files() {
+        let r: Shared<RecordingRenderer> = Rc::new(RefCell::new(RecordingRenderer::new()));
+        let zone = create_element(&r, "div");
+        let input = create_element(&r, "input");
+        let photo = FileInfo {
+            name: "photo.png".into(),
+            size: 12,
+            mime: "image/png".into(),
+        };
+        r.borrow_mut().set_files(input, vec![photo.clone()]);
+        assert_eq!(files(&r, &input), vec![photo.clone()]);
+
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&seen);
+        add_drop_listener(&r, &zone, move |list| sink.borrow_mut().extend(list));
+        RecordingRenderer::fire_drop(&r, zone, vec![photo.clone()]);
+        assert_eq!(*seen.borrow(), vec![photo]);
     }
 }

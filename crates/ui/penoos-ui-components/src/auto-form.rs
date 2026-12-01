@@ -27,7 +27,7 @@
 use std::rc::Rc;
 
 use penoos_reactive::Signal;
-use penoos_validate::{Segment, ValidationErrors};
+use penoos_validate::{RuleKind, Schema, Segment, ValidationErrors};
 use penoos_view::{
     add_listener, append_child, create_text, for_each, set_text, Model, Renderer, Shared,
 };
@@ -86,6 +86,40 @@ impl<R: Renderer> AutoField<R> {
             read_only: false,
             format_number: None,
         }
+    }
+
+    /// Builds one field per member of `schema`, in order. A text member becomes a text field, a
+    /// number member a number field, and a boolean member a flag. A required member is marked
+    /// required. Members of other kinds, such as arrays and nested schemas, have no control here
+    /// and are skipped. Each field starts empty, with its own value.
+    pub fn from_schema(schema: &Schema) -> Vec<Self> {
+        schema
+            .fields()
+            .into_iter()
+            .filter_map(|spec| {
+                let field = match spec.kind {
+                    RuleKind::Text => Self::text(
+                        &spec.name,
+                        &spec.name,
+                        Model::new(Signal::new(String::new())),
+                    ),
+                    RuleKind::Number => Self::number(
+                        &spec.name,
+                        &spec.name,
+                        Model::new(Signal::new(String::new())),
+                    ),
+                    RuleKind::Bool => {
+                        Self::flag(&spec.name, &spec.name, Model::new(Signal::new(false)))
+                    }
+                    RuleKind::Other => return None,
+                };
+                Some(if spec.required {
+                    field.required()
+                } else {
+                    field
+                })
+            })
+            .collect()
     }
 
     /// A single-line text field bound to `value`.
@@ -660,6 +694,42 @@ mod tests {
         assert_eq!(r.attr(name, "required"), Some(""));
         assert_eq!(r.attr(age, "type"), Some("number"));
         assert_eq!(r.attr(age, "required"), None);
+    }
+
+    #[test]
+    fn fields_from_a_schema_map_text_number_and_bool_members_and_skip_others() {
+        let schema = Schema::new()
+            .required("name", string())
+            .optional("age", penoos_validate::integer())
+            .required("news", penoos_validate::boolean())
+            .optional("tags", array(string()));
+        let m = mount(
+            |r| {
+                auto_form(
+                    r,
+                    AutoFormProps::new("user", AutoField::from_schema(&schema)),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let name = control_with_id(&m, "user-name");
+        let age = control_with_id(&m, "user-age");
+        assert_eq!(r.attr(name, "type"), Some("text"));
+        assert_eq!(r.attr(name, "required"), Some(""));
+        assert_eq!(r.attr(age, "type"), Some("number"));
+        assert_eq!(r.attr(age, "required"), None);
+        drop(r);
+        assert_eq!(
+            with_role(&m, "checkbox").len(),
+            1,
+            "the boolean member is a flag"
+        );
+        assert_eq!(
+            with_tag(&m, "input").len(),
+            2,
+            "the array member has no control"
+        );
     }
 
     #[test]

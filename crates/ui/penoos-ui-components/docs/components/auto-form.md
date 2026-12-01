@@ -65,6 +65,7 @@ Other constructors:
 |-------------|-------------|
 | `AutoField::repeat(name, label, row)` | A list of rows. `row(index)` returns the fields of the row at that index, so the caller can bind each row to its own data. The list starts empty. The add button appends a row, and the remove button drops the last one. Field `name` of row `i` is named `name[i].field`. |
 | `AutoField::custom(name, render)` | A control the caller builds. `render(r)` returns the node, which is placed in the form as it is. |
+| `AutoField::from_schema(&schema)` | Builds one field per member of a `penoos-validate` `Schema`, in order. Text members become text fields, number members number fields, and boolean members flags. Required members are marked required. Arrays and nested schemas have no control here and are skipped. Each field starts with its own empty value. |
 
 ## Variants
 
@@ -81,6 +82,7 @@ Other constructors:
 - **Keyboard:** each control keeps its own keyboard behavior. Radio groups move with the arrow keys, and a select opens with the browser's native control.
 - **Pointer and touch:** each control responds as its underlying component does.
 - **Order:** controls appear in the order of `fields`. The form does not reorder them.
+- **From a schema:** `AutoField::from_schema` maps each member's kind to a control, so the form's layout follows the schema. The values live in the fields' own models and are not returned, so validate the data with the schema and show the messages through `errors`.
 - **Errors:** the form maps each validation error to the field at its path, and updates when the `errors` signal changes. A server message takes precedence over a field's own `error` signal, and the field's own signal shows when there is no server message. Errors whose path matches no field are not shown, so the caller can list them elsewhere.
 - **Accessibility:** every control has a label. A choice group is a `fieldset` with a `legend`. Required and error state are announced by the control they belong to.
 
@@ -108,10 +110,11 @@ Unit (`src/auto-form.rs`):
 - `custom_fields_place_the_node_the_caller_builds`
 - `required_and_error_apply_to_choices_flags_and_long_text`
 - `two_columns_wraps_the_fields_in_a_grid_that_a_container_query_widens`
+- `fields_from_a_schema_map_text_number_and_bool_members_and_skip_others`
 
 ## Not yet
 
-- Building the fields from a schema. The fields are still described by hand. A mapping from a `penoos-validate` schema needs the schema to expose its members and rules. Today `Schema` keeps its members private and its rules type-erased, so the fields cannot be read from it. Exposing that is a change to `penoos-validate`, which this crate does not own.
+None.
 
 ## Out of scope
 

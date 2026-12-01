@@ -19,10 +19,10 @@ pub use history::{follow_popstate, BrowserHistory, PopListener};
 pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
 pub use media::WebMedia;
 
-use js_sys::Function;
-use penoos_view::{KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics};
+use js_sys::{Function, Reflect};
+use penoos_view::{FileInfo, KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics};
 use wasm_bindgen::closure::Closure;
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
     AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlElement, HtmlInputElement,
     HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, Node,
@@ -86,6 +86,33 @@ impl WebRenderer {
 fn element(node: &Node) -> &Element {
     node.dyn_ref::<Element>()
         .expect("attributes and classes apply only to element nodes")
+}
+
+/// Reads a `FileList`-like value (an array of `File`s) into file infos. A missing or
+/// non-list value gives no files.
+fn file_infos(list: &JsValue) -> Vec<FileInfo> {
+    let length = Reflect::get(list, &"length".into())
+        .ok()
+        .and_then(|value| value.as_f64())
+        .unwrap_or(0.0) as u32;
+    (0..length)
+        .filter_map(|index| Reflect::get_u32(list, index).ok())
+        .map(|file| FileInfo {
+            name: string_prop(&file, "name"),
+            size: Reflect::get(&file, &"size".into())
+                .ok()
+                .and_then(|value| value.as_f64())
+                .unwrap_or(0.0) as u64,
+            mime: string_prop(&file, "type"),
+        })
+        .collect()
+}
+
+fn string_prop(value: &JsValue, name: &str) -> String {
+    Reflect::get(value, &name.into())
+        .ok()
+        .and_then(|value| value.as_string())
+        .unwrap_or_default()
 }
 
 impl WebRenderer {
@@ -262,6 +289,7 @@ impl Renderer for WebRenderer {
                     pressed.ctrl = key.ctrl_key();
                     pressed.alt = key.alt_key();
                     pressed.meta = key.meta_key();
+                    pressed.composing = key.is_composing();
                     handler(&pressed);
                     if pressed.is_default_prevented() {
                         event.prevent_default();
@@ -289,11 +317,54 @@ impl Renderer for WebRenderer {
             top: f64::from(element.scroll_top()),
             client: f64::from(element.client_height()),
             height: f64::from(element.scroll_height()),
+            scroll_left: f64::from(element.scroll_left()),
+            client_width: f64::from(element.client_width()),
+            scroll_width: f64::from(element.scroll_width()),
         }
     }
 
     fn set_scroll_top(&mut self, node: &Node, top: f64) {
         element(node).set_scroll_top(top.round() as i32);
+    }
+
+    /// The files of a file input, read from its `files` FileList. `web-sys` gates the FileList
+    /// type behind extra features, so the list is read through `js_sys`.
+    fn files(&self, node: &Node) -> Vec<FileInfo> {
+        let Some(input) = node.dyn_ref::<HtmlInputElement>() else {
+            return Vec::new();
+        };
+        let list: &JsValue = input.as_ref();
+        file_infos(&Reflect::get(list, &"files".into()).unwrap_or(JsValue::UNDEFINED))
+    }
+
+    fn add_drop_listener(
+        &mut self,
+        node: &Node,
+        handler: Box<dyn FnMut(Vec<FileInfo>)>,
+    ) -> ListenerId {
+        let mut handler = handler;
+        self.register(
+            node,
+            "drop",
+            ListenerOptions {
+                prevent_default: true,
+                ..ListenerOptions::default()
+            },
+            Box::new(move |event: &Event| {
+                let event: &JsValue = event.as_ref();
+                let transfer =
+                    Reflect::get(event, &"dataTransfer".into()).unwrap_or(JsValue::UNDEFINED);
+                handler(file_infos(
+                    &Reflect::get(&transfer, &"files".into()).unwrap_or(JsValue::UNDEFINED),
+                ));
+            }),
+        )
+    }
+
+    fn click(&mut self, node: &Node) {
+        if let Some(element) = node.dyn_ref::<HtmlElement>() {
+            element.click();
+        }
     }
 
     fn append_child(&mut self, parent: &Node, child: &Node) {

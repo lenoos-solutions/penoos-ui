@@ -26,7 +26,7 @@ use penoos_view::{
 
 use crate::dialog::{
     close_on_escape, close_on_outside_press, focus_when_opened, keep_focus_inside,
-    return_focus_on_close, trap_tab, SharedClose,
+    return_focus_on_close, trap_tab, with_backdrop, SharedClose,
 };
 use crate::util::{bind, bind_attr, classes, el, html_bool, text_in};
 
@@ -62,6 +62,7 @@ pub struct SheetProps<N = ()> {
     outside: Option<Rc<dyn Pointer<Target = N>>>,
     resize: Option<(Signal<f64>, Rc<dyn Pointer<Target = N>>)>,
     snaps: Vec<f64>,
+    backdrop: bool,
 }
 
 impl<N: Clone + 'static> SheetProps<N> {
@@ -76,6 +77,7 @@ impl<N: Clone + 'static> SheetProps<N> {
             outside: None,
             resize: None,
             snaps: Vec::new(),
+            backdrop: false,
         }
     }
 
@@ -115,6 +117,15 @@ impl<N: Clone + 'static> SheetProps<N> {
     #[must_use]
     pub fn on_close(mut self, handler: impl FnMut() + 'static) -> Self {
         self.on_close = Some(Box::new(handler));
+        self
+    }
+
+    /// Adds a backdrop behind the sheet, shown while it is open. A press on the backdrop runs
+    /// `on_close`, when it is set. The sheet is then returned inside a `penoos-dialog-layer`
+    /// wrapper that holds the backdrop before the sheet.
+    #[must_use]
+    pub fn backdrop(mut self, backdrop: bool) -> Self {
+        self.backdrop = backdrop;
         self
     }
 }
@@ -215,8 +226,10 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
         outside,
         resize,
         snaps,
+        backdrop,
     } = props;
     let on_close: Option<SharedClose> = on_close.map(|close| Rc::new(RefCell::new(close)) as _);
+    let backdrop_close = on_close.clone();
     let title_id = format!("{id}-title");
     let class = classes(["penoos-sheet", side.class()]);
     let root = el(
@@ -255,7 +268,11 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
         }
     }
     trap_tab(r, &root, open);
-    root
+    if backdrop {
+        with_backdrop(r, root, open, backdrop_close)
+    } else {
+        root
+    }
 }
 
 #[cfg(test)]
@@ -532,5 +549,37 @@ mod tests {
         assert_eq!(nearest_snap(&[240.0, 480.0], 300.0), 240.0);
         assert_eq!(nearest_snap(&[240.0, 480.0], 420.0), 480.0);
         assert_eq!(nearest_snap(&[], 300.0), 300.0);
+    }
+
+    #[test]
+    fn backdrop_is_a_hidden_sibling_before_the_sheet_and_a_press_closes_it() {
+        let open = Signal::new(true);
+        let closes = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&closes);
+        let m = mount(
+            |r| {
+                let props = SheetProps::new("side", "Menu", open)
+                    .on_close(move || seen.set(seen.get() + 1))
+                    .backdrop(true);
+                sheet(r, props, &body())
+            },
+            RecordingRenderer::new(),
+        );
+        let (backdrop, panel) = {
+            let r = m.renderer.borrow();
+            (r.children(m.root)[0], r.children(m.root)[1])
+        };
+        {
+            let r = m.renderer.borrow();
+            assert!(crate::util::has_class_attr(&r, backdrop, "penoos-backdrop"));
+            assert_eq!(r.attr(backdrop, "aria-hidden"), Some("true"));
+            assert_eq!(r.attr(panel, "role"), Some("dialog"));
+        }
+
+        RecordingRenderer::fire(&m.renderer, backdrop, "click");
+        assert_eq!(closes.get(), 1);
+
+        open.set(false);
+        assert!(m.renderer.borrow().attr(backdrop, "hidden").is_some());
     }
 }

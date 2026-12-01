@@ -44,10 +44,29 @@ impl fmt::Display for Issue {
     }
 }
 
+/// The kind of value a rule checks. A form builder uses it to choose a control. `Other` covers
+/// rules that have no matching control.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleKind {
+    /// Text, checked by [`string`].
+    Text,
+    /// A whole number, checked by [`integer`].
+    Number,
+    /// A boolean, checked by [`boolean`].
+    Bool,
+    /// Any other rule: arrays, custom checks, and nested schemas.
+    Other,
+}
+
 /// A check on a JSON value. Implement this trait for custom rules.
 pub trait Rule {
     /// Returns every problem with `value`. An empty list means the value passes.
     fn check(&self, value: &Value) -> Vec<Issue>;
+
+    /// The kind of value this rule checks. Custom rules keep the default, `Other`.
+    fn kind(&self) -> RuleKind {
+        RuleKind::Other
+    }
 }
 
 fn type_issue(expected: &'static str) -> Issue {
@@ -86,6 +105,10 @@ impl StringRule {
 }
 
 impl Rule for StringRule {
+    fn kind(&self) -> RuleKind {
+        RuleKind::Text
+    }
+
     fn check(&self, value: &Value) -> Vec<Issue> {
         let Some(text) = value.as_str() else {
             return vec![type_issue("validation.expected_string")];
@@ -144,6 +167,10 @@ impl IntegerRule {
 }
 
 impl Rule for IntegerRule {
+    fn kind(&self) -> RuleKind {
+        RuleKind::Number
+    }
+
     fn check(&self, value: &Value) -> Vec<Issue> {
         let Ok(number) = i64::decode(value) else {
             return vec![type_issue("validation.expected_integer")];
@@ -162,6 +189,10 @@ impl Rule for IntegerRule {
 pub struct BooleanRule;
 
 impl Rule for BooleanRule {
+    fn kind(&self) -> RuleKind {
+        RuleKind::Bool
+    }
+
     fn check(&self, value: &Value) -> Vec<Issue> {
         if value.as_bool().is_some() {
             Vec::new()
