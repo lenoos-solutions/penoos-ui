@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.1      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-12-01 |
 
 This document defines the low-level, typed Rust API for browser and platform capabilities. It is the layer that lets users work with DOM elements, network protocols, storage, JSON, and validation directly, without going through the UI layer.
 
@@ -136,6 +136,17 @@ let result: Result<Valid<UserForm>, ValidationErrors> = schema.validate(&input);
 - Messages are keys, translated by the i18n hook.
 - Errors are addressed by path and returned as a nested tree that mirrors the submitted data (`result.products[3].name.errors`). Each `FieldError` carries `code`, `type`, `field`, and `message`. The client and server share this shape. The full model is in [07](./07-ui-components-and-styling.md) §9.2.
 
+### 3.9 Timers and document keys
+
+Two ports in `penoos-platform` (core layer, std only) give components timers and document-level key presses without a renderer call:
+
+```text
+trait Timers   { fn set_timeout(&self, delay, callback) -> TimerId; fn clear_timeout(&self, id); }
+trait Keyboard { fn listen(&self, handler: FnMut(&KeyPress)) -> KeyListenerId; fn unlisten(&self, id); }
+```
+
+A component receives a port through a prop, not through global state: `toast.auto_dismiss(timers, after)` and `command_palette.shortcut(keyboard)`. `penoos-web-api` implements both over `setTimeout` and the document `keydown` event. `FakeTimers` (virtual time) and `FakeKeyboard` (synthetic presses) in `penoos-platform::fake` drive tests. A key press carries no `prevent_default`, so a listener cannot cancel the browser's default action. Pointer-outside detection is not part of these ports.
+
 ## 4. Error model
 
 Each module defines its own error enum. The facade crate exposes `penoos::Error` with a `From` conversion for each. Every error implements `Display`, `std::error::Error`, and a stable `code()` method for logs and telemetry.
@@ -174,6 +185,7 @@ Register IDs: OQ-WEB-01 and OQ-WEB-02 in [20](./20-decisions-and-open-questions.
 
 | Version | Date       | Change |
 |---------|------------|--------|
+| 0.4.0   | 2026-12-01 | Timers and document keys ports added as prop-injected traits (section 3.9). |
 | 0.3.1   | 2026-11-29 | OQ-WEB-01 decided: concrete typed handles plus a sealed `Element` marker trait (register 20 v0.11.0). |
 | 0.3.0   | 2026-11-28 | Previous revision. |
 

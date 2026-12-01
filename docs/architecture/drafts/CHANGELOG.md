@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.71.0] - 2026-12-01
+
+### Added
+
+- Doc 04 (0.4.0), section 3.9: `Timers` and `Keyboard` ports in `penoos-platform`, injected into components as props. The web adapters live in `penoos-web-api`.
+
 ## [0.70.0] - 2026-11-30
 
 ### Added
