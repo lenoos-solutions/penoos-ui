@@ -9,9 +9,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::{
-    Clock, Drag, DragHandler, KeyListenerId, KeyPress, KeyValueStore, Keyboard, NetError, Network,
-    Pointer, PointerListenerId, PointerPress, PressHandler, Request, Response, StorageError,
-    TimerId, Timers,
+    Clock, Drag, DragHandler, FocusHandler, KeyListenerId, KeyPress, KeyValueStore, Keyboard,
+    NetError, Network, Pointer, PointerListenerId, PointerPress, PressHandler, Request, Response,
+    StorageError, TimerId, Timers,
 };
 
 /// A clock that only moves when told to.
@@ -167,7 +167,11 @@ pub struct FakePointer<T> {
     parents: RefCell<Vec<(T, T)>>,
     listeners: RefCell<Vec<(u64, SharedPressHandler<T>)>>,
     drags: RefCell<Vec<(u64, SharedDragHandler)>>,
+    focuses: RefCell<Vec<(u64, SharedFocusHandler<T>)>>,
 }
+
+/// A focus handler shared between the pointer and the snapshot taken during an event.
+type SharedFocusHandler<T> = Rc<RefCell<FocusHandler<T>>>;
 
 /// A drag handler shared between the pointer and the snapshot taken during an event.
 type SharedDragHandler = Rc<RefCell<DragHandler>>;
@@ -180,6 +184,20 @@ impl<T: Clone + PartialEq + 'static> FakePointer<T> {
             parents: RefCell::new(Vec::new()),
             listeners: RefCell::new(Vec::new()),
             drags: RefCell::new(Vec::new()),
+            focuses: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Delivers a focus move to `target` to every focus listener, as if the test moved focus.
+    pub fn focus_moved_to(&self, target: T) {
+        let snapshot: Vec<_> = self
+            .focuses
+            .borrow()
+            .iter()
+            .map(|(_, handler)| Rc::clone(handler))
+            .collect();
+        for handler in snapshot {
+            (handler.borrow_mut())(&target);
         }
     }
 
@@ -266,11 +284,23 @@ impl<T: Clone + PartialEq + 'static> Pointer for FakePointer<T> {
         PointerListenerId(id)
     }
 
+    fn listen_focus(&self, handler: FocusHandler<T>) -> PointerListenerId {
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        self.focuses
+            .borrow_mut()
+            .push((id, Rc::new(RefCell::new(handler))));
+        PointerListenerId(id)
+    }
+
     fn unlisten(&self, id: PointerListenerId) {
         self.listeners
             .borrow_mut()
             .retain(|(listener, _)| *listener != id.0);
         self.drags
+            .borrow_mut()
+            .retain(|(listener, _)| *listener != id.0);
+        self.focuses
             .borrow_mut()
             .retain(|(listener, _)| *listener != id.0);
     }

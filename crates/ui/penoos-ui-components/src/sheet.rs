@@ -12,10 +12,17 @@
 //! Not yet: focus moves and stays inside the sheet (a focus trap), and focus returns to the
 //! trigger on close. Both need the platform focus API.
 
-use penoos_reactive::Signal;
-use penoos_view::{append_child, Renderer, Shared, Slot};
+use std::cell::RefCell;
+use std::rc::Rc;
 
-use crate::dialog::{close_on_escape, focus_when_opened, return_focus_on_close, trap_tab};
+use penoos_platform::Pointer;
+use penoos_reactive::Signal;
+use penoos_view::{append_child, Prop, Renderer, Shared, Slot};
+
+use crate::dialog::{
+    close_on_escape, close_on_outside_press, focus_when_opened, keep_focus_inside,
+    return_focus_on_close, trap_tab, SharedClose,
+};
 use crate::util::{bind_attr, classes, el, html_bool, text_in};
 
 /// The screen edge a sheet is attached to.
@@ -37,16 +44,17 @@ impl SheetSide {
     }
 }
 
-/// The props of [`sheet`].
-pub struct SheetProps {
+/// The props of [`sheet`]. `N` is the backend's node type; it is inferred from [`sheet`].
+pub struct SheetProps<N = ()> {
     id: String,
     title: String,
     open: Signal<bool>,
     side: SheetSide,
     on_close: Option<Box<dyn FnMut()>>,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl SheetProps {
+impl<N: Clone + 'static> SheetProps<N> {
     /// Props for a sheet with `id`, a `title`, and a reactive `open` state.
     pub fn new(id: &str, title: &str, open: Signal<bool>) -> Self {
         Self {
@@ -55,7 +63,16 @@ impl SheetProps {
             open,
             side: SheetSide::default(),
             on_close: None,
+            outside: None,
         }
+    }
+
+    /// Closes the sheet when a press lands outside it, through the `pointer` port. It needs an
+    /// `on_close` handler. Focus that moves outside the sheet also returns to it.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
+        self
     }
 
     /// Sets the screen edge.
@@ -74,14 +91,16 @@ impl SheetProps {
 }
 
 /// Builds a side sheet.
-pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps, body: &Slot<R>) -> R::Node {
+pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot<R>) -> R::Node {
     let SheetProps {
         id,
         title,
         open,
         side,
         on_close,
+        outside,
     } = props;
+    let on_close: Option<SharedClose> = on_close.map(|close| Rc::new(RefCell::new(close)) as _);
     let title_id = format!("{id}-title");
     let class = classes(["penoos-sheet", side.class()]);
     let root = el(
@@ -105,8 +124,15 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps, body: &Slot<R>) -> R
     bind_attr(r, &root, "hidden", move || html_bool(!open.get()));
     return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
-    if let Some(close) = on_close {
-        close_on_escape(r, &root, open, close);
+    if let Some(close) = &on_close {
+        let close = Rc::clone(close);
+        close_on_escape(r, &root, open, Box::new(move || (close.borrow_mut())()));
+    }
+    if let Some(pointer) = outside {
+        keep_focus_inside(r, &root, Prop::new(open), Rc::clone(&pointer));
+        if let Some(close) = on_close {
+            close_on_outside_press(&root, Prop::new(open), pointer, close);
+        }
     }
     trap_tab(r, &root, open);
     root
@@ -246,5 +272,27 @@ mod tests {
         let closed_escape = KeyEvent::new("Escape");
         RecordingRenderer::fire_key_event(&m.renderer, m.root, &closed_escape);
         assert!(!closed_escape.is_default_prevented());
+    }
+
+    #[test]
+    fn a_press_outside_closes_the_sheet_and_a_press_inside_does_not() {
+        use penoos_platform::fake::FakePointer;
+        use penoos_view::testing::RecordedNode;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = SheetProps::new("s", "Details", open)
+            .on_close(move || open.set(false))
+            .close_on_outside_press(pointer.clone());
+        let m = mount(
+            |r| sheet(r, props, &Slot::new(|r| create_text(r, "body"))),
+            RecordingRenderer::new(),
+        );
+        pointer.press(0.0, 0.0, m.root);
+        assert!(open.get(), "a press inside the sheet keeps it open");
+
+        let outside = m.renderer.borrow_mut().create_element("div");
+        pointer.press(0.0, 0.0, outside);
+        assert!(!open.get());
     }
 }

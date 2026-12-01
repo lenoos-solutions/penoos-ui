@@ -55,7 +55,8 @@ impl<N: Clone + 'static> DialogProps<N> {
     }
 
     /// Closes the dialog when a press lands outside it, through the `pointer` port. It needs an
-    /// `on_close` handler, which should set `open` to false.
+    /// `on_close` handler, which should set `open` to false. Focus that moves outside the dialog
+    /// also returns to the dialog, so keyboard users stay in it.
     #[must_use]
     pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
         self.outside = Some(pointer);
@@ -103,8 +104,11 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
         let close = Rc::clone(close);
         close_on_escape(r, &root, open, Box::new(move || (close.borrow_mut())()));
     }
-    if let (Some(pointer), Some(close)) = (outside, on_close) {
-        close_on_outside_press(&root, Prop::new(open), pointer, close);
+    if let Some(pointer) = outside {
+        keep_focus_inside(r, &root, Prop::new(open), Rc::clone(&pointer));
+        if let Some(close) = on_close {
+            close_on_outside_press(&root, Prop::new(open), pointer, close);
+        }
     }
     trap_tab(r, &root, open);
     root
@@ -123,6 +127,42 @@ pub(crate) fn close_on_outside_press<N: Clone + 'static>(
     let id = pointer.listen(Box::new(move |press| {
         if open.get() && !checker.contains(&container, &press.target) {
             (close.borrow_mut())();
+        }
+    }));
+    let _ = on_cleanup(move || pointer.unlisten(id));
+}
+
+/// Runs `close` when focus moves to a node outside `node` while `open` is true. Menus use it, so
+/// that focus leaving an open menu closes it.
+pub(crate) fn close_on_outside_focus<N: Clone + 'static>(
+    node: &N,
+    open: Prop<bool>,
+    pointer: Rc<dyn Pointer<Target = N>>,
+    close: SharedClose,
+) {
+    let container = node.clone();
+    let checker = Rc::clone(&pointer);
+    let id = pointer.listen_focus(Box::new(move |target| {
+        if open.get() && !checker.contains(&container, target) {
+            (close.borrow_mut())();
+        }
+    }));
+    let _ = on_cleanup(move || pointer.unlisten(id));
+}
+
+/// While `open` is true, focus that moves outside `node` returns to `node`. Modal dialogs and
+/// sheets share it, so a press on the page behind them cannot take keyboard focus out.
+pub(crate) fn keep_focus_inside<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    open: Prop<bool>,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+) {
+    let (handle, container) = (Shared::clone(r), node.clone());
+    let checker = Rc::clone(&pointer);
+    let id = pointer.listen_focus(Box::new(move |target| {
+        if open.get() && !checker.contains(&container, target) {
+            focus(&handle, &container);
         }
     }));
     let _ = on_cleanup(move || pointer.unlisten(id));
@@ -436,5 +476,42 @@ mod tests {
         assert!(!open.get());
         pointer.press(0.0, 0.0, outside);
         assert_eq!(closes.get(), 1, "a closed dialog does not close again");
+    }
+
+    #[test]
+    fn focus_that_moves_outside_an_open_dialog_returns_to_it() {
+        use penoos_platform::fake::FakePointer;
+        use penoos_view::focus;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = DialogProps::new("d", "Title", open)
+            .on_close(|| {})
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| dialog(r, props, &body()), RecordingRenderer::new());
+        let outside = m.renderer.borrow_mut().create_element("button");
+        focus(&m.renderer, &outside);
+
+        pointer.focus_moved_to(outside);
+        assert_eq!(active_element(&m.renderer), Some(m.root));
+    }
+
+    #[test]
+    fn focus_moving_outside_a_popover_closes_it_without_moving_focus() {
+        use penoos_platform::fake::FakePointer;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let m = mount(
+            |r| {
+                let trigger = Slot::new(|r| create_text(r, "trigger"));
+                crate::popover::popover_closing_outside(r, open, &trigger, &body(), pointer.clone())
+            },
+            RecordingRenderer::new(),
+        );
+        let outside = m.renderer.borrow_mut().create_element("button");
+
+        pointer.focus_moved_to(outside);
+        assert!(!open.get());
     }
 }

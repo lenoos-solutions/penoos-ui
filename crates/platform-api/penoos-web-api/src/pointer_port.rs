@@ -3,7 +3,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_platform::{Drag, DragHandler, Pointer, PointerListenerId, PointerPress, PressHandler};
+use penoos_platform::{
+    Drag, DragHandler, FocusHandler, Pointer, PointerListenerId, PointerPress, PressHandler,
+};
 use wasm_bindgen::JsCast;
 use web_sys::{Node, PointerEvent};
 
@@ -11,6 +13,7 @@ use crate::events::Listener;
 
 type Handler = Rc<RefCell<PressHandler<Node>>>;
 type DragShared = Rc<RefCell<DragHandler>>;
+type FocusShared = Rc<RefCell<FocusHandler<Node>>>;
 
 /// A `Pointer` implementation with one `pointerdown` listener on the document.
 ///
@@ -23,6 +26,8 @@ pub struct WebPointer {
     document_listener: RefCell<Option<Listener>>,
     drag_handlers: Rc<RefCell<Vec<(u64, DragShared)>>>,
     drag_listeners: RefCell<Option<(Listener, Listener)>>,
+    focus_handlers: Rc<RefCell<Vec<(u64, FocusShared)>>>,
+    focus_listener: RefCell<Option<Listener>>,
 }
 
 impl WebPointer {
@@ -60,6 +65,30 @@ impl WebPointer {
         if let (Ok(moves), Ok(ends)) = (attach("pointermove", false), attach("pointerup", true)) {
             *self.drag_listeners.borrow_mut() = Some((moves, ends));
         }
+    }
+
+    /// Attaches the document `focusin` listener that feeds the focus handlers.
+    fn install_focus_listener(&self) {
+        let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+            return;
+        };
+        let handlers = Rc::clone(&self.focus_handlers);
+        let attached = Listener::attach(&document, "focusin", move |event| {
+            let Some(target) = event.target().and_then(|t| t.dyn_into::<Node>().ok()) else {
+                return;
+            };
+            let snapshot: Vec<FocusShared> = handlers
+                .borrow()
+                .iter()
+                .map(|(_, handler)| Rc::clone(handler))
+                .collect();
+            for handler in snapshot {
+                if let Ok(mut call) = handler.try_borrow_mut() {
+                    call(&target);
+                }
+            }
+        });
+        *self.focus_listener.borrow_mut() = attached.ok();
     }
 
     /// Creates a pointer with no listeners.
@@ -127,11 +156,26 @@ impl Pointer for WebPointer {
         PointerListenerId(id)
     }
 
+    fn listen_focus(&self, handler: FocusHandler<Node>) -> PointerListenerId {
+        if self.focus_listener.borrow().is_none() {
+            self.install_focus_listener();
+        }
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        self.focus_handlers
+            .borrow_mut()
+            .push((id, Rc::new(RefCell::new(handler))));
+        PointerListenerId(id)
+    }
+
     fn unlisten(&self, id: PointerListenerId) {
         self.handlers
             .borrow_mut()
             .retain(|(listener, _)| *listener != id.0);
         self.drag_handlers
+            .borrow_mut()
+            .retain(|(listener, _)| *listener != id.0);
+        self.focus_handlers
             .borrow_mut()
             .retain(|(listener, _)| *listener != id.0);
     }

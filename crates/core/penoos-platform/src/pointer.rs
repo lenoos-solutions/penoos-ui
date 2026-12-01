@@ -40,6 +40,9 @@ pub enum Drag {
 /// The callback that receives each drag event.
 pub type DragHandler = Box<dyn FnMut(&Drag)>;
 
+/// The callback that receives the node that has just gained focus anywhere in the document.
+pub type FocusHandler<T> = Box<dyn FnMut(&T)>;
+
 /// Identifies a document pointer listener, so that it can be removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PointerListenerId(pub u64);
@@ -57,7 +60,11 @@ pub trait Pointer {
     /// about drags must track the press itself.
     fn listen_drag(&self, handler: DragHandler) -> PointerListenerId;
 
-    /// Removes a listener, press or drag. Removing an unknown id does nothing.
+    /// Adds `handler`, which runs with the node that gains focus anywhere in the document, until
+    /// it is removed. Components use it to close themselves when focus moves outside them.
+    fn listen_focus(&self, handler: FocusHandler<Self::Target>) -> PointerListenerId;
+
+    /// Removes a listener, press, drag, or focus. Removing an unknown id does nothing.
     fn unlisten(&self, id: PointerListenerId);
 
     /// Returns whether `node` is `container` or sits anywhere inside it.

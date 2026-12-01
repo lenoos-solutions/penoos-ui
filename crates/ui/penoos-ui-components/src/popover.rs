@@ -13,12 +13,38 @@
 //! Accessibility: the trigger carries `aria-haspopup="dialog"` and `aria-expanded`, and the panel
 //! is `role="dialog"`. The panel is not modal, so focus is not trapped in it.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use penoos_platform::Pointer;
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_attribute, Renderer, Shared, Slot,
+    add_key_listener, add_listener, append_child, set_attribute, Prop, Renderer, Shared, Slot,
 };
 
+use crate::dialog::{close_on_outside_focus, close_on_outside_press, SharedClose};
 use crate::util::{bind_attr, el, html_bool};
+
+/// Builds a popover that also closes when a press lands outside it, or when focus moves outside
+/// it, through the `pointer` port. Closing an outside press or focus does not move focus.
+pub fn popover_closing_outside<R: Renderer>(
+    r: &Shared<R>,
+    open: Signal<bool>,
+    trigger: &Slot<R>,
+    body: &Slot<R>,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+) -> R::Node {
+    let root = popover(r, open, trigger, body);
+    let close: SharedClose = Rc::new(RefCell::new(Box::new(move || open.set(false))));
+    close_on_outside_focus(
+        &root,
+        Prop::new(open),
+        Rc::clone(&pointer),
+        Rc::clone(&close),
+    );
+    close_on_outside_press(&root, Prop::new(open), pointer, close);
+    root
+}
 
 /// Builds a popover.
 pub fn popover<R: Renderer>(

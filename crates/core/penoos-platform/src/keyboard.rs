@@ -16,6 +16,9 @@ pub struct KeyPress {
     pub alt: bool,
     /// Meta, or Command on macOS, was held.
     pub meta: bool,
+    /// An input method is composing text (for example Japanese or Chinese). Such a key press is
+    /// part of the composition, not a command, so listeners should leave it alone.
+    pub composing: bool,
 }
 
 impl KeyPress {
@@ -27,6 +30,7 @@ impl KeyPress {
             ctrl: false,
             alt: false,
             meta: false,
+            composing: false,
         }
     }
 }

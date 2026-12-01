@@ -44,6 +44,7 @@ impl WebKeyboard {
                 ctrl: key.ctrl_key(),
                 alt: key.alt_key(),
                 meta: key.meta_key(),
+                composing: key.is_composing(),
             };
             let snapshot: Vec<Handler> = handlers
                 .borrow()

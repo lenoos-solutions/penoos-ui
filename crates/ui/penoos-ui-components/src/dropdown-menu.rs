@@ -24,7 +24,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
+use penoos_platform::Pointer;
+use penoos_reactive::{on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, set_class, KeyEvent, Model, Prop, Renderer, Shared,
 };
@@ -85,15 +86,17 @@ impl MenuItem {
     }
 }
 
-/// The props of [`dropdown_menu`].
-pub struct DropdownMenuProps {
+/// The props of [`dropdown_menu`]. `N` is the backend's node type; it is inferred from
+/// [`dropdown_menu`].
+pub struct DropdownMenuProps<N = ()> {
     id: String,
     label: String,
     entries: Vec<MenuEntry>,
     open: Option<Model<bool>>,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl DropdownMenuProps {
+impl<N: Clone + 'static> DropdownMenuProps<N> {
     /// Props for a menu with `id`, a trigger `label`, and its `entries`.
     pub fn new(id: &str, label: &str, entries: Vec<MenuEntry>) -> Self {
         Self {
@@ -101,6 +104,7 @@ impl DropdownMenuProps {
             label: label.to_owned(),
             entries,
             open: None,
+            outside: None,
         }
     }
 
@@ -108,6 +112,14 @@ impl DropdownMenuProps {
     #[must_use]
     pub fn open(mut self, open: Model<bool>) -> Self {
         self.open = Some(open);
+        self
+    }
+
+    /// Closes the menu when a press lands outside it, through the `pointer` port. Focus returns
+    /// to the trigger. Focus that moves outside the menu closes it without moving focus.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
         self
     }
 }
@@ -502,12 +514,13 @@ pub(crate) fn trigger_class() -> String {
 }
 
 /// Builds a dropdown menu.
-pub fn dropdown_menu<R: Renderer>(r: &Shared<R>, props: DropdownMenuProps) -> R::Node {
+pub fn dropdown_menu<R: Renderer>(r: &Shared<R>, props: DropdownMenuProps<R::Node>) -> R::Node {
     let DropdownMenuProps {
         id,
         label,
         entries,
         open,
+        outside,
     } = props;
     let state = MenuState::new(
         Open::from_model(open.unwrap_or_else(|| Model::new(Signal::new(false)))),
@@ -547,8 +560,38 @@ pub fn dropdown_menu<R: Renderer>(r: &Shared<R>, props: DropdownMenuProps) -> R:
     let panel = menu_panel(r, &state, &menu_id, Some(&trigger_id));
     penoos_view::append_child(r, &wrapper, &trigger);
     penoos_view::append_child(r, &wrapper, &panel);
+    if let Some(pointer) = outside {
+        close_on_outside(&wrapper, &state, pointer);
+    }
     add_key_listener(r, &wrapper, move |event| state.key(event));
     wrapper
+}
+
+/// Closes an open menu on a press outside `wrapper`, returning focus to the trigger, and on focus
+/// that moves outside it, without moving focus.
+fn close_on_outside<N: Clone + 'static>(
+    wrapper: &N,
+    state: &MenuState,
+    pointer: Rc<dyn Pointer<Target = N>>,
+) {
+    let (press_state, focus_state) = (state.clone(), state.clone());
+    let (press_open, focus_open) = (state.open.clone(), state.open.clone());
+    let (press_box, focus_box) = (wrapper.clone(), wrapper.clone());
+    let (press_pointer, focus_pointer) = (Rc::clone(&pointer), Rc::clone(&pointer));
+    let press = pointer.listen(Box::new(move |press| {
+        if press_open.is_open() && !press_pointer.contains(&press_box, &press.target) {
+            press_state.dismiss();
+        }
+    }));
+    let focus = pointer.listen_focus(Box::new(move |target| {
+        if focus_open.is_open() && !focus_pointer.contains(&focus_box, target) {
+            focus_state.close();
+        }
+    }));
+    let _ = on_cleanup(move || {
+        pointer.unlisten(press);
+        pointer.unlisten(focus);
+    });
 }
 
 #[cfg(test)]
@@ -823,5 +866,37 @@ mod tests {
         assert!(press(&m, m.root, "Enter"));
         assert!(press(&m, m.root, "ArrowDown"));
         assert!(!press(&m, m.root, "Tab"));
+    }
+
+    #[test]
+    fn a_press_outside_closes_the_menu_and_returns_focus_to_the_trigger() {
+        use penoos_platform::fake::FakePointer;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = DropdownMenuProps::new("m", "Menu", Vec::new())
+            .open(Model::new(open))
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| dropdown_menu(r, props), RecordingRenderer::new());
+        let outside = m.renderer.borrow_mut().create_element("div");
+
+        pointer.press(0.0, 0.0, outside);
+        assert!(!open.get());
+    }
+
+    #[test]
+    fn focus_moving_outside_the_menu_closes_it() {
+        use penoos_platform::fake::FakePointer;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = DropdownMenuProps::new("m", "Menu", Vec::new())
+            .open(Model::new(open))
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| dropdown_menu(r, props), RecordingRenderer::new());
+        let outside = m.renderer.borrow_mut().create_element("button");
+
+        pointer.focus_moved_to(outside);
+        assert!(!open.get());
     }
 }

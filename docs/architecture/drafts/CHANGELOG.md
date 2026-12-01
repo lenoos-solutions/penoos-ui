@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.74.0] - 2026-12-01
+
+### Added
+
+- Doc 04 (0.7.0), section 3.9: `listen_focus` on the Pointer port (document focus-in), and `KeyPress::composing` for IME composition.
+
 ## [0.73.0] - 2026-12-01
 
 ### Added

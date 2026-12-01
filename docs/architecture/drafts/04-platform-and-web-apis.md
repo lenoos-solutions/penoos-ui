@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.0      |
+| Version      | 0.7.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-01 |
 
@@ -145,7 +145,7 @@ trait Timers   { fn set_timeout(&self, delay, callback) -> TimerId; fn clear_tim
 trait Keyboard { fn listen(&self, handler: FnMut(&KeyPress)) -> KeyListenerId; fn unlisten(&self, id); }
 ```
 
-A component receives a port through a prop, not through global state: `toast.auto_dismiss(timers, after)` and `command_palette.shortcut(keyboard)`. `penoos-web-api` implements both over `setTimeout` and the document `keydown` event. `FakeTimers` (virtual time) and `FakeKeyboard` (synthetic presses) in `penoos-platform::fake` drive tests. A key press carries no `prevent_default`, so a listener cannot cancel the browser's default action. A third port, `Pointer`, delivers document presses with their target node. Its `contains(container, node)` method answers whether a press landed inside a component, so the core stays independent of the backend's node type: the trait is generic over `Target`, and the web adapter uses `Node`. `FakePointer` declares containment with `attach`. `listen_drag` reports pointer moves and the release (`Drag::Move`, `Drag::End`) for drags such as column resizing. The web adapter feeds it from the document `pointermove` and `pointerup` events, and a press still starts a drag only where the listener decides to.
+A component receives a port through a prop, not through global state: `toast.auto_dismiss(timers, after)` and `command_palette.shortcut(keyboard)`. `penoos-web-api` implements both over `setTimeout` and the document `keydown` event. `FakeTimers` (virtual time) and `FakeKeyboard` (synthetic presses) in `penoos-platform::fake` drive tests. A key press carries no `prevent_default`, so a listener cannot cancel the browser's default action. A third port, `Pointer`, delivers document presses with their target node. Its `contains(container, node)` method answers whether a press landed inside a component, so the core stays independent of the backend's node type: the trait is generic over `Target`, and the web adapter uses `Node`. `FakePointer` declares containment with `attach`. `listen_drag` reports pointer moves and the release (`Drag::Move`, `Drag::End`) for drags such as column resizing. The web adapter feeds it from the document `pointermove` and `pointerup` events, and a press still starts a drag only where the listener decides to. `listen_focus` reports the node that gains focus anywhere in the document (`focusin`), so dialogs, sheets, and menus can close or keep focus inside when focus moves outside them. `KeyPress` carries `composing`, which is true while an input method is composing text, so a listener can leave an IME key press alone.
 
 ## 4. Error model
 
@@ -185,6 +185,7 @@ Register IDs: OQ-WEB-01 and OQ-WEB-02 in [20](./20-decisions-and-open-questions.
 
 | Version | Date       | Change |
 |---------|------------|--------|
+| 0.7.0   | 2026-12-01 | Focus-in listener (`listen_focus`) on the Pointer port, and `KeyPress::composing` for IME composition. |
 | 0.6.0   | 2026-12-01 | Pointer drag events (`listen_drag`, `Drag::Move` and `Drag::End`) added to the Pointer port (section 3.9). |
 | 0.5.0   | 2026-12-01 | Pointer port added (section 3.9): document presses with a target, and containment for outside-press handling. |
 | 0.4.0   | 2026-12-01 | Timers and document keys ports added as prop-injected traits (section 3.9). |

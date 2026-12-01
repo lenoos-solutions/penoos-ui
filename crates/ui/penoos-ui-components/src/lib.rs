@@ -135,7 +135,7 @@ pub use navigation_menu::{navigation_menu, NavLink, NavigationEntry, NavigationM
 pub use otp_input::{otp_input, OtpInputProps};
 pub use pagination::pagination;
 pub use phone_input::{phone_input, PhoneInputProps};
-pub use popover::popover;
+pub use popover::{popover, popover_closing_outside};
 pub use progress::progress;
 pub use radio_group::{radio_group, RadioOption, RadioProps};
 pub use rich_prompt::{rich_prompt, RichPromptProps};
