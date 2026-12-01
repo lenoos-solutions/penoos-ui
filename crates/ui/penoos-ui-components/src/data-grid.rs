@@ -709,7 +709,9 @@ pub fn data_grid<R: Renderer, T: 'static>(
         effect(move || {
             let _ = revision.get();
             let rows_now = rows.borrow();
-            let matches = matching_rows(&rows_now, &columns, &filter.get());
+            let query = filter.get();
+            let matches = matching_rows(&rows_now, &columns, &query);
+            let found = matches.len();
             let ordered = sorted_positions(&rows_now, &columns, matches, &keys_for_rows());
             let window = page_window(ordered.len(), size.get(), page.get());
             if window.page != page.get() {
@@ -832,11 +834,13 @@ pub fn data_grid<R: Renderer, T: 'static>(
             if restored.is_some() {
                 focus(&r, &cells.borrow()[target.0][target.1]);
             }
-            set_text(
-                &r,
-                &status_text,
-                &format!("Page {} of {}", window.page + 1, window.count),
-            );
+            let page_label = format!("Page {} of {}", window.page + 1, window.count);
+            let status = if query.trim().is_empty() {
+                page_label
+            } else {
+                format!("{page_label}, {found} rows match")
+            };
+            set_text(&r, &status_text, &status);
             set_disabled(&r, &previous, window.page == 0);
             set_disabled(&r, &next, window.page + 1 >= window.count);
         });
@@ -1868,5 +1872,14 @@ mod tests {
         RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowRight");
         RecordingRenderer::fire_key(&m.renderer, m.root, "Enter");
         assert!(editor(&m).is_none());
+    }
+
+    #[test]
+    fn the_status_reports_how_many_rows_a_filter_matches() {
+        let query = Model::new(Signal::new(String::new()));
+        let m = mount_grid(25, Some(query), None);
+        assert!(shows_text(&m, "Page 1 of 3"));
+        query.set("ben".to_owned());
+        assert!(shows_text(&m, "Page 1 of 1, 5 rows match"));
     }
 }

@@ -60,7 +60,7 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 ## Behavior
 
 - **Keyboard:** one cell is in the tab order, and the rest have `tabindex="-1"`. Arrow keys move one cell at a time and stop at the edges. Home and End move to the first and last column of the current row. Moving focus focuses the new cell.
-- **Filter:** typing in the bound query updates the rows at once. The grid returns to the first page when the query changes.
+- **Filter:** typing in the bound query updates the rows at once. The grid returns to the first page when the query changes. While a query is set, the status line reads "Page x of y, n rows match".
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
 - **Multi-column sort:** a click on a sortable header adds its column as the last sort key, then cycles it ascending, descending, and off. Each header's `aria-sort` shows its key's direction, or `none` when it has no key. A "Clear sorts" button empties the keys. Later keys break ties of earlier ones.
 - **Virtualization:** spacer rows hold the height of the rows that are not rendered. The table reports `aria-rowcount` for every row on the page, and each rendered row reports its `aria-rowindex`. Keyboard movement covers the rendered rows only, so an arrow key at the last rendered row does not scroll the grid. Scrolling rebuilds the rendered rows, which moves focus back to the first cell.
@@ -107,6 +107,7 @@ Unit (`src/data-grid.rs`):
 - `enter_edits_a_cell_and_enter_commits_it_through_the_setter`
 - `escape_discards_the_edit_and_does_not_report_it`
 - `enter_on_a_column_that_is_not_editable_opens_no_editor`
+- `the_status_reports_how_many_rows_a_filter_matches`
 - `a_virtualized_grid_renders_only_the_rows_in_view_and_follows_the_scroll`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
@@ -122,4 +123,3 @@ Browser (`tests/browser.rs`):
 - Undo for an edit.
 - Infinite loading. Rows are added as the user scrolls to the end, which needs a callback when the scroll nears the end of the list.
 - Keyboard movement that scrolls the viewport to a row that is not rendered, and keeping focus when the rendered rows change on scroll.
-- Announcing the number of matching rows after a filter change.
