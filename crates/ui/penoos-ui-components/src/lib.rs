@@ -26,6 +26,8 @@
 #![allow(missing_docs)]
 mod accordion;
 mod alert;
+#[path = "auto-form.rs"]
+mod auto_form;
 mod avatar;
 mod badge;
 #[path = "bottom-navigation.rs"]
@@ -98,6 +100,7 @@ mod util;
 
 pub use accordion::{accordion, accordion_group, AccordionMode};
 pub use alert::{alert, alert_dismissible, AlertVariant};
+pub use auto_form::{auto_form, AutoField, AutoFormProps, RADIO_LIMIT};
 pub use avatar::{avatar, AvatarProps, AvatarSize};
 pub use badge::{badge, badge_count, badge_removable, BadgeVariant};
 pub use bottom_navigation::bottom_navigation;

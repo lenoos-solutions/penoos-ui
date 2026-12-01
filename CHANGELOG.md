@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-ui-components`: `auto_form` builds a form from typed field descriptions (`AutoField::text`, `number`, `long_text`, `flag`, `choice`). Choices of four or fewer use a radio group, and more use a select. `InputKind::Number` is added for numeric text fields.
 - `penoos-platform`: `Pointer` port with document presses and `contains`, with `FakePointer`. `penoos-web-api` implements it as `WebPointer`.
 - `penoos-ui-components`: `DialogProps::close_on_outside_press` and `CommandPaletteProps::close_on_outside_press` close the component on a press outside it, through the `Pointer` port.
 - `penoos-pdf-core`: `flate_decode(data, max_out)` decodes FlateDecode (zlib and DEFLATE, all three

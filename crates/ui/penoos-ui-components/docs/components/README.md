@@ -42,6 +42,7 @@ Each component lives in one source file under `src/`, named after the component 
 
 | Component | Page | Source |
 |-----------|------|--------|
+| AutoForm | [auto-form.md](./auto-form.md) | `src/auto-form.rs` |
 | Combobox | [combobox.md](./combobox.md) | `src/combobox.rs` |
 | Date picker | [date-picker.md](./date-picker.md) | `src/date-picker.rs` |
 | Multi-select | [multi-select.md](./multi-select.md) | `src/multi-select.rs` |

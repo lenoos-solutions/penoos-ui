@@ -37,6 +37,8 @@ pub enum InputKind {
     Tel,
     /// A web address.
     Url,
+    /// A number, shown with the browser's numeric input.
+    Number,
 }
 
 impl InputKind {
@@ -48,6 +50,7 @@ impl InputKind {
             Self::Search => "search",
             Self::Tel => "tel",
             Self::Url => "url",
+            Self::Number => "number",
         }
     }
 }

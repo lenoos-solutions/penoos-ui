@@ -35,7 +35,7 @@ let field = text_field(
 | `id` | `&str` (in `TextFieldProps::new`) | required | The input's `id`. The help and error ids derive from it. |
 | `label` | `&str` (in `TextFieldProps::new`) | required | A visible `<label for>`. A field without a label is not possible. |
 | `value` | `Model<String>` (in `TextFieldProps::new`) | required | Typing writes the model, and writing the model updates the input. |
-| `kind` | `InputKind` | `Text` | The input `type`: `Text`, `Email`, `Password`, `Search`, `Tel`, or `Url`. |
+| `kind` | `InputKind` | `Text` | The input `type`: `Text`, `Email`, `Password`, `Search`, `Tel`, `Url`, or `Number`. |
 | `description` | `&str` | none | Help text, linked with `aria-describedby`. |
 | `error` | `Signal<Option<String>>` | none | Reactive. `Some` sets `aria-invalid` and shows the message. `None` clears both. |
 | `required` | none (a method) | off | Sets `required` and `aria-required`. The label shows an asterisk that assistive technology ignores. |

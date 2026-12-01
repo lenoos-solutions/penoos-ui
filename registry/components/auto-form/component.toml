@@ -1,0 +1,8 @@
+[component]
+name="auto-form"
+version="0.1.0"
+description="A form built from typed field descriptions: text, number, long text, checkbox, and radio or select choices."
+deps=["base", "text-field", "textarea", "checkbox", "radio", "select"]
+tokens=["space.3"]
+files=["crates/ui/penoos-ui-components/src/auto-form.rs"]
+a11y="Each control keeps its own label, and a choice group is a fieldset with a legend. Required and error state reach text and number fields."
