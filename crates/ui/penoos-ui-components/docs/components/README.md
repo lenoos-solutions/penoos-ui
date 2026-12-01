@@ -36,6 +36,7 @@ Each component lives in one source file under `src/`, named after the component 
 | Spinner | [spinner.md](./spinner.md) | `src/spinner.rs` |
 | Table | [table.md](./table.md) | `src/table.rs` |
 | Data table | [data-table.md](./data-table.md) | `src/data-table.rs` |
+| Data grid | [data-grid.md](./data-grid.md) | `src/data-grid.rs` |
 | Toast | [toast.md](./toast.md) | `src/toast.rs` |
 
 ## Inputs and selection

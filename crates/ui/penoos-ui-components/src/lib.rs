@@ -45,6 +45,8 @@ mod combobox;
 mod command_palette;
 #[path = "context-menu.rs"]
 mod context_menu;
+#[path = "data-grid.rs"]
+mod data_grid;
 #[path = "data-table.rs"]
 mod data_table;
 #[path = "date-picker.rs"]
@@ -114,6 +116,7 @@ pub use collapsible::collapsible;
 pub use combobox::{combobox, ComboboxProps};
 pub use command_palette::{command_palette, CommandItem, CommandPaletteProps};
 pub use context_menu::{context_menu, ContextMenuProps};
+pub use data_grid::{data_grid, DataGridProps};
 pub use data_table::{data_table, DataColumn, DataTableProps, Sort, SortDirection};
 pub use date_picker::{date_picker, DatePickerProps};
 pub use dialog::{dialog, DialogProps};

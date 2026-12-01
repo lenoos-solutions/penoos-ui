@@ -63,6 +63,16 @@ impl<T: 'static> DataColumn<T> {
         }
     }
 
+    /// The column's header text.
+    pub(crate) fn header(&self) -> &str {
+        &self.header
+    }
+
+    /// The text this column shows for `row`.
+    pub(crate) fn cell_text(&self, row: &T) -> String {
+        (self.cell)(row)
+    }
+
     /// Makes the column sortable by `compare`, which orders two rows ascending.
     #[must_use]
     pub fn sortable(mut self, compare: impl Fn(&T, &T) -> Ordering + 'static) -> Self {

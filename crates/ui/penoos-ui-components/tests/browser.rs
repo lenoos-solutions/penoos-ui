@@ -301,3 +301,69 @@ fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
     press(outside.as_ref());
     assert!(!open.get());
 }
+
+#[wasm_bindgen_test]
+fn arrow_keys_move_real_focus_between_grid_cells() {
+    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+
+    struct Row {
+        name: &'static str,
+        city: &'static str,
+    }
+    let rows = vec![
+        Row {
+            name: "Ann",
+            city: "Paris",
+        },
+        Row {
+            name: "Ben",
+            city: "Tehran",
+        },
+    ];
+    let columns = vec![
+        DataColumn::new("Name", |row: &Row| row.name.to_owned()),
+        DataColumn::new("City", |row: &Row| row.city.to_owned()),
+    ];
+    let m = mount(
+        |r| data_grid(r, DataGridProps::new(columns, rows).caption("People")),
+        WebRenderer::new().unwrap(),
+    );
+    let page = host("light", "ltr");
+    page.append_child(&m.root).unwrap();
+
+    let body_cell = |row: u32, column: u32| -> web_sys::Element {
+        let cells = page.query_selector_all("tbody tr").unwrap();
+        let tr: Element = cells.item(row).unwrap().dyn_into().unwrap();
+        let tds = tr.query_selector_all("td").unwrap();
+        tds.item(column).unwrap().dyn_into().unwrap()
+    };
+    let first = body_cell(0, 0);
+    first.dyn_ref::<HtmlElement>().unwrap().focus().unwrap();
+
+    let key = |name: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(name);
+        init.set_bubbles(true);
+        let event =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        first.dispatch_event(&event).unwrap();
+    };
+    key("ArrowRight");
+    assert!(document()
+        .active_element()
+        .unwrap()
+        .is_same_node(Some(&body_cell(0, 1))));
+    key("ArrowDown");
+    assert!(document()
+        .active_element()
+        .unwrap()
+        .is_same_node(Some(&body_cell(1, 1))));
+    assert_eq!(
+        body_cell(1, 1).get_attribute("tabindex").as_deref(),
+        Some("0")
+    );
+    assert_eq!(
+        body_cell(0, 0).get_attribute("tabindex").as_deref(),
+        Some("-1")
+    );
+}

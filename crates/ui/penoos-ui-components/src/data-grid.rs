@@ -1,0 +1,537 @@
+//! Data grid: a table of typed rows with ARIA grid navigation, a text filter, and pagination.
+//!
+//! | Prop | Default | Notes |
+//! |------|---------|-------|
+//! | `columns` | required | [`DataColumn`]s from the data table: a header and the text of each cell. |
+//! | `rows` | required | Typed rows. |
+//! | `caption` | none | Names the grid for assistive technology. |
+//! | `filter` | empty | A `Model<String>`. Keeps the rows where any cell contains the query, ignoring case. Changing it returns to the first page. |
+//! | `page` | first page | A `Model<usize>`, zero-based. It is clamped to the last page. |
+//! | `page_size` | `10` | Rows per page. Values below 1 are read as 1. |
+//!
+//! Navigation: the grid is `role="grid"` with `row`, `columnheader`, and `gridcell` roles. One
+//! cell is in the tab order (roving `tabindex`). Arrow keys move one cell, Home and End move to the
+//! first and last column of the row, and moves stop at the edges. Moving focus to a cell focuses it.
+//!
+//! Pagination: "Previous page" and "Next page" buttons are disabled at the ends. A status line
+//! reads "Page x of y".
+
+use std::cell::RefCell;
+use std::ops::Range;
+use std::rc::Rc;
+
+use penoos_reactive::{effect, Signal};
+use penoos_view::{
+    add_key_listener, add_listener, append_child, create_text, focus, remove_attribute,
+    remove_child, set_attribute, set_text, KeyEvent, Model, Renderer, Shared,
+};
+
+use crate::data_table::DataColumn;
+use crate::util::{el, text_in};
+
+/// The props of [`data_grid`].
+pub struct DataGridProps<T> {
+    caption: Option<String>,
+    columns: Vec<DataColumn<T>>,
+    rows: Vec<T>,
+    filter: Option<Model<String>>,
+    page: Option<Model<usize>>,
+    page_size: usize,
+}
+
+impl<T: 'static> DataGridProps<T> {
+    /// Props for a grid with `columns` and typed `rows`. It shows 10 rows per page.
+    pub fn new(columns: Vec<DataColumn<T>>, rows: Vec<T>) -> Self {
+        Self {
+            caption: None,
+            columns,
+            rows,
+            filter: None,
+            page: None,
+            page_size: 10,
+        }
+    }
+
+    /// Sets the caption that names the grid.
+    #[must_use]
+    pub fn caption(mut self, caption: &str) -> Self {
+        self.caption = Some(caption.to_owned());
+        self
+    }
+
+    /// Binds the filter query to the parent's model.
+    #[must_use]
+    pub fn filter(mut self, query: Model<String>) -> Self {
+        self.filter = Some(query);
+        self
+    }
+
+    /// Binds the current page, zero-based, to the parent's model.
+    #[must_use]
+    pub fn page(mut self, page: Model<usize>) -> Self {
+        self.page = Some(page);
+        self
+    }
+
+    /// Sets the number of rows per page. Values below 1 are read as 1.
+    #[must_use]
+    pub fn page_size(mut self, size: usize) -> Self {
+        self.page_size = size;
+        self
+    }
+}
+
+/// Which rows of a filtered set a page shows, after the page is clamped to the last page.
+#[derive(Debug, PartialEq, Eq)]
+struct PageWindow {
+    page: usize,
+    count: usize,
+    range: Range<usize>,
+}
+
+/// The positions in `rows` of the rows that match `query`. An empty query matches every row.
+fn matching_rows<T: 'static>(rows: &[T], columns: &[DataColumn<T>], query: &str) -> Vec<usize> {
+    let needle = query.trim().to_lowercase();
+    rows.iter()
+        .enumerate()
+        .filter(|(_, row)| {
+            needle.is_empty()
+                || columns
+                    .iter()
+                    .any(|column| column.cell_text(row).to_lowercase().contains(&needle))
+        })
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// The window of `total` rows that `page` shows, with `page_size` rows per page.
+fn page_window(total: usize, page_size: usize, page: usize) -> PageWindow {
+    let size = page_size.max(1);
+    let count = total.div_ceil(size).max(1);
+    let page = page.min(count - 1);
+    let start = page * size;
+    let end = (start + size).min(total);
+    PageWindow {
+        page,
+        count,
+        range: start..end,
+    }
+}
+
+/// The cell that a navigation key moves to from `current`, or `None` for other keys and for a grid
+/// with no cells. `current` is clamped to the grid first.
+fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Option<(usize, usize)> {
+    if rows == 0 || columns == 0 {
+        return None;
+    }
+    let (row, column) = (current.0.min(rows - 1), current.1.min(columns - 1));
+    match key {
+        "ArrowLeft" => Some((row, column.saturating_sub(1))),
+        "ArrowRight" => Some((row, (column + 1).min(columns - 1))),
+        "ArrowUp" => Some((row.saturating_sub(1), column)),
+        "ArrowDown" => Some(((row + 1).min(rows - 1), column)),
+        "Home" => Some((row, 0)),
+        "End" => Some((row, columns - 1)),
+        _ => None,
+    }
+}
+
+/// Builds a data grid.
+pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>) -> R::Node {
+    let DataGridProps {
+        caption,
+        columns,
+        rows,
+        filter,
+        page,
+        page_size,
+    } = props;
+    let filter = filter.unwrap_or_else(|| Model::new(Signal::new(String::new())));
+    let page = page.unwrap_or_else(|| Model::new(Signal::new(0)));
+    let columns = Rc::new(columns);
+    let rows = Rc::new(rows);
+    let cells: Rc<RefCell<Vec<Vec<R::Node>>>> = Rc::default();
+    let active = Signal::new((0usize, 0usize));
+
+    let root = el(r, "div", &[("class", "penoos-data-grid")]);
+    let table = el(
+        r,
+        "table",
+        &[
+            ("role", "grid"),
+            ("class", "penoos-table penoos-data-grid__table"),
+        ],
+    );
+    if let Some(caption) = &caption {
+        let node = el(r, "caption", &[]);
+        text_in(r, &node, caption);
+        append_child(r, &table, &node);
+    }
+    let head = el(r, "thead", &[]);
+    let head_row = el(r, "tr", &[("role", "row")]);
+    for column in columns.iter() {
+        let th = el(r, "th", &[("role", "columnheader"), ("scope", "col")]);
+        text_in(r, &th, column.header());
+        append_child(r, &head_row, &th);
+    }
+    append_child(r, &head, &head_row);
+    append_child(r, &table, &head);
+    let body = el(r, "tbody", &[]);
+    append_child(r, &table, &body);
+    append_child(r, &root, &table);
+
+    let pager = el(r, "div", &[("class", "penoos-data-grid__pager")]);
+    let previous = el(
+        r,
+        "button",
+        &[("type", "button"), ("aria-label", "Previous page")],
+    );
+    text_in(r, &previous, "Previous");
+    let status = el(
+        r,
+        "span",
+        &[
+            ("class", "penoos-data-grid__status"),
+            ("aria-live", "polite"),
+        ],
+    );
+    let status_text = create_text(r, "");
+    append_child(r, &status, &status_text);
+    let next = el(
+        r,
+        "button",
+        &[("type", "button"), ("aria-label", "Next page")],
+    );
+    text_in(r, &next, "Next");
+    append_child(r, &pager, &previous);
+    append_child(r, &pager, &status);
+    append_child(r, &pager, &next);
+    append_child(r, &root, &pager);
+
+    // A new query starts again on the first page.
+    let query_for_reset = filter;
+    let page_for_reset = page;
+    effect(move || {
+        let _ = query_for_reset.get();
+        page_for_reset.set(0);
+    });
+
+    let rendered: Rc<RefCell<Vec<R::Node>>> = Rc::default();
+    {
+        let (r, body, cells, columns, rows) = (
+            Shared::clone(r),
+            body.clone(),
+            Rc::clone(&cells),
+            Rc::clone(&columns),
+            Rc::clone(&rows),
+        );
+        let (previous, next, status_text, rendered) = (
+            previous.clone(),
+            next.clone(),
+            status_text.clone(),
+            Rc::clone(&rendered),
+        );
+        effect(move || {
+            let matches = matching_rows(&rows, &columns, &filter.get());
+            let window = page_window(matches.len(), page_size, page.get());
+            if window.page != page.get() {
+                page.set(window.page);
+            }
+            for row in rendered.borrow_mut().drain(..) {
+                remove_child(&r, &body, &row);
+            }
+            cells.borrow_mut().clear();
+            for &index in &matches[window.range.clone()] {
+                let tr = el(&r, "tr", &[("role", "row")]);
+                let mut row_cells = Vec::with_capacity(columns.len());
+                for column in columns.iter() {
+                    let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
+                    text_in(&r, &td, &column.cell_text(&rows[index]));
+                    append_child(&r, &tr, &td);
+                    row_cells.push(td);
+                }
+                append_child(&r, &body, &tr);
+                rendered.borrow_mut().push(tr);
+                cells.borrow_mut().push(row_cells);
+            }
+            if let Some(first) = cells.borrow().first().and_then(|row| row.first()) {
+                set_attribute(&r, first, "tabindex", "0");
+            }
+            active.set((0, 0));
+            set_text(
+                &r,
+                &status_text,
+                &format!("Page {} of {}", window.page + 1, window.count),
+            );
+            set_disabled(&r, &previous, window.page == 0);
+            set_disabled(&r, &next, window.page + 1 >= window.count);
+        });
+    }
+
+    add_listener(
+        r,
+        &previous,
+        "click",
+        Box::new(move || page.set(page.get().saturating_sub(1))),
+    );
+    {
+        let (rows, columns) = (Rc::clone(&rows), Rc::clone(&columns));
+        add_listener(
+            r,
+            &next,
+            "click",
+            Box::new(move || {
+                let matches = matching_rows(&rows, &columns, &filter.get());
+                let window = page_window(matches.len(), page_size, page.get());
+                page.set((window.page + 1).min(window.count - 1));
+            }),
+        );
+    }
+
+    let keyed = Shared::clone(r);
+    add_key_listener(r, &root, move |event: &KeyEvent| {
+        let grid = cells.borrow();
+        let (rows, columns) = (grid.len(), grid.first().map_or(0, Vec::len));
+        let current = active.get();
+        let Some(next) = step(current, &event.key, rows, columns) else {
+            return;
+        };
+        event.prevent_default();
+        active.set(next);
+        for (row_index, row) in grid.iter().enumerate() {
+            for (column_index, cell) in row.iter().enumerate() {
+                let tab = if (row_index, column_index) == next {
+                    "0"
+                } else {
+                    "-1"
+                };
+                set_attribute(&keyed, cell, "tabindex", tab);
+            }
+        }
+        focus(&keyed, &grid[next.0][next.1]);
+    });
+
+    root
+}
+
+fn set_disabled<R: Renderer>(r: &Shared<R>, button: &R::Node, disabled: bool) {
+    if disabled {
+        set_attribute(r, button, "disabled", "");
+    } else {
+        remove_attribute(r, button, "disabled");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{mount, Mounted};
+
+    type R = RecordingRenderer;
+
+    struct Person {
+        name: &'static str,
+        city: &'static str,
+    }
+
+    fn people(count: usize) -> Vec<Person> {
+        let names = ["Ann", "Ben", "Cara", "Dev", "Eve"];
+        (0..count)
+            .map(|i| Person {
+                name: names[i % names.len()],
+                city: if i % 2 == 0 { "Paris" } else { "Tehran" },
+            })
+            .collect()
+    }
+
+    fn columns() -> Vec<DataColumn<Person>> {
+        vec![
+            DataColumn::new("Name", |p: &Person| p.name.to_owned()),
+            DataColumn::new("City", |p: &Person| p.city.to_owned()),
+        ]
+    }
+
+    fn mount_grid(
+        count: usize,
+        filter: Option<Model<String>>,
+        page: Option<Model<usize>>,
+    ) -> Mounted<R> {
+        mount(
+            move |r| {
+                let mut props = DataGridProps::new(columns(), people(count)).page_size(10);
+                if let Some(filter) = filter {
+                    props = props.filter(filter);
+                }
+                if let Some(page) = page {
+                    props = props.page(page);
+                }
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    /// The body cells, one inner vector per row, in document order.
+    fn body_cells(m: &Mounted<R>) -> Vec<Vec<RecordedNode>> {
+        let r = m.renderer.borrow();
+        let table = r.children(m.root)[0];
+        let body = *r
+            .children(table)
+            .iter()
+            .find(|n| r.tag(**n) == Some("tbody"))
+            .expect("a tbody");
+        r.children(body)
+            .iter()
+            .map(|row| r.children(*row).to_vec())
+            .collect()
+    }
+
+    fn button(m: &Mounted<R>, label: &str) -> RecordedNode {
+        let r = m.renderer.borrow();
+        let mut pending = vec![m.root];
+        while let Some(node) = pending.pop() {
+            if r.attr(node, "aria-label") == Some(label) {
+                return node;
+            }
+            pending.extend_from_slice(r.children(node));
+        }
+        panic!("no button named {label}");
+    }
+
+    #[test]
+    fn matching_is_case_insensitive_across_columns_and_trims_the_query() {
+        let rows = people(5);
+        let cols = columns();
+        assert_eq!(matching_rows(&rows, &cols, "  ANN "), [0]);
+        assert_eq!(matching_rows(&rows, &cols, "tehran"), [1, 3]);
+        assert_eq!(matching_rows(&rows, &cols, "").len(), 5);
+        assert!(matching_rows(&rows, &cols, "zzz").is_empty());
+    }
+
+    #[test]
+    fn page_window_clamps_the_page_and_handles_an_empty_set() {
+        assert_eq!(
+            page_window(25, 10, 2),
+            PageWindow {
+                page: 2,
+                count: 3,
+                range: 20..25
+            }
+        );
+        assert_eq!(
+            page_window(25, 10, 9),
+            PageWindow {
+                page: 2,
+                count: 3,
+                range: 20..25
+            }
+        );
+        assert_eq!(
+            page_window(0, 10, 4),
+            PageWindow {
+                page: 0,
+                count: 1,
+                range: 0..0
+            }
+        );
+        assert_eq!(page_window(3, 0, 0).range, 0..1, "a zero size reads as one");
+    }
+
+    #[test]
+    fn step_moves_one_cell_and_stops_at_the_edges() {
+        assert_eq!(step((1, 1), "ArrowLeft", 3, 2), Some((1, 0)));
+        assert_eq!(step((1, 0), "ArrowLeft", 3, 2), Some((1, 0)));
+        assert_eq!(step((1, 0), "ArrowRight", 3, 2), Some((1, 1)));
+        assert_eq!(step((0, 0), "ArrowUp", 3, 2), Some((0, 0)));
+        assert_eq!(step((2, 0), "ArrowDown", 3, 2), Some((2, 0)));
+        assert_eq!(step((2, 0), "End", 3, 2), Some((2, 1)));
+        assert_eq!(step((2, 1), "Home", 3, 2), Some((2, 0)));
+        assert_eq!(step((0, 0), "Enter", 3, 2), None);
+        assert_eq!(step((0, 0), "ArrowDown", 0, 2), None);
+    }
+
+    #[test]
+    fn grid_has_grid_row_columnheader_and_gridcell_roles() {
+        let m = mount_grid(3, None, None);
+        let r = m.renderer.borrow();
+        let table = r.children(m.root)[0];
+        assert_eq!(r.attr(table, "role"), Some("grid"));
+        assert_eq!(body_cells(&m).len(), 3);
+        for row in body_cells(&m) {
+            assert_eq!(row.len(), 2);
+            for cell in row {
+                assert_eq!(r.attr(cell, "role"), Some("gridcell"));
+            }
+        }
+    }
+
+    #[test]
+    fn pages_show_their_rows_and_the_buttons_stop_at_the_ends() {
+        let page = Model::new(Signal::new(0));
+        let m = mount_grid(25, None, Some(page));
+        assert_eq!(body_cells(&m).len(), 10);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(button(&m, "Previous page"), "disabled"),
+            Some("")
+        );
+
+        RecordingRenderer::fire(&m.renderer, button(&m, "Next page"), "click");
+        assert_eq!(body_cells(&m).len(), 10);
+        RecordingRenderer::fire(&m.renderer, button(&m, "Next page"), "click");
+        assert_eq!(body_cells(&m).len(), 5);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(button(&m, "Next page"), "disabled"),
+            Some("")
+        );
+        assert_eq!(page.get(), 2);
+    }
+
+    #[test]
+    fn a_filter_keeps_matching_rows_and_returns_to_the_first_page() {
+        let query = Model::new(Signal::new(String::new()));
+        let page = Model::new(Signal::new(0));
+        let m = mount_grid(25, Some(query), Some(page));
+        RecordingRenderer::fire(&m.renderer, button(&m, "Next page"), "click");
+        assert_eq!(page.get(), 1);
+
+        query.set("ben".to_owned());
+        assert_eq!(page.get(), 0, "a new query starts on the first page");
+        let shown = body_cells(&m);
+        assert_eq!(shown.len(), 5);
+        let r = m.renderer.borrow();
+        for row in shown {
+            assert_eq!(r.text(r.children(row[0])[0]), Some("Ben"));
+        }
+    }
+
+    #[test]
+    fn arrow_keys_and_home_end_move_the_active_cell_with_roving_tabindex() {
+        let m = mount_grid(3, None, None);
+        let cells = body_cells(&m);
+        let first = cells[0][0];
+        assert_eq!(m.renderer.borrow().attr(first, "tabindex"), Some("0"));
+        assert_eq!(
+            m.renderer.borrow().attr(cells[0][1], "tabindex"),
+            Some("-1")
+        );
+
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowRight");
+        assert_eq!(m.renderer.borrow().focused(), Some(cells[0][1]));
+        assert_eq!(m.renderer.borrow().attr(cells[0][1], "tabindex"), Some("0"));
+        assert_eq!(m.renderer.borrow().attr(first, "tabindex"), Some("-1"));
+
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowDown");
+        assert_eq!(m.renderer.borrow().focused(), Some(cells[1][1]));
+
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Home");
+        assert_eq!(m.renderer.borrow().focused(), Some(cells[1][0]));
+
+        RecordingRenderer::fire_key(&m.renderer, m.root, "End");
+        assert_eq!(m.renderer.borrow().focused(), Some(cells[1][1]));
+    }
+}

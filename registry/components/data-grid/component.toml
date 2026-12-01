@@ -1,0 +1,8 @@
+[component]
+name="data-grid"
+version="0.1.0"
+description="A grid of typed rows with ARIA grid navigation, a text filter, and pagination."
+deps=["data-table", "base"]
+tokens=["color.border","space.2","space.3"]
+files=["crates/ui/penoos-ui-components/src/data-grid.rs"]
+a11y="role grid with row, columnheader, and gridcell roles. One cell is in the tab order, and arrow, Home, and End keys move between cells. The page status is a polite live region."
