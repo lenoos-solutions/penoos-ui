@@ -27,6 +27,8 @@ use penoos_view::{
 };
 
 use crate::data_table::{active_direction, aria_sort, next_sort, DataColumn, Sort};
+use crate::field::{text_field, InputKind, TextFieldProps};
+use crate::select::{select, SelectOption, SelectProps};
 use crate::util::{el, text_in};
 
 /// The props of [`data_grid`].
@@ -37,6 +39,8 @@ pub struct DataGridProps<T> {
     filter: Option<Model<String>>,
     page: Option<Model<usize>>,
     page_size: usize,
+    page_sizes: Vec<usize>,
+    id: String,
     sort: Option<Model<Option<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
 }
@@ -53,6 +57,8 @@ impl<T: 'static> DataGridProps<T> {
             page_size: 10,
             sort: None,
             selection: None,
+            page_sizes: Vec::new(),
+            id: "data-grid".to_owned(),
         }
     }
 
@@ -96,6 +102,21 @@ impl<T: 'static> DataGridProps<T> {
     #[must_use]
     pub fn page_size(mut self, size: usize) -> Self {
         self.page_size = size;
+        self
+    }
+
+    /// Offers these page sizes in a "Rows per page" select. The first page is shown again when the
+    /// size changes.
+    #[must_use]
+    pub fn page_sizes(mut self, sizes: &[usize]) -> Self {
+        self.page_sizes = sizes.to_vec();
+        self
+    }
+
+    /// Sets the id prefix of the grid's own controls, so two grids on one page do not clash.
+    #[must_use]
+    pub fn id(mut self, id: &str) -> Self {
+        self.id = id.to_owned();
         self
     }
 }
@@ -197,9 +218,12 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         filter,
         page,
         page_size,
+        page_sizes,
+        id,
         sort,
         selection,
     } = props;
+    let size = Signal::new(page_size.max(1));
     let filter = filter.unwrap_or_else(|| Model::new(Signal::new(String::new())));
     let page = page.unwrap_or_else(|| Model::new(Signal::new(0)));
     let sort = sort.unwrap_or_else(|| Model::new(Signal::new(None)));
@@ -304,6 +328,46 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     append_child(r, &pager, &previous);
     append_child(r, &pager, &status);
     append_child(r, &pager, &next);
+    if !page_sizes.is_empty() {
+        let choices = page_sizes
+            .iter()
+            .map(|size| SelectOption::new(&size.to_string(), &size.to_string()))
+            .collect();
+        let chosen = Model::new(Signal::new(size.get().to_string()));
+        let picker = select(
+            r,
+            SelectProps::new(&format!("{id}-page-size"), "Rows per page", chosen).options(choices),
+        );
+        append_child(r, &pager, &picker);
+        effect(move || {
+            if let Ok(wanted) = chosen.get().parse::<usize>() {
+                let wanted = wanted.max(1);
+                if untrack(|| size.get()) != wanted {
+                    size.set(wanted);
+                    page.set(0);
+                }
+            }
+        });
+    }
+    let jump = Model::new(Signal::new(String::new()));
+    let jump_field = text_field(
+        r,
+        TextFieldProps::new(&format!("{id}-jump"), "Page number", jump).kind(InputKind::Number),
+    );
+    append_child(r, &pager, &jump_field);
+    let go = el(r, "button", &[("type", "button")]);
+    text_in(r, &go, "Go");
+    append_child(r, &pager, &go);
+    add_listener(
+        r,
+        &go,
+        "click",
+        Box::new(move || {
+            if let Ok(number) = jump.get().trim().parse::<usize>() {
+                page.set(number.saturating_sub(1));
+            }
+        }),
+    );
     append_child(r, &root, &pager);
 
     // A new query starts again on the first page.
@@ -334,7 +398,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         effect(move || {
             let matches = matching_rows(&rows, &columns, &filter.get());
             let ordered = sorted_positions(&rows, &columns, matches, sort_for_rows.get());
-            let window = page_window(ordered.len(), page_size, page.get());
+            let window = page_window(ordered.len(), size.get(), page.get());
             if window.page != page.get() {
                 page.set(window.page);
             }
@@ -443,7 +507,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
             "click",
             Box::new(move || {
                 let matches = matching_rows(&rows, &columns, &filter.get());
-                let window = page_window(matches.len(), page_size, page.get());
+                let window = page_window(matches.len(), size.get(), page.get());
                 page.set((window.page + 1).min(window.count - 1));
             }),
         );
@@ -893,5 +957,71 @@ mod tests {
             "click",
         );
         assert!(selection.get().is_empty());
+    }
+
+    /// Every node below `m.root`, in no particular order.
+    fn descendants(m: &Mounted<R>, node: RecordedNode) -> Vec<RecordedNode> {
+        let r = m.renderer.borrow();
+        let mut out = Vec::new();
+        let mut pending = r.children(node).to_vec();
+        while let Some(current) = pending.pop() {
+            out.push(current);
+            pending.extend_from_slice(r.children(current));
+        }
+        out
+    }
+
+    /// The first node below the mounted root with `tag` and `id`.
+    fn by_tag_and_id(m: &Mounted<R>, tag: &str, id: &str) -> RecordedNode {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        *nodes
+            .iter()
+            .find(|n| r.tag(**n) == Some(tag) && r.attr(**n, "id") == Some(id))
+            .expect("a control with that tag and id")
+    }
+
+    fn shows_text(m: &Mounted<R>, text: &str) -> bool {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        nodes.iter().any(|n| r.text(*n) == Some(text))
+    }
+
+    #[test]
+    fn page_size_choice_changes_rows_per_page_and_the_first_page_returns() {
+        let m = mount(
+            |r| {
+                let props = DataGridProps::new(columns(), people(25))
+                    .page_sizes(&[5, 10])
+                    .id("people");
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(body_cells(&m).len(), 10);
+        let picker = by_tag_and_id(&m, "select", "people-page-size");
+        m.renderer.borrow_mut().write_value(&picker, "5");
+        RecordingRenderer::fire(&m.renderer, picker, "input");
+        assert_eq!(body_cells(&m).len(), 5);
+        assert!(shows_text(&m, "Page 1 of 5"));
+    }
+
+    #[test]
+    fn jump_to_page_goes_to_the_typed_page_and_clamps_to_the_last() {
+        let m = mount(
+            |r| data_grid(r, DataGridProps::new(columns(), people(25)).id("people")),
+            RecordingRenderer::new(),
+        );
+        let jump = by_tag_and_id(&m, "input", "people-jump");
+        m.renderer.borrow_mut().write_value(&jump, "2");
+        RecordingRenderer::fire(&m.renderer, jump, "input");
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Go"), "click");
+        assert!(shows_text(&m, "Page 2 of 3"));
+
+        m.renderer.borrow_mut().write_value(&jump, "99");
+        RecordingRenderer::fire(&m.renderer, jump, "input");
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Go"), "click");
+        assert!(shows_text(&m, "Page 3 of 3"));
+        assert_eq!(body_cells(&m).len(), 5);
     }
 }

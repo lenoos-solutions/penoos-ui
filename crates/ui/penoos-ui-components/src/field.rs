@@ -67,6 +67,7 @@ pub struct TextFieldProps {
     disabled: Option<Prop<bool>>,
     placeholder: Option<String>,
     autocomplete: Option<String>,
+    read_only: bool,
 }
 
 impl TextFieldProps {
@@ -83,6 +84,7 @@ impl TextFieldProps {
             disabled: None,
             placeholder: None,
             autocomplete: None,
+            read_only: false,
         }
     }
 
@@ -111,6 +113,13 @@ impl TextFieldProps {
     #[must_use]
     pub fn required(mut self) -> Self {
         self.required = true;
+        self
+    }
+
+    /// Makes the value visible and selectable but not editable.
+    #[must_use]
+    pub fn read_only(mut self) -> Self {
+        self.read_only = true;
         self
     }
 
@@ -149,6 +158,7 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
         disabled,
         placeholder,
         autocomplete,
+        read_only,
     } = props;
     let (desc_id, error_id) = (format!("{id}-description"), format!("{id}-error"));
 
@@ -187,6 +197,12 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
     if required {
         set_attribute(r, &input, "required", "");
         set_attribute(r, &input, "aria-required", "true");
+    }
+    if read_only {
+        set_attribute(r, &input, "readonly", "");
+    }
+    if kind == InputKind::Number {
+        set_attribute(r, &input, "inputmode", "decimal");
     }
     bind_attr(r, &input, "disabled", move || {
         html_bool(disabled.is_some_and(|d| d.get()))

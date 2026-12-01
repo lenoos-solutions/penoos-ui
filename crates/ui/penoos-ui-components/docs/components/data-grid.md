@@ -42,6 +42,8 @@ let grid = data_grid(
 | `filter` | `Model<String>`, through `.filter()` | empty | Keeps the rows where any cell contains the query. Matching ignores case and surrounding spaces. A change returns to the first page. |
 | `page` | `Model<usize>`, through `.page()` | first page | The zero-based page. It is clamped to the last page. |
 | `page_size` | `usize`, through `.page_size()` | `10` | Rows per page. A value below 1 is read as 1. |
+| `page_sizes` | `&[usize]`, through `.page_sizes()` | none | Offers these sizes in a "Rows per page" select. Changing the size returns to the first page. |
+| `id` | `&str`, through `.id()` | `data-grid` | The id prefix of the grid's own controls: the page-size select and the page-number field. Set it when two grids share a page. |
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
 | `selection` | `Model<Vec<usize>>`, through `.selection()` | none | Adds a checkbox to each row and a select-all checkbox to the header. The model holds the positions in `rows` of the selected rows, ascending. |
 
@@ -56,6 +58,8 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
+- **Page size:** with `page_sizes`, a "Rows per page" select changes how many rows a page shows. The first page is shown again.
+- **Jump to page:** a "Page number" field and a "Go" button show the page typed in. Numbers past the last page show the last page, and text that is not a number does nothing.
 - **Pointer and touch:** a click on a cell does not move the active cell. Use the arrow keys, or a screen reader's grid navigation.
 - **Accessibility:** the table is `role="grid"` with `row`, `columnheader`, and `gridcell` roles. Column headers are `scope="col"`. The caption names the grid.
 
@@ -78,6 +82,8 @@ Unit (`src/data-grid.rs`):
 - `sorted_positions_orders_ascending_descending_and_leaves_unsortable_columns`
 - `header_click_sorts_then_reverses_and_sets_aria_sort`
 - `row_checkbox_toggles_its_row_in_the_selection`
+- `page_size_choice_changes_rows_per_page_and_the_first_page_returns`
+- `jump_to_page_goes_to_the_typed_page_and_clamps_to_the_last`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
 Browser (`tests/browser.rs`):
@@ -90,5 +96,4 @@ Browser (`tests/browser.rs`):
 - Virtualized rows and infinite loading. Virtualization needs the scroll position and the viewport size, which no port provides yet. All rows on the current page are in the DOM, so a page should stay small.
 - Frozen columns and column resizing. Resizing needs pointer drag, which the pointer port does not report yet.
 - Multi-column sorting. Only one column is sorted at a time.
-- Page-size choices and a "jump to page" control.
 - Announcing the number of matching rows after a filter change.

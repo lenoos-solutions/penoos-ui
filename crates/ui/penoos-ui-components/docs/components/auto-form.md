@@ -60,6 +60,8 @@ Builder methods on a field:
 ## Variants
 
 - **Text** and **number**: the number control uses the browser's numeric input.
+- **Read-only**: `read_only()` on a text or number field shows the value and blocks editing.
+- **Array paths**: a name such as `products[3].name` maps to the validator's path, so the error for item 3 shows on that field.
 - **Section**: a fieldset with a legend. A child `city` in section `address` has the name `address.city`, so its id is `{form id}-address.city` and its error path is `address` then `city`.
 - **Two columns**: `two_columns()` lays the fields out on a two-column grid. Sections span both columns.
 - **Choice**: `RADIO_LIMIT` is 4. A choice with four options or fewer is a radio group in a fieldset, so the legend names the group. A choice with more options is a select.
@@ -88,14 +90,16 @@ Unit (`src/auto-form.rs`):
 - `validation_errors_mark_the_field_at_their_path_and_clear_when_resolved`
 - `section_fields_take_dotted_names_and_show_nested_errors`
 - `two_columns_sets_the_layout_class`
+- `errors_at_array_paths_reach_the_indexed_field`
+- `read_only_fields_keep_their_value_visible_and_are_not_editable`
+- `number_fields_ask_for_a_decimal_keyboard`
 
 ## Not yet
 
 - Building the fields from a schema. The fields are still described by hand. A derive that reads a Rust struct, or a mapping from a `penoos-validate` schema to controls, needs a proc macro, which is a separate project.
 - Running validation on submit. The caller validates and sets the `errors` signal. The form has no submit button and does not block submission while async validation is pending.
-- Array paths such as `products[3].name`. The form maps dotted names only, so a repeated group cannot show errors per item yet.
 - Repeatable `Vec` groups.
 - `required` and `error` on choices, flags, and long text. Those controls take a label only, so their errors are not shown.
-- Read-only fields and a custom control per field.
+- A custom control per field.
 - A two-column breakpoint. The layout is two columns whenever `two_columns()` is set.
-- Number format and `inputmode`. The number field uses `type="number"` and nothing more.
+- Locale number formats. A number field asks for a decimal keyboard, but it does not format the value.

@@ -48,6 +48,7 @@ pub struct AutoField {
     required: bool,
     description: Option<String>,
     error: Option<Signal<Option<String>>>,
+    read_only: bool,
 }
 
 impl AutoField {
@@ -59,6 +60,7 @@ impl AutoField {
             required: false,
             description: None,
             error: None,
+            read_only: false,
         }
     }
 
@@ -116,6 +118,13 @@ impl AutoField {
     #[must_use]
     pub fn error(mut self, error: Signal<Option<String>>) -> Self {
         self.error = Some(error);
+        self
+    }
+
+    /// Shows the value but does not let the user change it. Applies to text and number fields.
+    #[must_use]
+    pub fn read_only(mut self) -> Self {
+        self.read_only = true;
         self
     }
 }
@@ -176,11 +185,25 @@ pub fn auto_form<R: Renderer>(r: &Shared<R>, props: AutoFormProps) -> R::Node {
     root
 }
 
-/// The path of a dotted field name, as the validator reports it.
+/// The path of a field name, as the validator reports it. Dots separate object members, and
+/// brackets hold array indexes, so `products[3].name` is `products`, index 3, then `name`.
 fn path_of(name: &str) -> Vec<Segment> {
-    name.split('.')
-        .map(|part| Segment::Field(part.to_owned()))
-        .collect()
+    let mut path = Vec::new();
+    for part in name.split('.') {
+        let key_end = part.find('[').unwrap_or(part.len());
+        path.push(Segment::Field(part[..key_end].to_owned()));
+        let mut rest = &part[key_end..];
+        while let Some(inner) = rest.strip_prefix('[') {
+            let Some(close) = inner.find(']') else {
+                break;
+            };
+            if let Ok(index) = inner[..close].parse::<usize>() {
+                path.push(Segment::Index(index));
+            }
+            rest = &inner[close + 1..];
+        }
+    }
+    path
 }
 
 /// The first message the validator reports at `name`, if there is one.
@@ -205,12 +228,12 @@ fn build_field<R: Renderer>(
         required,
         description,
         error,
+        read_only,
         ..
     } = field;
     match kind {
-        AutoKind::Text(value) => text_field(
-            r,
-            text_props(
+        AutoKind::Text(value) => {
+            let props = text_props(
                 &id,
                 &label,
                 value,
@@ -218,11 +241,11 @@ fn build_field<R: Renderer>(
                 required,
                 description,
                 message_signal(&name, error, errors),
-            ),
-        ),
-        AutoKind::Number(value) => text_field(
-            r,
-            text_props(
+            );
+            text_field(r, apply_read_only(props, read_only))
+        }
+        AutoKind::Number(value) => {
+            let props = text_props(
                 &id,
                 &label,
                 value,
@@ -230,8 +253,9 @@ fn build_field<R: Renderer>(
                 required,
                 description,
                 message_signal(&name, error, errors),
-            ),
-        ),
+            );
+            text_field(r, apply_read_only(props, read_only))
+        }
         AutoKind::LongText(value) => textarea(r, TextareaProps::new(&id, &label, value)),
         AutoKind::Flag(checked) => {
             let mut props = ToggleProps::new(&id, &label, checked);
@@ -288,6 +312,14 @@ fn section<R: Renderer>(
         append_child(r, &fieldset, &control);
     }
     fieldset
+}
+
+fn apply_read_only(props: TextFieldProps, read_only: bool) -> TextFieldProps {
+    if read_only {
+        props.read_only()
+    } else {
+        props
+    }
 }
 
 fn text_props(
@@ -350,7 +382,7 @@ fn choice<R: Renderer>(
 mod tests {
     use super::*;
     use penoos_json::parse;
-    use penoos_validate::{string, Schema};
+    use penoos_validate::{array, string, Schema};
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
     use penoos_view::{mount, Mounted};
 
@@ -573,5 +605,59 @@ mod tests {
             .unwrap_or_default()
             .to_owned();
         assert!(class.contains("penoos-auto-form--two-columns"), "{class}");
+    }
+
+    #[test]
+    fn errors_at_array_paths_reach_the_indexed_field() {
+        let schema = Schema::new().required(
+            "products",
+            array(Schema::new().required("name", string().min_len(2))),
+        );
+        let name = Model::new(Signal::new(String::new()));
+        let errors = Signal::new(None::<ValidationErrors>);
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::text("products[0].name", "Name", name)];
+                auto_form(r, AutoFormProps::new("cart", fields).errors(errors))
+            },
+            RecordingRenderer::new(),
+        );
+        let input = control_with_id(&m, "cart-products[0].name");
+        errors.set(Some(errors_for(&schema, r#"{"products":[{"name":"x"}]}"#)));
+        assert_eq!(
+            m.renderer.borrow().attr(input, "aria-invalid"),
+            Some("true")
+        );
+    }
+
+    #[test]
+    fn read_only_fields_keep_their_value_visible_and_are_not_editable() {
+        let value = Model::new(Signal::new("INV-1".to_owned()));
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::text("invoice", "Invoice", value).read_only()];
+                auto_form(r, AutoFormProps::new("bill", fields))
+            },
+            RecordingRenderer::new(),
+        );
+        let input = control_with_id(&m, "bill-invoice");
+        assert_eq!(m.renderer.borrow().attr(input, "readonly"), Some(""));
+    }
+
+    #[test]
+    fn number_fields_ask_for_a_decimal_keyboard() {
+        let value = Model::new(Signal::new(String::new()));
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::number("price", "Price", value)];
+                auto_form(r, AutoFormProps::new("shop", fields))
+            },
+            RecordingRenderer::new(),
+        );
+        let input = control_with_id(&m, "shop-price");
+        assert_eq!(
+            m.renderer.borrow().attr(input, "inputmode"),
+            Some("decimal")
+        );
     }
 }
