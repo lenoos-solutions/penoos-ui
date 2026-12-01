@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.72.0] - 2026-12-01
+
+### Added
+
+- Doc 04 (0.5.0), section 3.9: `Pointer` port with document presses and containment. Dialogs and command palettes close on a press outside them through the port.
+
 ## [0.71.0] - 2026-12-01
 
 ### Added
