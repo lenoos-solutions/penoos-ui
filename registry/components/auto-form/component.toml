@@ -1,7 +1,7 @@
 [component]
 name="auto-form"
 version="0.1.0"
-description="A form built from typed field descriptions: text, number, long text, checkbox, and radio or select choices."
+description="A form built from typed field descriptions: text, number, long text, checkbox, radio or select choices, sections, two columns, and validation errors mapped by field path."
 deps=["base", "text-field", "textarea", "checkbox", "radio", "select"]
 tokens=["space.3"]
 files=["crates/ui/penoos-ui-components/src/auto-form.rs"]

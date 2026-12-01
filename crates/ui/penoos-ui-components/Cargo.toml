@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dependencies]
 penoos-platform = { path = "../../core/penoos-platform", version = "0.1.0" }
+penoos-validate = { path = "../../platform-api/penoos-validate", version = "0.1.0" }
+penoos-json = { path = "../../platform-api/penoos-json", version = "0.1.0" }
 penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
 penoos-view = { path = "../../framework/penoos-view", version = "0.1.0" }
 

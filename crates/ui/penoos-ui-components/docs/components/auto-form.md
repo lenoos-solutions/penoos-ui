@@ -35,6 +35,8 @@ let form = auto_form(r, AutoFormProps::new("profile", fields));
 |------|------|---------|-------------|
 | `id` | `&str` (argument to `AutoFormProps::new`) | required | The form id. Each control's id is the form id, a dash, and the field name. |
 | `fields` | `Vec<AutoField>` (argument to `AutoFormProps::new`) | required | The fields, in display order. |
+| `errors` | `Signal<Option<ValidationErrors>>`, through `.errors()` | none | Validation errors from `penoos-validate`, a schema or the server. Each text and number field shows the first message at its path. `None` clears them. |
+| `two_columns` | `bool`, through `.two_columns()` | `false` | Lays the fields out in two columns. Sections take the full width. |
 
 Each field is built with one constructor. Every constructor takes the field `name` and a `label`.
 
@@ -45,6 +47,7 @@ Each field is built with one constructor. Every constructor takes the field `nam
 | `AutoField::long_text(name, label, value)` | `Model<String>` | Textarea. |
 | `AutoField::flag(name, label, checked)` | `Model<bool>` | Checkbox. |
 | `AutoField::choice(name, label, value, options)` | `Model<String>` and `&[(value, label)]` | Radio group in a fieldset, for [`RADIO_LIMIT`](#variants) options or fewer. More options use a select. |
+| `AutoField::section(name, label, fields)` | a list of fields | A `fieldset` with a legend. Each child's name gains the section name as a prefix. |
 
 Builder methods on a field:
 
@@ -57,6 +60,8 @@ Builder methods on a field:
 ## Variants
 
 - **Text** and **number**: the number control uses the browser's numeric input.
+- **Section**: a fieldset with a legend. A child `city` in section `address` has the name `address.city`, so its id is `{form id}-address.city` and its error path is `address` then `city`.
+- **Two columns**: `two_columns()` lays the fields out on a two-column grid. Sections span both columns.
 - **Choice**: `RADIO_LIMIT` is 4. A choice with four options or fewer is a radio group in a fieldset, so the legend names the group. A choice with more options is a select.
 
 ## Behavior
@@ -64,6 +69,7 @@ Builder methods on a field:
 - **Keyboard:** each control keeps its own keyboard behavior. Radio groups move with the arrow keys, and a select opens with the browser's native control.
 - **Pointer and touch:** each control responds as its underlying component does.
 - **Order:** controls appear in the order of `fields`. The form does not reorder them.
+- **Errors:** the form maps each validation error to the field at its path, and updates when the `errors` signal changes. A server message takes precedence over a field's own `error` signal, and the field's own signal shows when there is no server message. Errors whose path matches no field are not shown, so the caller can list them elsewhere.
 - **Accessibility:** every control has a label. A choice group is a `fieldset` with a `legend`. Required and error state are announced by the control they belong to.
 
 ## Related
@@ -79,12 +85,17 @@ Unit (`src/auto-form.rs`):
 - `choices_up_to_the_limit_are_radio_groups_and_more_are_selects`
 - `flags_are_checkboxes_and_long_text_is_a_textarea`
 - `an_error_signal_marks_the_text_field_invalid`
+- `validation_errors_mark_the_field_at_their_path_and_clear_when_resolved`
+- `section_fields_take_dotted_names_and_show_nested_errors`
+- `two_columns_sets_the_layout_class`
 
 ## Not yet
 
-- Mapping schema types automatically. The fields are described by hand. A derive or a `penoos-validate` schema can build the descriptions later.
-- Validation rules. Validation stays with the caller, which sets each field's error signal. A schema-driven rule set and mapping of server errors by path (for example `products[3].name`) are not built yet.
-- Nested structs as sections, and repeatable `Vec` groups.
-- `required` and `error` on choices, flags, and long text. Those controls take a label only in this version.
-- Two-column layout at a wide breakpoint, read-only fields, and a custom control per field.
+- Building the fields from a schema. The fields are still described by hand. A derive that reads a Rust struct, or a mapping from a `penoos-validate` schema to controls, needs a proc macro, which is a separate project.
+- Running validation on submit. The caller validates and sets the `errors` signal. The form has no submit button and does not block submission while async validation is pending.
+- Array paths such as `products[3].name`. The form maps dotted names only, so a repeated group cannot show errors per item yet.
+- Repeatable `Vec` groups.
+- `required` and `error` on choices, flags, and long text. Those controls take a label only, so their errors are not shown.
+- Read-only fields and a custom control per field.
+- A two-column breakpoint. The layout is two columns whenever `two_columns()` is set.
 - Number format and `inputmode`. The number field uses `type="number"` and nothing more.

@@ -7,12 +7,18 @@
 //! | [`AutoField::long_text`] | Textarea. |
 //! | [`AutoField::flag`] | Checkbox. |
 //! | [`AutoField::choice`] | Radio group in a fieldset for [`RADIO_LIMIT`] options or fewer, otherwise a select. |
+//! | [`AutoField::section`] | A fieldset with a legend, holding fields whose names gain the section prefix. |
 //!
-//! Each control's id is the form id, a dash, and the field name, so a label and its control stay
-//! linked. `required` and `error` apply to text and number fields, which are the controls that
-//! support them. Choices, flags, and long text show their label only.
+//! Each control's id is the form id, a dash, and the field's dotted name, so a label and its
+//! control stay linked. `required` and `error` apply to text and number fields, which are the
+//! controls that support them. Choices, flags, and long text show their label only.
+//!
+//! Server or schema errors reach fields through [`AutoFormProps::errors`]. An error at the path
+//! `address.city` shows on the field named `address.city`. Errors for paths with no field are not
+//! shown here, so the caller can list them elsewhere.
 
 use penoos_reactive::Signal;
+use penoos_validate::{Segment, ValidationErrors};
 use penoos_view::{append_child, Model, Renderer, Shared};
 
 use crate::field::{text_field, InputKind, TextFieldProps};
@@ -31,6 +37,7 @@ enum AutoKind {
     LongText(Model<String>),
     Flag(Model<bool>),
     Choice(Model<String>, Vec<(String, String)>),
+    Section(Vec<AutoField>),
 }
 
 /// One field of an auto form: its name, label, control, and rules.
@@ -84,6 +91,12 @@ impl AutoField {
         Self::new(name, label, AutoKind::Choice(value, options))
     }
 
+    /// A group of `fields` under a legend. Each field's name gains the section name as a prefix,
+    /// so a field `city` in section `address` is named `address.city`.
+    pub fn section(name: &str, label: &str, fields: Vec<AutoField>) -> Self {
+        Self::new(name, label, AutoKind::Section(fields))
+    }
+
     /// Marks the field as required. Applies to text and number fields.
     #[must_use]
     pub fn required(mut self) -> Self {
@@ -98,7 +111,8 @@ impl AutoField {
         self
     }
 
-    /// Binds an error message to the field. Applies to text and number fields.
+    /// Binds an error message to the field. Applies to text and number fields. A server or schema
+    /// error from [`AutoFormProps::errors`] takes precedence while one exists.
     #[must_use]
     pub fn error(mut self, error: Signal<Option<String>>) -> Self {
         self.error = Some(error);
@@ -110,6 +124,8 @@ impl AutoField {
 pub struct AutoFormProps {
     id: String,
     fields: Vec<AutoField>,
+    errors: Option<Signal<Option<ValidationErrors>>>,
+    two_columns: bool,
 }
 
 impl AutoFormProps {
@@ -118,23 +134,71 @@ impl AutoFormProps {
         Self {
             id: id.to_owned(),
             fields,
+            errors: None,
+            two_columns: false,
         }
+    }
+
+    /// Shows validation errors on the fields they belong to. The caller sets the signal to the
+    /// errors of a validation, from a schema or from the server, and to `None` when there are none.
+    #[must_use]
+    pub fn errors(mut self, errors: Signal<Option<ValidationErrors>>) -> Self {
+        self.errors = Some(errors);
+        self
+    }
+
+    /// Lays the fields out in two columns. Sections take the full width.
+    #[must_use]
+    pub fn two_columns(mut self) -> Self {
+        self.two_columns = true;
+        self
     }
 }
 
 /// Builds a form with one control per field.
 pub fn auto_form<R: Renderer>(r: &Shared<R>, props: AutoFormProps) -> R::Node {
-    let AutoFormProps { id, fields } = props;
-    let root = el(r, "div", &[("class", "penoos-auto-form")]);
+    let AutoFormProps {
+        id,
+        fields,
+        errors,
+        two_columns,
+    } = props;
+    let class = if two_columns {
+        "penoos-auto-form penoos-auto-form--two-columns"
+    } else {
+        "penoos-auto-form"
+    };
+    let root = el(r, "div", &[("class", class)]);
     for field in fields {
-        let control = build_field(r, &id, field);
+        let control = build_field(r, &id, field, errors);
         append_child(r, &root, &control);
     }
     root
 }
 
-fn build_field<R: Renderer>(r: &Shared<R>, form_id: &str, field: AutoField) -> R::Node {
-    let id = format!("{form_id}-{}", field.name);
+/// The path of a dotted field name, as the validator reports it.
+fn path_of(name: &str) -> Vec<Segment> {
+    name.split('.')
+        .map(|part| Segment::Field(part.to_owned()))
+        .collect()
+}
+
+/// The first message the validator reports at `name`, if there is one.
+fn server_message(errors: &ValidationErrors, name: &str) -> Option<String> {
+    errors
+        .at(&path_of(name))
+        .first()
+        .map(|error| error.message.to_owned())
+}
+
+fn build_field<R: Renderer>(
+    r: &Shared<R>,
+    form_id: &str,
+    field: AutoField,
+    errors: Option<Signal<Option<ValidationErrors>>>,
+) -> R::Node {
+    let name = field.name.clone();
+    let id = format!("{form_id}-{name}");
     let AutoField {
         label,
         kind,
@@ -153,7 +217,7 @@ fn build_field<R: Renderer>(r: &Shared<R>, form_id: &str, field: AutoField) -> R
                 InputKind::Text,
                 required,
                 description,
-                error,
+                message_signal(&name, error, errors),
             ),
         ),
         AutoKind::Number(value) => text_field(
@@ -165,7 +229,7 @@ fn build_field<R: Renderer>(r: &Shared<R>, form_id: &str, field: AutoField) -> R
                 InputKind::Number,
                 required,
                 description,
-                error,
+                message_signal(&name, error, errors),
             ),
         ),
         AutoKind::LongText(value) => textarea(r, TextareaProps::new(&id, &label, value)),
@@ -177,7 +241,53 @@ fn build_field<R: Renderer>(r: &Shared<R>, form_id: &str, field: AutoField) -> R
             checkbox(r, props)
         }
         AutoKind::Choice(value, options) => choice(r, &id, &label, value, options),
+        AutoKind::Section(fields) => section(r, form_id, &name, &label, fields, errors),
     }
+}
+
+/// The error signal a text or number field shows. Without server errors, it is the field's own
+/// signal. With them, it is the server message for the field, or the field's own message when the
+/// server has none.
+fn message_signal(
+    name: &str,
+    own: Option<Signal<Option<String>>>,
+    errors: Option<Signal<Option<ValidationErrors>>>,
+) -> Option<Signal<Option<String>>> {
+    let Some(errors) = errors else {
+        return own;
+    };
+    let name = name.to_owned();
+    let shown = Signal::new(None::<String>);
+    penoos_reactive::effect(move || {
+        let server = errors.with(|found| {
+            found
+                .as_ref()
+                .and_then(|found| server_message(found, &name))
+        });
+        let local = own.and_then(|own| own.get());
+        shown.set(server.or(local));
+    });
+    Some(shown)
+}
+
+fn section<R: Renderer>(
+    r: &Shared<R>,
+    form_id: &str,
+    name: &str,
+    label: &str,
+    fields: Vec<AutoField>,
+    errors: Option<Signal<Option<ValidationErrors>>>,
+) -> R::Node {
+    let fieldset = el(r, "fieldset", &[("class", "penoos-auto-form__section")]);
+    let legend = el(r, "legend", &[]);
+    text_in(r, &legend, label);
+    append_child(r, &fieldset, &legend);
+    for mut field in fields {
+        field.name = format!("{name}.{}", field.name);
+        let control = build_field(r, form_id, field, errors);
+        append_child(r, &fieldset, &control);
+    }
+    fieldset
 }
 
 fn text_props(
@@ -239,6 +349,8 @@ fn choice<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use penoos_json::parse;
+    use penoos_validate::{string, Schema};
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
     use penoos_view::{mount, Mounted};
 
@@ -274,6 +386,15 @@ mod tests {
             .collect()
     }
 
+    fn control_with_id(m: &Mounted<R>, id: &str) -> RecordedNode {
+        let nodes = with_tag(m, "input");
+        let r = m.renderer.borrow();
+        *nodes
+            .iter()
+            .find(|n| r.attr(**n, "id") == Some(id))
+            .expect("control with the field's id")
+    }
+
     const OPTIONS: [(&str, &str); 5] = [
         ("s", "Small"),
         ("m", "Medium"),
@@ -281,6 +402,14 @@ mod tests {
         ("xl", "Extra large"),
         ("xxl", "Huge"),
     ];
+
+    /// The validation errors of `document` against `schema`, which must have some.
+    fn errors_for(schema: &Schema, document: &str) -> ValidationErrors {
+        let value = parse(document).expect("valid JSON");
+        schema
+            .validate(&value)
+            .expect_err("the document breaks the schema")
+    }
 
     #[test]
     fn text_and_number_fields_use_their_input_types_and_required_flag() {
@@ -296,16 +425,9 @@ mod tests {
             },
             RecordingRenderer::new(),
         );
-        let inputs = with_tag(&m, "input");
         let r = m.renderer.borrow();
-        let by_id = |id: &str| {
-            *inputs
-                .iter()
-                .find(|n| r.attr(**n, "id") == Some(id))
-                .expect("control with the field's id")
-        };
-        let name = by_id("user-name");
-        let age = by_id("user-age");
+        let name = control_with_id(&m, "user-name");
+        let age = control_with_id(&m, "user-age");
         assert_eq!(r.attr(name, "type"), Some("text"));
         assert_eq!(r.attr(name, "required"), Some(""));
         assert_eq!(r.attr(age, "type"), Some("number"));
@@ -371,12 +493,85 @@ mod tests {
             },
             RecordingRenderer::new(),
         );
-        let input = with_tag(&m, "input")[0];
+        let input = control_with_id(&m, "login-email");
         assert_eq!(m.renderer.borrow().attr(input, "aria-invalid"), None);
         error.set(Some("Enter an email address".to_owned()));
         assert_eq!(
             m.renderer.borrow().attr(input, "aria-invalid"),
             Some("true")
         );
+    }
+
+    #[test]
+    fn validation_errors_mark_the_field_at_their_path_and_clear_when_resolved() {
+        let schema = Schema::new().required("email", string().min_len(5));
+        let value = Model::new(Signal::new(String::new()));
+        let errors = Signal::new(None::<ValidationErrors>);
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::text("email", "Email", value)];
+                auto_form(r, AutoFormProps::new("login", fields).errors(errors))
+            },
+            RecordingRenderer::new(),
+        );
+        let input = control_with_id(&m, "login-email");
+        assert_eq!(m.renderer.borrow().attr(input, "aria-invalid"), None);
+
+        errors.set(Some(errors_for(&schema, r#"{"email":"ab"}"#)));
+        assert_eq!(
+            m.renderer.borrow().attr(input, "aria-invalid"),
+            Some("true")
+        );
+
+        errors.set(None);
+        assert_eq!(m.renderer.borrow().attr(input, "aria-invalid"), None);
+    }
+
+    #[test]
+    fn section_fields_take_dotted_names_and_show_nested_errors() {
+        let schema = Schema::new().required(
+            "address",
+            Schema::new().required("city", string().min_len(3)),
+        );
+        let city = Model::new(Signal::new(String::new()));
+        let errors = Signal::new(None::<ValidationErrors>);
+        let m = mount(
+            |r| {
+                let section = AutoField::section(
+                    "address",
+                    "Address",
+                    vec![AutoField::text("city", "City", city)],
+                );
+                auto_form(r, AutoFormProps::new("user", vec![section]).errors(errors))
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(with_tag(&m, "fieldset").len(), 1);
+        assert_eq!(with_tag(&m, "legend").len(), 1);
+        let input = control_with_id(&m, "user-address.city");
+        errors.set(Some(errors_for(&schema, r#"{"address":{"city":"x"}}"#)));
+        assert_eq!(
+            m.renderer.borrow().attr(input, "aria-invalid"),
+            Some("true")
+        );
+    }
+
+    #[test]
+    fn two_columns_sets_the_layout_class() {
+        let value = Model::new(Signal::new(String::new()));
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::text("name", "Name", value)];
+                auto_form(r, AutoFormProps::new("user", fields).two_columns())
+            },
+            RecordingRenderer::new(),
+        );
+        let class = m
+            .renderer
+            .borrow()
+            .attr(m.root, "class")
+            .unwrap_or_default()
+            .to_owned();
+        assert!(class.contains("penoos-auto-form--two-columns"), "{class}");
     }
 }
