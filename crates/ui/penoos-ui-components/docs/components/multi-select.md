@@ -32,6 +32,7 @@ multi_select(
 | `label` | `&str` (constructor) | required | The visible label. It names the listbox. |
 | `value` | `Model<Vec<String>>` (constructor) | required | The chosen labels, in the order they were chosen. |
 | `options` | `&[&str]` | empty | The choices, in display order. Each label is also the value. |
+| `grouped` | `&[(&str, &[&str])]` (`MultiSelectProps::grouped`) | none | Options under headings. Each heading is a `role="group"` named by it. Use it instead of `options`. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Takes every option out of the tab order, sets `aria-disabled`, and ignores input. |
 
 ## Variants
@@ -40,10 +41,13 @@ None. The listbox has one look. Styling comes from the `penoos-multi-select`, `p
 
 ## Behavior
 
-- **Keyboard:** one option is the tab stop. Arrow Down and Arrow Up move focus to the next or previous option and stop at the ends. Home and End go to the first and last option. Space and Enter choose or release the focused option. Handled keys are default-prevented. Focusing an option makes it the tab stop.
+- **Keyboard:** one option is the tab stop. Arrow Down and Arrow Up move focus to the next or previous option and stop at the ends. Home and End go to the first and last option. Space and Enter choose or release the focused option. A letter moves focus to the next option that starts with it, wrapping at the end (type-ahead). Handled keys are default-prevented. Focusing an option makes it the tab stop.
 - **Pointer:** a click toggles an option and highlights it.
 - **Touch:** a tap toggles an option.
-- **Disabled:** every option leaves the tab order and ignores keys and clicks.
+- **Chips:** the chosen values are listed above the listbox as chips. Each chip has a remove button labelled "Remove" and the value.
+- **Select all and clear all:** two buttons write the whole model. "Select all" chooses every option, and "Clear all" releases them.
+- **Groups:** with `grouped`, the options sit in `role="group"` elements, each named by its heading. Arrow keys move across groups.
+- **Disabled:** every option leaves the tab order and ignores keys and clicks. The chip remove buttons and the select and clear buttons are disabled too.
 - **Accessibility:** `role="listbox"` with `aria-multiselectable="true"`, named by its label. Each option is `role="option"` with a reactive `aria-selected`. Focus moves to the highlighted option itself (no `aria-activedescendant`).
 - **Why not `<select multiple>`:** the renderer reads one value per form control, so a native multiple select cannot report its whole selection. A listbox can.
 
@@ -59,11 +63,12 @@ In `src/multi-select.rs`:
 - `space_and_enter_toggle_the_highlighted_option`
 - `disabled_removes_the_tab_stop_and_ignores_input`
 - `unrelated_keys_do_nothing`
+- `grouped_options_sit_under_groups_named_by_their_headings`
+- `arrow_keys_cross_group_boundaries`
+- `chosen_values_are_listed_as_chips_that_remove_them`
+- `select_all_and_clear_all_write_the_whole_model`
+- `a_letter_moves_focus_to_the_next_option_that_starts_with_it`
 
 ## Not yet
 
 - Filtering the options as the user types. Use [Combobox](combobox.md) for that.
-- Select all and clear all controls.
-- Options grouped under headings.
-- Removing a chosen value from a chip list above the control.
-- Type-ahead: typing a letter to jump to an option.

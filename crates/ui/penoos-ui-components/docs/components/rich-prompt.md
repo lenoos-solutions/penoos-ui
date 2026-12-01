@@ -38,6 +38,7 @@ rich_prompt(&renderer, props);
 | `value` | `Model<String>` (constructor) | required | The text. Two-way bound. |
 | `submitting` | `Signal<bool>` | none | Reactive. While true, the prompt is disabled, has `aria-busy="true"`, and Enter does nothing. |
 | `on_submit` | `FnMut(&str)` | none | Receives the trimmed text when Enter is pressed. Blank text is not submitted. |
+| `max_length` | `usize` (`RichPromptProps::max_length`) | none | Limits the length in characters. Sets the native `maxlength`, and shows "n of max characters" under the prompt, polite for screen readers. |
 
 ## Variants
 
@@ -61,6 +62,8 @@ touch keyboard cannot send with Shift+Enter.
 **Accessibility.** The prompt has an accessible name from `label`. While `submitting` is true it is
 disabled and `aria-busy` is set, so assistive technology reports that the prompt is busy.
 
+- **Character limit:** with `max_length`, the textarea gets the native `maxlength`, so the browser stops typing at the limit. The count is the same characters the textarea counts, and the prompt is wrapped in a `div` that holds the count.
+
 ## Tests
 
 Unit tests in `src/rich-prompt.rs`:
@@ -72,10 +75,14 @@ Unit tests in `src/rich-prompt.rs`:
 - `enter_prevents_the_line_break_but_shift_enter_and_other_keys_do_not`
 - `submitting_disables_the_prompt_and_blocks_enter`
 - `model_changes_update_the_prompt`
+- `max_length_sets_the_native_limit_and_a_live_count`
 
 ## Not yet
 
 - Ignoring Enter during IME composition (for Japanese or Chinese input). The key event does not carry
-  the composition state yet.
-- Attachments, mentions, and slash-command menus.
-- A character limit (use [`textarea`](textarea.md) with `maxlength` as a starting point).
+  the composition state yet. The renderer's `KeyEvent` has no composing flag, and adding one is a
+  change to the `penoos-view` crate, so it is left for that update.
+
+## Out of scope
+
+- Attachments, mentions, and slash-command menus. The reason: they need a file picker, a popup list, and a command registry, which the host application provides around the prompt.

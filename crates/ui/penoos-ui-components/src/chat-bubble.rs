@@ -6,12 +6,20 @@
 //! | `text` | required | The message text. |
 //! | `side` | `Other` | `Own` for the current user's messages, `Other` for everyone else. |
 //! | `timestamp` | none | `(datetime, label)`: a machine-readable `datetime` and the visible text, in a `<time>`. |
+//! | `status` | none | A [`MessageStatus`]: a short visible status, such as "Read", labelled in full for screen readers. |
+//! | `body` | the `text` | A [`Slot`] for the message content. It replaces the plain text, so the host can place its own nodes. |
+//!
+//! [`group_chat_bubbles`] lays out a conversation and shows the author's name only on the first of
+//! consecutive messages from the same author.
+//!
+//! Attachments, reactions, and code blocks are not built in. The host provides them through the
+//! `body` slot.
 //!
 //! Accessibility: an `<article>` labelled with its author, so each message is a unit that
 //! assistive technology can step through. The side is a visual cue only, so the author name
 //! carries the meaning.
 
-use penoos_view::{append_child, Renderer, Shared};
+use penoos_view::{append_child, create_text, set_attribute, Renderer, Shared, Slot};
 
 use crate::util::{classes, el, text_in};
 
@@ -34,23 +42,66 @@ impl BubbleSide {
     }
 }
 
-/// The props of [`chat_bubble`].
-pub struct ChatBubbleProps {
-    author: String,
-    text: String,
-    side: BubbleSide,
-    timestamp: Option<(String, String)>,
+/// The delivery state of a message a user sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MessageStatus {
+    /// Sent to the server, not yet read.
+    Sent,
+    /// Read by the recipient.
+    Read,
+    /// Not delivered.
+    Failed,
 }
 
-impl ChatBubbleProps {
-    /// Props for a message from `author` with `text`.
+impl MessageStatus {
+    /// The short text shown on screen.
+    fn visible(self) -> &'static str {
+        match self {
+            Self::Sent => "Sent",
+            Self::Read => "Read",
+            Self::Failed => "Failed",
+        }
+    }
+
+    /// The full text read by screen readers.
+    fn spoken(self) -> &'static str {
+        match self {
+            Self::Sent => "Message sent",
+            Self::Read => "Message read",
+            Self::Failed => "Message failed to send",
+        }
+    }
+}
+
+/// The props of [`chat_bubble`].
+pub struct ChatBubbleProps<R: Renderer> {
+    author: String,
+    body: Slot<R>,
+    side: BubbleSide,
+    timestamp: Option<(String, String)>,
+    status: Option<MessageStatus>,
+    show_author: bool,
+}
+
+impl<R: Renderer> ChatBubbleProps<R> {
+    /// Props for a message from `author` with plain `text`.
     pub fn new(author: &str, text: &str) -> Self {
+        let text = text.to_owned();
         Self {
             author: author.to_owned(),
-            text: text.to_owned(),
+            body: Slot::new(move |r| create_text(r, &text)),
             side: BubbleSide::default(),
             timestamp: None,
+            status: None,
+            show_author: true,
         }
+    }
+
+    /// Replaces the plain text with a slot, for content the host builds.
+    #[must_use]
+    pub fn body(mut self, body: Slot<R>) -> Self {
+        self.body = body;
+        self
     }
 
     /// Sets the side of the conversation.
@@ -66,26 +117,56 @@ impl ChatBubbleProps {
         self.timestamp = Some((datetime.to_owned(), label.to_owned()));
         self
     }
+
+    /// Shows the delivery state of the message.
+    #[must_use]
+    pub fn status(mut self, status: MessageStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+}
+
+/// Builds a conversation: each message is a bubble, and the author's name is shown only on the
+/// first of consecutive messages from the same author.
+pub fn group_chat_bubbles<R: Renderer>(
+    r: &Shared<R>,
+    messages: Vec<ChatBubbleProps<R>>,
+) -> R::Node {
+    let list = el(r, "div", &[("class", "penoos-chat-group")]);
+    let mut previous: Option<String> = None;
+    for mut message in messages {
+        message.show_author = previous.as_deref() != Some(message.author.as_str());
+        previous = Some(message.author.clone());
+        append_child(r, &list, &chat_bubble(r, message));
+    }
+    list
 }
 
 /// Builds a chat bubble.
-pub fn chat_bubble<R: Renderer>(r: &Shared<R>, props: ChatBubbleProps) -> R::Node {
+pub fn chat_bubble<R: Renderer>(r: &Shared<R>, props: ChatBubbleProps<R>) -> R::Node {
     let ChatBubbleProps {
         author,
-        text,
+        body,
         side,
         timestamp,
+        status,
+        show_author,
     } = props;
     let class = classes(["penoos-chat-bubble", side.class()]);
     let root = el(r, "article", &[("class", &class), ("aria-label", &author)]);
 
     let name = el(r, "strong", &[("class", "penoos-chat-author")]);
     text_in(r, &name, &author);
+    if !show_author {
+        set_attribute(r, &name, "hidden", "");
+    }
     append_child(r, &root, &name);
 
-    let body = el(r, "p", &[("class", "penoos-chat-text")]);
-    text_in(r, &body, &text);
-    append_child(r, &root, &body);
+    let text = el(r, "p", &[("class", "penoos-chat-text")]);
+    if let Some(node) = body.render(r) {
+        append_child(r, &text, &node);
+    }
+    append_child(r, &root, &text);
 
     if let Some((datetime, label)) = &timestamp {
         let time = el(
@@ -95,6 +176,18 @@ pub fn chat_bubble<R: Renderer>(r: &Shared<R>, props: ChatBubbleProps) -> R::Nod
         );
         text_in(r, &time, label);
         append_child(r, &root, &time);
+    }
+    if let Some(status) = status {
+        let mark = el(
+            r,
+            "span",
+            &[
+                ("class", "penoos-chat-status"),
+                ("aria-label", status.spoken()),
+            ],
+        );
+        text_in(r, &mark, status.visible());
+        append_child(r, &root, &mark);
     }
     root
 }
@@ -179,5 +272,70 @@ mod tests {
             RecordingRenderer::new(),
         );
         assert_eq!(m.renderer.borrow().children(m.root).len(), 2);
+    }
+
+    #[test]
+    fn status_shows_a_short_label_with_the_full_name_for_screen_readers() {
+        let m = mount(
+            |r| {
+                chat_bubble(
+                    r,
+                    ChatBubbleProps::new("Me", "Hi").status(MessageStatus::Read),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let mark = r.children(m.root)[2];
+        assert_eq!(r.text(r.children(mark)[0]), Some("Read"));
+        assert_eq!(r.attr(mark, "aria-label"), Some("Message read"));
+    }
+
+    #[test]
+    fn consecutive_messages_from_one_author_show_the_name_only_once() {
+        let m = mount(
+            |r| {
+                group_chat_bubbles(
+                    r,
+                    vec![
+                        ChatBubbleProps::new("Ada", "One"),
+                        ChatBubbleProps::new("Ada", "Two"),
+                        ChatBubbleProps::new("Bo", "Three"),
+                        ChatBubbleProps::new("Ada", "Four"),
+                    ],
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let names: Vec<bool> = r
+            .children(m.root)
+            .iter()
+            .map(|bubble| {
+                let name = r.children(*bubble)[0];
+                r.attr(name, "hidden").is_none()
+            })
+            .collect();
+        assert_eq!(names, [true, false, true, true]);
+        assert_eq!(r.attr(r.children(m.root)[1], "aria-label"), Some("Ada"));
+    }
+
+    #[test]
+    fn a_slot_body_replaces_the_plain_text() {
+        let m = mount(
+            |r| {
+                let body = Slot::new(|r| {
+                    let code = penoos_view::create_element(r, "code");
+                    text_in(r, &code, "let x = 1;");
+                    code
+                });
+                chat_bubble(r, ChatBubbleProps::new("Ada", "ignored").body(body))
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let text_node = r.children(m.root)[1];
+        let code = r.children(text_node)[0];
+        assert_eq!(r.tag(code), Some("code"));
     }
 }

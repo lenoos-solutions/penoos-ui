@@ -22,6 +22,10 @@ let trail = breadcrumb(r, &["Home", "Projects", "Penoos UI"]);
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | `&[&str]` (argument) | required | The labels from the top level down. The last label is the current page. An empty list shows an empty trail. |
+| `BreadcrumbItem::link(label, href)` | constructor | none | A level that links to `href`. `BreadcrumbItem::new(label)` is a level with no link. Use them with `breadcrumb_with(r, props)`. |
+| `.current(index)` | `usize` (`BreadcrumbProps`) | the last item | Marks the item at `index` as the current page. |
+| `.separator(text)` | `&str` (`BreadcrumbProps`) | `/` | The text between two levels, such as a chevron icon. It is `aria-hidden`. |
+| `.max_items(count)` | `usize` (`BreadcrumbProps`) | none | Shows at most `count` levels. A deeper trail shows the first level, an ellipsis button, and the last levels. A `count` below 2 counts as 2. |
 
 ## Variants
 
@@ -29,8 +33,9 @@ There are no variants. Every trail uses the same "/" separator and the same layo
 
 ## Behavior
 
-- **Keyboard:** the items are plain text, so there is nothing to focus or press.
-- **Pointer and touch:** nothing responds to a click or tap.
+- **Keyboard:** a level with a link is a focusable anchor, and the ellipsis is a button, so Tab reaches them and Enter follows or expands them. Plain levels have nothing to focus.
+- **Pointer and touch:** a click on a link follows it. A click on the ellipsis shows the whole trail.
+- **Collapsed trail:** with `.max_items(n)`, the hidden levels have the `hidden` attribute, so they leave the layout and the accessibility tree. The separators around them are hidden too, so the visible trail reads "Home / … / Page".
 - **Current page:** the last item has `aria-current="page"`. It is the only item with that attribute.
 - **Separators:** a "/" sits between items. It has `aria-hidden="true"`, so assistive technology reads only the labels.
 - **Accessibility:** a `nav` labelled "Breadcrumb" over an ordered list. The list gives the number of levels and the position of each one.
@@ -62,9 +67,10 @@ the same call with the last item as current.
 Unit (`src/breadcrumb.rs`):
 
 - `current_flag_can_sit_on_an_item_before_the_last`
+- `link_items_render_anchors_with_hrefs`
+- `separator_text_is_customizable`
+- `deep_trail_collapses_the_middle_and_an_ellipsis_expands_it`
 
 ## Not yet
 
-- Links for the ancestor levels. The items take labels only, so a link needs an `href` for each item.
-- A custom separator, such as a chevron icon.
-- A collapsed trail with an ellipsis for deep paths.
+None.

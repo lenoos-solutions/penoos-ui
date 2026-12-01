@@ -31,6 +31,10 @@ combobox(
 | `label` | `&str` (constructor) | required | A visible label and the accessible name. |
 | `value` | `Model<String>` (constructor) | required | The typed text and the chosen option. Typing writes it, and writing it updates the input. |
 | `options` | `&[&str]` | empty | The suggestions, in display order. |
+| `options_signal` | `Signal<Vec<String>>` (`ComboboxProps::options_signal`) | none | The list the host sets. It replaces `options`, and `suggest` writes into it. |
+| `filter` | `Fn(&str, &str) -> bool` (`ComboboxProps::filter`) | case-insensitive substring | `filter(option, query)` decides whether an option is shown. Use it for fuzzy or prefix matching. |
+| `suggest` | `Fn(&str) -> Option<Vec<String>>` (`ComboboxProps::suggest`) | none | Called on each input with the typed text. `Some` shows that list now. `None` means the list is loading, and the host sets it through `options_signal`. |
+| `loading` | `Signal<bool>` (`ComboboxProps::loading`) | none | Set to true while `suggest` returns `None`, and read by a status text and `aria-busy` on the listbox. The host clears it when the list arrives. |
 | `placeholder` | `&str` | none | Shown while the input is empty. It does not replace the label. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Disables the input and ignores keys and presses. |
 
@@ -40,7 +44,8 @@ None. The combobox has one look. Styling comes from the `penoos-combobox`, `peno
 
 ## Behavior
 
-- **Filtering:** suggestions that contain the typed text are shown, ignoring case. Typing opens the list.
+- **Filtering:** suggestions that contain the typed text are shown, ignoring case, unless `filter` is set. Typing opens the list.
+- **Asynchronous suggestions:** each input event calls `suggest`. A ready list is written into the options signal at once. A pending result leaves the old options in place, sets `loading`, and shows "Loading suggestions…" in a status line. The host writes the new list into `options_signal` and clears `loading`, and the options update in place.
 - **Keyboard:** Arrow Down and Arrow Up open the list or move the highlight through the shown options, wrapping at both ends. Enter chooses the highlighted option and is default-prevented so it does not submit the form; with no highlight it does nothing. Escape closes an open list, keeps the text, and is default-prevented; a closed list leaves Escape alone.
 - **Pointer:** pressing an option chooses it. The press does not move focus, so the input keeps focus.
 - **Touch:** a tap chooses the option.
@@ -67,9 +72,13 @@ In `src/combobox.rs`:
 - `the_model_drives_the_input_value_from_outside`
 - `disabled_ignores_keys_and_presses`
 - `step_wraps_and_starts_from_the_right_end`
+- `a_custom_filter_replaces_the_substring_match`
+- `ready_suggestions_show_at_once_and_pending_ones_show_loading_until_the_host_sets_them`
 
 ## Not yet
 
-- Custom filtering (fuzzy match, prefix match). Only a case-insensitive substring match is built in.
-- Asynchronous suggestions, such as loading from a server while typing.
-- Multiple selection. Use [MultiSelect](multi-select.md).
+None for this component.
+
+## Out of scope
+
+- Multiple selection. The reason: a combobox holds one value. Use [MultiSelect](multi-select.md) for several values.

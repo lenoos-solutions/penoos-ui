@@ -33,6 +33,8 @@ tags.update(|list| list.push("Web".to_owned()));
 | `label` | `&str` (constructor) | required | The list's accessible name, set as `aria-label`. |
 | `items` | `Model<Vec<String>>` (constructor) | required | The chips in order. Removing a chip writes the list back. Two-way bound. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Disables the remove buttons and ignores Backspace and Delete. |
+| `max_visible` | `.max_visible(count)` | none | Shows the first `count` chips and a "+N more" button. Pressing it shows every chip, and the button then reads "Show fewer". The button is hidden when every chip fits. |
+| `add_input` | `.add_input(placeholder, on_add)` | none | Adds a text input after the chips. Enter sends the trimmed text to `on_add` when it is not empty, then clears the input. The host adds the chip to the model. |
 
 ## Variants
 
@@ -44,9 +46,12 @@ None. Every chip has the same look, set by the `penoos-chip` and `penoos-chip__r
 
 - Backspace or Delete removes the chip. The key is default-prevented, and focus moves to the chip
   that takes its place, or the new last chip.
+- Alt with ArrowLeft or ArrowRight moves the chip one place earlier or later. The key is
+  default-prevented, and focus follows the chip to its new place. At either end nothing happens.
 - Other keys do nothing.
 
-Each remove button is also in the tab order and works with Enter or Space, as a button does.
+Each remove button is also in the tab order and works with Enter or Space, as a button does. The
+"+N more" button and the add input are in the tab order too.
 
 **Pointer and touch.** Clicking or tapping a chip's remove button removes that chip.
 
@@ -71,10 +76,15 @@ Unit tests in `src/chips.rs`:
 - `removing_the_last_chip_focuses_the_new_last_chip`
 - `a_removal_key_is_default_prevented_and_other_keys_are_not`
 - `a_disabled_list_does_not_prevent_the_removal_key`
+- `max_visible_shows_the_first_chips_and_a_button_that_expands`
+- `overflow_button_is_hidden_when_every_chip_fits`
+- `add_input_sends_the_trimmed_text_on_enter_and_clears_the_input`
+- `alt_arrows_reorder_the_chip_and_follow_it_with_focus`
+
+## Out of scope
+
+- **Reordering chips by drag and drop.** Pointer drag is not built. Keyboard reorder with Alt and ArrowLeft or ArrowRight is provided instead, and it works the same for every chip.
 
 ## Not yet
 
 - Moving focus to the next chip after a removal is done; see the keyboard section.
-- Adding chips from the keyboard (a text input inside the list).
-- Reordering chips by drag and drop.
-- Overflow handling, such as "+3 more" when the list is long.

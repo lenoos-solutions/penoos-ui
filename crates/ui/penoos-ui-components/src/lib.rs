@@ -108,12 +108,18 @@ pub use alert::{alert, alert_auto_dismiss, alert_dismissible, AlertVariant};
 pub use auto_form::{auto_form, AutoField, AutoFormProps, RADIO_LIMIT};
 pub use avatar::{avatar, avatar_group, AvatarProps, AvatarSize, AvatarStatus};
 pub use badge::{badge, badge_count, badge_live, badge_removable, badge_with_icon, BadgeVariant};
-pub use bottom_navigation::bottom_navigation;
-pub use breadcrumb::{breadcrumb, breadcrumb_with_current};
-pub use button::{button, icon_button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
+pub use bottom_navigation::{bottom_navigation, bottom_navigation_with, BottomNavigationProps};
+pub use breadcrumb::{
+    breadcrumb, breadcrumb_with, breadcrumb_with_current, BreadcrumbItem, BreadcrumbProps,
+};
+pub use button::{
+    button, icon_button, split_button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant,
+};
 pub use card::{card, card_with_slots, CardProps};
 pub use carousel::{carousel, CarouselProps};
-pub use chat_bubble::{chat_bubble, BubbleSide, ChatBubbleProps};
+pub use chat_bubble::{
+    chat_bubble, group_chat_bubbles, BubbleSide, ChatBubbleProps, MessageStatus,
+};
 pub use chips::{chips, ChipsProps};
 pub use collapsible::{collapsible, collapsible_with, CollapsibleProps};
 pub use combobox::{combobox, ComboboxProps};
@@ -122,27 +128,27 @@ pub use context_menu::{context_menu, ContextMenuProps};
 pub use data_grid::{data_grid, DataGridProps, RowFeed};
 pub use data_table::{data_table, DataColumn, DataTableProps, Sort, SortDirection};
 pub use date_picker::{date_picker, DatePickerProps};
-pub use dialog::{dialog, DialogProps};
+pub use dialog::{dialog, DialogProps, DialogStack};
 pub use dropdown_menu::{dropdown_menu, DropdownMenuProps, MenuEntry, MenuItem};
-pub use dropzone::{dropzone, DropzoneProps};
+pub use dropzone::{dropzone, DroppedFile, DropzoneProps, FileCandidate, Rejection};
 pub use empty_state::{empty_state, EmptyStateProps, HeadingLevel};
 pub use field::{text_field, InputKind, TextFieldProps};
-pub use form::form;
+pub use form::{form, form_with, FormProps};
 pub use image::{image_blur, ImageProps};
 pub use kbd::{kbd, kbd_keys, platform_keys};
 pub use label::{control_id, label, label_required};
-pub use marquee::marquee;
+pub use marquee::{marquee, MarqueeDirection, MarqueeProps};
 pub use menubar::{menubar, MenubarMenu, MenubarProps};
 pub use multi_select::{multi_select, MultiSelectProps};
 pub use navigation_menu::{navigation_menu, NavLink, NavigationEntry, NavigationMenuProps};
 pub use otp_input::{otp_input, OtpInputProps};
-pub use pagination::pagination;
-pub use phone_input::{phone_input, PhoneInputProps};
-pub use popover::{popover, popover_closing_outside};
-pub use progress::progress;
+pub use pagination::{pagination, pagination_with, PaginationProps};
+pub use phone_input::{phone_input, validate_phone, PhoneInputProps};
+pub use popover::{popover, popover_closing_outside, popover_modal};
+pub use progress::{progress, progress_with, ProgressProps};
 pub use radio_group::{radio_group, RadioOption, RadioProps};
 pub use rich_prompt::{rich_prompt, RichPromptProps};
-pub use scroll_area::{scroll_area, ScrollAreaProps};
+pub use scroll_area::{scroll_area, ScrollAreaProps, ScrollAxis};
 pub use select::{select, SelectOption, SelectProps};
 pub use separator::{separator, separator_with_label, Orientation};
 pub use sheet::{sheet, SheetProps, SheetSide};
@@ -150,16 +156,16 @@ pub use shimmer::{shimmer, shimmer_group, shimmer_shaped, shimmer_text_lines, Sh
 pub use skeleton::{
     skeleton, skeleton_circle, skeleton_image, skeleton_sweep, skeleton_text_lines,
 };
-pub use slider::{slider, SliderProps};
-pub use spinner::{spinner, spinner_with_timeout};
-pub use stepper::stepper;
-pub use table::{table, TableProps};
-pub use tabs::{tabs, tabs_with_disabled, tabs_with_id};
+pub use slider::{range_slider, slider, SliderProps};
+pub use spinner::{spinner, spinner_with, spinner_with_timeout, SpinnerProps, SpinnerSize};
+pub use stepper::{stepper, stepper_reactive, stepper_with, StepperProps};
+pub use table::{table, TableCell, TableProps};
+pub use tabs::{tabs, tabs_with, tabs_with_disabled, tabs_with_id, TabsProps};
 pub use textarea::{textarea, TextareaProps};
-pub use toast::{toast, ToastProps, ToastTone};
-pub use toggle::{checkbox, switch, ToggleProps};
+pub use toast::{toast, toast_region, ToastProps, ToastRegionProps, ToastTone};
+pub use toggle::{checkbox, checkbox_group, switch, ToggleProps};
 pub use toggle_group::{toggle_group, ToggleGroupProps};
-pub use toolbar::toolbar;
+pub use toolbar::{toolbar, toolbar_with, ToolbarItem, ToolbarProps};
 pub use tooltip::{tooltip, tooltip_with_delays};
 
 /// The component stylesheet.

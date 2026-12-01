@@ -5,6 +5,7 @@
 //! | `length` | required | The number of digits, at least 1. |
 //! | `value` | required | A `Model<String>`. Character `n` is the digit in slot `n`. |
 //! | `label` | `One-time password` | The group's accessible name. Each slot is named "Digit n of length". |
+//! | `mask` | `false` | Shows the digits as password dots, for a PIN. Sets `type="password"` on every slot. |
 //! | `disabled` | `false` | Reactive. Disables every slot. |
 //!
 //! Each slot takes one digit, uses the numeric keypad (`inputmode="numeric"`), and has its own
@@ -12,6 +13,10 @@
 //! slot. ArrowLeft and ArrowRight move between slots, and Backspace on an empty slot moves back.
 //! While the code is incomplete, empty slots are spaces in the model, and trailing spaces are
 //! dropped.
+//!
+//! Pasting or autofilling a whole code works in the first slot. The first slot has no
+//! `maxlength`, and its `autocomplete` is `one-time-code`, so SMS autofill fills it. Its digits
+//! are spread over the slots from the start, and focus moves to the slot after the last digit.
 
 use penoos_reactive::Signal;
 use penoos_view::{
@@ -26,6 +31,7 @@ pub struct OtpInputProps {
     length: usize,
     value: Model<String>,
     label: String,
+    masked: bool,
     disabled: Option<Prop<bool>>,
 }
 
@@ -36,6 +42,7 @@ impl OtpInputProps {
             length,
             value,
             label: "One-time password".to_owned(),
+            masked: false,
             disabled: None,
         }
     }
@@ -44,6 +51,13 @@ impl OtpInputProps {
     #[must_use]
     pub fn label(mut self, label: &str) -> Self {
         self.label = label.to_owned();
+        self
+    }
+
+    /// Hides the digits as password dots, as for a PIN.
+    #[must_use]
+    pub fn mask(mut self, on: bool) -> Self {
+        self.masked = on;
         self
     }
 
@@ -76,9 +90,11 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
         length,
         value,
         label,
+        masked,
         disabled,
     } = props;
     let length = length.max(1);
+    let input_type = if masked { "password" } else { "text" };
     let group = el(
         r,
         "div",
@@ -94,14 +110,19 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
                 r,
                 "input",
                 &[
-                    ("type", "text"),
+                    ("type", input_type),
                     ("inputmode", "numeric"),
-                    ("maxlength", "1"),
                     ("class", "penoos-otp__digit"),
                     ("aria-label", &format!("Digit {} of {length}", index + 1)),
                 ],
             );
-            set_attribute(r, &slot, "autocomplete", "off");
+            if index == 0 {
+                // No maxlength here, so a pasted or autofilled code is accepted in full.
+                set_attribute(r, &slot, "autocomplete", "one-time-code");
+            } else {
+                set_attribute(r, &slot, "maxlength", "1");
+                set_attribute(r, &slot, "autocomplete", "off");
+            }
             slot
         })
         .collect();
@@ -123,6 +144,27 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
                 "input",
                 Box::new(move || {
                     let typed = listener_r.borrow().read_value(&node);
+                    if index == 0 && typed.chars().count() > 1 {
+                        // A paste or autofill: spread the digits over the slots from the start.
+                        let digits: Vec<char> = typed
+                            .chars()
+                            .filter(char::is_ascii_digit)
+                            .take(length)
+                            .collect();
+                        if digits.is_empty() {
+                            let kept = digit_at(&value.get(), index)
+                                .map_or_else(String::new, String::from);
+                            listener_r.borrow_mut().write_value(&node, &kept);
+                            return;
+                        }
+                        let mut code = value.get();
+                        for (offset, digit) in digits.iter().enumerate() {
+                            code = with_digit(&code, offset, Some(*digit));
+                        }
+                        value.set(code);
+                        focus(&listener_r, &siblings[digits.len().min(length - 1)]);
+                        return;
+                    }
                     match typed.chars().last() {
                         Some(c) if !c.is_ascii_digit() => {
                             // Refuse the letter: show the digit the slot already holds.
@@ -368,5 +410,63 @@ mod tests {
         assert!(slots(&m)
             .iter()
             .all(|s| m.renderer.borrow().attr(*s, "disabled").is_none()));
+    }
+
+    #[test]
+    fn pasting_a_code_into_the_first_slot_fills_every_slot() {
+        let code = Signal::new(String::new());
+        let m = mount(
+            |r| otp_input(r, OtpInputProps::new(4, Model::new(code))),
+            RecordingRenderer::new(),
+        );
+        type_into(&m, slots(&m)[0], "4821");
+        assert_eq!(code.get(), "4821");
+        assert_eq!(values(&m), ["4", "8", "2", "1"]);
+        assert_eq!(m.renderer.borrow().focused(), Some(slots(&m)[3]));
+    }
+
+    #[test]
+    fn a_paste_keeps_the_digits_after_it_and_ignores_separators() {
+        let code = Signal::new("1234".to_owned());
+        let m = mount(
+            |r| otp_input(r, OtpInputProps::new(4, Model::new(code))),
+            RecordingRenderer::new(),
+        );
+        type_into(&m, slots(&m)[0], "9-8");
+        assert_eq!(
+            code.get(),
+            "9834",
+            "the pasted digits overwrite the start of the code"
+        );
+        type_into(&m, slots(&m)[0], "ab");
+        assert_eq!(code.get(), "9834", "a paste with no digit is refused");
+    }
+
+    #[test]
+    fn the_first_slot_accepts_one_time_codes_and_the_others_keep_their_limit() {
+        let code = Signal::new(String::new());
+        let m = mount(
+            |r| otp_input(r, OtpInputProps::new(3, Model::new(code))),
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let first = r.children(m.root)[0];
+        let second = r.children(m.root)[1];
+        assert_eq!(r.attr(first, "autocomplete"), Some("one-time-code"));
+        assert_eq!(r.attr(first, "maxlength"), None);
+        assert_eq!(r.attr(second, "maxlength"), Some("1"));
+        assert_eq!(r.attr(second, "autocomplete"), Some("off"));
+    }
+
+    #[test]
+    fn mask_hides_every_digit_as_a_password_field() {
+        let code = Signal::new(String::new());
+        let m = mount(
+            |r| otp_input(r, OtpInputProps::new(2, Model::new(code)).mask(true)),
+            RecordingRenderer::new(),
+        );
+        assert!(slots(&m)
+            .iter()
+            .all(|s| m.renderer.borrow().attr(*s, "type") == Some("password")));
     }
 }

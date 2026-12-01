@@ -79,7 +79,7 @@ fn data_and_select_controls_are_native() {
         },
         RecordingRenderer::new(),
     );
-    let list = s.renderer.borrow().children(s.root)[1];
+    let list = s.renderer.borrow().children(s.root)[3];
     assert_eq!(s.renderer.borrow().attr(list, "role"), Some("listbox"));
     assert_eq!(
         s.renderer.borrow().attr(list, "aria-multiselectable"),
@@ -190,7 +190,11 @@ fn combobox_phone_otp_and_kbd_are_native() {
         },
         RecordingRenderer::new(),
     );
-    let phone = ph.renderer.borrow().children(ph.root)[1];
+    let phone = {
+        let r = ph.renderer.borrow();
+        let row = r.children(ph.root)[1];
+        r.children(row)[1]
+    };
     assert_eq!(
         ph.renderer.borrow().attr(phone, "autocomplete"),
         Some("tel")

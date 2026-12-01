@@ -40,6 +40,7 @@ None.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the trigger carries `aria-haspopup="dialog"` and `aria-expanded`. The panel is `role="dialog"`. A closed panel is `hidden`. The panel is not modal, so focus is not trapped.
 - `popover_closing_outside(r, open, trigger, body, pointer)` closes the popover on a press outside it or a focus move outside it, through the `pointer` port.
+- `popover_modal(r, open, trigger, body, pointer)` is the modal variant. Its panel is `aria-modal="true"` and takes focus when it opens. Tab and Shift+Tab stay inside the panel, and focus that moves to the page outside returns to it, through the `pointer` port. Closing returns focus to the trigger.
 
 ## Tests
 
@@ -47,7 +48,11 @@ Unit (`src/popover.rs`):
 
 - `panel_is_a_dialog_and_follows_the_open_signal`
 - `trigger_click_toggles_and_reports_expanded`
-- `escape_closes_from_inside_the_popover`
+- `escape_closes_from_inside_the_popover_and_returns_focus_to_the_trigger`
+- `modal_panel_is_a_modal_dialog_that_takes_focus_when_opened`
+- `tab_from_the_last_button_wraps_to_the_first`
+- `focus_that_leaves_the_open_modal_returns_to_its_panel`
+- `closing_the_modal_returns_focus_to_the_trigger`
 
 Integration (`tests/extended.rs`):
 
@@ -57,4 +62,3 @@ Integration (`tests/extended.rs`):
 
 - Moving focus into the panel when it opens by a click. Only ArrowDown moves focus to the first link.
 - Placement against the trigger with collision handling. Placement is left to CSS.
-- A modal variant with a focus trap.

@@ -24,6 +24,11 @@ let progress = stepper(r, &["Account", "Address", "Payment", "Review"], 1);
 |------|------|---------|-------------|
 | `steps` | `&[&str]` (argument) | required | The step labels, in order. |
 | `active` | `usize` (argument) | required | The index of the current step, from 0. Earlier steps are completed and later steps are upcoming. An index past the last step marks every step completed. |
+| `stepper_reactive` | `Signal<usize>` (argument) | required | The same stepper, with `active` as a signal. Changing it updates the steps in place: their classes, `aria-current`, markers, and state text. The steps are not rebuilt. |
+| `StepperProps` | `StepperProps::new(steps, active)`, used with `stepper_with(r, props)` | none | The builder for the options below. |
+| `.clickable(on_select)` | `Fn(usize)` | off | Makes each step a button. A completed step calls `on_select` with its index. Upcoming steps are disabled buttons. |
+| `.vertical()` | flag | off | Stacks the steps in a column, with the class `penoos-stepper--vertical`. |
+| `.error(index, message)` | `usize` and `&str` | none | Marks step `index` with `aria-invalid="true"` and shows `message` under its label. |
 
 ## Variants
 
@@ -35,10 +40,11 @@ The states are the variants. Each step has one of them:
 
 ## Behavior
 
-- **Keyboard:** nothing to focus. The stepper is a display of progress. The wizard that rebuilds it decides what the user can do.
-- **Pointer and touch:** nothing responds to a click or tap.
+- **Keyboard:** completed steps are buttons only when `.clickable` is set. Then they take Tab and Enter or Space selects them. Without it there is nothing to focus. The wizard that rebuilds the stepper, or handles `on_select`, decides what the user can do.
+- **Pointer and touch:** with `.clickable`, a click or tap on a completed step calls `on_select`. Other steps ignore it.
 - **State text:** each step shows "Completed", "Current" or "Upcoming" as text, so the state is clear without colour.
-- **Accessibility:** an ordered list. The current step has `aria-current="step"`. The marker is hidden from assistive technology, which reads the label and the state text.
+- **Accessibility:** an ordered list. The current step has `aria-current="step"`. The marker is hidden from assistive technology, which reads the label and the state text. A step with an error has `aria-invalid="true"`, and its message is read after the state text.
+- **Errors:** `.error(index, message)` is static. Set it when the stepper is built.
 
 ## Related
 
@@ -54,6 +60,10 @@ Unit (`src/stepper.rs`):
 - `state_text_names_each_step_state`
 - `completed_steps_show_a_check_mark_and_others_their_number`
 - `index_past_the_last_step_completes_every_step`
+- `clickable_completed_steps_select_and_upcoming_steps_are_disabled`
+- `error_marks_the_step_invalid_and_shows_the_message`
+- `reactive_stepper_updates_states_in_place`
+- `vertical_stepper_has_its_own_class`
 
 Integration (`tests/catalog2.rs`):
 
@@ -61,7 +71,4 @@ Integration (`tests/catalog2.rs`):
 
 ## Not yet
 
-- A clickable stepper that lets the user return to a completed step.
-- Vertical layout.
-- Per-step errors, such as a step that failed validation.
-- A reactive `active`. Today the caller builds the stepper again when the step changes.
+None.

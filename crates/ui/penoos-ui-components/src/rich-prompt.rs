@@ -6,15 +6,21 @@
 //! | `value` | required | A `Model<String>`, two-way bound. |
 //! | `submitting` | none | Reactive. While true the prompt is disabled, sets `aria-busy`, and Enter does nothing. |
 //! | `on_submit` | none | Receives the trimmed text. Empty or blank text is not submitted. |
+//! | `max_length` | none | Limits the length in characters, sets the native `maxlength`, and shows "n of max characters" under the prompt. |
 //!
 //! The handler leaves the model as it is, so the parent clears or keeps the text. Enter is
 //! default-prevented, so it never adds a line break. Shift+Enter is left to the browser, which
-//! inserts the line break.
+//! inserts the line break. With `max_length` the prompt is wrapped in a `<div>`, which becomes the
+//! root; without it the root is the `<textarea>`.
 
 use penoos_reactive::Signal;
-use penoos_view::{add_key_listener, bind_model, KeyEvent, Model, Prop, Renderer, Shared};
+use penoos_view::{
+    add_key_listener, append_child, bind_model, create_text, set_attribute, set_text, KeyEvent,
+    Model, Prop, Renderer, Shared,
+};
 
-use crate::util::{aria_bool, bind_attr, el, html_bool};
+use crate::textarea::CountUnit;
+use crate::util::{aria_bool, bind, bind_attr, el, html_bool};
 
 type SubmitHandler = Box<dyn FnMut(&str)>;
 
@@ -24,6 +30,7 @@ pub struct RichPromptProps {
     value: Model<String>,
     submitting: Option<Prop<bool>>,
     on_submit: Option<SubmitHandler>,
+    max_length: Option<usize>,
 }
 
 impl RichPromptProps {
@@ -34,6 +41,7 @@ impl RichPromptProps {
             value,
             submitting: None,
             on_submit: None,
+            max_length: None,
         }
     }
 
@@ -50,6 +58,13 @@ impl RichPromptProps {
         self.on_submit = Some(Box::new(handler));
         self
     }
+
+    /// Limits the prompt to `max` characters and shows a live count.
+    #[must_use]
+    pub fn max_length(mut self, max: usize) -> Self {
+        self.max_length = Some(max);
+        self
+    }
 }
 
 /// Builds a multi-line prompt.
@@ -59,6 +74,7 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
         value,
         submitting,
         mut on_submit,
+        max_length,
     } = props;
     let area = el(
         r,
@@ -73,6 +89,9 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
     bind_model(r, &area, value);
     bind_attr(r, &area, "disabled", move || html_bool(is_busy()));
     bind_attr(r, &area, "aria-busy", move || aria_bool(is_busy()));
+    if let Some(max) = max_length {
+        set_attribute(r, &area, "maxlength", &max.to_string());
+    }
 
     add_key_listener(r, &area, move |event: &KeyEvent| {
         if event.key != "Enter" || event.shift {
@@ -92,7 +111,20 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
             handler(text);
         }
     });
-    area
+    let Some(max) = max_length else {
+        return area;
+    };
+    let wrapper = el(r, "div", &[("class", "penoos-rich-prompt-wrap")]);
+    append_child(r, &wrapper, &area);
+    let counter = el(r, "p", &[("class", "penoos-help"), ("aria-live", "polite")]);
+    let text = create_text(r, "");
+    append_child(r, &counter, &text);
+    bind(r, &text, move |r, node| {
+        let used = value.with(|s| CountUnit::Characters.measure(s));
+        set_text(r, node, &format!("{used} of {max} characters"));
+    });
+    append_child(r, &wrapper, &counter);
+    wrapper
 }
 
 #[cfg(test)]
@@ -244,5 +276,31 @@ mod tests {
         );
         text.set("next".to_owned());
         assert_eq!(m.renderer.borrow().attr(m.root, "value"), Some("next"));
+    }
+
+    #[test]
+    fn max_length_sets_the_native_limit_and_a_live_count() {
+        let text = Signal::new("hello".to_owned());
+        let m = mount(
+            |r| {
+                rich_prompt(
+                    r,
+                    RichPromptProps::new("Message", Model::new(text)).max_length(10),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let (area, counter) = {
+            let r = m.renderer.borrow();
+            let children = r.children(m.root);
+            (children[0], children[1])
+        };
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(area, "maxlength"), Some("10"));
+        assert_eq!(r.text(r.children(counter)[0]), Some("5 of 10 characters"));
+        drop(r);
+        text.set("hello there".to_owned());
+        let r = m.renderer.borrow();
+        assert_eq!(r.text(r.children(counter)[0]), Some("11 of 10 characters"));
     }
 }

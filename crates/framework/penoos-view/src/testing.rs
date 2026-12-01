@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::{Capability, KeyEvent, ListenerId, ListenerOptions, Renderer, Shared};
+use crate::{Capability, KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics, Shared};
 
 /// Handle to a node in a [`RecordingRenderer`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +24,7 @@ struct Record {
     children: Vec<RecordedNode>,
     listeners: Vec<(ListenerId, String, Handler)>,
     options: Vec<(ListenerId, ListenerOptions)>,
+    scroll: ScrollMetrics,
 }
 
 /// Records every node a view creates and lets tests read or trigger them.
@@ -83,6 +84,12 @@ impl RecordingRenderer {
     /// Returns an inline style property value, if set.
     pub fn style(&self, node: RecordedNode, property: &str) -> Option<&str> {
         self.nodes[node.0].styles.get(property).map(String::as_str)
+    }
+
+    /// Sets the scroll metrics that a test reads back through [`Renderer::scroll_metrics`], as a
+    /// browser layout would report them.
+    pub fn set_scroll_metrics(&mut self, node: RecordedNode, metrics: ScrollMetrics) {
+        self.nodes[node.0].scroll = metrics;
     }
 
     /// Returns the children in insertion order.
@@ -304,6 +311,17 @@ impl Renderer for RecordingRenderer {
         self.key_handlers.retain(|(listener, _, _)| *listener != id);
     }
 
+    fn scroll_metrics(&self, node: &RecordedNode) -> ScrollMetrics {
+        self.nodes[node.0].scroll
+    }
+
+    /// Clamps the position to the scrollable range, as a browser does.
+    fn set_scroll_top(&mut self, node: &RecordedNode, top: f64) {
+        let scroll = &mut self.nodes[node.0].scroll;
+        let max = (scroll.height - scroll.client).max(0.0);
+        scroll.top = top.clamp(0.0, max);
+    }
+
     fn append_child(&mut self, parent: &RecordedNode, child: &RecordedNode) {
         self.insert_before(parent, child, None);
     }
@@ -336,5 +354,44 @@ impl RecordingRenderer {
         if let Some(old) = self.nodes[child.0].parent.take() {
             self.nodes[old.0].children.retain(|c| c != child);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scroll_position_is_clamped_to_the_scrollable_range() {
+        let mut r = RecordingRenderer::new();
+        let node = r.create_element("div");
+        r.set_scroll_metrics(
+            node,
+            ScrollMetrics {
+                top: 0.0,
+                client: 100.0,
+                height: 500.0,
+            },
+        );
+        r.set_scroll_top(&node, 900.0);
+        assert_eq!(r.scroll_metrics(&node).top, 400.0);
+        r.set_scroll_top(&node, -5.0);
+        assert_eq!(r.scroll_metrics(&node).top, 0.0);
+    }
+
+    #[test]
+    fn content_that_fits_cannot_scroll() {
+        let mut r = RecordingRenderer::new();
+        let node = r.create_element("div");
+        r.set_scroll_metrics(
+            node,
+            ScrollMetrics {
+                top: 0.0,
+                client: 300.0,
+                height: 120.0,
+            },
+        );
+        r.set_scroll_top(&node, 50.0);
+        assert_eq!(r.scroll_metrics(&node).top, 0.0);
     }
 }

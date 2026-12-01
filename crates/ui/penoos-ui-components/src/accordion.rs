@@ -22,6 +22,10 @@
 //!
 //! Accessibility: each section is a native `details` and `summary`, so the summary is focusable
 //! and exposes its expanded state. Every summary stays in the tab order.
+//!
+//! Animation: the body sits in a `penoos-accordion__body` wrapper. The stylesheet moves its grid
+//! rows from `0fr` to `1fr` on open and close. Browsers without `::details-content` open and
+//! close at once, and reduced motion turns the transition off.
 
 use std::rc::Rc;
 
@@ -58,7 +62,7 @@ pub fn accordion_with_disabled<R: Renderer>(
         r,
         "penoos-accordion",
         title,
-        body,
+        &animated_body(body),
         move || open.get(),
         move |next| open.set(next),
         move || disabled,
@@ -96,7 +100,7 @@ pub fn accordion_group_with_disabled<R: Renderer>(
             r,
             "penoos-accordion",
             title,
-            body,
+            &animated_body(body),
             move || open.with(|sections| sections.contains(&i)),
             move |want| open.set(next_open(mode, &open.get(), i, want)),
             move || is_disabled,
@@ -106,6 +110,18 @@ pub fn accordion_group_with_disabled<R: Renderer>(
     }
     add_header_keys(r, &Rc::new(summaries));
     root
+}
+
+/// The body wrapped in the element that the stylesheet animates.
+fn animated_body<R: Renderer>(body: &Slot<R>) -> Slot<R> {
+    let body = body.clone();
+    Slot::new(move |r| {
+        let wrap = el(r, "div", &[("class", "penoos-accordion__body")]);
+        if let Some(node) = body.render(r) {
+            append_child(r, &wrap, &node);
+        }
+        wrap
+    })
 }
 
 /// Moves focus between the summaries of a group with the keys of the APG accordion pattern.
@@ -158,6 +174,7 @@ fn next_open(mode: AccordionMode, current: &[usize], index: usize, want: bool) -
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::util::has_class_attr;
     use penoos_view::create_text;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
     use penoos_view::{mount, Mounted};
@@ -209,6 +226,15 @@ mod tests {
         assert!(m.renderer.borrow().attr(m.root, "open").is_some());
         RecordingRenderer::fire(&m.renderer, summary, "click");
         assert!(m.renderer.borrow().attr(m.root, "open").is_none());
+    }
+
+    #[test]
+    fn each_body_sits_in_the_element_the_stylesheet_animates() {
+        let m = mount_group(AccordionMode::Single, open_model(vec![]));
+        let body = m.renderer.borrow().children(section(&m, 1))[1];
+        let r = m.renderer.borrow();
+        assert!(has_class_attr(&r, body, "penoos-accordion__body"));
+        assert_eq!(r.text(r.children(body)[0]), Some("B"));
     }
 
     #[test]

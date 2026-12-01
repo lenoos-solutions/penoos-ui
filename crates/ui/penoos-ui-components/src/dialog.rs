@@ -6,12 +6,14 @@
 //! | `title` | required | The visible heading and the accessible name. |
 //! | `open` | required | Reactive `Signal<bool>`. When closed, the dialog gets `aria-hidden="true"` and is hidden. |
 //! | `on_close` | none | Runs when Escape is pressed while open. The handler should set `open` to false. |
+//! | `stack` | none | A [`DialogStack`] shared with the dialogs that can open this one. Escape closes only the top dialog of the stack. |
 //!
 //! Accessibility: `role="dialog"` with `aria-modal="true"`, named by its title. Escape closes it.
 //! Opening moves focus into the dialog, Tab stays inside while focus is there, and closing returns
-//! focus to the element that had it before.
+//! focus to the element that had it before. A dialog opened from another dialog returns focus to
+//! that dialog's control when it closes, so focus moves back through the stack.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use penoos_platform::Pointer;
@@ -26,6 +28,64 @@ use crate::util::{bind, bind_attr, el, text_in};
 /// A close handler shared by the Escape key, the outside press, and the caller.
 pub(crate) type SharedClose = Rc<RefCell<Box<dyn FnMut()>>>;
 
+/// The dialogs that are open, innermost last. Share one stack between the dialogs that can open
+/// one another. Escape then closes only the innermost dialog, and focus returns through the stack.
+#[derive(Clone, Default)]
+pub struct DialogStack {
+    open: Rc<RefCell<Vec<usize>>>,
+    next_id: Rc<Cell<usize>>,
+}
+
+impl DialogStack {
+    /// An empty stack.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// How many dialogs are open in this stack.
+    pub fn depth(&self) -> usize {
+        self.open.borrow().len()
+    }
+
+    fn register(&self) -> usize {
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        id
+    }
+
+    fn push(&self, id: usize) {
+        let mut open = self.open.borrow_mut();
+        if !open.contains(&id) {
+            open.push(id);
+        }
+    }
+
+    fn remove(&self, id: usize) {
+        self.open.borrow_mut().retain(|&open| open != id);
+    }
+
+    fn is_top(&self, id: usize) -> bool {
+        self.open.borrow().last() == Some(&id)
+    }
+}
+
+/// Joins `stack` for as long as `open` is true, and leaves when the scope ends. The returned
+/// check tells whether this dialog is the innermost one open in the stack.
+fn join_stack(stack: &DialogStack, open: Signal<bool>) -> impl Fn() -> bool + 'static {
+    let id = stack.register();
+    let (track, leave) = (stack.clone(), stack.clone());
+    effect(move || {
+        if open.get() {
+            track.push(id);
+        } else {
+            track.remove(id);
+        }
+    });
+    let _ = on_cleanup(move || leave.remove(id));
+    let top = stack.clone();
+    move || top.is_top(id)
+}
+
 /// The props of [`dialog`]. `N` is the backend's node handle, which the pointer port needs.
 pub struct DialogProps<N> {
     id: String,
@@ -33,6 +93,7 @@ pub struct DialogProps<N> {
     open: Signal<bool>,
     on_close: Option<SharedClose>,
     outside: Option<Rc<dyn Pointer<Target = N>>>,
+    stack: Option<DialogStack>,
 }
 
 impl<N: Clone + 'static> DialogProps<N> {
@@ -44,6 +105,7 @@ impl<N: Clone + 'static> DialogProps<N> {
             open,
             on_close: None,
             outside: None,
+            stack: None,
         }
     }
 
@@ -62,6 +124,14 @@ impl<N: Clone + 'static> DialogProps<N> {
         self.outside = Some(pointer);
         self
     }
+
+    /// Joins the dialog to `stack`, so it can be opened from another dialog in the same stack. While
+    /// it is open, Escape closes only the innermost dialog of the stack.
+    #[must_use]
+    pub fn stack(mut self, stack: DialogStack) -> Self {
+        self.stack = Some(stack);
+        self
+    }
 }
 
 /// Builds a dialog.
@@ -72,6 +142,7 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
         open,
         on_close,
         outside,
+        stack,
     } = props;
     let title_id = format!("{id}-title");
     let root = el(
@@ -100,9 +171,16 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
     });
     return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
+    let top = stack.map(|stack| join_stack(&stack, open));
     if let Some(close) = &on_close {
         let close = Rc::clone(close);
-        close_on_escape(r, &root, open, Box::new(move || (close.borrow_mut())()));
+        close_on_escape_while(
+            r,
+            &root,
+            open,
+            move || top.as_ref().is_none_or(|is_top| is_top()),
+            Box::new(move || (close.borrow_mut())()),
+        );
     }
     if let Some(pointer) = outside {
         keep_focus_inside(r, &root, Prop::new(open), Rc::clone(&pointer));
@@ -260,10 +338,22 @@ pub(crate) fn close_on_escape<R: Renderer>(
     r: &Shared<R>,
     node: &R::Node,
     open: Signal<bool>,
+    close: Box<dyn FnMut()>,
+) {
+    close_on_escape_while(r, node, open, || true, close);
+}
+
+/// Like [`close_on_escape`], but Escape closes only while `may_close` returns true. A stacked
+/// dialog uses it, so that only the innermost dialog reacts.
+pub(crate) fn close_on_escape_while<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    open: Signal<bool>,
+    may_close: impl Fn() -> bool + 'static,
     mut close: Box<dyn FnMut()>,
 ) {
     add_key_listener(r, node, move |event: &KeyEvent| {
-        if event.key == "Escape" && open.get() {
+        if event.key == "Escape" && open.get() && may_close() {
             event.prevent_default();
             close();
         }
@@ -541,5 +631,117 @@ mod tests {
 
         pointer.focus_moved_to(outside);
         assert!(!open.get());
+    }
+
+    /// Two dialogs that share `stack`: `a` is open from the start, and `b` starts closed. The
+    /// dialog roots are the first and second children of the returned node.
+    fn stacked_pair(
+        stack: &DialogStack,
+        a_open: Signal<bool>,
+        b_open: Signal<bool>,
+        a_closes: Rc<Cell<u32>>,
+        b_closes: Rc<Cell<u32>>,
+    ) -> penoos_view::Mounted<RecordingRenderer> {
+        use penoos_view::{append_child, create_element};
+        let (stack_a, stack_b) = (stack.clone(), stack.clone());
+        mount(
+            move |r| {
+                let wrap = create_element(r, "div");
+                let a_seen = Rc::clone(&a_closes);
+                let a = dialog(
+                    r,
+                    DialogProps::new("a", "A", a_open)
+                        .on_close(move || a_seen.set(a_seen.get() + 1))
+                        .stack(stack_a.clone()),
+                    &body(),
+                );
+                let b_seen = Rc::clone(&b_closes);
+                let b = dialog(
+                    r,
+                    DialogProps::new("b", "B", b_open)
+                        .on_close(move || {
+                            b_seen.set(b_seen.get() + 1);
+                            b_open.set(false);
+                        })
+                        .stack(stack_b.clone()),
+                    &body(),
+                );
+                append_child(r, &wrap, &a);
+                append_child(r, &wrap, &b);
+                wrap
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    #[test]
+    fn escape_closes_only_the_innermost_dialog_of_a_stack() {
+        let stack = DialogStack::new();
+        let (a_open, b_open) = (Signal::new(true), Signal::new(false));
+        let (a_closes, b_closes) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let m = stacked_pair(
+            &stack,
+            a_open,
+            b_open,
+            Rc::clone(&a_closes),
+            Rc::clone(&b_closes),
+        );
+        let (a, b) = {
+            let r = m.renderer.borrow();
+            (r.children(m.root)[0], r.children(m.root)[1])
+        };
+        assert_eq!(stack.depth(), 1);
+
+        b_open.set(true);
+        assert_eq!(stack.depth(), 2);
+        RecordingRenderer::fire_key(&m.renderer, a, "Escape");
+        assert_eq!(a_closes.get(), 0, "a is not the innermost dialog");
+
+        RecordingRenderer::fire_key(&m.renderer, b, "Escape");
+        assert_eq!(b_closes.get(), 1);
+        assert!(a_open.get());
+        assert_eq!(stack.depth(), 1);
+
+        RecordingRenderer::fire_key(&m.renderer, a, "Escape");
+        assert_eq!(a_closes.get(), 1, "a is the innermost again");
+    }
+
+    #[test]
+    fn closing_a_dialog_opened_from_another_returns_focus_through_the_stack() {
+        use penoos_view::{append_child, create_element, focus};
+        let stack = DialogStack::new();
+        let (a_open, b_open) = (Signal::new(true), Signal::new(false));
+        let stack_b = stack.clone();
+        let m = mount(
+            move |r| {
+                let wrap = create_element(r, "div");
+                let a_body = Slot::new(|r| create_element(r, "button"));
+                let a = dialog(
+                    r,
+                    DialogProps::new("a", "A", a_open).stack(stack.clone()),
+                    &a_body,
+                );
+                let b = dialog(
+                    r,
+                    DialogProps::new("b", "B", b_open).stack(stack_b.clone()),
+                    &body(),
+                );
+                append_child(r, &wrap, &a);
+                append_child(r, &wrap, &b);
+                wrap
+            },
+            RecordingRenderer::new(),
+        );
+        let (b, a_button) = {
+            let r = m.renderer.borrow();
+            let a = r.children(m.root)[0];
+            (r.children(m.root)[1], r.children(a)[1])
+        };
+        focus(&m.renderer, &a_button);
+
+        b_open.set(true);
+        assert_eq!(m.renderer.borrow().focused(), Some(b));
+        b_open.set(false);
+        assert_eq!(m.renderer.borrow().focused(), Some(a_button));
     }
 }

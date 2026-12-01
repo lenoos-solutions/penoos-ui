@@ -36,7 +36,7 @@ let control = checkbox(
 
 ## Variants
 
-None. The mixed (indeterminate) state is not implemented yet. See the page's "Not yet" section.
+The checkbox has one look. With `indeterminate` set it shows the mixed state, a dash on a filled box, and `aria-checked="mixed"`. `checkbox_group` puts several checkboxes under one shared legend.
 
 ## Behavior
 
@@ -44,6 +44,10 @@ None. The mixed (indeterminate) state is not implemented yet. See the page's "No
 - **Pointer and touch:** a click or tap on the control or on its label toggles it. The label is a real `<label>` bound to the control.
 - **Disabled:** the `disabled` attribute is set and clicks are ignored, so a model change is the only way the state moves.
 - **Accessibility:** `role="checkbox"` with `aria-checked="true"` or `"false"`. The name comes from the visible label, and the description from the help text when one is given.
+- **Mixed state:** `ToggleProps::indeterminate(signal)` shows the mixed state while the signal is true. The control then reports `aria-checked="mixed"` and the `is-indeterminate` class. A click on a mixed checkbox toggles the model as usual. The parent sets the signal when its children disagree. A switch never shows the mixed state.
+- **Group:** `checkbox_group(r, label, items)` builds a `fieldset` whose `legend` is the label, with one checkbox per `ToggleProps`, in order.
+- **Confirm:** `ToggleProps::confirm(message, on_confirm)` makes a click show the message with Confirm and Cancel buttons. Only Confirm changes the model, and then calls `on_confirm`. Cancel hides the panel.
+- **Saving:** `ToggleProps::saving(signal)` adds a polite status. It reads "Saving…" while the signal is true and "Saved" after it turns false. `saved_after_timers(timers)` hides "Saved" after two seconds through the timer port. Without timers, "Saved" stays until the next change.
 
 ## Tests
 
@@ -57,8 +61,12 @@ Unit (`src/toggle.rs`):
 
 - `the_control_is_a_native_button_so_space_and_enter_toggle_it`
 - `without_a_description_there_is_no_help_text_to_link`
+- `an_indeterminate_checkbox_reports_the_mixed_state`
+- `a_switch_never_shows_the_mixed_state`
+- `a_confirm_step_changes_the_setting_only_on_confirm`
+- `saving_shows_a_status_and_saved_fades_after_the_timer_port_runs`
+- `a_checkbox_group_shares_one_legend_across_its_checkboxes`
 
 ## Not yet
 
-- The mixed (indeterminate) state, for a parent that groups children.
-- A group component that shares one label across several checkboxes.
+None for this component.

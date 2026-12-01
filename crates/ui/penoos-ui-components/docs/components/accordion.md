@@ -53,6 +53,7 @@ let faq = accordion_group(r, AccordionMode::Single, open, &["Question one", "Que
 - **State:** the click cancels the browser's own toggle, so the group's model is the only source of the open state. A write to `open` updates the sections in the same frame.
 - **Accessibility:** each section is a `details` element with a `summary`. The browser exposes the expanded state, and it hides the body while the section is closed.
 - **Disabled:** a disabled section's summary has `disabled` and `aria-disabled="true"`, and a click does nothing. Arrow keys still reach it, as the APG pattern allows. A write to `open` still opens or closes it.
+- **Animation:** the body sits in a `penoos-accordion__body` wrapper. Opening and closing animate with a CSS transition of the grid rows, from `0fr` to `1fr`, so the body slides open. Reduced motion turns the transition off. Browsers without the `::details-content` pseudo-element open and close at once, which keeps the page usable.
 
 ## Related
 
@@ -73,6 +74,7 @@ Unit (`src/accordion.rs`):
 - `home_and_end_move_focus_to_the_first_and_last_summary`
 - `modified_and_unrelated_keys_leave_focus_alone`
 - `disabled_section_ignores_clicks_and_exposes_disabled_state`
+- `each_body_sits_in_the_element_the_stylesheet_animates`
 
 Integration (`tests/catalog2.rs`):
 
@@ -80,5 +82,4 @@ Integration (`tests/catalog2.rs`):
 
 ## Not yet
 
-- Animated open and close. The browser's `details` element does not animate by default.
 - A controlled single section that takes a `Model<bool>`. Use [collapsible](collapsible.md) for that.

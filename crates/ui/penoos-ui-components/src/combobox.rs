@@ -6,11 +6,17 @@
 //! | `label` | required | A visible `<label>`, which is the accessible name. |
 //! | `value` | required | A `Model<String>`: typing writes it, and choosing an option or writing it updates the input. |
 //! | `options` | required | The suggestions, in display order. |
+//! | `options_signal` | none | A `Signal<Vec<String>>` the host sets. It replaces `options` and is the list that suggestions write into. |
+//! | `filter` | case-insensitive substring | `fn(option, query) -> bool`, which replaces the built-in match. |
+//! | `suggest` | none | `fn(query) -> Option<Vec<String>>`, called on each input. `Some` is the list now; `None` means the list comes later through `options_signal`. |
+//! | `loading` | none | A `Signal<bool>`. The component sets it while `suggest` is pending, and the host clears it when the list arrives. A status text and `aria-busy` show it. |
 //! | `placeholder` | none | Shown while the input is empty. Never a replacement for the label. |
 //! | `disabled` | `false` | Reactive. Disables the input and ignores keys and clicks. |
 //!
-//! Filtering: the suggestions that contain the typed text (case-insensitive) are shown. Typing
-//! opens the listbox. Hidden options keep their place, so the ids stay stable.
+//! Filtering: the suggestions that match the typed text are shown. The default match is a
+//! case-insensitive substring; [`ComboboxProps::filter`] replaces it, for fuzzy or prefix
+//! matching. Typing opens the listbox. Hidden options keep their place, so the ids stay stable.
+//! For several values at once, use [`multi_select`](crate::multi_select).
 //!
 //! Keyboard, with focus in the input (the ARIA 1.2 combobox pattern):
 //! - Arrow Down and Arrow Up open the listbox, or move the highlight through the shown options,
@@ -23,17 +29,23 @@
 //!
 //! Accessibility: `role="combobox"` on the input, with `aria-expanded`, `aria-controls`,
 //! `aria-autocomplete="list"`, and `aria-activedescendant`. The listbox is `hidden` while
-//! closed or when nothing matches.
+//! closed or when nothing matches, and `aria-busy` while a suggestion is loading.
 
 use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, add_listener_with, append_child, bind_model, set_attribute,
-    KeyEvent, ListenerOptions, Model, Prop, Renderer, Shared,
+    add_key_listener, add_listener, add_listener_with, append_child, bind_model, for_each,
+    set_attribute, KeyEvent, ListenerOptions, Model, Prop, Renderer, Shared,
 };
 
-use crate::util::{bind, bind_attr, el, html_bool, text_in};
+use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
+
+/// Decides whether an option matches the typed query: `(option, query)`.
+type Filter = Rc<dyn Fn(&str, &str) -> bool>;
+
+/// Suggests options for a query. `None` means the list is not ready yet.
+type Suggest = Rc<dyn Fn(&str) -> Option<Vec<String>>>;
 
 /// The props of [`combobox`].
 pub struct ComboboxProps {
@@ -41,6 +53,10 @@ pub struct ComboboxProps {
     label: String,
     value: Model<String>,
     options: Vec<String>,
+    options_signal: Option<Signal<Vec<String>>>,
+    filter: Option<Filter>,
+    suggest: Option<Suggest>,
+    loading: Option<Signal<bool>>,
     placeholder: Option<String>,
     disabled: Option<Prop<bool>>,
 }
@@ -53,6 +69,10 @@ impl ComboboxProps {
             label: label.to_owned(),
             value,
             options: Vec::new(),
+            options_signal: None,
+            filter: None,
+            suggest: None,
+            loading: None,
             placeholder: None,
             disabled: None,
         }
@@ -62,6 +82,37 @@ impl ComboboxProps {
     #[must_use]
     pub fn options(mut self, options: &[&str]) -> Self {
         self.options = options.iter().map(|o| (*o).to_owned()).collect();
+        self
+    }
+
+    /// Takes the suggestions from a signal the host sets. It replaces [`ComboboxProps::options`].
+    #[must_use]
+    pub fn options_signal(mut self, options: Signal<Vec<String>>) -> Self {
+        self.options_signal = Some(options);
+        self
+    }
+
+    /// Replaces the built-in case-insensitive substring match. The closure receives the option
+    /// and the typed query, and returns whether the option is shown.
+    #[must_use]
+    pub fn filter(mut self, filter: impl Fn(&str, &str) -> bool + 'static) -> Self {
+        self.filter = Some(Rc::new(filter));
+        self
+    }
+
+    /// Suggests options for each query typed. Returning `Some` shows the list at once; returning
+    /// `None` shows the loading state until the host sets the list through
+    /// [`ComboboxProps::options_signal`].
+    #[must_use]
+    pub fn suggest(mut self, suggest: impl Fn(&str) -> Option<Vec<String>> + 'static) -> Self {
+        self.suggest = Some(Rc::new(suggest));
+        self
+    }
+
+    /// Binds the loading state to a signal. The component sets it while a suggestion is pending.
+    #[must_use]
+    pub fn loading(mut self, loading: Signal<bool>) -> Self {
+        self.loading = Some(loading);
         self
     }
 
@@ -87,6 +138,10 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
         label,
         value,
         options,
+        options_signal,
+        filter,
+        suggest,
+        loading,
         placeholder,
         disabled,
     } = props;
@@ -95,7 +150,9 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
     let is_disabled = move || disabled.is_some_and(|d| d.get());
     let open: Signal<bool> = Signal::new(false);
     let active: Signal<Option<usize>> = Signal::new(None);
-    let texts: Rc<Vec<String>> = Rc::new(options);
+    // The suggestions come from the host's signal, or from a local one seeded with `options`.
+    let suggestions: Signal<Vec<String>> = options_signal.unwrap_or_else(|| Signal::new(options));
+    let filter: Filter = filter.unwrap_or_else(|| Rc::new(matches) as Filter);
 
     let wrapper = el(r, "div", &[("class", "penoos-combobox")]);
     let label_node = el(
@@ -131,8 +188,9 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
         ],
     );
 
-    let shown_texts = Rc::clone(&texts);
-    let is_expanded = move || open.get() && !visible(&shown_texts, &value.get()).is_empty();
+    let shown_filter = Rc::clone(&filter);
+    let is_expanded =
+        move || open.get() && !visible(&suggestions.get(), &value.get(), &*shown_filter).is_empty();
     let expanded = Rc::new(is_expanded);
 
     bind_model(r, &input, value);
@@ -141,13 +199,13 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
     bind_attr(r, &input, "aria-expanded", move || {
         Some(if expanded_flag() { "true" } else { "false" }.to_owned())
     });
-    let (activedescendant_texts, activedescendant_id) = (Rc::clone(&texts), id.clone());
+    let (activedescendant_filter, activedescendant_id) = (Rc::clone(&filter), id.clone());
     let activedescendant_expanded = Rc::clone(&expanded);
     bind_attr(r, &input, "aria-activedescendant", move || {
         if !activedescendant_expanded() {
             return None;
         }
-        let shown = visible(&activedescendant_texts, &value.get());
+        let shown = visible(&suggestions.get(), &value.get(), &*activedescendant_filter);
         active
             .get()
             .filter(|i| shown.contains(i))
@@ -156,6 +214,7 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
     let list_expanded = Rc::clone(&expanded);
     bind_attr(r, &list, "hidden", move || html_bool(!list_expanded()));
 
+    let input_suggest = suggest;
     add_listener(
         r,
         &input,
@@ -163,6 +222,16 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
         Box::new(move || {
             open.set(true);
             active.set(None);
+            let Some(suggest) = &input_suggest else {
+                return;
+            };
+            let ready = suggest(&value.get());
+            if let Some(found) = ready.as_ref() {
+                suggestions.set(found.clone());
+            }
+            if let Some(loading) = loading {
+                loading.set(ready.is_none());
+            }
         }),
     );
     add_listener(
@@ -175,55 +244,71 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
         }),
     );
 
-    for (index, text) in texts.iter().enumerate() {
-        let item = el(
-            r,
-            "li",
-            &[
-                ("role", "option"),
-                ("id", &option_id(&id, index)),
-                ("class", "penoos-option"),
-            ],
-        );
-        text_in(r, &item, text);
+    let option_prefix = id.clone();
+    let option_filter = Rc::clone(&filter);
+    for_each(
+        r,
+        &list,
+        move || {
+            suggestions
+                .get()
+                .into_iter()
+                .enumerate()
+                .collect::<Vec<(usize, String)>>()
+        },
+        |entry: &(usize, String)| entry.0,
+        move |r, entry: &(usize, String)| {
+            let (index, text) = (entry.0, entry.1.as_str());
+            let item = el(
+                r,
+                "li",
+                &[
+                    ("role", "option"),
+                    ("id", &option_id(&option_prefix, index)),
+                    ("class", "penoos-option"),
+                ],
+            );
+            text_in(r, &item, text);
 
-        let own = text.clone();
-        bind_attr(r, &item, "hidden", move || {
-            html_bool(!matches(&own, &value.get()))
-        });
-        bind_attr(r, &item, "aria-selected", move || {
-            Some(
-                if active.get() == Some(index) {
-                    "true"
-                } else {
-                    "false"
-                }
-                .to_owned(),
-            )
-        });
-        bind(r, &item, move |r, node| {
-            penoos_view::set_class(r, node, "is-active", active.get() == Some(index));
-        });
+            let own = text.to_owned();
+            let item_filter = Rc::clone(&option_filter);
+            bind_attr(r, &item, "hidden", move || {
+                html_bool(!item_filter(&own, &value.get()))
+            });
+            bind_attr(r, &item, "aria-selected", move || {
+                Some(
+                    if active.get() == Some(index) {
+                        "true"
+                    } else {
+                        "false"
+                    }
+                    .to_owned(),
+                )
+            });
+            bind(r, &item, move |r, node| {
+                penoos_view::set_class(r, node, "is-active", active.get() == Some(index));
+            });
 
-        let own = text.clone();
-        add_listener_with(
-            r,
-            &item,
-            "mousedown",
-            Box::new(move || {
-                if !is_disabled() {
-                    accept(value, open, active, &own);
-                }
-            }),
-            ListenerOptions {
-                prevent_default: true,
-                ..ListenerOptions::default()
-            },
-        );
-        append_child(r, &list, &item);
-    }
+            let own = text.to_owned();
+            add_listener_with(
+                r,
+                &item,
+                "mousedown",
+                Box::new(move || {
+                    if !is_disabled() {
+                        accept(value, open, active, &own);
+                    }
+                }),
+                ListenerOptions {
+                    prevent_default: true,
+                    ..ListenerOptions::default()
+                },
+            );
+            item
+        },
+    );
 
-    let key_texts = Rc::clone(&texts);
+    let key_filter = Rc::clone(&filter);
     add_key_listener(r, &input, move |event: &KeyEvent| {
         if is_disabled() {
             return;
@@ -232,7 +317,7 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
             "ArrowDown" | "ArrowUp" => {
                 event.prevent_default();
                 let forward = event.key == "ArrowDown";
-                let shown = visible(&key_texts, &value.get());
+                let shown = visible(&suggestions.get(), &value.get(), &*key_filter);
                 if open.get() {
                     active.set(step(&shown, active.get(), forward));
                 } else {
@@ -241,11 +326,11 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
                 }
             }
             "Enter" => {
-                if let Some(text) = active.get().and_then(|i| key_texts.get(i)) {
+                if let Some(text) = active.get().and_then(|i| suggestions.get().get(i).cloned()) {
                     if open.get() {
                         // Stops the Enter from submitting the surrounding form.
                         event.prevent_default();
-                        accept(value, open, active, text);
+                        accept(value, open, active, &text);
                     }
                 }
             }
@@ -264,6 +349,13 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
     append_child(r, &wrapper, &label_node);
     append_child(r, &wrapper, &input);
     append_child(r, &wrapper, &list);
+    if let Some(loading) = loading {
+        bind_attr(r, &list, "aria-busy", move || aria_bool(loading.get()));
+        let status = el(r, "p", &[("class", "penoos-help"), ("role", "status")]);
+        text_in(r, &status, "Loading suggestions…");
+        bind_attr(r, &status, "hidden", move || html_bool(!loading.get()));
+        append_child(r, &wrapper, &status);
+    }
     wrapper
 }
 
@@ -279,12 +371,12 @@ fn matches(option: &str, query: &str) -> bool {
     option.to_lowercase().contains(&query.to_lowercase())
 }
 
-/// The indices of the options that match `query`.
-fn visible(texts: &[String], query: &str) -> Vec<usize> {
+/// The indices of the options that match `query` under `filter`.
+fn visible(texts: &[String], query: &str, filter: &dyn Fn(&str, &str) -> bool) -> Vec<usize> {
     texts
         .iter()
         .enumerate()
-        .filter(|(_, text)| matches(text, query))
+        .filter(|(_, text)| filter(text, query))
         .map(|(index, _)| index)
         .collect()
 }
@@ -356,7 +448,12 @@ mod tests {
 
     fn options(m: &Harness) -> Vec<RecordedNode> {
         let list = listbox(m);
-        m.renderer.borrow().children(list).to_vec()
+        let r = m.renderer.borrow();
+        r.children(list)
+            .iter()
+            .copied()
+            .filter(|n| r.tag(*n) == Some("li"))
+            .collect()
     }
 
     fn type_text(m: &Harness, text: &str) {
@@ -604,5 +701,61 @@ mod tests {
             Some(1),
             "a hidden highlight restarts"
         );
+    }
+
+    #[test]
+    fn a_custom_filter_replaces_the_substring_match() {
+        let value = Signal::new(String::new());
+        let m = mount(
+            move |r| {
+                let props = ComboboxProps::new("lang", "Language", Model::new(value))
+                    .options(FRUITS)
+                    .filter(|option, query| option.starts_with(query));
+                combobox(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        type_text(&m, "Ru");
+        assert!(!is_hidden(&m, 0), "Rust starts with Ru");
+        assert!(is_hidden(&m, 1));
+        assert!(!is_hidden(&m, 2), "Ruby starts with Ru");
+        type_text(&m, "ru");
+        assert!(is_hidden(&m, 0), "the prefix filter is case-sensitive here");
+    }
+
+    #[test]
+    fn ready_suggestions_show_at_once_and_pending_ones_show_loading_until_the_host_sets_them() {
+        let value = Signal::new(String::new());
+        let loading = Signal::new(false);
+        let suggestions = Signal::new(Vec::<String>::new());
+        let m = mount(
+            move |r| {
+                let props = ComboboxProps::new("lang", "Language", Model::new(value))
+                    .options_signal(suggestions)
+                    .loading(loading)
+                    .suggest(|query| (query == "r").then(|| vec!["Rust".into(), "Ruby".into()]));
+                combobox(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let status = m.renderer.borrow().children(m.root)[3];
+
+        type_text(&m, "r");
+        assert_eq!(options(&m).len(), 2);
+        assert!(!loading.get());
+        assert_eq!(m.renderer.borrow().attr(status, "hidden"), Some(""));
+
+        type_text(&m, "ru");
+        assert!(loading.get());
+        assert_eq!(m.renderer.borrow().attr(status, "hidden"), None);
+        assert_eq!(
+            m.renderer.borrow().attr(listbox(&m), "aria-busy"),
+            Some("true")
+        );
+
+        suggestions.set(vec!["Rust".to_owned()]);
+        loading.set(false);
+        assert_eq!(options(&m).len(), 1);
+        assert_eq!(m.renderer.borrow().attr(listbox(&m), "aria-busy"), None);
     }
 }

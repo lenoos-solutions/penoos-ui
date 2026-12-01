@@ -4,29 +4,37 @@
 //! |------|---------|-------|
 //! | `label` | required | The list's accessible name. |
 //! | `items` | required | A `Model<Vec<String>>`. Removing a chip writes the shorter list back. |
-//! | `disabled` | `false` | Reactive. Disables the remove buttons and ignores Backspace and Delete. |
+//! | `disabled` | `false` | Reactive. Disables the remove buttons and ignores Backspace, Delete, and reorder keys. |
+//! | `max_visible` | none | Shows the first `n` chips and a "+N more" button, which expands the list and then reads "Show fewer". |
+//! | `add_input` | none | A text input at the end of the list. Enter sends the trimmed text to the `on_add` callback, and the host adds the chip. |
 //!
 //! Each chip is a focusable list item. Backspace or Delete on a focused chip removes it and focuses
-//! the chip that takes its place, or the new last chip. Each remove button is named "Remove
-//! {name}". Chips are keyed by position, so duplicate names are fine. The list re-renders only the
-//! chips whose text changed.
+//! the chip that takes its place, or the new last chip. Alt with ArrowLeft or ArrowRight moves the
+//! chip one place earlier or later in the list, and focus follows it. Each remove button is named
+//! "Remove {name}". Chips are keyed by position, so duplicate names are fine. The list re-renders
+//! only the chips whose text changed.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, for_each, KeyEvent, Model, Prop, Renderer,
-    Shared,
+    add_key_listener, add_listener, append_child, create_text, focus, for_each, set_text, KeyEvent,
+    Model, Prop, Renderer, Shared,
 };
 
-use crate::util::{bind_attr, el, html_bool, text_in};
+use crate::util::{bind, bind_attr, el, html_bool, text_in};
+
+/// The placeholder and callback of an add input.
+type AddInput = (String, Rc<dyn Fn(String)>);
 
 /// The props of [`chips`].
 pub struct ChipsProps {
     label: String,
     items: Model<Vec<String>>,
     disabled: Option<Prop<bool>>,
+    max_visible: Option<usize>,
+    add: Option<AddInput>,
 }
 
 impl ChipsProps {
@@ -36,6 +44,8 @@ impl ChipsProps {
             label: label.to_owned(),
             items,
             disabled: None,
+            max_visible: None,
+            add: None,
         }
     }
 
@@ -43,6 +53,22 @@ impl ChipsProps {
     #[must_use]
     pub fn disabled(mut self, disabled: Signal<bool>) -> Self {
         self.disabled = Some(Prop::new(disabled));
+        self
+    }
+
+    /// Shows only the first `count` chips, then a "+N more" button. Pressing it shows every chip,
+    /// and the button then reads "Show fewer".
+    #[must_use]
+    pub fn max_visible(mut self, count: usize) -> Self {
+        self.max_visible = Some(count);
+        self
+    }
+
+    /// Adds a text input after the chips, with `placeholder`. Enter sends the trimmed text to
+    /// `on_add`, when it is not empty, and clears the input. The host adds the chip.
+    #[must_use]
+    pub fn add_input(mut self, placeholder: &str, on_add: impl Fn(String) + 'static) -> Self {
+        self.add = Some((placeholder.to_owned(), Rc::new(on_add)));
         self
     }
 }
@@ -53,12 +79,15 @@ pub fn chips<R: Renderer>(r: &Shared<R>, props: ChipsProps) -> R::Node {
         label,
         items,
         disabled,
+        max_visible,
+        add,
     } = props;
     let list = el(
         r,
         "ul",
         &[("class", "penoos-chips"), ("aria-label", &label)],
     );
+    let expanded = Signal::new(false);
     let owner = Rc::new(ChipList::<R> {
         items,
         disabled,
@@ -67,11 +96,103 @@ pub fn chips<R: Renderer>(r: &Shared<R>, props: ChipsProps) -> R::Node {
     for_each(
         r,
         &list,
-        move || items.get().into_iter().enumerate().collect::<Vec<_>>(),
+        move || {
+            let all = items.get();
+            let limit = match max_visible {
+                Some(count) if !expanded.get() => count,
+                _ => all.len(),
+            };
+            all.into_iter().enumerate().take(limit).collect::<Vec<_>>()
+        },
         |item: &(usize, String)| item.0,
         move |r, item: &(usize, String)| chip(r, item, &owner),
     );
+    if let Some(count) = max_visible {
+        append_child(r, &list, &overflow_button(r, items, expanded, count));
+    }
+    if let Some((placeholder, on_add)) = add {
+        append_child(
+            r,
+            &list,
+            &add_row(r, &label, &placeholder, on_add, disabled),
+        );
+    }
     list
+}
+
+/// The "+N more" button, which toggles between showing `count` chips and all of them. It is
+/// hidden when every chip already fits.
+fn overflow_button<R: Renderer>(
+    r: &Shared<R>,
+    items: Model<Vec<String>>,
+    expanded: Signal<bool>,
+    count: usize,
+) -> R::Node {
+    let row = el(r, "li", &[("class", "penoos-chips__more")]);
+    bind_attr(r, &row, "hidden", move || {
+        html_bool(items.with(Vec::len) <= count)
+    });
+    let button = el(
+        r,
+        "button",
+        &[("type", "button"), ("class", "penoos-chips__toggle")],
+    );
+    let text = create_text(r, "");
+    append_child(r, &button, &text);
+    bind(r, &text, move |r, node| {
+        let message = if expanded.get() {
+            "Show fewer".to_owned()
+        } else {
+            format!("+{} more", items.with(Vec::len).saturating_sub(count))
+        };
+        set_text(r, node, &message);
+    });
+    add_listener(
+        r,
+        &button,
+        "click",
+        Box::new(move || expanded.set(!expanded.get())),
+    );
+    append_child(r, &row, &button);
+    row
+}
+
+/// The text input at the end of the list. Enter sends the trimmed text to `on_add`.
+fn add_row<R: Renderer>(
+    r: &Shared<R>,
+    label: &str,
+    placeholder: &str,
+    on_add: Rc<dyn Fn(String)>,
+    disabled: Option<Prop<bool>>,
+) -> R::Node {
+    let row = el(r, "li", &[("class", "penoos-chips__add")]);
+    let input = el(
+        r,
+        "input",
+        &[
+            ("type", "text"),
+            ("class", "penoos-chips__input"),
+            ("placeholder", placeholder),
+            ("aria-label", &format!("Add to {label}")),
+        ],
+    );
+    bind_attr(r, &input, "disabled", move || {
+        html_bool(disabled.is_some_and(|d| d.get()))
+    });
+    let (shared, node) = (Shared::clone(r), input.clone());
+    add_key_listener(r, &input, move |event: &KeyEvent| {
+        if event.key != "Enter" {
+            return;
+        }
+        event.prevent_default();
+        let text = shared.borrow().read_value(&node).trim().to_owned();
+        if !text.is_empty() {
+            shared.borrow_mut().write_value(&node, "");
+            on_add(text);
+        }
+    });
+    append_child(r, &row, &input);
+    row
 }
 
 /// The state shared by the chips of one list.
@@ -102,6 +223,29 @@ impl<R: Renderer> ChipList<R> {
             if let Some(node) = node {
                 focus(r, &node);
             }
+        }
+        true
+    }
+
+    /// Swaps the chip at `index` with its neighbour one place away (`delta` is -1 or 1), and
+    /// focuses it at its new place. Returns `false` at the ends or when disabled.
+    fn reorder(&self, r: &Shared<R>, index: usize, delta: isize) -> bool {
+        if self.disabled.is_some_and(|d| d.get()) {
+            return false;
+        }
+        let mut list = self.items.get();
+        let Some(target) = index.checked_add_signed(delta) else {
+            return false;
+        };
+        if index >= list.len() || target >= list.len() {
+            return false;
+        }
+        list.swap(index, target);
+        // As in `remove`, the chips are rebuilt before `set` returns.
+        self.items.set(list);
+        let node = self.nodes.borrow().get(target).cloned().flatten();
+        if let Some(node) = node {
+            focus(r, &node);
         }
         true
     }
@@ -149,7 +293,13 @@ fn chip<R: Renderer>(r: &Shared<R>, item: &(usize, String), owner: &Rc<ChipList<
     {
         let (list, key_r) = (Rc::clone(owner), Shared::clone(r));
         add_key_listener(r, &node, move |event: &KeyEvent| {
-            if matches!(event.key.as_str(), "Backspace" | "Delete") && list.remove(&key_r, index) {
+            let moved = match event.key.as_str() {
+                "Backspace" | "Delete" => list.remove(&key_r, index),
+                "ArrowLeft" if event.alt => list.reorder(&key_r, index, -1),
+                "ArrowRight" if event.alt => list.reorder(&key_r, index, 1),
+                _ => false,
+            };
+            if moved {
                 event.prevent_default();
             }
         });
@@ -169,7 +319,9 @@ mod tests {
         r.children(m.root)
             .iter()
             .copied()
-            .filter(|n| r.tag(*n) == Some("li"))
+            .filter(|n| {
+                r.tag(*n) == Some("li") && crate::util::has_class_attr(&r, *n, "penoos-chip")
+            })
             .collect()
     }
 
@@ -325,5 +477,106 @@ mod tests {
         let event = press(&m, chip_nodes(&m)[0], "Backspace");
         assert!(!event.is_default_prevented());
         assert_eq!(m.renderer.borrow().focused(), None);
+    }
+
+    fn find_class(
+        m: &Mounted<RecordingRenderer>,
+        node: RecordedNode,
+        class: &str,
+    ) -> Option<RecordedNode> {
+        let children = {
+            let r = m.renderer.borrow();
+            if crate::util::has_class_attr(&r, node, class) {
+                return Some(node);
+            }
+            r.children(node).to_vec()
+        };
+        children
+            .into_iter()
+            .find_map(|child| find_class(m, child, class))
+    }
+
+    #[test]
+    fn max_visible_shows_the_first_chips_and_a_button_that_expands() {
+        let items = Signal::new(list(&["a", "b", "c", "d"]));
+        let m = mount(
+            |r| chips(r, ChipsProps::new("Tags", Model::new(items)).max_visible(2)),
+            RecordingRenderer::new(),
+        );
+        assert_eq!(names(&m), ["a", "b"]);
+        let toggle = find_class(&m, m.root, "penoos-chips__toggle").unwrap();
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .text(m.renderer.borrow().children(toggle)[0]),
+            Some("+2 more")
+        );
+        RecordingRenderer::fire(&m.renderer, toggle, "click");
+        assert_eq!(names(&m), ["a", "b", "c", "d"]);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .text(m.renderer.borrow().children(toggle)[0]),
+            Some("Show fewer")
+        );
+    }
+
+    #[test]
+    fn overflow_button_is_hidden_when_every_chip_fits() {
+        let items = Signal::new(list(&["a"]));
+        let m = mount(
+            |r| chips(r, ChipsProps::new("Tags", Model::new(items)).max_visible(2)),
+            RecordingRenderer::new(),
+        );
+        let row = find_class(&m, m.root, "penoos-chips__more").unwrap();
+        assert_eq!(m.renderer.borrow().attr(row, "hidden"), Some(""));
+    }
+
+    #[test]
+    fn add_input_sends_the_trimmed_text_on_enter_and_clears_the_input() {
+        let added = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&added);
+        let items = Signal::new(list(&["a"]));
+        let m = mount(
+            |r| {
+                chips(
+                    r,
+                    ChipsProps::new("Tags", Model::new(items))
+                        .add_input("Add a tag", move |text| sink.borrow_mut().push(text)),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let input = find_class(&m, m.root, "penoos-chips__input").unwrap();
+        penoos_view::set_attribute(&m.renderer, &input, "value", "  new  ");
+        let enter = press(&m, input, "Enter");
+        assert!(enter.is_default_prevented());
+        assert_eq!(*added.borrow(), ["new"]);
+        assert_eq!(m.renderer.borrow().attr(input, "value"), Some(""));
+
+        penoos_view::set_attribute(&m.renderer, &input, "value", "   ");
+        press(&m, input, "Enter");
+        assert_eq!(added.borrow().len(), 1, "a blank entry adds nothing");
+    }
+
+    #[test]
+    fn alt_arrows_reorder_the_chip_and_follow_it_with_focus() {
+        let items = Signal::new(list(&["a", "b", "c"]));
+        let m = mount(
+            |r| chips(r, ChipsProps::new("Tags", Model::new(items))),
+            RecordingRenderer::new(),
+        );
+        let mut alt_right = KeyEvent::new("ArrowRight");
+        alt_right.alt = true;
+        RecordingRenderer::fire_key_event(&m.renderer, chip_nodes(&m)[0], &alt_right);
+        assert!(alt_right.is_default_prevented());
+        assert_eq!(items.get(), list(&["b", "a", "c"]));
+        assert_eq!(m.renderer.borrow().focused(), Some(chip_nodes(&m)[1]));
+
+        let mut alt_left_at_start = KeyEvent::new("ArrowLeft");
+        alt_left_at_start.alt = true;
+        RecordingRenderer::fire_key_event(&m.renderer, chip_nodes(&m)[0], &alt_left_at_start);
+        assert!(!alt_left_at_start.is_default_prevented());
+        assert_eq!(items.get(), list(&["b", "a", "c"]));
     }
 }

@@ -7,11 +7,13 @@
 //! | `heading_level` | `H2` | `H1` to `H6`, so the heading fits the page outline. |
 //! | `icon` | none | A slot for a decorative icon, shown above the title. It is hidden from assistive technology. |
 //! | `action` | none | A slot for a button or link, shown after the description. |
+//! | `live` | none | A `Signal<bool>`. Each change of the signal re-announces the title and the description. |
 //!
 //! Accessibility: the wrapper has `role="status"`, so assistive technology announces the message
 //! when it appears. The heading is a real heading at the configured level.
 
-use penoos_view::{append_child, Renderer, Shared, Slot};
+use penoos_reactive::{effect, Signal};
+use penoos_view::{append_child, create_text, set_text, Renderer, Shared, Slot};
 
 use crate::util::{el, text_in};
 
@@ -53,6 +55,7 @@ pub struct EmptyStateProps<R: Renderer> {
     heading: HeadingLevel,
     icon: Option<Slot<R>>,
     action: Option<Slot<R>>,
+    live: Option<Signal<bool>>,
 }
 
 impl<R: Renderer> EmptyStateProps<R> {
@@ -64,6 +67,7 @@ impl<R: Renderer> EmptyStateProps<R> {
             heading: HeadingLevel::default(),
             icon: None,
             action: None,
+            live: None,
         }
     }
 
@@ -87,6 +91,14 @@ impl<R: Renderer> EmptyStateProps<R> {
         self.action = Some(action);
         self
     }
+
+    /// Re-announces the title and description each time `live` changes. A message is announced
+    /// when it is inserted, so a view whose content changes while it stays on screen needs this.
+    #[must_use]
+    pub fn live(mut self, live: Signal<bool>) -> Self {
+        self.live = Some(live);
+        self
+    }
 }
 
 /// Builds an empty state.
@@ -97,7 +109,9 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
         heading,
         icon,
         action,
+        live,
     } = props;
+    let announcement = format!("{title}. {description}");
     let root = el(
         r,
         "div",
@@ -127,6 +141,30 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
             append_child(r, &root, &node);
         }
     }
+    if let Some(live) = live {
+        let region = el(
+            r,
+            "div",
+            &[("class", "penoos-visually-hidden"), ("aria-live", "polite")],
+        );
+        let text = create_text(r, "");
+        append_child(r, &region, &text);
+        append_child(r, &root, &region);
+        let (handle, node) = (Shared::clone(r), text);
+        // The first run is the insertion, which the wrapper already announces.
+        let mut first = true;
+        // Alternating a zero-width space makes a repeated message a change, so it is read again.
+        let mut flip = false;
+        effect(move || {
+            live.get();
+            if std::mem::replace(&mut first, false) {
+                return;
+            }
+            flip = !flip;
+            let suffix = if flip { "\u{200B}" } else { "" };
+            set_text(&handle, &node, &format!("{announcement}{suffix}"));
+        });
+    }
     root
 }
 
@@ -135,7 +173,7 @@ mod tests {
     use super::*;
     use crate::util::has_class_attr;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount};
+    use penoos_view::{create_text, mount, Mounted};
 
     fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
         let mut out = String::new();
@@ -204,5 +242,36 @@ mod tests {
         assert!(has_class_attr(&r, icon, "penoos-empty-icon"));
         assert_eq!(r.attr(icon, "aria-hidden"), Some("true"));
         assert_eq!(r.tag(r.children(m.root)[1]), Some("h2"));
+    }
+
+    #[test]
+    fn each_change_of_the_live_signal_repeats_the_announcement_but_insertion_does_not() {
+        use penoos_reactive::Signal;
+
+        let live = Signal::new(false);
+        let m = mount(
+            move |r| empty_state(r, EmptyStateProps::new("Nothing", "Try again").live(live)),
+            RecordingRenderer::new(),
+        );
+        let region = *m.renderer.borrow().children(m.root).last().unwrap();
+        let said = |m: &Mounted<RecordingRenderer>| {
+            let r = m.renderer.borrow();
+            r.text(r.children(region)[0]).unwrap_or_default().to_owned()
+        };
+        assert_eq!(
+            m.renderer.borrow().attr(region, "aria-live"),
+            Some("polite")
+        );
+        assert_eq!(said(&m), "");
+        live.set(true);
+        let first = said(&m);
+        assert!(first.starts_with("Nothing. Try again"), "{first:?}");
+        live.set(false);
+        let second = said(&m);
+        assert_ne!(
+            first, second,
+            "the same message is changed so it is read again"
+        );
+        assert!(second.starts_with("Nothing. Try again"));
     }
 }

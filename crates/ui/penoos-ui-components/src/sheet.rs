@@ -7,23 +7,31 @@
 //! | `open` | required | Reactive `Signal<bool>`. When closed, the sheet gets the `hidden` attribute. |
 //! | `side` | `Right` | `Left` or `Right`: the physical screen edge the sheet is attached to. |
 //! | `on_close` | none | Runs when Escape is pressed while open. The handler should set `open` to false. |
+//! | `resizable` | none | Adds a resize handle on the inner edge. The sheet's width is the `Signal<f64>` passed to it, in pixels. |
+//! | `snap_points` | none | Pixel widths. A pointer drag that ends snaps the width to the nearest point. |
 //!
 //! Accessibility: `role="dialog"` with `aria-modal="true"`, named by its title. Escape closes it.
-//! Not yet: focus moves and stays inside the sheet (a focus trap), and focus returns to the
-//! trigger on close. Both need the platform focus API.
+//! Focus moves into the sheet when it opens, stays inside it, and returns to the trigger on close.
+//! The resize handle is a focusable `separator` with `aria-valuenow`. Its arrow keys change the
+//! width by 16 px, and a drag works through the pointer port, so it also works on touch screens.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::Signal;
-use penoos_view::{append_child, Prop, Renderer, Shared, Slot};
+use penoos_platform::{Drag, Pointer, PointerPress};
+use penoos_reactive::{on_cleanup, Signal};
+use penoos_view::{
+    add_key_listener, append_child, set_style, KeyEvent, Prop, Renderer, Shared, Slot,
+};
 
 use crate::dialog::{
     close_on_escape, close_on_outside_press, focus_when_opened, keep_focus_inside,
     return_focus_on_close, trap_tab, SharedClose,
 };
-use crate::util::{bind_attr, classes, el, html_bool, text_in};
+use crate::util::{bind, bind_attr, classes, el, html_bool, text_in};
+
+/// How far, in pixels, one arrow key press moves the resize handle.
+const RESIZE_STEP_PX: f64 = 16.0;
 
 /// The screen edge a sheet is attached to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -52,6 +60,8 @@ pub struct SheetProps<N = ()> {
     side: SheetSide,
     on_close: Option<Box<dyn FnMut()>>,
     outside: Option<Rc<dyn Pointer<Target = N>>>,
+    resize: Option<(Signal<f64>, Rc<dyn Pointer<Target = N>>)>,
+    snaps: Vec<f64>,
 }
 
 impl<N: Clone + 'static> SheetProps<N> {
@@ -64,6 +74,8 @@ impl<N: Clone + 'static> SheetProps<N> {
             side: SheetSide::default(),
             on_close: None,
             outside: None,
+            resize: None,
+            snaps: Vec::new(),
         }
     }
 
@@ -72,6 +84,23 @@ impl<N: Clone + 'static> SheetProps<N> {
     #[must_use]
     pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
         self.outside = Some(pointer);
+        self
+    }
+
+    /// Adds a resize handle on the sheet's inner edge. The sheet's width in pixels is `width`:
+    /// the arrow keys on the handle move it by 16 px, and a press on the handle followed by a drag
+    /// through the `pointer` port sets it until the release.
+    #[must_use]
+    pub fn resizable(mut self, width: Signal<f64>, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.resize = Some((width, pointer));
+        self
+    }
+
+    /// Sets snap points in pixels. A drag that ends snaps the width to the nearest point. Keys do
+    /// not snap, so each press moves by one step.
+    #[must_use]
+    pub fn snap_points(mut self, points: &[f64]) -> Self {
+        self.snaps = points.to_vec();
         self
     }
 
@@ -90,6 +119,91 @@ impl<N: Clone + 'static> SheetProps<N> {
     }
 }
 
+/// The width of the snap point nearest to `width`. With no points, the width is kept.
+fn nearest_snap(points: &[f64], width: f64) -> f64 {
+    points
+        .iter()
+        .copied()
+        .min_by(|a, b| (a - width).abs().total_cmp(&(b - width).abs()))
+        .unwrap_or(width)
+}
+
+/// Builds the resize handle. Its arrow keys and its drag change `width`, and the drag snaps to
+/// `snaps` when it ends.
+fn resize_handle<R: Renderer>(
+    r: &Shared<R>,
+    root: &R::Node,
+    side: SheetSide,
+    width: Signal<f64>,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+    snaps: Vec<f64>,
+) -> R::Node {
+    // Pointer movement in this direction makes the sheet wider: its handle sits on the inner edge.
+    let outward = match side {
+        SheetSide::Left => 1.0,
+        SheetSide::Right => -1.0,
+    };
+    let handle = el(
+        r,
+        "div",
+        &[
+            ("role", "separator"),
+            ("tabindex", "0"),
+            ("aria-orientation", "vertical"),
+            ("aria-label", "Resize sheet"),
+            ("class", "penoos-sheet__resize"),
+        ],
+    );
+    bind_attr(r, &handle, "aria-valuenow", move || {
+        Some(format!("{:.0}", width.get()))
+    });
+    bind(r, root, move |r, node| {
+        set_style(r, node, "inline-size", &format!("{}px", width.get()));
+    });
+
+    add_key_listener(r, &handle, move |event: &KeyEvent| {
+        let step = match event.key.as_str() {
+            "ArrowLeft" => -RESIZE_STEP_PX,
+            "ArrowRight" => RESIZE_STEP_PX,
+            _ => return,
+        };
+        event.prevent_default();
+        width.set((width.get() + outward * step).max(0.0));
+    });
+
+    // The pointer position and the width when the drag started. `None` outside a drag.
+    let origin: Rc<Cell<Option<(f64, f64)>>> = Rc::default();
+    let (press_origin, press_pointer, press_handle) =
+        (Rc::clone(&origin), Rc::clone(&pointer), handle.clone());
+    let press = pointer.listen(Box::new(move |press: &PointerPress<R::Node>| {
+        if press_pointer.contains(&press_handle, &press.target) {
+            press_origin.set(Some((press.x, width.get())));
+        }
+    }));
+    let drag_origin = Rc::clone(&origin);
+    let drag = pointer.listen_drag(Box::new(move |event: &Drag| {
+        let Some((start_x, start_width)) = drag_origin.get() else {
+            return;
+        };
+        let (x, released) = match *event {
+            Drag::Move { x, .. } => (x, false),
+            Drag::End { x, .. } => (x, true),
+        };
+        let next = (start_width + outward * (x - start_x)).max(0.0);
+        if released {
+            drag_origin.set(None);
+            width.set(nearest_snap(&snaps, next));
+        } else {
+            width.set(next);
+        }
+    }));
+    let _ = on_cleanup(move || {
+        pointer.unlisten(press);
+        pointer.unlisten(drag);
+    });
+    handle
+}
+
 /// Builds a side sheet.
 pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot<R>) -> R::Node {
     let SheetProps {
@@ -99,6 +213,8 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
         side,
         on_close,
         outside,
+        resize,
+        snaps,
     } = props;
     let on_close: Option<SharedClose> = on_close.map(|close| Rc::new(RefCell::new(close)) as _);
     let title_id = format!("{id}-title");
@@ -119,6 +235,10 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
     append_child(r, &root, &heading);
     if let Some(body) = body.render(r) {
         append_child(r, &root, &body);
+    }
+    if let Some((width, pointer)) = resize {
+        let handle = resize_handle(r, &root, side, width, pointer, snaps);
+        append_child(r, &root, &handle);
     }
 
     bind_attr(r, &root, "hidden", move || html_bool(!open.get()));
@@ -294,5 +414,123 @@ mod tests {
         let outside = m.renderer.borrow_mut().create_element("div");
         pointer.press(0.0, 0.0, outside);
         assert!(!open.get());
+    }
+
+    /// A right-hand (or left-hand) sheet with a resize handle, its width signal, and the fake
+    /// pointer that drives the drag.
+    fn resizable(
+        side: SheetSide,
+        width: Signal<f64>,
+        snaps: &[f64],
+    ) -> (
+        penoos_view::Mounted<RecordingRenderer>,
+        Rc<penoos_platform::fake::FakePointer<penoos_view::testing::RecordedNode>>,
+    ) {
+        use penoos_platform::fake::FakePointer;
+        let pointer = Rc::new(FakePointer::new());
+        let shared = Rc::clone(&pointer);
+        let snaps = snaps.to_vec();
+        let m = mount(
+            move |r| {
+                let props = SheetProps::new("s", "Details", Signal::new(true))
+                    .side(side)
+                    .resizable(width, shared.clone())
+                    .snap_points(&snaps);
+                sheet(r, props, &body())
+            },
+            RecordingRenderer::new(),
+        );
+        (m, pointer)
+    }
+
+    fn handle_of(
+        m: &penoos_view::Mounted<RecordingRenderer>,
+    ) -> penoos_view::testing::RecordedNode {
+        let r = m.renderer.borrow();
+        *r.children(m.root)
+            .last()
+            .expect("the handle is the last child")
+    }
+
+    #[test]
+    fn resize_handle_is_a_focusable_separator_that_reports_the_width() {
+        let (m, _) = resizable(SheetSide::Right, Signal::new(320.0), &[]);
+        let handle = handle_of(&m);
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(handle, "role"), Some("separator"));
+        assert_eq!(r.attr(handle, "tabindex"), Some("0"));
+        assert_eq!(r.attr(handle, "aria-valuenow"), Some("320"));
+        assert_eq!(r.style(m.root, "inline-size"), Some("320px"));
+    }
+
+    #[test]
+    fn arrow_keys_move_the_handle_outward_by_one_step() {
+        let width = Signal::new(300.0);
+        let (m, _) = resizable(SheetSide::Right, width, &[]);
+        let handle = handle_of(&m);
+        RecordingRenderer::fire_key(&m.renderer, handle, "ArrowLeft");
+        assert_eq!(
+            width.get(),
+            316.0,
+            "on the right, moving left widens the sheet"
+        );
+        RecordingRenderer::fire_key(&m.renderer, handle, "ArrowRight");
+        RecordingRenderer::fire_key(&m.renderer, handle, "ArrowRight");
+        assert_eq!(width.get(), 284.0);
+        assert_eq!(
+            m.renderer.borrow().style(m.root, "inline-size"),
+            Some("284px")
+        );
+    }
+
+    #[test]
+    fn dragging_the_handle_resizes_the_sheet_from_the_press_point() {
+        let width = Signal::new(300.0);
+        let (m, pointer) = resizable(SheetSide::Right, width, &[]);
+        let handle = handle_of(&m);
+        pointer.press(500.0, 0.0, handle);
+        pointer.move_to(450.0, 0.0);
+        assert_eq!(width.get(), 350.0);
+        pointer.release_at(400.0, 0.0);
+        assert_eq!(width.get(), 400.0);
+    }
+
+    #[test]
+    fn release_snaps_the_width_to_the_nearest_snap_point() {
+        let width = Signal::new(300.0);
+        let (m, pointer) = resizable(SheetSide::Right, width, &[240.0, 340.0]);
+        let handle = handle_of(&m);
+        pointer.press(500.0, 0.0, handle);
+        pointer.move_to(450.0, 0.0);
+        assert_eq!(width.get(), 350.0, "a drag in progress is not snapped");
+        pointer.release_at(400.0, 0.0);
+        assert_eq!(width.get(), 340.0);
+    }
+
+    #[test]
+    fn a_press_away_from_the_handle_does_not_start_a_drag() {
+        let width = Signal::new(300.0);
+        let (m, pointer) = resizable(SheetSide::Right, width, &[]);
+        pointer.press(500.0, 0.0, m.root);
+        pointer.move_to(100.0, 0.0);
+        pointer.release_at(100.0, 0.0);
+        assert_eq!(width.get(), 300.0);
+    }
+
+    #[test]
+    fn a_left_sheet_grows_when_the_drag_moves_right() {
+        let width = Signal::new(300.0);
+        let (m, pointer) = resizable(SheetSide::Left, width, &[]);
+        let handle = handle_of(&m);
+        pointer.press(100.0, 0.0, handle);
+        pointer.release_at(140.0, 0.0);
+        assert_eq!(width.get(), 340.0);
+    }
+
+    #[test]
+    fn nearest_snap_point_wins_and_no_points_keep_the_width() {
+        assert_eq!(nearest_snap(&[240.0, 480.0], 300.0), 240.0);
+        assert_eq!(nearest_snap(&[240.0, 480.0], 420.0), 480.0);
+        assert_eq!(nearest_snap(&[], 300.0), 300.0);
     }
 }

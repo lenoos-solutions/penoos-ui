@@ -57,7 +57,7 @@ let node = data_table(&renderer, props);
 
 ## Behavior
 
-- **Keyboard:** a sortable header holds a `<button>`. Tab reaches it, and Enter or Space sorts. Pressing the same header again switches between ascending and descending. Pressing a different header sorts that column ascending.
+- **Keyboard:** a sortable header holds a `<button>`. Tab reaches it, and Enter or Space sorts. Pressing the same header again switches between ascending and descending. Pressing a different header sorts that column ascending. Escape on the button of the sorted column clears the sort, and the rows return to their original order.
 - **Pointer and touch:** a click or tap on a sortable header works like Enter on the button.
 - **Accessibility:** header cells are `scope="col"`. The sorted header's `<th>` carries `aria-sort`, so the direction is announced. The arrow is `aria-hidden`, so the button name is the header text.
 - **Reactive state:** an external `Model` can set the sort, for example from a URL. The rows are re-ordered in place, so their state is kept.
@@ -71,10 +71,15 @@ let node = data_table(&renderer, props);
 - `external_sort_model_reorders_rows_reactively`
 - `empty_rows_show_one_message_row_spanning_every_column`
 - `caption_names_the_table_as_its_first_child`
+- `escape_on_a_sorted_header_clears_the_sort`
+- `escape_on_an_unsorted_header_is_left_alone`
+
+## Out of scope
+
+- **Filtering rows, column visibility, and row selection.** [Data grid](data-grid.md) covers them, with the same sort model. This table does not duplicate them.
+- **Pagination.** All rows are rendered here. [Data grid](data-grid.md) pages through large sets.
+- **Multi-column sorting.** Only one column is sorted at a time. [Data grid](data-grid.md) sorts by several columns.
 
 ## Not yet
 
-- Filtering rows, column visibility, and row selection.
-- Pagination. All rows are rendered.
-- Multi-column sorting. Only one column is sorted at a time.
-- Resetting to an unsorted state from the keyboard. Set the `Model` to `None` from code.
+None.

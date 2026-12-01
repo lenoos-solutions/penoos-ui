@@ -37,10 +37,19 @@ slider(
 | `step` | `f64` | `1` | The distance between two values. Must be positive. |
 | `value_text` | `Fn(f64) -> String` | none | Formats the value for `aria-valuetext`. Reactive to the value. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Removes the slider from the tab order and ignores input. |
+| `ticks` | `.ticks(step)`, `f64` | none | Draws a tick mark every `step` from the smallest value, under the track. The marks are `aria-hidden`. |
+| `value_labels` | `.value_labels(bool)` | `false` | Shows the current value as text beside the track, in an `output` that is `aria-hidden`. |
+| `vertical` | `.vertical()` | off | Lays the slider out in a column. The input gets `aria-orientation="vertical"`. |
+| `named_values` | `.named_values(&[(&str, f64)])` | none | Snaps the value to the nearest named value on input, shows the name beside the track, and uses it as `aria-valuetext`. |
+| `range_slider` | `range_slider(r, props, high)` | none | A second thumb. `props.value` is the lower value and `high` the upper one. The lower value never passes the upper one, from a drag or a write. |
+
+`range` is the minimum and maximum, so the two-thumb builder is the free function `range_slider` rather than a second `range` method.
 
 ## Variants
 
-None. The slider has one look. Styling comes from the `penoos-slider` class.
+- **Single:** `slider`, one thumb. The default.
+- **Vertical:** `.vertical()`, a column with the class `penoos-slider--vertical`.
+- **Range:** `range_slider`, two thumbs. The lower thumb has the id `id`, and the upper thumb has `{id}-high`. Its accessible name is `{label}, upper value`.
 
 ## Behavior
 
@@ -50,6 +59,9 @@ None. The slider has one look. Styling comes from the `penoos-slider` class.
 - **Values:** a value the browser reports that is not a number is ignored. The model keeps its last valid value.
 - **Disabled:** the input is disabled, so it leaves the tab order and ignores pointer input.
 - **Accessibility:** the native range is announced with its name, value, and range. `value_text` adds a spoken value such as "40 percent". The component does not set `aria-valuenow`, because the native input already reports it.
+- **Two thumbs:** with `range_slider`, the lower thumb cannot move above the upper one, and the upper thumb cannot move below the lower one. A write from outside that crosses them moves the lower value down to the upper one.
+- **Ticks and value label:** ticks are decorative, so they are hidden from assistive technology. The value label is too, because the native input already announces the value.
+- **Named values:** a change snaps to the nearest name, so the model only ever holds one of the named values. The name shows beside the track and is the spoken value.
 
 ## Tests
 
@@ -62,11 +74,17 @@ In `src/slider.rs`:
 - `without_value_text_there_is_no_aria_valuetext`
 - `disabled_signal_disables_the_input_and_can_be_cleared`
 - `the_label_is_bound_to_the_input`
+- `range_slider_keeps_the_lower_value_at_or_below_the_upper_one`
+- `writes_from_outside_cannot_cross_the_thumbs`
+- `ticks_are_hidden_and_spaced_along_the_track`
+- `value_label_shows_the_current_value`
+- `vertical_slider_sets_its_orientation_and_class`
+- `named_values_snap_to_the_nearest_name_on_input`
+
+## Out of scope
+
+- **Custom pointer dragging.** The native range input already handles pointer and touch input, including dragging and taps on the track, so the component does not draw its own thumb. A custom slider would duplicate that and lose the native keyboard and screen-reader behavior.
 
 ## Not yet
 
-- Two-thumb range selection.
-- Tick marks and value labels drawn on the track.
-- Vertical orientation.
-- Custom pointer dragging. The native range handles pointer and touch input.
-- Snapping to a list of named values.
+None.

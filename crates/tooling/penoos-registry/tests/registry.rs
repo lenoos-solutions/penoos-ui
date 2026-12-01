@@ -395,7 +395,16 @@ fn every_token_the_stylesheet_uses_is_listed_by_a_component() {
         .filter_map(|r| r.split([')', ',']).next())
         .map(|v| v.trim().to_owned())
         .collect();
-    let unlisted: Vec<_> = used.difference(&listed).collect();
+    // Components set these per instance from their props, so they are not design tokens.
+    const RUNTIME_VARS: [&str; 3] = [
+        "--penoos-marquee-direction",
+        "--penoos-marquee-duration",
+        "--penoos-marquee-repeats",
+    ];
+    let unlisted: Vec<_> = used
+        .difference(&listed)
+        .filter(|name| !RUNTIME_VARS.contains(&name.as_str()))
+        .collect();
     assert!(
         unlisted.is_empty(),
         "tokens used by the CSS but listed by no component: {unlisted:?}"

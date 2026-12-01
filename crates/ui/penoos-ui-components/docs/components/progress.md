@@ -28,6 +28,14 @@ let bar = progress(r, "Upload", Some(uploaded), 100.0);
 
 The `max` argument has no default: pass it explicitly. The fallback of `100` only applies to an invalid value.
 
+With the builder, `ProgressProps::new(label, value, max)` adds these options, and `progress_with` builds the bar:
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `buffer` | `Signal<f64>` (`ProgressProps::buffer`) | none | Reactive. Content loaded ahead of the value, drawn as a second bar behind it. |
+| `segments` | `usize` (`ProgressProps::segments`) | none | Draws that many segments, filled up to the value. A count of zero is ignored. Use it for the steps of a wizard. |
+| `announce` | `bool` (`ProgressProps::announce`) | `false` | Adds a polite live region that reads "n percent" when the value changes by 10 points or more. The bar is then wrapped in a `<span>`, which becomes the root. |
+
 ## Variants
 
 - Determinate: a `value` signal is given. The bar width follows the value.
@@ -38,6 +46,9 @@ The `max` argument has no default: pass it explicitly. The fallback of `100` onl
 - **Keyboard:** not focusable.
 - **Pointer and touch:** no response to clicks or taps.
 - **Range:** values outside 0 to `max` are clamped, so the bar never overflows its track. A value that is not a number makes the bar indeterminate.
+- **Buffer:** the buffer bar is `aria-hidden`. It never goes past `max`.
+- **Segments:** a segment is filled when the value has reached it, so 50 of 100 with four segments fills two. The segments are `aria-hidden`; the bar keeps the value for assistive technology.
+- **Announcements:** with `announce`, the live region is updated when the percentage moves by 10 points or more from the last announced value. Small steps stay silent, so a fast upload does not flood the screen reader.
 - **Accessibility:** `aria-valuemin`, `aria-valuemax`, and `aria-valuenow` describe the value. The name comes from `label`. The animation stops under reduced motion.
 
 ## Related
@@ -55,9 +66,10 @@ Integration (`tests/components.rs`):
 Unit (`src/progress.rs`):
 
 - `a_zero_negative_or_infinite_max_falls_back_to_one_hundred`
+- `a_buffer_is_a_second_bar_behind_the_value`
+- `segments_fill_up_to_the_value`
+- `announce_reads_the_percentage_when_the_value_moves_by_ten_points`
 
 ## Not yet
 
-- A buffer value for streamed content.
-- Segmented progress for steps in a wizard.
-- Live announcements of each change. Screen readers read the bar when the user reaches it.
+None for this component.

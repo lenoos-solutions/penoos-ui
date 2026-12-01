@@ -37,6 +37,10 @@ let sign_in = form(r, &body);
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `body` | `&Slot<R>` (argument to `form`) | none | The fields and actions. Rendered inside the form when the slot has content. |
+| `on_submit` | `FnMut()` (`FormProps::on_submit`) | none | Runs on submit, when `validate` passes. Used with `form_with`. The browser's submit is prevented. |
+| `validate` | `Fn() -> bool` (`FormProps::validate`) | none | Checked on submit before `on_submit`. `false` stops the submit. |
+| `error_summary` | `Signal<Vec<String>>` (`FormProps::error_summary`) | none | The messages of the invalid fields, in a `role="alert"` list. The list is hidden while it is empty. |
+| `pending` | `Signal<bool>` (`FormProps::pending`) | none | While true, the fields sit in a disabled `fieldset` and submits are ignored. |
 
 ## Variants
 
@@ -55,9 +59,11 @@ Unit (`src/form.rs`):
 
 - `the_form_wraps_its_body`
 - `a_form_without_a_body_is_empty`
+- `submit_runs_the_handler_only_when_validation_passes`
+- `a_handled_submit_prevents_the_browser_default`
+- `pending_disables_the_fields_and_ignores_submits`
+- `the_error_summary_lists_every_message_and_is_hidden_while_empty`
 
 ## Not yet
 
-- A submit handler that validates all fields before submission.
-- A form-level error summary that lists every invalid field.
-- A pending state that disables the form while a request runs.
+None for this component.

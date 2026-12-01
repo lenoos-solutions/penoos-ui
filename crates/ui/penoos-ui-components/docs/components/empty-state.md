@@ -31,6 +31,7 @@ let node = empty_state(&renderer, props);
 | `description` | `&str` (in `new`) | required | Says why the view is empty and what to do next. |
 | `heading_level` | `HeadingLevel` | `H2` | The heading tag, `H1` to `H6`, so the heading fits the page outline. |
 | `action` | `Slot<R>` | none | Content rendered after the description, usually a button or link. |
+| `live` | `Signal<bool>` (`EmptyStateProps::live`) | none | Each change of the signal re-announces the title and the description, for a view whose content changes while it stays on screen. |
 | `icon` | `Slot<R>` (`EmptyStateProps::icon`) | none | A decorative icon rendered above the title. |
 
 ## Variants
@@ -51,13 +52,16 @@ The component has no visual variants. Choose the heading level to match the page
 - **Classes:** `penoos-empty-state` on the root, `penoos-empty-title` on the heading, `penoos-empty-description` on the paragraph.
 - **Icon:** the icon slot is rendered above the title in a wrapper with `aria-hidden="true"`, so it adds no announcement.
 
+- **Live announcements:** the wrapper is `role="status"`, so the message is read when it is inserted. With `live`, a visually hidden polite region is updated on each change of the signal, so the title and description are read again. The first run is the insertion, which is not announced twice. A repeated message gets a zero-width suffix that alternates, so a browser sees a change and reads it again.
+
 ## Tests
 
 - `title_and_description_are_announced_in_a_status_region`
 - `heading_level_is_configurable`
 - `action_slot_renders_after_the_description`
 - `icon_slot_renders_first_and_is_hidden_from_assistive_technology`
+- `each_change_of_the_live_signal_repeats_the_announcement_but_insertion_does_not`
 
 ## Not yet
 
-- Automatic announcement when the component is already on screen and its content changes. It is announced when it is inserted.
+None for this component.

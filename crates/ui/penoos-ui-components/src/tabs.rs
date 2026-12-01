@@ -15,53 +15,119 @@
 //! Accessibility: a `tablist` of `tab` buttons with `aria-selected` and `aria-controls`. Each
 //! `tabpanel` has `aria-labelledby`. Inactive panels use the `hidden` attribute, so assistive
 //! technology skips them.
+//!
+//! [`TabsProps`] adds the options: `.vertical()` lays the tabs out in a column, where ArrowUp and
+//! ArrowDown move between tabs. `.rtl(true)` mirrors the horizontal arrows, so ArrowLeft selects
+//! the next tab. `.disabled(index)` marks one tab. `.closable(on_close)` adds a close button per
+//! tab, and the host removes the tab. Shift with the forward or backward key calls
+//! `.on_reorder(from, to)`, so the host can move the tab. The tabs never reorder themselves.
 
 use std::rc::Rc;
 
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, KeyEvent, Model, Renderer, Shared, Slot,
+    add_key_listener, add_listener, append_child, focus, set_attribute, KeyEvent, Model, Renderer,
+    Shared, Slot,
 };
 
 use crate::util::{bind_attr, el, html_bool, text_in};
 
-/// Builds tabs whose ids start with `penoos-tabs`. Use [`tabs_with_id`] for a second tab set.
-pub fn tabs<R: Renderer>(
-    r: &Shared<R>,
+/// The props of [`tabs_with`]. Start from [`TabsProps::new`] and add options.
+pub struct TabsProps {
+    id: String,
     active: Model<usize>,
-    labels: &[&str],
-    panels: &[Slot<R>],
-) -> R::Node {
-    tabs_with_id(r, "penoos-tabs", active, labels, panels)
+    labels: Vec<String>,
+    disabled: Vec<bool>,
+    vertical: bool,
+    rtl: bool,
+    on_close: Option<Rc<dyn Fn(usize)>>,
+    on_reorder: Option<Rc<dyn Fn(usize, usize)>>,
 }
 
-/// Builds tabs whose ids start with `id`, which must be unique on the page.
-pub fn tabs_with_id<R: Renderer>(
-    r: &Shared<R>,
-    id: &str,
-    active: Model<usize>,
-    labels: &[&str],
-    panels: &[Slot<R>],
-) -> R::Node {
-    tabs_with_disabled(r, id, active, labels, &[], panels)
+impl TabsProps {
+    /// Props for tabs whose ids start with `id`, bound to `active`, with one tab per label.
+    pub fn new(id: &str, active: Model<usize>, labels: &[&str]) -> Self {
+        Self {
+            id: id.to_owned(),
+            active,
+            labels: labels.iter().map(|label| (*label).to_owned()).collect(),
+            disabled: Vec::new(),
+            vertical: false,
+            rtl: false,
+            on_close: None,
+            on_reorder: None,
+        }
+    }
+
+    /// Disables the tab at `index`. It is skipped by the arrow keys and ignores clicks.
+    #[must_use]
+    pub fn disabled(mut self, index: usize) -> Self {
+        if self.disabled.len() <= index {
+            self.disabled.resize(index + 1, false);
+        }
+        self.disabled[index] = true;
+        self
+    }
+
+    /// Stacks the tabs in a column. ArrowUp and ArrowDown then move between them.
+    #[must_use]
+    pub fn vertical(mut self) -> Self {
+        self.vertical = true;
+        self
+    }
+
+    /// Mirrors the horizontal arrow keys for a right-to-left page, so ArrowLeft selects the next
+    /// tab.
+    #[must_use]
+    pub fn rtl(mut self, on: bool) -> Self {
+        self.rtl = on;
+        self
+    }
+
+    /// Adds a close button to each tab. It calls `on_close` with the tab's index. The host
+    /// removes the tab.
+    #[must_use]
+    pub fn closable(mut self, on_close: impl Fn(usize) + 'static) -> Self {
+        self.on_close = Some(Rc::new(on_close));
+        self
+    }
+
+    /// Calls `on_reorder(from, to)` when Shift and the forward or backward key move a tab by one.
+    /// The host moves the label and the panel, then rebuilds the tabs.
+    #[must_use]
+    pub fn on_reorder(mut self, on_reorder: impl Fn(usize, usize) + 'static) -> Self {
+        self.on_reorder = Some(Rc::new(on_reorder));
+        self
+    }
 }
 
-/// Like [`tabs_with_id`], with `disabled` marking tabs by position. A disabled tab is skipped by
-/// the arrow keys and ignores clicks. A tab with no entry in `disabled` is enabled.
-pub fn tabs_with_disabled<R: Renderer>(
-    r: &Shared<R>,
-    id: &str,
-    active: Model<usize>,
-    labels: &[&str],
-    disabled: &[bool],
-    panels: &[Slot<R>],
-) -> R::Node {
-    let root = el(r, "div", &[("class", "penoos-tabs")]);
+/// Builds tabs from `props` and one panel per tab.
+pub fn tabs_with<R: Renderer>(r: &Shared<R>, props: TabsProps, panels: &[Slot<R>]) -> R::Node {
+    let TabsProps {
+        id,
+        active,
+        labels,
+        disabled,
+        vertical,
+        rtl,
+        on_close,
+        on_reorder,
+    } = props;
+    let axis = Axis { vertical, rtl };
+    let root_class = if vertical {
+        "penoos-tabs penoos-tabs--vertical"
+    } else {
+        "penoos-tabs"
+    };
+    let root = el(r, "div", &[("class", root_class)]);
     let list = el(r, "div", &[("role", "tablist")]);
+    if vertical {
+        set_attribute(r, &list, "aria-orientation", "vertical");
+    }
     let count = labels.len();
-    let enabled: Rc<Vec<bool>> = Rc::new(disabled_flags(disabled, count));
+    let enabled: Rc<Vec<bool>> = Rc::new(disabled_flags(&disabled, count));
     let mut tab_nodes = Vec::with_capacity(count);
     for (i, label) in labels.iter().enumerate() {
-        let (tab_id, panel_id) = ids(id, i);
+        let (tab_id, panel_id) = ids(&id, i);
         let tab = el(
             r,
             "button",
@@ -96,19 +162,28 @@ pub fn tabs_with_disabled<R: Renderer>(
             }),
         );
         append_child(r, &list, &tab);
+        if let Some(on_close) = &on_close {
+            let close = el(
+                r,
+                "button",
+                &[
+                    ("type", "button"),
+                    ("class", "penoos-tab-close"),
+                    ("aria-label", &format!("Close {label}")),
+                ],
+            );
+            text_in(r, &close, "×");
+            let on_close = Rc::clone(on_close);
+            add_listener(r, &close, "click", Box::new(move || on_close(i)));
+            append_child(r, &list, &close);
+        }
         tab_nodes.push(tab);
     }
-    let key_enabled = Rc::clone(&enabled);
-    add_roving_keys(
-        r,
-        &Rc::new(tab_nodes),
-        move |next| active.set(next),
-        move |i| key_enabled[i],
-    );
+    add_tab_keys(r, &Rc::new(tab_nodes), active, &enabled, axis, on_reorder);
     append_child(r, &root, &list);
 
     for (i, panel) in panels.iter().enumerate() {
-        let (tab_id, panel_id) = ids(id, i);
+        let (tab_id, panel_id) = ids(&id, i);
         let panel_el = el(
             r,
             "div",
@@ -129,18 +204,87 @@ pub fn tabs_with_disabled<R: Renderer>(
     root
 }
 
+/// Builds tabs whose ids start with `penoos-tabs`. Use [`tabs_with_id`] for a second tab set.
+pub fn tabs<R: Renderer>(
+    r: &Shared<R>,
+    active: Model<usize>,
+    labels: &[&str],
+    panels: &[Slot<R>],
+) -> R::Node {
+    tabs_with_id(r, "penoos-tabs", active, labels, panels)
+}
+
+/// Builds tabs whose ids start with `id`, which must be unique on the page.
+pub fn tabs_with_id<R: Renderer>(
+    r: &Shared<R>,
+    id: &str,
+    active: Model<usize>,
+    labels: &[&str],
+    panels: &[Slot<R>],
+) -> R::Node {
+    tabs_with_disabled(r, id, active, labels, &[], panels)
+}
+
+/// Like [`tabs_with_id`], with `disabled` marking tabs by position. A disabled tab is skipped by
+/// the arrow keys and ignores clicks. A tab with no entry in `disabled` is enabled.
+pub fn tabs_with_disabled<R: Renderer>(
+    r: &Shared<R>,
+    id: &str,
+    active: Model<usize>,
+    labels: &[&str],
+    disabled: &[bool],
+    panels: &[Slot<R>],
+) -> R::Node {
+    let mut props = TabsProps::new(id, active, labels);
+    props.disabled = disabled.to_vec();
+    tabs_with(r, props, panels)
+}
+
 fn ids(id: &str, index: usize) -> (String, String) {
     (format!("{id}-tab-{index}"), format!("{id}-panel-{index}"))
 }
 
-/// Makes arrow, Home, and End keys move between `items`, skipping those that `enabled` rejects.
-/// A handled key cancels its default action, calls `select` with the target, and moves keyboard
-/// focus to the target.
+/// The direction of the keys that move between tabs. Vertical tabs use the up and down arrows.
+/// With `rtl`, the horizontal arrows swap, so ArrowLeft is the forward key.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Axis {
+    pub(crate) vertical: bool,
+    pub(crate) rtl: bool,
+}
+
+impl Axis {
+    /// The key that moves to the next item.
+    pub(crate) fn forward_key(self) -> &'static str {
+        if self.vertical {
+            "ArrowDown"
+        } else if self.rtl {
+            "ArrowLeft"
+        } else {
+            "ArrowRight"
+        }
+    }
+
+    /// The key that moves to the previous item.
+    pub(crate) fn backward_key(self) -> &'static str {
+        if self.vertical {
+            "ArrowUp"
+        } else if self.rtl {
+            "ArrowRight"
+        } else {
+            "ArrowLeft"
+        }
+    }
+}
+
+/// Makes the arrow, Home, and End keys move between `items` along `axis`, skipping those that
+/// `enabled` rejects. A handled key cancels its default action, calls `select` with the target,
+/// and moves keyboard focus to the target.
 pub(crate) fn add_roving_keys<R: Renderer>(
     r: &Shared<R>,
     items: &Rc<Vec<R::Node>>,
     select: impl Fn(usize) + Clone + 'static,
     enabled: impl Fn(usize) -> bool + Clone + 'static,
+    axis: Axis,
 ) {
     let count = items.len();
     for index in 0..count {
@@ -150,13 +294,62 @@ pub(crate) fn add_roving_keys<R: Renderer>(
         let select = select.clone();
         let enabled = enabled.clone();
         add_key_listener(r, &node, move |key: &KeyEvent| {
-            let Some(next) = roving_target_where(key, index, count, &enabled) else {
+            let Some(next) = roving_target_on(key, index, count, &enabled, axis) else {
                 return;
             };
             key.prevent_default();
             select(next);
             focus(&renderer, &items[next]);
         });
+    }
+}
+
+/// The key handling of tabs: the roving keys, plus Shift with the forward or backward key, which
+/// reorders the tab when `on_reorder` is set. Reordering moves nothing itself.
+fn add_tab_keys<R: Renderer>(
+    r: &Shared<R>,
+    items: &Rc<Vec<R::Node>>,
+    active: Model<usize>,
+    enabled: &Rc<Vec<bool>>,
+    axis: Axis,
+    on_reorder: Option<Rc<dyn Fn(usize, usize)>>,
+) {
+    let count = items.len();
+    for index in 0..count {
+        let node = items[index].clone();
+        let renderer = Shared::clone(r);
+        let items = Rc::clone(items);
+        let enabled = Rc::clone(enabled);
+        let on_reorder = on_reorder.clone();
+        add_key_listener(r, &node, move |key: &KeyEvent| {
+            if key.shift && !key.ctrl && !key.alt && !key.meta {
+                if let Some(reorder) = &on_reorder {
+                    if let Some(to) = shifted_target(key, index, count, axis) {
+                        key.prevent_default();
+                        reorder(index, to);
+                    }
+                    return;
+                }
+            }
+            let Some(next) = roving_target_on(key, index, count, |i| enabled[i], axis) else {
+                return;
+            };
+            key.prevent_default();
+            active.set(next);
+            focus(&renderer, &items[next]);
+        });
+    }
+}
+
+/// The position a Shift-modified tab key moves a tab to: one step forward or backward, within
+/// the list. `None` for other keys and at the ends.
+fn shifted_target(key: &KeyEvent, index: usize, count: usize, axis: Axis) -> Option<usize> {
+    if key.key == axis.forward_key() {
+        (index + 1 < count).then_some(index + 1)
+    } else if key.key == axis.backward_key() {
+        index.checked_sub(1)
+    } else {
+        None
     }
 }
 
@@ -188,24 +381,30 @@ pub(crate) fn roving_tabindex(is_stop: bool) -> String {
     if is_stop { "0" } else { "-1" }.to_owned()
 }
 
-/// The item that an arrow, Home, or End key moves to from `current`, skipping items that
-/// `enabled` rejects. `None` for other keys, for keys with Control, Alt, or Meta held, and when no
-/// other item can be reached.
-pub(crate) fn roving_target_where(
+/// The item that a movement key moves to from `current`, skipping items that `enabled` rejects.
+/// `None` for other keys, for keys with Control, Alt, or Meta held, and when no other item can be
+/// reached.
+pub(crate) fn roving_target_on(
     key: &KeyEvent,
     current: usize,
     len: usize,
     enabled: impl Fn(usize) -> bool,
+    axis: Axis,
 ) -> Option<usize> {
     if len == 0 || key.ctrl || key.alt || key.meta {
         return None;
     }
-    match key.key.as_str() {
-        "ArrowRight" => next_enabled(current, len, true, &enabled),
-        "ArrowLeft" => next_enabled(current, len, false, &enabled),
-        "Home" => first_enabled(len, &enabled),
-        "End" => last_enabled(len, &enabled),
-        _ => None,
+    let name = key.key.as_str();
+    if name == axis.forward_key() {
+        next_enabled(current, len, true, &enabled)
+    } else if name == axis.backward_key() {
+        next_enabled(current, len, false, &enabled)
+    } else {
+        match name {
+            "Home" => first_enabled(len, &enabled),
+            "End" => last_enabled(len, &enabled),
+            _ => None,
+        }
     }
 }
 
@@ -420,5 +619,101 @@ mod tests {
         assert_eq!(active.get(), 2, "the arrow skips the disabled middle tab");
         RecordingRenderer::fire(&m.renderer, tab(&m, 1), "click");
         assert_eq!(active.get(), 2, "a click on a disabled tab selects nothing");
+    }
+
+    fn props_mount(
+        active: Model<usize>,
+        configure: impl FnOnce(TabsProps) -> TabsProps,
+    ) -> Mounted<R> {
+        let props = configure(TabsProps::new("t", active, &["A", "B", "C"]));
+        mount(
+            |r| {
+                let panels: Vec<Slot<R>> = ["A", "B", "C"]
+                    .into_iter()
+                    .map(|text| Slot::new(move |r| create_text(r, text)))
+                    .collect();
+                tabs_with(r, props, &panels)
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    #[test]
+    fn vertical_tabs_move_with_up_and_down_and_ignore_left_and_right() {
+        let active = Model::new(Signal::new(0));
+        let m = props_mount(active, TabsProps::vertical);
+        assert_eq!(
+            attr(&m, tab(&m, 0), "aria-selected").as_deref(),
+            Some("true")
+        );
+        let list = m.renderer.borrow().children(m.root)[0];
+        assert_eq!(
+            attr(&m, list, "aria-orientation").as_deref(),
+            Some("vertical")
+        );
+        let right = press(&m, tab(&m, 0), "ArrowRight");
+        assert!(!right.is_default_prevented());
+        assert_eq!(active.get(), 0);
+        press(&m, tab(&m, 0), "ArrowDown");
+        assert_eq!(active.get(), 1);
+        press(&m, tab(&m, 1), "ArrowUp");
+        assert_eq!(active.get(), 0);
+    }
+
+    #[test]
+    fn rtl_swaps_the_horizontal_arrows() {
+        let active = Model::new(Signal::new(0));
+        let m = props_mount(active, |p| p.rtl(true));
+        press(&m, tab(&m, 0), "ArrowLeft");
+        assert_eq!(active.get(), 1, "ArrowLeft selects the next tab");
+        press(&m, tab(&m, 1), "ArrowRight");
+        assert_eq!(active.get(), 0, "ArrowRight selects the previous tab");
+    }
+
+    #[test]
+    fn disabled_builder_skips_the_tab_in_the_arrow_order() {
+        let active = Model::new(Signal::new(0));
+        let m = props_mount(active, |p| p.disabled(1));
+        assert_eq!(attr(&m, tab(&m, 1), "disabled").as_deref(), Some(""));
+        press(&m, tab(&m, 0), "ArrowRight");
+        assert_eq!(active.get(), 2);
+    }
+
+    #[test]
+    fn closable_tabs_have_a_close_button_that_reports_its_index() {
+        let closed = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = Rc::clone(&closed);
+        let active = Model::new(Signal::new(0));
+        let m = props_mount(active, move |p| {
+            p.closable(move |i| sink.borrow_mut().push(i))
+        });
+        let close = {
+            let r = m.renderer.borrow();
+            r.children(r.children(m.root)[0])[3]
+        };
+        assert_eq!(attr(&m, close, "aria-label").as_deref(), Some("Close B"));
+        RecordingRenderer::fire(&m.renderer, close, "click");
+        assert_eq!(*closed.borrow(), [1]);
+        assert_eq!(active.get(), 0, "closing does not change the selection");
+    }
+
+    #[test]
+    fn shift_arrows_report_a_reorder_to_the_neighbour() {
+        let moves = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = Rc::clone(&moves);
+        let active = Model::new(Signal::new(0));
+        let m = props_mount(active, move |p| {
+            p.on_reorder(move |from, to| sink.borrow_mut().push((from, to)))
+        });
+        let mut shifted = KeyEvent::new("ArrowRight");
+        shifted.shift = true;
+        RecordingRenderer::fire_key_event(&m.renderer, tab(&m, 1), &shifted);
+        assert!(shifted.is_default_prevented());
+        let mut at_start = KeyEvent::new("ArrowLeft");
+        at_start.shift = true;
+        RecordingRenderer::fire_key_event(&m.renderer, tab(&m, 0), &at_start);
+        assert_eq!(*moves.borrow(), [(1, 2)]);
+        assert_eq!(active.get(), 0, "reordering does not select or move focus");
+        assert_eq!(m.renderer.borrow().focused(), None);
     }
 }

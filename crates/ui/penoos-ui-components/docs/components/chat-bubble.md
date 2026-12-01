@@ -35,6 +35,10 @@ let outgoing = chat_bubble(
 | `text` | `&str` (in `new`) | required | The message text. |
 | `side` | `BubbleSide` | `Other` | Which side of the conversation the bubble sits on. |
 | `timestamp` | `(&str, &str)` | none | A machine-readable `datetime` and the visible label, rendered in a `<time>` element. |
+| `body` | `Slot<R>` (`ChatBubbleProps::body`) | the text | The message content as a slot. It replaces the plain text, so the host can place its own nodes. |
+| `status` | `MessageStatus` (`ChatBubbleProps::status`) | none | `Sent`, `Read`, or `Failed`. A short visible label with the full text as its accessible name. |
+
+`group_chat_bubbles(r, messages)` takes a `Vec<ChatBubbleProps>` and returns the conversation in a `penoos-chat-group` wrapper. It shows the author's name only on the first of consecutive messages from the same author.
 
 ## Variants
 
@@ -50,7 +54,9 @@ The side is a visual cue. Style the two classes to align the bubble and set its 
 - **Keyboard:** the bubble has no focusable element. Users move through messages with the screen reader's article navigation or with the reading tools of the page.
 - **Pointer and touch:** the component does not respond to input. Put actions, such as reply, in a separate element.
 - **Accessibility:** the `<article>` has `aria-label` set to the author. The timestamp is a `<time>` with a `datetime` attribute, so the time is machine-readable as well as visible.
-- **Classes:** `penoos-chat-bubble` on the root, `penoos-chat-author` on the name, `penoos-chat-text` on the message, `penoos-chat-time` on the timestamp.
+- **Classes:** `penoos-chat-bubble` on the root, `penoos-chat-author` on the name, `penoos-chat-text` on the message, `penoos-chat-time` on the timestamp, `penoos-chat-status` on the status.
+- **Status:** the status is a short visible word, such as "Read". Its `aria-label` is the full phrase, such as "Message read", so screen readers do not depend on the short form.
+- **Grouping:** `group_chat_bubbles` hides the name on every message after the first in a run from the same author. The article keeps its `aria-label`, so the author is still announced for each message.
 
 ## Tests
 
@@ -58,9 +64,14 @@ The side is a visual cue. Style the two classes to align the bubble and set its 
 - `side_selects_the_own_or_other_variant`
 - `timestamp_is_a_time_element_with_its_datetime`
 - `without_a_timestamp_there_is_no_time_element`
+- `status_shows_a_short_label_with_the_full_name_for_screen_readers`
+- `consecutive_messages_from_one_author_show_the_name_only_once`
+- `a_slot_body_replaces_the_plain_text`
 
 ## Not yet
 
-- Message status, such as sent, read, or failed.
-- Grouping consecutive messages from the same author under one name.
-- Rich content, such as attachments, reactions, or code blocks. The text is plain.
+None for this component.
+
+## Out of scope
+
+- Rich content, such as attachments, reactions, or code blocks. The text is plain by default. The host provides rich content through the `body` slot, so the bubble does not build those controls itself.

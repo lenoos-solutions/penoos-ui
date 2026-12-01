@@ -9,19 +9,23 @@
 //! | `empty_message` | `No results.` | Shown in one row spanning every column when `rows` is empty. |
 //!
 //! Sorting: pressing a sortable header's button sorts ascending; pressing it again sorts
-//! descending. Choosing another column starts ascending there. The sort is stable.
+//! descending. Choosing another column starts ascending there. The sort is stable. Escape on the
+//! button of the sorted column clears the sort, which returns the rows to their original order.
 //!
 //! Accessibility: header cells are `scope="col"`. A sortable header holds a real `<button>`, so
 //! Enter and Space sort it, and its `<th>` carries `aria-sort` (`ascending`, `descending`, or
-//! `none`). The arrow glyph is hidden from assistive technology. Not yet: filtering, column
-//! visibility, row selection, and pagination.
+//! `none`). The arrow glyph is hidden from assistive technology.
+//!
+//! Out of scope: filtering, column visibility, row selection, pagination, and sorting by several
+//! columns. [`data_grid`](crate::data_grid) covers them, so this table stays a simple sortable list.
 
 use std::cmp::Ordering;
 use std::rc::Rc;
 
 use penoos_reactive::{effect, Signal};
 use penoos_view::{
-    add_listener, append_child, create_text, remove_child, set_text, Model, Renderer, Shared,
+    add_key_listener, add_listener, append_child, create_text, remove_child, set_text, KeyEvent,
+    Model, Renderer, Shared,
 };
 
 use crate::util::{bind, bind_attr, el, text_in};
@@ -219,7 +223,8 @@ pub fn data_table<R: Renderer, T: 'static>(r: &Shared<R>, props: DataTableProps<
             append_child(r, &button, &arrow);
             append_child(r, &th, &button);
 
-            let (sort_for_aria, sort_for_arrow, sort_for_click) = (sort, sort, sort);
+            let (sort_for_aria, sort_for_arrow, sort_for_click, sort_for_key) =
+                (sort, sort, sort, sort);
             bind_attr(r, &th, "aria-sort", move || {
                 Some(aria_sort(active_direction(sort_for_aria.get(), index)).to_owned())
             });
@@ -239,6 +244,12 @@ pub fn data_table<R: Renderer, T: 'static>(r: &Shared<R>, props: DataTableProps<
                     sort_for_click.set(next_sort(current, index));
                 }),
             );
+            add_key_listener(r, &button, move |event: &KeyEvent| {
+                if event.key == "Escape" && active_direction(sort_for_key.get(), index).is_some() {
+                    event.prevent_default();
+                    sort_for_key.set(None);
+                }
+            });
         } else {
             text_in(r, &th, &header);
         }
@@ -546,5 +557,44 @@ mod tests {
         let first = r.children(m.root)[0];
         assert_eq!(r.tag(first), Some("caption"));
         assert_eq!(text(&r, first), "People");
+    }
+
+    #[test]
+    fn escape_on_a_sorted_header_clears_the_sort() {
+        let sort = Model::new(Signal::new(None));
+        let m = mount(
+            |r| data_table(r, DataTableProps::new(columns(), people()).sort(sort)),
+            RecordingRenderer::new(),
+        );
+        let button = sort_button(
+            &m.renderer.borrow(),
+            header_cells(&m.renderer.borrow(), m.root)[0],
+        );
+        RecordingRenderer::fire(&m.renderer, button, "click");
+        assert!(sort.get().is_some());
+        let escape = KeyEvent::new("Escape");
+        RecordingRenderer::fire_key_event(&m.renderer, button, &escape);
+        assert!(escape.is_default_prevented());
+        assert_eq!(sort.get(), None);
+        assert_eq!(
+            body_names(&m.renderer.borrow(), m.root),
+            ["Cy", "Ada", "Bo"]
+        );
+    }
+
+    #[test]
+    fn escape_on_an_unsorted_header_is_left_alone() {
+        let sort = Model::new(Signal::new(None));
+        let m = mount(
+            |r| data_table(r, DataTableProps::new(columns(), people()).sort(sort)),
+            RecordingRenderer::new(),
+        );
+        let button = sort_button(
+            &m.renderer.borrow(),
+            header_cells(&m.renderer.borrow(), m.root)[0],
+        );
+        let escape = KeyEvent::new("Escape");
+        RecordingRenderer::fire_key_event(&m.renderer, button, &escape);
+        assert!(!escape.is_default_prevented());
     }
 }

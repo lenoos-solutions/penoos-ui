@@ -14,6 +14,10 @@ fn used_variables() -> BTreeSet<String> {
         .collect()
 }
 
+fn token_variables_used() -> BTreeSet<String> {
+    used_variables().into_iter().collect()
+}
+
 #[test]
 fn every_variable_the_stylesheet_uses_is_defined_by_the_tokens() {
     let tokens = Theme::builtin();
@@ -22,12 +26,15 @@ fn every_variable_the_stylesheet_uses_is_defined_by_the_tokens() {
         .keys()
         .map(|t| css_var(t))
         .collect();
-    let missing: Vec<_> = used_variables().difference(&defined).cloned().collect();
+    let missing: Vec<_> = token_variables_used()
+        .difference(&defined)
+        .cloned()
+        .collect();
     assert!(missing.is_empty(), "undefined variables: {missing:?}");
 
     // The generated stylesheet really declares them, in both modes.
     let generated = to_css(&tokens);
-    for var in used_variables() {
+    for var in token_variables_used() {
         assert!(
             generated.contains(&format!("{var}:")),
             "{var} is not in the generated CSS"

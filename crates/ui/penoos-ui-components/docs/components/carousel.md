@@ -34,19 +34,21 @@ let slides = carousel(
 | `label` | `&str` | `Carousel` | The region's accessible name. Name it when a page has more than one carousel. |
 | `index` | `Model<usize>` | `0` | The shown slide. The carousel writes it when the user moves, so the parent can read it or set it. A stale index shows the last slide. |
 | `wrap` | `bool` | `false` | When `true`, moving past the last slide returns to the first, and the reverse. When `false`, the control at an end is disabled. |
+| `vertical` | builder `.vertical()` | horizontal | Stacks the slides top to bottom. Up and Down move between them, and Left and Right are left to the browser. The region gets `aria-orientation="vertical"`. |
+| `dots` | builder `.dots()` | none | One dot button per slide, named "Go to slide n". A dot jumps to its slide, and the shown slide's dot has `aria-current="true"`. |
+| `swipe` | `Rc<dyn Pointer>` (`.swipe(..)`) | none | Uses the pointer port. A drag of more than 50 px across the carousel moves one slide. |
 
 ## Variants
 
-The carousel has one look. Its controls use the outline small button style from the button component.
+The carousel has one look. Its controls use the outline small button style from the button component. A vertical carousel stacks its controls in a column.
 
 ## Behavior
 
-- **Keyboard:** ArrowLeft and ArrowRight move one slide. Home and End go to the first and last slide. The keys work when focus is anywhere inside the region. Keys with Control, Alt, or Meta are left alone, so browser shortcuts keep working.
-- **Focus:** the Previous and Next buttons are in the tab order. A disabled button leaves the tab order, as the native `disabled` attribute does.
-- **Pointer and touch:** a click on Previous or Next moves one slide. A swipe gesture is not implemented yet.
-- **Automatic rotation:** none. The framework has no timers, and a carousel that moves on its own is hard to read and reach. Users are never moved without asking.
+- **Keyboard:** ArrowLeft and ArrowRight move one slide, or ArrowUp and ArrowDown when `vertical`. Home and End go to the first and last slide. The keys work when focus is anywhere inside the region. Keys with Control, Alt, or Meta are left alone, so browser shortcuts keep working.
+- **Focus:** the Previous and Next buttons are in the tab order. A disabled button leaves the tab order, as the native `disabled` attribute does. When a move disables the button that has focus, focus moves to the other one.
+- **Pointer and touch:** a click on Previous or Next, or on a dot, moves to that slide. With `swipe`, a press inside the carousel followed by a release more than 50 px away moves one slide: to the left goes forward, and up goes forward when `vertical`. A shorter drag does nothing. The region sets `touch-action` so the page still scrolls across the carousel.
+- **Autoplay:** opt-in. `CarouselProps::autoplay(timers, every)` moves to the next slide each interval, through the `timers` port, and wraps at the end. A "Pause slides" button (`aria-pressed`) stops and restarts the rotation.
 - **Accessibility:** the region has `role="region"`, `aria-roledescription="carousel"`, and a label. Each slide is a `role="group"` with `aria-roledescription="slide"` and a name such as "2 of 3". Slides other than the current one have the `hidden` attribute, so they are removed from the accessibility tree. The track is `aria-live="polite"`, so the new slide is announced after a move.
-- `CarouselProps::autoplay(timers, every)` moves to the next slide each interval, through the `timers` port, and wraps at the end. A "Pause slides" button (`aria-pressed`) stops and restarts the rotation.
 
 ## Related
 
@@ -74,10 +76,13 @@ Unit (`src/carousel.rs`):
 - `a_stale_index_shows_the_last_slide`
 - `empty_carousel_disables_both_controls`
 - `track_is_a_polite_live_region`
+- `autoplay_advances_each_interval_and_wraps_at_the_end`
+- `the_pause_button_stops_the_rotation_until_it_is_pressed_again`
+- `vertical_carousel_moves_with_up_and_down_and_leaves_left_and_right_alone`
+- `dot_buttons_jump_to_their_slide_and_mark_the_current_one`
+- `a_drag_of_more_than_50_pixels_moves_one_slide_and_a_short_one_does_not`
+- `a_vertical_swipe_up_moves_forward`
 
 ## Not yet
 
-- Swipe and drag gestures on touch screens.
-- Vertical orientation.
-- Dot indicators that jump to a slide.
 - A slide count such as "2 / 3" on screen. The slides already carry this for screen readers.

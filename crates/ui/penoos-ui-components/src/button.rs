@@ -16,8 +16,9 @@
 //! the tab order.
 
 use penoos_reactive::{untrack, Signal};
-use penoos_view::{add_listener, set_style, Prop, Renderer, Shared, Slot};
+use penoos_view::{add_listener, append_child, set_style, Prop, Renderer, Shared, Slot};
 
+use crate::dropdown_menu::{dropdown_menu, DropdownMenuProps, MenuEntry};
 use crate::util::{aria_bool, bind, bind_attr, classes, el, html_bool, text_in};
 
 /// The look of a button.
@@ -189,6 +190,26 @@ pub fn icon_button<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: &Slot<R
     build(r, props, Some(icon))
 }
 
+/// A split button: a primary button that runs `on_click`, next to a "More options" menu that
+/// lists `menu_entries`. The menu's id derives from `label`, so labels must be distinct.
+pub fn split_button<R: Renderer>(
+    r: &Shared<R>,
+    label: &str,
+    on_click: impl FnMut() + 'static,
+    menu_entries: Vec<MenuEntry>,
+) -> R::Node {
+    let wrapper = el(r, "div", &[("class", "penoos-split-button")]);
+    let primary = button(r, ButtonProps::new(label).on_click(on_click));
+    append_child(r, &wrapper, &primary);
+    let menu_id = format!("{}-menu", label.to_lowercase().replace(' ', "-"));
+    let menu = dropdown_menu(
+        r,
+        DropdownMenuProps::new(&menu_id, "More options", menu_entries),
+    );
+    append_child(r, &wrapper, &menu);
+    wrapper
+}
+
 fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>) -> R::Node {
     let ButtonProps {
         label,
@@ -350,5 +371,28 @@ mod tests {
             RecordingRenderer::new(),
         );
         assert_eq!(announced_text(&m), "Chargement");
+    }
+
+    #[test]
+    fn a_split_button_runs_its_action_and_has_a_separate_menu_trigger() {
+        use super::split_button;
+        use crate::dropdown_menu::{MenuEntry, MenuItem};
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let saves = Rc::new(Cell::new(0));
+        let count = Rc::clone(&saves);
+        let m = mount(
+            move |r| {
+                let entries = vec![MenuEntry::Item(MenuItem::new("Save as draft"))];
+                split_button(r, "Save", move || count.set(count.get() + 1), entries)
+            },
+            RecordingRenderer::new(),
+        );
+        let primary = m.renderer.borrow().children(m.root)[0];
+        assert_eq!(m.renderer.borrow().tag(primary), Some("button"));
+        RecordingRenderer::fire(&m.renderer, primary, "click");
+        assert_eq!(saves.get(), 1);
+        assert_eq!(m.renderer.borrow().children(m.root).len(), 2);
     }
 }

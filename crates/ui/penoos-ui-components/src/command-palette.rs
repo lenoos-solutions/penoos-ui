@@ -14,7 +14,15 @@
 //! Keyboard, from the search input: ArrowDown and ArrowUp move through the visible items and wrap.
 //! Enter runs the active item and closes the palette. Escape closes the palette.
 //!
-//! Pointer: a click on a visible item runs it and closes the palette.
+//! Pointer: a click on a visible item runs it and closes the palette. A disabled item is shown
+//! with `aria-disabled="true"`, but a click or a key cannot run it.
+//!
+//! Groups: an item with [`CommandItem::group`] is preceded by a heading with that name, which is
+//! `role="presentation"`. Its items should be adjacent. The heading is hidden while none of its
+//! items match the query.
+//!
+//! Focus: when the palette opens, focus moves to the search input. When it closes, the query is
+//! cleared, so the next opening starts with the full list.
 //!
 //! Accessibility: the dialog is `role="dialog"` with `aria-modal`. The input is a `combobox` that
 //! controls the `listbox` and names its active option with `aria-activedescendant`. Options are
@@ -24,10 +32,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_platform::{KeyPress, Keyboard, Pointer};
-use penoos_reactive::{on_cleanup, Signal};
+use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, bind_model, set_class, KeyEvent, Model, Renderer,
-    Shared,
+    add_key_listener, add_listener, append_child, bind_model, focus, set_attribute, set_class,
+    KeyEvent, Model, Renderer, Shared,
 };
 
 use crate::dialog::{close_on_outside_press, SharedClose};
@@ -37,6 +45,8 @@ use crate::util::{bind, bind_attr, el, html_bool, text_in};
 pub struct CommandItem {
     label: String,
     on_select: Option<Box<dyn FnMut()>>,
+    disabled: bool,
+    group: Option<String>,
 }
 
 impl CommandItem {
@@ -45,6 +55,8 @@ impl CommandItem {
         Self {
             label: label.to_owned(),
             on_select: None,
+            disabled: false,
+            group: None,
         }
     }
 
@@ -52,6 +64,21 @@ impl CommandItem {
     #[must_use]
     pub fn on_select(mut self, handler: impl FnMut() + 'static) -> Self {
         self.on_select = Some(Box::new(handler));
+        self
+    }
+
+    /// Shows the command but does not let it run. Arrow keys skip it, and a click does nothing.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+
+    /// Puts the command under a heading named `name`. Commands with the same group that follow
+    /// each other share one heading.
+    #[must_use]
+    pub fn group(mut self, name: &str) -> Self {
+        self.group = Some(name.to_owned());
         self
     }
 }
@@ -123,6 +150,8 @@ impl<N: Clone + 'static> CommandPaletteProps<N> {
 #[derive(Clone)]
 struct Palette {
     labels: Rc<Vec<String>>,
+    disabled: Rc<Vec<bool>>,
+    groups: Rc<Vec<Option<String>>>,
     items: Rc<RefCell<Vec<CommandItem>>>,
     query: Model<String>,
     open: Model<bool>,
@@ -145,30 +174,40 @@ impl Palette {
             .collect()
     }
 
+    /// Whether the keys can reach the item: it matches the query and is not disabled.
+    fn navigable(&self, index: usize) -> bool {
+        !self.disabled[index] && self.visible(index)
+    }
+
     /// The active item, or `None` when it is hidden by the current query.
     fn current(&self) -> Option<usize> {
-        self.active.get().filter(|&index| self.visible(index))
+        self.active.get().filter(|&index| self.navigable(index))
     }
 
     fn move_active(&self, step: isize) {
-        let visible = self.visible_indices();
-        if visible.is_empty() {
+        let navigable: Vec<usize> = (0..self.labels.len())
+            .filter(|&i| self.navigable(i))
+            .collect();
+        if navigable.is_empty() {
             return;
         }
         let position = self
             .current()
-            .and_then(|active| visible.iter().position(|&index| index == active));
+            .and_then(|active| navigable.iter().position(|&index| index == active));
         let next = match position {
             None if step > 0 => 0,
-            None => visible.len() - 1,
+            None => navigable.len() - 1,
             Some(position) => {
-                (position as isize + step).rem_euclid(visible.len() as isize) as usize
+                (position as isize + step).rem_euclid(navigable.len() as isize) as usize
             }
         };
-        self.active.set(Some(visible[next]));
+        self.active.set(Some(navigable[next]));
     }
 
     fn select(&self, index: usize) {
+        if self.disabled[index] {
+            return;
+        }
         if let Some(on_select) = self.items.borrow_mut()[index].on_select.as_mut() {
             on_select();
         }
@@ -225,6 +264,8 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
     } = props;
     let palette = Palette {
         labels: Rc::new(items.iter().map(|item| item.label.clone()).collect()),
+        disabled: Rc::new(items.iter().map(|item| item.disabled).collect()),
+        groups: Rc::new(items.iter().map(|item| item.group.clone()).collect()),
         items: Rc::new(RefCell::new(items)),
         query: Model::new(Signal::new(String::new())),
         open: open.unwrap_or_else(|| Model::new(Signal::new(false))),
@@ -281,6 +322,19 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
     });
     let keys = palette.clone();
     add_key_listener(r, &input, move |event| keys.key(event));
+    let (focus_r, focus_input, shown_for_focus) = (Shared::clone(r), input.clone(), palette.open);
+    effect(move || {
+        if shown_for_focus.get() {
+            focus(&focus_r, &focus_input);
+        }
+    });
+    let reset = palette.clone();
+    effect(move || {
+        if !reset.open.get() {
+            reset.query.set(String::new());
+            reset.active.set(None);
+        }
+    });
     append_child(r, &root, &input);
 
     let list = el(
@@ -293,6 +347,23 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
         ],
     );
     for index in 0..palette.labels.len() {
+        let group_starts = index == 0 || palette.groups[index - 1] != palette.groups[index];
+        if let Some(name) = palette.groups[index].as_ref().filter(|_| group_starts) {
+            let end = (index..palette.labels.len())
+                .find(|&j| palette.groups[j] != palette.groups[index])
+                .unwrap_or(palette.labels.len());
+            let heading = el(
+                r,
+                "div",
+                &[("role", "presentation"), ("class", "penoos-command__group")],
+            );
+            text_in(r, &heading, name);
+            let group = palette.clone();
+            bind_attr(r, &heading, "hidden", move || {
+                html_bool(!(index..end).any(|i| group.visible(i)))
+            });
+            append_child(r, &list, &heading);
+        }
         let option = el(
             r,
             "div",
@@ -303,6 +374,9 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
             ],
         );
         text_in(r, &option, &palette.labels[index]);
+        if palette.disabled[index] {
+            set_attribute(r, &option, "aria-disabled", "true");
+        }
         let (filter, current) = (palette.clone(), palette.clone());
         bind_attr(r, &option, "hidden", move || {
             html_bool(!filter.visible(index))
@@ -356,6 +430,10 @@ mod tests {
         input: RecordedNode,
         options: Vec<RecordedNode>,
         empty: RecordedNode,
+    }
+
+    fn attr_of(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
+        m.renderer.borrow().attr(node, name).map(str::to_owned)
     }
 
     fn attr(p: &Palette3, node: RecordedNode, name: &str) -> Option<String> {
@@ -556,5 +634,114 @@ mod tests {
         assert!(open.get());
         pointer.press(0.0, 0.0, outside);
         assert!(!open.get());
+    }
+
+    fn mount_items(items: Vec<CommandItem>, open: Model<bool>) -> Mounted<RecordingRenderer> {
+        mount(
+            |r| command_palette(r, CommandPaletteProps::new("cmd", items).open(open)),
+            RecordingRenderer::new(),
+        )
+    }
+
+    fn input_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
+        m.renderer.borrow().children(m.root)[0]
+    }
+
+    fn list_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
+        m.renderer.borrow().children(m.root)[1]
+    }
+
+    fn text_of(m: &Mounted<RecordingRenderer>, node: RecordedNode) -> Option<String> {
+        let r = m.renderer.borrow();
+        r.text(r.children(node)[0]).map(str::to_owned)
+    }
+
+    #[test]
+    fn disabled_items_are_skipped_by_the_arrows_and_never_run() {
+        let picked = Signal::new(0);
+        let m = mount_items(
+            vec![
+                CommandItem::new("Cut")
+                    .disabled()
+                    .on_select(move || picked.set(1)),
+                CommandItem::new("Copy").on_select(move || picked.set(2)),
+            ],
+            Model::new(Signal::new(true)),
+        );
+        let input = input_of(&m);
+        RecordingRenderer::fire_key(&m.renderer, input, "ArrowDown");
+        assert_eq!(
+            attr_of(&m, input, "aria-activedescendant").as_deref(),
+            Some("cmd-option-1")
+        );
+        RecordingRenderer::fire_key(&m.renderer, input, "Enter");
+        assert_eq!(picked.get(), 2);
+    }
+
+    #[test]
+    fn a_click_on_a_disabled_item_neither_runs_it_nor_closes_the_palette() {
+        let picked = Signal::new(0);
+        let open = Signal::new(true);
+        let m = mount_items(
+            vec![CommandItem::new("Cut")
+                .disabled()
+                .on_select(move || picked.set(1))],
+            Model::new(open),
+        );
+        let option = list_of(&m);
+        let option = m.renderer.borrow().children(option)[0];
+        assert_eq!(
+            attr_of(&m, option, "aria-disabled").as_deref(),
+            Some("true")
+        );
+        RecordingRenderer::fire(&m.renderer, option, "click");
+        assert_eq!(picked.get(), 0);
+        assert!(open.get());
+    }
+
+    #[test]
+    fn grouped_commands_sit_under_a_presentation_heading_that_hides_without_matches() {
+        let m = mount_items(
+            vec![
+                CommandItem::new("Save").group("File"),
+                CommandItem::new("Open").group("File"),
+                CommandItem::new("Undo").group("Edit"),
+            ],
+            Model::new(Signal::new(true)),
+        );
+        let children = m.renderer.borrow().children(list_of(&m)).to_vec();
+        assert_eq!(children.len(), 5, "two headings and three options");
+        assert_eq!(
+            attr_of(&m, children[0], "role").as_deref(),
+            Some("presentation")
+        );
+        assert_eq!(text_of(&m, children[0]).as_deref(), Some("File"));
+        assert_eq!(text_of(&m, children[3]).as_deref(), Some("Edit"));
+
+        let input = input_of(&m);
+        m.renderer.borrow_mut().write_value(&input, "undo");
+        RecordingRenderer::fire(&m.renderer, input, "input");
+        assert!(attr_of(&m, children[0], "hidden").is_some());
+        assert!(attr_of(&m, children[3], "hidden").is_none());
+    }
+
+    #[test]
+    fn opening_moves_focus_to_the_search_input() {
+        let open = Signal::new(false);
+        let m = mount_items(vec![CommandItem::new("Save")], Model::new(open));
+        assert_eq!(m.renderer.borrow().focused(), None);
+        open.set(true);
+        assert_eq!(m.renderer.borrow().focused(), Some(input_of(&m)));
+    }
+
+    #[test]
+    fn closing_clears_the_query_so_the_next_opening_starts_with_every_command() {
+        let open = Signal::new(true);
+        let p = palette(Model::new(open), Signal::new(0));
+        type_text(&p, "save");
+        assert!(attr(&p, p.options[1], "hidden").is_some());
+        open.set(false);
+        assert_eq!(attr(&p, p.input, "value").as_deref(), Some(""));
+        assert!(attr(&p, p.options[1], "hidden").is_none());
     }
 }

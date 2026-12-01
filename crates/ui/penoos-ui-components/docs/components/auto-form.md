@@ -34,7 +34,7 @@ let form = auto_form(r, AutoFormProps::new("profile", fields));
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `id` | `&str` (argument to `AutoFormProps::new`) | required | The form id. Each control's id is the form id, a dash, and the field name. |
-| `fields` | `Vec<AutoField>` (argument to `AutoFormProps::new`) | required | The fields, in display order. |
+| `fields` | `Vec<AutoField<R>>` (argument to `AutoFormProps::new`) | required | The fields, in display order. |
 | `errors` | `Signal<Option<ValidationErrors>>`, through `.errors()` | none | Validation errors from `penoos-validate`, a schema or the server. Each text and number field shows the first message at its path. `None` clears them. |
 | `two_columns` | `bool`, through `.two_columns()` | `false` | Lays the fields out in two columns. Sections take the full width. |
 
@@ -53,17 +53,27 @@ Builder methods on a field:
 
 | Method | Applies to | Description |
 |--------|------------|-------------|
-| `.required()` | text and number fields | Marks the control required. |
+| `.required()` | text, number, choice, flag, and long-text fields | Marks the control required. On choices, flags, and long text, an asterisk follows the label. |
 | `.description(text)` | text, number, and flag fields | Help text, linked with `aria-describedby`. |
-| `.error(signal)` | text and number fields | A reactive error message. It sets `aria-invalid` on the control. |
+| `.error(signal)` | text, number, choice, flag, and long-text fields | A reactive error message. It sets `aria-invalid` on the control. On the controls that take a label only, the message is shown under the control. |
+| `.read_only()` | text and number fields | Shows the value and blocks editing. |
+| `.format_number(fn)` | number fields | Shows a formatted copy of the number under the field, such as "1,234.50". The field keeps the typed number, so the stored value stays a number. |
+
+Other constructors:
+
+| Constructor | Description |
+|-------------|-------------|
+| `AutoField::repeat(name, label, row)` | A list of rows. `row(index)` returns the fields of the row at that index, so the caller can bind each row to its own data. The list starts empty. The add button appends a row, and the remove button drops the last one. Field `name` of row `i` is named `name[i].field`. |
+| `AutoField::custom(name, render)` | A control the caller builds. `render(r)` returns the node, which is placed in the form as it is. |
 
 ## Variants
 
 - **Text** and **number**: the number control uses the browser's numeric input.
 - **Read-only**: `read_only()` on a text or number field shows the value and blocks editing.
 - **Array paths**: a name such as `products[3].name` maps to the validator's path, so the error for item 3 shows on that field.
+- **Repeat**: a repeat group's rows are named by index, so `items[0].name` is the first row's name field. Errors at those paths reach the right row.
 - **Section**: a fieldset with a legend. A child `city` in section `address` has the name `address.city`, so its id is `{form id}-address.city` and its error path is `address` then `city`.
-- **Two columns**: `two_columns()` lays the fields out on a two-column grid. Sections span both columns.
+- **Two columns**: `two_columns()` lays the fields out on a two-column grid once the form is at least 36rem wide, using a container query. Below that width the fields form one column. Sections span both columns.
 - **Choice**: `RADIO_LIMIT` is 4. A choice with four options or fewer is a radio group in a fieldset, so the legend names the group. A choice with more options is a select.
 
 ## Behavior
@@ -93,13 +103,16 @@ Unit (`src/auto-form.rs`):
 - `errors_at_array_paths_reach_the_indexed_field`
 - `read_only_fields_keep_their_value_visible_and_are_not_editable`
 - `number_fields_ask_for_a_decimal_keyboard`
+- `number_fields_show_the_formatted_value_and_keep_the_typed_number`
+- `repeat_rows_are_named_by_their_index_and_added_or_removed`
+- `custom_fields_place_the_node_the_caller_builds`
+- `required_and_error_apply_to_choices_flags_and_long_text`
+- `two_columns_wraps_the_fields_in_a_grid_that_a_container_query_widens`
 
 ## Not yet
 
-- Building the fields from a schema. The fields are still described by hand. A derive that reads a Rust struct, or a mapping from a `penoos-validate` schema to controls, needs a proc macro, which is a separate project.
-- Running validation on submit. The caller validates and sets the `errors` signal. The form has no submit button and does not block submission while async validation is pending.
-- Repeatable `Vec` groups.
-- `required` and `error` on choices, flags, and long text. Those controls take a label only, so their errors are not shown.
-- A custom control per field.
-- A two-column breakpoint. The layout is two columns whenever `two_columns()` is set.
-- Locale number formats. A number field asks for a decimal keyboard, but it does not format the value.
+- Building the fields from a schema. The fields are still described by hand. A mapping from a `penoos-validate` schema needs the schema to expose its members and rules. Today `Schema` keeps its members private and its rules type-erased, so the fields cannot be read from it. Exposing that is a change to `penoos-validate`, which this crate does not own.
+
+## Out of scope
+
+- Running validation on submit. The caller validates and sets the `errors` signal, by design. The form has no submit button and does not block submission while async validation is pending. Use [Form](form.md) with `validate` when the form needs a submit check.

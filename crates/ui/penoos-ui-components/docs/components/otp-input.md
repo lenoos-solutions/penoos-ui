@@ -34,6 +34,7 @@ let complete = code.get().chars().count() == 6;
 | `value` | `Model<String>` (constructor) | required | The code. Character `n` is the digit in slot `n`. Two-way bound. |
 | `label` | `&str` | `One-time password` | The group's accessible name. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Disables every slot. |
+| `mask` | `bool` (`OtpInputProps::mask`) | `false` | Shows the digits as password dots, for a PIN. Sets `type="password"` on every slot. |
 
 ## Variants
 
@@ -57,6 +58,10 @@ devices open the numeric keypad because each slot sets `inputmode="numeric"`.
 **Accessibility.** The group has `role="group"` and an accessible name. Each slot has its own name,
 such as "Digit 3 of 6", and `maxlength="1"` so a slot never holds more than one character.
 
+- **Paste and autofill:** a whole code pasted or autofilled into the first slot is spread over the slots from the start, and focus moves to the slot after the last digit. Letters and separators are dropped, so a paste with no digit is refused.
+- **SMS autofill:** the first slot has `autocomplete="one-time-code"` and no `maxlength`, so a browser can fill the full code into it. The other slots keep `maxlength="1"`.
+- **Mask:** `mask(true)` sets `type="password"` on every slot, so a PIN is not shown on screen.
+
 ## Tests
 
 Unit tests in `src/otp-input.rs`:
@@ -73,10 +78,11 @@ Unit tests in `src/otp-input.rs`:
 - `backspace_on_an_empty_slot_moves_back_and_prevents_default`
 - `other_keys_are_not_handled`
 - `disabled_disables_every_slot_and_follows_the_signal`
+- `pasting_a_code_into_the_first_slot_fills_every_slot`
+- `a_paste_keeps_the_digits_after_it_and_ignores_separators`
+- `the_first_slot_accepts_one_time_codes_and_the_others_keep_their_limit`
+- `mask_hides_every_digit_as_a_password_field`
 
 ## Not yet
 
-- Pasting a whole code into the first slot. The renderer does not expose paste data, and
-  `maxlength="1"` truncates a paste to its first digit.
-- SMS autofill (`autocomplete="one-time-code"`), which needs the slots to accept a full code.
-- Masking the digits (for example for a PIN).
+None for this component.

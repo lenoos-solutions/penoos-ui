@@ -20,7 +20,7 @@ pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
 pub use media::WebMedia;
 
 use js_sys::Function;
-use penoos_view::{KeyEvent, ListenerId, ListenerOptions, Renderer};
+use penoos_view::{KeyEvent, ListenerId, ListenerOptions, Renderer, ScrollMetrics};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{
@@ -281,6 +281,19 @@ impl Renderer for WebRenderer {
             let _ = target.remove_event_listener_with_callback(&listener.event, function);
             false
         });
+    }
+
+    fn scroll_metrics(&self, node: &Node) -> ScrollMetrics {
+        let element = element(node);
+        ScrollMetrics {
+            top: f64::from(element.scroll_top()),
+            client: f64::from(element.client_height()),
+            height: f64::from(element.scroll_height()),
+        }
+    }
+
+    fn set_scroll_top(&mut self, node: &Node, top: f64) {
+        element(node).set_scroll_top(top.round() as i32);
     }
 
     fn append_child(&mut self, parent: &Node, child: &Node) {

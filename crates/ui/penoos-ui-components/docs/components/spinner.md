@@ -22,10 +22,12 @@ let loading = spinner(r, "Loading results");
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | `&str` (argument to `spinner`) | required | The text announced for the loading state, such as "Loading results". |
+| `size` | `SpinnerSize` (`SpinnerProps::size`) | `Md` | `Sm`, `Md`, or `Lg`. Set as the `penoos-spinner--sm`, `--md`, or `--lg` class. Use `spinner_with`. |
+| `caption` | `&str` (`SpinnerProps::caption`) | none | Visible text shown next to the spinner. It is read with the label. Use `spinner_with`. |
 
 ## Variants
 
-None. The spinner has one size and one colour, set by the stylesheet. Inside a button, the button's own inline spinner is used instead.
+`SpinnerSize` gives three sizes. The default, `Md`, is what `spinner` draws, with no size class. Inside a button, the button's own inline spinner is used instead.
 
 ## Behavior
 
@@ -34,6 +36,7 @@ None. The spinner has one size and one colour, set by the stylesheet. Inside a b
 - **Animation:** the rotation stops when the user prefers reduced motion.
 - **Accessibility:** `role="status"` with `aria-label` makes the label the announcement. The spinner has no text content, so the label is the only thing read.
 - `spinner_with_timeout(r, label, timers, after, slow)` reveals the `slow` message once the delay has passed, through the `timers` port.
+- `spinner_with(r, SpinnerProps::new(label).size(SpinnerSize::Lg).caption("Saving changes"))` sets the size and shows a visible caption. With a caption, the root is a `<span role="status">` that holds the spinner mark and the caption, so the label and the caption are both read.
 
 ## Writing the label
 
@@ -55,9 +58,12 @@ Integration (`tests/components.rs`):
 
 - `a_spinner_announces_its_label_and_a_skeleton_stays_silent`
 
-Unit: none. The behavior is covered by the integration test above.
+Unit (`src/spinner.rs`):
+
+- `the_slow_message_is_hidden_until_the_timeout_passes`
+- `each_size_sets_its_class`
+- `a_caption_is_visible_text_beside_the_spinner_and_the_label_is_kept`
 
 ## Not yet
 
-- Size variants.
-- A spinner with a visible caption.
+None for this component.

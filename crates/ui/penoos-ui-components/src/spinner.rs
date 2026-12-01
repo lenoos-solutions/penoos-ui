@@ -3,6 +3,8 @@
 //! | Prop | Default | Notes |
 //! |------|---------|-------|
 //! | `label` | required | Announced, such as "Loading results". |
+//! | `size` | `Md` | [`SpinnerSize`], set as a `penoos-spinner--sm`, `--md`, or `--lg` class. Set with [`spinner_with`]. |
+//! | `caption` | none | Visible text shown next to the spinner. Set with [`spinner_with`]. |
 //!
 //! Accessibility: `role="status"` with `aria-label`. The animation stops under reduced motion.
 
@@ -13,7 +15,97 @@ use std::time::Duration;
 use penoos_platform::Timers;
 use penoos_view::{append_child, remove_attribute, Renderer, Shared};
 
-use crate::util::{dismiss_after, el, text_in, Dismiss};
+use crate::util::{classes, dismiss_after, el, text_in, Dismiss};
+
+/// The size of a spinner built with [`spinner_with`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SpinnerSize {
+    /// A small spinner for a line of text or a button.
+    Sm,
+    /// The default size.
+    #[default]
+    Md,
+    /// A large spinner for a region or a full page.
+    Lg,
+}
+
+impl SpinnerSize {
+    fn class(self) -> &'static str {
+        match self {
+            Self::Sm => "penoos-spinner--sm",
+            Self::Md => "penoos-spinner--md",
+            Self::Lg => "penoos-spinner--lg",
+        }
+    }
+}
+
+/// The props of [`spinner_with`].
+pub struct SpinnerProps {
+    label: String,
+    size: SpinnerSize,
+    caption: Option<String>,
+}
+
+impl SpinnerProps {
+    /// Props for a spinner that announces `label`.
+    pub fn new(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            size: SpinnerSize::default(),
+            caption: None,
+        }
+    }
+
+    /// Sets the size.
+    #[must_use]
+    pub fn size(mut self, size: SpinnerSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Shows `text` next to the spinner. It is visible and is read with the label.
+    #[must_use]
+    pub fn caption(mut self, text: &str) -> Self {
+        self.caption = Some(text.to_owned());
+        self
+    }
+}
+
+/// Builds a spinner with a size and, optionally, a visible caption.
+pub fn spinner_with<R: Renderer>(r: &Shared<R>, props: SpinnerProps) -> R::Node {
+    let SpinnerProps {
+        label,
+        size,
+        caption,
+    } = props;
+    let class = classes(["penoos-spinner", size.class()]);
+    let Some(text) = caption else {
+        return el(
+            r,
+            "span",
+            &[
+                ("role", "status"),
+                ("aria-label", &label),
+                ("class", &class),
+            ],
+        );
+    };
+    let root = el(
+        r,
+        "span",
+        &[
+            ("role", "status"),
+            ("aria-label", &label),
+            ("class", "penoos-spinner-row"),
+        ],
+    );
+    let mark = el(r, "span", &[("class", &class), ("aria-hidden", "true")]);
+    append_child(r, &root, &mark);
+    let caption_node = el(r, "span", &[("class", "penoos-spinner__caption")]);
+    text_in(r, &caption_node, &text);
+    append_child(r, &root, &caption_node);
+    root
+}
 
 /// Builds a spinner that also shows `slow` once `after` has passed, through the `timers` port. It
 /// is for a request that takes too long, so the user learns that waiting may not help.
@@ -88,5 +180,43 @@ mod tests {
         assert!(m.renderer.borrow().attr(note, "hidden").is_some());
         timers.advance(Duration::from_secs(5));
         assert!(m.renderer.borrow().attr(note, "hidden").is_none());
+    }
+
+    #[test]
+    fn each_size_sets_its_class() {
+        use crate::util::has_class_attr;
+        use penoos_view::mount;
+        use penoos_view::testing::RecordingRenderer;
+
+        for (size, class) in [
+            (SpinnerSize::Sm, "penoos-spinner--sm"),
+            (SpinnerSize::Md, "penoos-spinner--md"),
+            (SpinnerSize::Lg, "penoos-spinner--lg"),
+        ] {
+            let m = mount(
+                move |r| spinner_with(r, SpinnerProps::new("Loading").size(size)),
+                RecordingRenderer::new(),
+            );
+            assert!(
+                has_class_attr(&m.renderer.borrow(), m.root, class),
+                "{class}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_caption_is_visible_text_beside_the_spinner_and_the_label_is_kept() {
+        use penoos_view::mount;
+        use penoos_view::testing::RecordingRenderer;
+
+        let m = mount(
+            |r| spinner_with(r, SpinnerProps::new("Saving").caption("Saving changes")),
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(m.root, "role"), Some("status"));
+        assert_eq!(r.attr(m.root, "aria-label"), Some("Saving"));
+        let caption = r.children(m.root)[1];
+        assert_eq!(r.text(r.children(caption)[0]), Some("Saving changes"));
     }
 }

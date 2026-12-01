@@ -35,10 +35,16 @@ let other = tabs_with_id(r, "settings", selected, &["Profile", "Team"], &panels)
 | `panels` | `&[Slot<R>]` (argument) | required | One panel per tab, in the same order. An empty slot leaves its panel empty. |
 | `id` | `&str` (argument of `tabs_with_id`) | `penoos-tabs` for `tabs` | The prefix of the tab and panel ids. It must be unique on the page. |
 | `disabled` | `&[bool]` (argument to `tabs_with_disabled`) | none | Marks tabs by position. A disabled tab is skipped by the arrow keys and ignores clicks. |
+| `TabsProps` | constructor `TabsProps::new(id, active, labels)`, used with `tabs_with(r, props, panels)` | none | The builder for the options below. |
+| `.disabled(index)` | `usize` | none | Disables the tab at `index`. Same behavior as `disabled` above. |
+| `.vertical()` | flag | off | Stacks the tabs in a column. ArrowUp and ArrowDown move between them, and `aria-orientation="vertical"` is set on the tab list. |
+| `.rtl(on)` | `bool` | `false` | Mirrors the horizontal arrows for a right-to-left page, so ArrowLeft selects the next tab. |
+| `.closable(on_close)` | `Fn(usize)` | none | Adds a close button per tab, named "Close {label}". It calls `on_close` with the tab's index. The host removes the tab. |
+| `.on_reorder(f)` | `Fn(usize, usize)` | none | Called with `(from, to)` when Shift and the forward or backward key move a tab by one place. The host moves the label and the panel. |
 
 ## Variants
 
-There is one layout: a horizontal tab list above the panels. The selected tab has `aria-selected="true"`. Vertical tabs are not available yet.
+The default is a horizontal tab list above the panels. `TabsProps::vertical` stacks the tabs in a column beside the panels. The selected tab has `aria-selected="true"` in both layouts.
 
 ## Behavior
 
@@ -48,6 +54,10 @@ There is one layout: a horizontal tab list above the panels. The selected tab ha
 - **State:** the model is the only source of the selection. A write to `active` updates the tabs and the panels in the same frame.
 - **Accessibility:** a `tablist` of `tab` buttons with `aria-selected` and `aria-controls`. Each `tabpanel` has `aria-labelledby` and `tabindex="0"`. Inactive panels have the `hidden` attribute, so assistive technology skips them.
 - **Disabled tabs:** a disabled tab has `disabled`, is skipped by ArrowRight, ArrowLeft, Home, and End, and ignores clicks. When the selected tab is disabled, the tab stop moves to the next enabled tab.
+- **Vertical:** with `.vertical()`, ArrowDown and ArrowUp select the next or previous tab. ArrowLeft and ArrowRight do nothing.
+- **Right-to-left:** with `.rtl(true)`, ArrowLeft selects the next tab and ArrowRight the previous one. Home and End are unchanged.
+- **Closable:** with `.closable(on_close)`, each tab has a close button after it. Pressing it calls `on_close(index)` and does not change the selection. The tabs do not remove themselves; the host rebuilds them without the tab.
+- **Reorder:** with Shift and the forward or backward key (ArrowRight or ArrowLeft, or the vertical and right-to-left equivalents), a focused tab asks for a move by one place with `on_reorder(from, to)`. The tabs do not reorder themselves. Nothing happens at the first or last tab.
 
 ## Related
 
@@ -68,6 +78,11 @@ Unit (`src/tabs.rs`):
 - `modified_and_unrelated_keys_do_nothing`
 - `model_change_moves_the_tab_stop_and_the_visible_panel`
 - `disabled_tabs_are_skipped_by_arrows_and_ignore_clicks`
+- `vertical_tabs_move_with_up_and_down_and_ignore_left_and_right`
+- `rtl_swaps_the_horizontal_arrows`
+- `disabled_builder_skips_the_tab_in_the_arrow_order`
+- `closable_tabs_have_a_close_button_that_reports_its_index`
+- `shift_arrows_report_a_reorder_to_the_neighbour`
 
 Integration (`tests/extended.rs`):
 
@@ -75,6 +90,4 @@ Integration (`tests/extended.rs`):
 
 ## Not yet
 
-- Vertical orientation with ArrowUp and ArrowDown.
-- Right-to-left arrow mapping, where ArrowLeft selects the next tab.
-- Closable or reorderable tabs.
+None.

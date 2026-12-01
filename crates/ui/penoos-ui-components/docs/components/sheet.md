@@ -35,6 +35,8 @@ let node = sheet(&renderer, props, &body);
 | `side` | `SheetSide` | `Right` | The screen edge the sheet is attached to. |
 | `on_close` | `impl FnMut()` | none | Runs when Escape is pressed while the sheet is open. Set `open` to `false` in the handler. |
 | body | `&Slot<R>` (passed to `sheet`) | empty | The content below the title. |
+| `resizable` | `Signal<f64>` and `Rc<dyn Pointer>` (in `resizable`) | none | Adds a resize handle on the inner edge. The sheet's width in pixels is the signal. The pointer port drives the drag. |
+| `snap_points` | `&[f64]` | none | Pixel widths. A drag that ends snaps to the nearest one. |
 
 ## Variants
 
@@ -47,8 +49,9 @@ Both variants share the `penoos-sheet` class, which sets the position, width, an
 
 ## Behavior
 
-- **Keyboard:** Escape closes the sheet when it is open. Tab moves between the controls in the body. The focus trap is not built in yet, see below.
-- **Pointer and touch:** the component has no backdrop, so a tap outside does not close it. Put a close button in the body.
+- **Keyboard:** Escape closes the sheet when it is open. Tab and Shift+Tab stay inside the sheet while it is open, and focus moves into it when it opens.
+- **Resize:** the handle is a focusable `separator` with `aria-valuenow`. Left and Right arrows move it one step of 16 px, outward: on a right sheet, Left widens it. The width is the `Signal<f64>` passed to `resizable`.
+- **Pointer and touch:** a press on the handle followed by a drag, through the pointer port, sets the width while the pointer moves. On release the width snaps to the nearest snap point. The handle has `touch-action: none`, so a touch drag resizes rather than scrolls the page. A press elsewhere does not start a drag. The component has no backdrop, so a tap outside does not close the sheet. Put a close button in the body, or use `close_on_outside_press`.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed sheet has the `hidden` attribute, so it is removed from view and from the accessibility tree.
 - **Classes:** `penoos-sheet` on the root, plus the side class.
 - `SheetProps::close_on_outside_press(pointer)` closes the sheet on a press outside it, and focus that moves outside the open sheet returns to it. It needs an `on_close` handler.
@@ -59,10 +62,19 @@ Both variants share the `penoos-sheet` class, which sets the position, width, an
 - `is_a_modal_dialog_named_by_its_title`
 - `open_state_toggles_the_hidden_attribute`
 - `escape_closes_only_while_open`
+- `opening_moves_focus_to_the_sheet`
+- `escape_prevents_the_default_action_only_when_it_closes`
+- `a_press_outside_closes_the_sheet_and_a_press_inside_does_not`
+- `resize_handle_is_a_focusable_separator_that_reports_the_width`
+- `arrow_keys_move_the_handle_outward_by_one_step`
+- `dragging_the_handle_resizes_the_sheet_from_the_press_point`
+- `release_snaps_the_width_to_the_nearest_snap_point`
+- `a_press_away_from_the_handle_does_not_start_a_drag`
+- `a_left_sheet_grows_when_the_drag_moves_right`
+- `nearest_snap_point_wins_and_no_points_keep_the_width`
 
 Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- A backdrop. It is a visual layer, so it belongs in the stylesheet, and the outside press closes the sheet without it.
-- Resizable sheets and snap points for touch.
+- A backdrop. It is a visual layer, so it belongs in the stylesheet, and the outside press closes the sheet without it. It is visual only: it does not change the sheet's behavior.

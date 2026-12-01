@@ -12,16 +12,28 @@
 //! `Success`, which are announced politely. The region exists in the page before it shows, so
 //! its content is announced when it changes. The dismiss handler should set the `visible`
 //! signal to `false`.
+//!
+//! | Builder | Notes |
+//! |---------|-------|
+//! | `action(label, handler)` | A button, such as "Undo", before the dismiss button. |
+//! | `swipe_to_dismiss(pointer)` | A drag of 80 px or more across the toast, through the pointer port, runs `on_dismiss`. Shorter drags spring back. It needs an `on_dismiss` handler. |
+//!
+//! [`toast_region`] stacks toasts in a `role="region"` landmark. Its shortcut (F6 by default),
+//! through the keyboard port, moves focus into the region, so keyboard users can reach the
+//! notifications from anywhere on the page.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::Timers;
-use penoos_reactive::Signal;
-use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
+use penoos_platform::{Drag, KeyPress, Keyboard, Pointer, PointerPress, Timers};
+use penoos_reactive::{on_cleanup, Signal};
+use penoos_view::{add_listener, append_child, focus, set_style, Prop, Renderer, Shared, Slot};
 
 use crate::util::{bind_attr, classes, dismiss_after, el, html_bool, text_in, Dismiss};
+
+/// How far, in pixels, a drag must go across a toast to dismiss it.
+const SWIPE_DISMISS_PX: f64 = 80.0;
 
 /// Toast tone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,17 +66,19 @@ impl ToastTone {
     }
 }
 
-/// The props of [`toast`].
-pub struct ToastProps {
+/// The props of [`toast`]. `N` is the backend's node handle, which the pointer port needs.
+pub struct ToastProps<N = ()> {
     tone: ToastTone,
     message: String,
     title: Option<String>,
     visible: Option<Prop<bool>>,
     on_dismiss: Option<Dismiss>,
     auto_dismiss: Option<(Rc<dyn Timers>, Duration)>,
+    action: Option<(String, Dismiss)>,
+    swipe: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl ToastProps {
+impl<N: Clone + 'static> ToastProps<N> {
     /// Props for a toast with a `tone` and a `message`.
     pub fn new(tone: ToastTone, message: &str) -> Self {
         Self {
@@ -74,6 +88,8 @@ impl ToastProps {
             visible: None,
             on_dismiss: None,
             auto_dismiss: None,
+            action: None,
+            swipe: None,
         }
     }
 
@@ -107,10 +123,27 @@ impl ToastProps {
         self.auto_dismiss = Some((timers, after));
         self
     }
+
+    /// Adds an action button, such as "Undo", that runs `handler` when pressed. It sits before the
+    /// dismiss button.
+    #[must_use]
+    pub fn action(mut self, label: &str, handler: impl FnMut() + 'static) -> Self {
+        self.action = Some((label.to_owned(), Rc::new(RefCell::new(Box::new(handler)))));
+        self
+    }
+
+    /// Lets a drag across the toast dismiss it, through the `pointer` port. A drag of 80 px or
+    /// more in either direction runs the `on_dismiss` handler. A shorter drag springs back. Touch
+    /// screens use it as a swipe.
+    #[must_use]
+    pub fn swipe_to_dismiss(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.swipe = Some(pointer);
+        self
+    }
 }
 
 /// Builds a toast.
-pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
+pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps<R::Node>) -> R::Node {
     let ToastProps {
         tone,
         message,
@@ -118,6 +151,8 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
         visible,
         on_dismiss,
         auto_dismiss,
+        action,
+        swipe,
     } = props;
     let class = classes(["penoos-toast", tone.class()]);
     let node = el(r, "div", &[("role", tone.role()), ("class", &class)]);
@@ -133,6 +168,24 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
     let body = el(r, "span", &[("class", "penoos-toast__message")]);
     text_in(r, &body, &message);
     append_child(r, &node, &body);
+    if let Some((label, handler)) = action {
+        let button = el(
+            r,
+            "button",
+            &[("type", "button"), ("class", "penoos-toast__action")],
+        );
+        text_in(r, &button, &label);
+        add_listener(
+            r,
+            &button,
+            "click",
+            Box::new(move || (handler.borrow_mut())()),
+        );
+        append_child(r, &node, &button);
+    }
+    if let Some(pointer) = swipe {
+        swipe_to_dismiss(r, &node, pointer, on_dismiss.clone());
+    }
     if let Some(on_dismiss) = on_dismiss {
         // The label is the only text, so the icon is drawn by CSS and the message stays the
         // only text in the toast.
@@ -160,6 +213,119 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
     node
 }
 
+/// Follows a drag that starts on `node`: the toast moves with the pointer, and a release at least
+/// [`SWIPE_DISMISS_PX`] away runs `dismiss`. The listeners are removed when the scope ends.
+fn swipe_to_dismiss<R: Renderer>(
+    r: &Shared<R>,
+    node: &R::Node,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+    dismiss: Option<Dismiss>,
+) {
+    // The pointer's x position when the press on this toast started. `None` outside a drag.
+    let origin: Rc<Cell<Option<f64>>> = Rc::default();
+    let (press_origin, press_pointer, press_node) =
+        (Rc::clone(&origin), Rc::clone(&pointer), node.clone());
+    let press = pointer.listen(Box::new(move |press: &PointerPress<R::Node>| {
+        if press_pointer.contains(&press_node, &press.target) {
+            press_origin.set(Some(press.x));
+        }
+    }));
+    let (drag_origin, drag_r, drag_node) = (Rc::clone(&origin), Shared::clone(r), node.clone());
+    let drag = pointer.listen_drag(Box::new(move |event: &Drag| {
+        let Some(start) = drag_origin.get() else {
+            return;
+        };
+        match *event {
+            Drag::Move { x, .. } => {
+                let transform = format!("translateX({}px)", x - start);
+                set_style(&drag_r, &drag_node, "transform", &transform);
+            }
+            Drag::End { x, .. } => {
+                drag_origin.set(None);
+                set_style(&drag_r, &drag_node, "transform", "");
+                if (x - start).abs() >= SWIPE_DISMISS_PX {
+                    if let Some(dismiss) = &dismiss {
+                        (dismiss.borrow_mut())();
+                    }
+                }
+            }
+        }
+    }));
+    let _ = on_cleanup(move || {
+        pointer.unlisten(press);
+        pointer.unlisten(drag);
+    });
+}
+
+/// The props of [`toast_region`].
+pub struct ToastRegionProps {
+    label: String,
+    key: String,
+    keyboard: Option<Rc<dyn Keyboard>>,
+}
+
+impl ToastRegionProps {
+    /// Props for a region named `label`, whose shortcut is F6.
+    pub fn new(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            key: "F6".to_owned(),
+            keyboard: None,
+        }
+    }
+
+    /// Changes the key that moves focus into the region. Use the W3C key name, such as `"F8"`.
+    #[must_use]
+    pub fn shortcut_key(mut self, key: &str) -> Self {
+        self.key = key.to_owned();
+        self
+    }
+
+    /// Moves focus into the region when the shortcut key is pressed, through the `keyboard` port.
+    /// The key must be pressed without Control, Alt, or Meta.
+    #[must_use]
+    pub fn shortcut(mut self, keyboard: Rc<dyn Keyboard>) -> Self {
+        self.keyboard = Some(keyboard);
+        self
+    }
+}
+
+/// Builds a region that holds the toasts in `toasts`, named by its label.
+pub fn toast_region<R: Renderer>(
+    r: &Shared<R>,
+    props: ToastRegionProps,
+    toasts: &Slot<R>,
+) -> R::Node {
+    let ToastRegionProps {
+        label,
+        key,
+        keyboard,
+    } = props;
+    let region = el(
+        r,
+        "div",
+        &[
+            ("role", "region"),
+            ("aria-label", &label),
+            ("class", "penoos-toast-region"),
+            ("tabindex", "-1"),
+        ],
+    );
+    if let Some(content) = toasts.render(r) {
+        append_child(r, &region, &content);
+    }
+    if let Some(keyboard) = keyboard {
+        let (handle, target) = (Shared::clone(r), region.clone());
+        let id = keyboard.listen(Box::new(move |press: &KeyPress| {
+            if press.key == key && !(press.ctrl || press.alt || press.meta) {
+                focus(&handle, &target);
+            }
+        }));
+        let _ = on_cleanup(move || keyboard.unlisten(id));
+    }
+    region
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
@@ -171,7 +337,7 @@ mod tests {
 
     use super::*;
 
-    fn build(props: ToastProps) -> Mounted<RecordingRenderer> {
+    fn build(props: ToastProps<RecordedNode>) -> Mounted<RecordingRenderer> {
         mount(|r| toast(r, props), RecordingRenderer::new())
     }
 
@@ -308,5 +474,143 @@ mod tests {
         assert_eq!(dismissed.get(), 0);
         timers.advance(Duration::from_millis(1));
         assert_eq!(dismissed.get(), 1);
+    }
+
+    #[test]
+    fn action_button_runs_its_handler_before_the_dismiss_button() {
+        let undone = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&undone);
+        let m = build(
+            ToastProps::new(ToastTone::Info, "Deleted")
+                .action("Undo", move || seen.set(seen.get() + 1))
+                .on_dismiss(|| {}),
+        );
+        let children = m.renderer.borrow().children(m.root).to_vec();
+        let action = children[children.len() - 2];
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .text(m.renderer.borrow().children(action)[0]),
+            Some("Undo")
+        );
+        RecordingRenderer::fire(&m.renderer, action, "click");
+        assert_eq!(undone.get(), 1);
+    }
+
+    /// A toast with a swipe pointer, and the number of times it was dismissed.
+    fn swipeable() -> (
+        Mounted<RecordingRenderer>,
+        Rc<penoos_platform::fake::FakePointer<RecordedNode>>,
+        Rc<Cell<u32>>,
+    ) {
+        use penoos_platform::fake::FakePointer;
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let dismissed = Rc::new(Cell::new(0));
+        let (seen, shared) = (Rc::clone(&dismissed), Rc::clone(&pointer));
+        let m = mount(
+            move |r| {
+                let props = ToastProps::new(ToastTone::Info, "Saved")
+                    .on_dismiss(move || seen.set(seen.get() + 1))
+                    .swipe_to_dismiss(shared.clone());
+                toast(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        (m, pointer, dismissed)
+    }
+
+    #[test]
+    fn a_swipe_of_at_least_80_pixels_dismisses_the_toast() {
+        let (m, pointer, dismissed) = swipeable();
+        pointer.press(200.0, 0.0, m.root);
+        pointer.move_to(150.0, 0.0);
+        assert_eq!(
+            m.renderer.borrow().style(m.root, "transform"),
+            Some("translateX(-50px)")
+        );
+        pointer.release_at(100.0, 0.0);
+        assert_eq!(dismissed.get(), 1);
+        assert_eq!(m.renderer.borrow().style(m.root, "transform"), None);
+    }
+
+    #[test]
+    fn a_short_drag_springs_back_without_dismissing() {
+        let (m, pointer, dismissed) = swipeable();
+        pointer.press(200.0, 0.0, m.root);
+        pointer.release_at(150.0, 0.0);
+        assert_eq!(dismissed.get(), 0);
+        assert_eq!(m.renderer.borrow().style(m.root, "transform"), None);
+    }
+
+    #[test]
+    fn a_drag_that_did_not_start_on_the_toast_is_ignored() {
+        let (m, pointer, dismissed) = swipeable();
+        let elsewhere = m.renderer.borrow_mut().create_element("div");
+        pointer.press(200.0, 0.0, elsewhere);
+        pointer.release_at(0.0, 0.0);
+        assert_eq!(dismissed.get(), 0);
+    }
+
+    /// A region with one toast inside, and the keyboard double that drives its shortcut.
+    fn region_with_keyboard() -> (
+        Mounted<RecordingRenderer>,
+        Rc<penoos_platform::fake::FakeKeyboard>,
+    ) {
+        use penoos_platform::fake::FakeKeyboard;
+        let keyboard = Rc::new(FakeKeyboard::new());
+        let shared = Rc::clone(&keyboard);
+        let m = mount(
+            move |r| {
+                let toasts = Slot::new(|r| toast(r, ToastProps::new(ToastTone::Info, "Saved")));
+                let props = ToastRegionProps::new("Notifications").shortcut(shared.clone());
+                toast_region(r, props, &toasts)
+            },
+            RecordingRenderer::new(),
+        );
+        (m, keyboard)
+    }
+
+    #[test]
+    fn region_is_a_named_landmark_that_holds_the_toasts() {
+        let (m, _) = region_with_keyboard();
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(m.root, "role"), Some("region"));
+        assert_eq!(r.attr(m.root, "aria-label"), Some("Notifications"));
+        assert_eq!(r.children(m.root).len(), 1);
+    }
+
+    #[test]
+    fn f6_moves_focus_into_the_region_and_other_keys_do_not() {
+        use penoos_platform::KeyPress;
+        let (m, keyboard) = region_with_keyboard();
+        keyboard.press(&KeyPress::new("Tab"));
+        assert_eq!(m.renderer.borrow().focused(), None);
+        keyboard.press(&KeyPress::new("F6"));
+        assert_eq!(m.renderer.borrow().focused(), Some(m.root));
+    }
+
+    #[test]
+    fn the_shortcut_key_can_be_changed_and_modified_presses_are_ignored() {
+        use penoos_platform::fake::FakeKeyboard;
+        use penoos_platform::KeyPress;
+        let keyboard = Rc::new(FakeKeyboard::new());
+        let shared = Rc::clone(&keyboard);
+        let m = mount(
+            move |r| {
+                let props = ToastRegionProps::new("Notifications")
+                    .shortcut_key("F8")
+                    .shortcut(shared.clone());
+                toast_region(r, props, &Slot::empty())
+            },
+            RecordingRenderer::new(),
+        );
+        keyboard.press(&KeyPress::new("F6"));
+        assert_eq!(m.renderer.borrow().focused(), None);
+        let mut with_ctrl = KeyPress::new("F8");
+        with_ctrl.ctrl = true;
+        keyboard.press(&with_ctrl);
+        assert_eq!(m.renderer.borrow().focused(), None);
+        keyboard.press(&KeyPress::new("F8"));
+        assert_eq!(m.renderer.borrow().focused(), Some(m.root));
     }
 }

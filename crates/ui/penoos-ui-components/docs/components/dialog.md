@@ -34,6 +34,7 @@ The parent opens the dialog by setting `open` to `true`. The dialog is hidden wh
 | `title` | `&str` (in `new`) | required | The visible heading and the accessible name. |
 | `open` | `Signal<bool>` (in `new`) | required | Reactive. `true` shows the dialog. `false` hides it with `aria-hidden="true"`. |
 | `on_close` | `impl FnMut()` | none | Runs when Escape is pressed while the dialog is open. Set `open` to `false` in the handler. |
+| `stack` | `DialogStack` (`.stack(..)`) | none | Joins the dialog to a stack shared with the dialogs that can open it. Escape then closes only the innermost dialog of the stack. |
 | body | `&Slot<R>` (passed to `dialog`) | empty | The content below the title, such as text, a form, or buttons. |
 
 ## Variants
@@ -47,6 +48,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
 - With `close_on_outside_press(pointer)`, focus that moves outside the open dialog returns to the dialog, so keyboard users stay inside it.
+- **Stacked dialogs:** dialogs that share a `DialogStack` form a stack in the order they open. Escape closes only the innermost open dialog, and the dialogs below it stay open. Closing a dialog returns focus to the control that opened it, which may be in the dialog below.
 
 ## Tests
 
@@ -59,6 +61,8 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - `shift_tab_from_the_first_control_wraps_to_the_last`
 - `tab_between_controls_is_left_to_the_browser`
 - `closing_returns_focus_to_the_trigger`
+- `escape_closes_only_the_innermost_dialog_of_a_stack`
+- `closing_a_dialog_opened_from_another_returns_focus_through_the_stack`
 
 Browser (`tests/browser.rs`):
 
@@ -69,4 +73,3 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 ## Not yet
 
 - A backdrop, which is a visual layer and not part of the dialog's behavior.
-- Stacked dialogs.

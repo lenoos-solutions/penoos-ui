@@ -3,56 +3,79 @@
 //! | Field | Control |
 //! |-------|---------|
 //! | [`AutoField::text`] | Text field. |
-//! | [`AutoField::number`] | Text field with `type="number"`. |
+//! | [`AutoField::number`] | Text field with `type="number"`. [`AutoField::format_number`] shows a formatted copy of the number under it. |
 //! | [`AutoField::long_text`] | Textarea. |
 //! | [`AutoField::flag`] | Checkbox. |
 //! | [`AutoField::choice`] | Radio group in a fieldset for [`RADIO_LIMIT`] options or fewer, otherwise a select. |
 //! | [`AutoField::section`] | A fieldset with a legend, holding fields whose names gain the section prefix. |
+//! | [`AutoField::repeat`] | A list of rows, each built from a row function, with add and remove buttons. Names gain the row index, such as `items[0].name`. |
+//! | [`AutoField::custom`] | A node the caller builds. It is placed as it is. |
 //!
 //! Each control's id is the form id, a dash, and the field's dotted name, so a label and its
-//! control stay linked. `required` and `error` apply to text and number fields, which are the
-//! controls that support them. Choices, flags, and long text show their label only.
+//! control stay linked. `required` and `error` apply to text, number, choice, flag, and long-text
+//! fields. A required choice, flag, or long text shows an asterisk after its label, and its error
+//! message appears under it.
 //!
 //! Server or schema errors reach fields through [`AutoFormProps::errors`]. An error at the path
 //! `address.city` shows on the field named `address.city`. Errors for paths with no field are not
-//! shown here, so the caller can list them elsewhere.
+//! shown here, so the caller can list them elsewhere. The caller validates the data and sets the
+//! errors; this form does not validate on submit.
+//!
+//! With [`AutoFormProps::two_columns`] the fields form two columns once the form is at least
+//! 36rem wide, and one column below that.
+
+use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_validate::{Segment, ValidationErrors};
-use penoos_view::{append_child, Model, Renderer, Shared};
+use penoos_view::{
+    add_listener, append_child, create_text, for_each, set_text, Model, Renderer, Shared,
+};
 
 use crate::field::{text_field, InputKind, TextFieldProps};
 use crate::radio_group::{radio_group, RadioOption, RadioProps};
 use crate::select::{select, SelectOption, SelectProps};
 use crate::textarea::{textarea, TextareaProps};
 use crate::toggle::{checkbox, ToggleProps};
-use crate::util::{el, text_in};
+use crate::util::{bind, bind_attr, el, html_bool, text_in};
 
 /// Choices up to this count use radio buttons. More choices use a select.
 pub const RADIO_LIMIT: usize = 4;
 
-enum AutoKind {
+/// Builds the rows of a [`AutoField::repeat`] group: the fields of the row at an index.
+type RowBuilder<R> = Rc<dyn Fn(usize) -> Vec<AutoField<R>>>;
+
+/// Builds a caller's control from the renderer.
+type CustomBuilder<R> = Rc<dyn Fn(&Shared<R>) -> <R as Renderer>::Node>;
+
+/// Formats a number for display.
+type NumberFormat = Rc<dyn Fn(f64) -> String>;
+
+enum AutoKind<R: Renderer> {
     Text(Model<String>),
     Number(Model<String>),
     LongText(Model<String>),
     Flag(Model<bool>),
     Choice(Model<String>, Vec<(String, String)>),
-    Section(Vec<AutoField>),
+    Section(Vec<AutoField<R>>),
+    Repeat(RowBuilder<R>),
+    Custom(CustomBuilder<R>),
 }
 
 /// One field of an auto form: its name, label, control, and rules.
-pub struct AutoField {
+pub struct AutoField<R: Renderer> {
     name: String,
     label: String,
-    kind: AutoKind,
+    kind: AutoKind<R>,
     required: bool,
     description: Option<String>,
     error: Option<Signal<Option<String>>>,
     read_only: bool,
+    format_number: Option<NumberFormat>,
 }
 
-impl AutoField {
-    fn new(name: &str, label: &str, kind: AutoKind) -> Self {
+impl<R: Renderer> AutoField<R> {
+    fn new(name: &str, label: &str, kind: AutoKind<R>) -> Self {
         Self {
             name: name.to_owned(),
             label: label.to_owned(),
@@ -61,6 +84,7 @@ impl AutoField {
             description: None,
             error: None,
             read_only: false,
+            format_number: None,
         }
     }
 
@@ -95,8 +119,33 @@ impl AutoField {
 
     /// A group of `fields` under a legend. Each field's name gains the section name as a prefix,
     /// so a field `city` in section `address` is named `address.city`.
-    pub fn section(name: &str, label: &str, fields: Vec<AutoField>) -> Self {
+    pub fn section(name: &str, label: &str, fields: Vec<AutoField<R>>) -> Self {
         Self::new(name, label, AutoKind::Section(fields))
+    }
+
+    /// A list of rows. `row` builds the fields of the row at an index, so the caller can bind each
+    /// row to its own data. The group starts empty; the add button appends a row and the remove
+    /// button drops the last one. Each field of row `i` is named `name[i].field`.
+    pub fn repeat(
+        name: &str,
+        label: &str,
+        row: impl Fn(usize) -> Vec<AutoField<R>> + 'static,
+    ) -> Self {
+        Self::new(name, label, AutoKind::Repeat(Rc::new(row)))
+    }
+
+    /// A control the caller builds. `render` receives the renderer and returns the node, which is
+    /// placed in the form as it is.
+    pub fn custom(name: &str, render: impl Fn(&Shared<R>) -> R::Node + 'static) -> Self {
+        Self::new(name, "", AutoKind::Custom(Rc::new(render)))
+    }
+
+    /// Shows the number formatted under the field, such as "1,234.50". The value stays a number.
+    /// Applies to number fields.
+    #[must_use]
+    pub fn format_number(mut self, format: impl Fn(f64) -> String + 'static) -> Self {
+        self.format_number = Some(Rc::new(format));
+        self
     }
 
     /// Marks the field as required. Applies to text and number fields.
@@ -130,16 +179,16 @@ impl AutoField {
 }
 
 /// The props of [`auto_form`].
-pub struct AutoFormProps {
+pub struct AutoFormProps<R: Renderer> {
     id: String,
-    fields: Vec<AutoField>,
+    fields: Vec<AutoField<R>>,
     errors: Option<Signal<Option<ValidationErrors>>>,
     two_columns: bool,
 }
 
-impl AutoFormProps {
+impl<R: Renderer> AutoFormProps<R> {
     /// Props for a form with `id` whose controls are `fields`, in order.
-    pub fn new(id: &str, fields: Vec<AutoField>) -> Self {
+    pub fn new(id: &str, fields: Vec<AutoField<R>>) -> Self {
         Self {
             id: id.to_owned(),
             fields,
@@ -165,23 +214,32 @@ impl AutoFormProps {
 }
 
 /// Builds a form with one control per field.
-pub fn auto_form<R: Renderer>(r: &Shared<R>, props: AutoFormProps) -> R::Node {
+pub fn auto_form<R: Renderer>(r: &Shared<R>, props: AutoFormProps<R>) -> R::Node {
     let AutoFormProps {
         id,
         fields,
         errors,
         two_columns,
     } = props;
-    let class = if two_columns {
-        "penoos-auto-form penoos-auto-form--two-columns"
-    } else {
-        "penoos-auto-form"
-    };
-    let root = el(r, "div", &[("class", class)]);
+    if !two_columns {
+        let root = el(r, "div", &[("class", "penoos-auto-form")]);
+        for field in fields {
+            let control = build_field(r, &id, field, errors);
+            append_child(r, &root, &control);
+        }
+        return root;
+    }
+    let root = el(
+        r,
+        "div",
+        &[("class", "penoos-auto-form penoos-auto-form--two-columns")],
+    );
+    let grid = el(r, "div", &[("class", "penoos-auto-form__fields")]);
     for field in fields {
         let control = build_field(r, &id, field, errors);
-        append_child(r, &root, &control);
+        append_child(r, &grid, &control);
     }
+    append_child(r, &root, &grid);
     root
 }
 
@@ -217,7 +275,7 @@ fn server_message(errors: &ValidationErrors, name: &str) -> Option<String> {
 fn build_field<R: Renderer>(
     r: &Shared<R>,
     form_id: &str,
-    field: AutoField,
+    field: AutoField<R>,
     errors: Option<Signal<Option<ValidationErrors>>>,
 ) -> R::Node {
     let name = field.name.clone();
@@ -229,6 +287,7 @@ fn build_field<R: Renderer>(
         description,
         error,
         read_only,
+        format_number,
         ..
     } = field;
     match kind {
@@ -254,19 +313,151 @@ fn build_field<R: Renderer>(
                 description,
                 message_signal(&name, error, errors),
             );
-            text_field(r, apply_read_only(props, read_only))
+            let control = text_field(r, apply_read_only(props, read_only));
+            match format_number {
+                Some(format) => with_formatted_number(r, control, value, format),
+                None => control,
+            }
         }
-        AutoKind::LongText(value) => textarea(r, TextareaProps::new(&id, &label, value)),
+        AutoKind::LongText(value) => {
+            let control = textarea(r, TextareaProps::new(&id, &marked(&label, required), value));
+            with_message(r, control, message_signal(&name, error, errors))
+        }
         AutoKind::Flag(checked) => {
-            let mut props = ToggleProps::new(&id, &label, checked);
+            let mut props = ToggleProps::new(&id, &marked(&label, required), checked);
             if let Some(text) = &description {
                 props = props.description(text);
             }
-            checkbox(r, props)
+            let control = checkbox(r, props);
+            with_message(r, control, message_signal(&name, error, errors))
         }
-        AutoKind::Choice(value, options) => choice(r, &id, &label, value, options),
+        AutoKind::Choice(value, options) => {
+            let control = choice(r, &id, &marked(&label, required), value, options);
+            with_message(r, control, message_signal(&name, error, errors))
+        }
         AutoKind::Section(fields) => section(r, form_id, &name, &label, fields, errors),
+        AutoKind::Repeat(row) => repeat_group(r, form_id, &name, &label, row, errors),
+        AutoKind::Custom(render) => (*render)(r),
     }
+}
+
+/// The label with an asterisk when the field is required. Used by the controls that take a label
+/// only, which have no required marker of their own.
+fn marked(label: &str, required: bool) -> String {
+    if required {
+        format!("{label} *")
+    } else {
+        label.to_owned()
+    }
+}
+
+/// Wraps a control that has no error element of its own, and shows `message` under it. Without a
+/// message signal the control is returned as it is.
+fn with_message<R: Renderer>(
+    r: &Shared<R>,
+    control: R::Node,
+    message: Option<Signal<Option<String>>>,
+) -> R::Node {
+    let Some(message) = message else {
+        return control;
+    };
+    let wrapper = el(r, "div", &[("class", "penoos-auto-form__item")]);
+    append_child(r, &wrapper, &control);
+    let note = el(
+        r,
+        "p",
+        &[("class", "penoos-error"), ("aria-live", "polite")],
+    );
+    let text = create_text(r, "");
+    append_child(r, &note, &text);
+    bind(r, &text, move |r, node| {
+        set_text(r, node, &message.get().unwrap_or_default());
+    });
+    append_child(r, &wrapper, &note);
+    wrapper
+}
+
+/// Shows the number under a number field, formatted by `format`. The field keeps the typed value.
+fn with_formatted_number<R: Renderer>(
+    r: &Shared<R>,
+    control: R::Node,
+    value: Model<String>,
+    format: NumberFormat,
+) -> R::Node {
+    let wrapper = el(r, "div", &[("class", "penoos-auto-form__item")]);
+    append_child(r, &wrapper, &control);
+    let shown = el(r, "p", &[("class", "penoos-help")]);
+    let text = create_text(r, "");
+    append_child(r, &shown, &text);
+    bind(r, &text, move |r, node| {
+        let formatted = value
+            .with(|typed| typed.trim().parse::<f64>().ok().filter(|n| n.is_finite()))
+            .map_or_else(String::new, |n| (*format)(n));
+        set_text(r, node, &formatted);
+    });
+    append_child(r, &wrapper, &shown);
+    wrapper
+}
+
+/// A fieldset with a list of rows and buttons that add a row or remove the last one.
+fn repeat_group<R: Renderer>(
+    r: &Shared<R>,
+    form_id: &str,
+    name: &str,
+    label: &str,
+    row: RowBuilder<R>,
+    errors: Option<Signal<Option<ValidationErrors>>>,
+) -> R::Node {
+    let fieldset = el(r, "fieldset", &[("class", "penoos-auto-form__repeat")]);
+    let legend = el(r, "legend", &[]);
+    text_in(r, &legend, label);
+    append_child(r, &fieldset, &legend);
+
+    let rows = Signal::new(0usize);
+    let list = el(r, "div", &[("class", "penoos-auto-form__rows")]);
+    let (form_id, name) = (form_id.to_owned(), name.to_owned());
+    for_each(
+        r,
+        &list,
+        move || (0..rows.get()).collect::<Vec<usize>>(),
+        |index: &usize| *index,
+        move |r, index: &usize| {
+            let index = *index;
+            let node = el(r, "div", &[("class", "penoos-auto-form__row")]);
+            for mut field in row(index) {
+                field.name = format!("{name}[{index}].{}", field.name);
+                let control = build_field(r, &form_id, field, errors);
+                append_child(r, &node, &control);
+            }
+            node
+        },
+    );
+    append_child(r, &fieldset, &list);
+
+    let add = el(
+        r,
+        "button",
+        &[("type", "button"), ("class", "penoos-auto-form__add")],
+    );
+    text_in(r, &add, &format!("Add {label}"));
+    add_listener(r, &add, "click", Box::new(move || rows.set(rows.get() + 1)));
+    append_child(r, &fieldset, &add);
+
+    let remove = el(
+        r,
+        "button",
+        &[("type", "button"), ("class", "penoos-auto-form__remove")],
+    );
+    text_in(r, &remove, "Remove last");
+    bind_attr(r, &remove, "disabled", move || html_bool(rows.get() == 0));
+    add_listener(
+        r,
+        &remove,
+        "click",
+        Box::new(move || rows.set(rows.get().saturating_sub(1))),
+    );
+    append_child(r, &fieldset, &remove);
+    fieldset
 }
 
 /// The error signal a text or number field shows. Without server errors, it is the field's own
@@ -299,7 +490,7 @@ fn section<R: Renderer>(
     form_id: &str,
     name: &str,
     label: &str,
-    fields: Vec<AutoField>,
+    fields: Vec<AutoField<R>>,
     errors: Option<Signal<Option<ValidationErrors>>>,
 ) -> R::Node {
     let fieldset = el(r, "fieldset", &[("class", "penoos-auto-form__section")]);
@@ -664,5 +855,149 @@ mod tests {
             m.renderer.borrow().attr(input, "inputmode"),
             Some("decimal")
         );
+    }
+
+    #[test]
+    fn number_fields_show_the_formatted_value_and_keep_the_typed_number() {
+        let value = Model::new(Signal::new("1234.5".to_owned()));
+        let m = mount(
+            |r| {
+                let field =
+                    AutoField::number("price", "Price", value).format_number(|n| format!("{n:.2}"));
+                auto_form(r, AutoFormProps::new("shop", vec![field]))
+            },
+            RecordingRenderer::new(),
+        );
+        let shown = with_class_nodes(&m, "penoos-help")[0];
+        assert_eq!(text_of(&m, shown), "1234.50");
+        assert_eq!(value.get(), "1234.5");
+    }
+
+    fn text_of(m: &Mounted<R>, node: RecordedNode) -> String {
+        let r = m.renderer.borrow();
+        r.text(r.children(node)[0]).unwrap_or_default().to_owned()
+    }
+
+    #[test]
+    fn repeat_rows_are_named_by_their_index_and_added_or_removed() {
+        let m = mount(
+            |r| {
+                let field = AutoField::repeat("items", "Item", |index| {
+                    let name = Model::new(Signal::new(format!("item {index}")));
+                    vec![AutoField::text("name", "Name", name)]
+                });
+                auto_form(r, AutoFormProps::new("cart", vec![field]))
+            },
+            RecordingRenderer::new(),
+        );
+        assert!(with_tag(&m, "input").is_empty(), "the group starts empty");
+        let add = with_role_or_class(&m, "penoos-auto-form__add");
+        RecordingRenderer::fire(&m.renderer, add, "click");
+        RecordingRenderer::fire(&m.renderer, add, "click");
+        let mut names: Vec<String> = with_tag(&m, "input")
+            .iter()
+            .map(|n| {
+                let r = m.renderer.borrow();
+                r.attr(*n, "id").unwrap_or_default().to_owned()
+            })
+            .collect();
+        names.sort();
+        assert_eq!(names, ["cart-items[0].name", "cart-items[1].name"]);
+
+        let remove = with_role_or_class(&m, "penoos-auto-form__remove");
+        RecordingRenderer::fire(&m.renderer, remove, "click");
+        assert_eq!(with_tag(&m, "input").len(), 1);
+    }
+
+    fn with_role_or_class(m: &Mounted<R>, class: &str) -> RecordedNode {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        *nodes
+            .iter()
+            .find(|n| crate::util::has_class_attr(&r, **n, class))
+            .expect("a control with that class")
+    }
+
+    #[test]
+    fn custom_fields_place_the_node_the_caller_builds() {
+        let m = mount(
+            |r| {
+                let field = AutoField::custom("color", |r| {
+                    let node = penoos_view::create_element(r, "input");
+                    penoos_view::set_attribute(r, &node, "type", "color");
+                    node
+                });
+                auto_form(r, AutoFormProps::new("paint", vec![field]))
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(with_tag(&m, "input").len(), 1);
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(with_tag(&m, "input")[0], "type"), Some("color"));
+    }
+
+    #[test]
+    fn required_and_error_apply_to_choices_flags_and_long_text() {
+        let message = Signal::new(Some("Pick one.".to_owned()));
+        let m = mount(
+            move |r| {
+                let fields = vec![
+                    AutoField::flag("terms", "Accept", Model::new(Signal::new(false)))
+                        .required()
+                        .error(message),
+                    AutoField::long_text("notes", "Notes", Model::new(Signal::new(String::new())))
+                        .required(),
+                    AutoField::choice(
+                        "size",
+                        "Size",
+                        Model::new(Signal::new(String::new())),
+                        &OPTIONS,
+                    )
+                    .required(),
+                ];
+                auto_form(r, AutoFormProps::new("order", fields))
+            },
+            RecordingRenderer::new(),
+        );
+        let errors = with_class_nodes(&m, "penoos-error");
+        assert_eq!(errors.len(), 1, "only the flag has an error signal");
+        assert_eq!(text_of(&m, errors[0]), "Pick one.");
+        let labels: Vec<String> = with_tag(&m, "label")
+            .iter()
+            .chain(with_tag(&m, "legend").iter())
+            .map(|n| {
+                let r = m.renderer.borrow();
+                r.children(*n).iter().filter_map(|c| r.text(*c)).collect()
+            })
+            .collect();
+        assert!(labels.iter().any(|l| l == "Notes *"), "{labels:?}");
+        assert!(labels.iter().any(|l| l == "Size *"), "{labels:?}");
+    }
+
+    fn with_class_nodes(m: &Mounted<R>, class: &str) -> Vec<RecordedNode> {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        nodes
+            .into_iter()
+            .filter(|n| crate::util::has_class_attr(&r, *n, class))
+            .collect()
+    }
+
+    #[test]
+    fn two_columns_wraps_the_fields_in_a_grid_that_a_container_query_widens() {
+        let value = Model::new(Signal::new(String::new()));
+        let m = mount(
+            |r| {
+                let fields = vec![AutoField::text("name", "Name", value)];
+                auto_form(r, AutoFormProps::new("user", fields).two_columns())
+            },
+            RecordingRenderer::new(),
+        );
+        let grid = m.renderer.borrow().children(m.root)[0];
+        assert!(crate::util::has_class_attr(
+            &m.renderer.borrow(),
+            grid,
+            "penoos-auto-form__fields"
+        ));
     }
 }

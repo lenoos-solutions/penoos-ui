@@ -44,6 +44,9 @@ None. A switch has one look. The checkbox and switch share the `ToggleProps` bui
 - **Disabled:** the control keeps its state, ignores clicks, and is skipped by Tab.
 - **Accessibility:** `role="switch"` with `aria-checked`. Screen readers announce the label and the on or off state.
 
+- **Confirm first:** for a setting that is costly to change, `ToggleProps::confirm(message, on_confirm)` shows the message with Confirm and Cancel buttons before the switch moves. Only Confirm changes the model and then calls `on_confirm`. Cancel leaves the setting as it was.
+- **Saving:** `ToggleProps::saving(signal)` shows a polite status, "Saving…" while the signal is true and "Saved" after it. With `saved_after_timers(timers)` the "Saved" text clears after two seconds. Without timers it stays until the next change.
+
 ## Tests
 
 Integration (`tests/components.rs`):
@@ -59,5 +62,4 @@ Unit (`src/toggle.rs`):
 
 ## Not yet
 
-- A confirmation step for settings that are costly to change.
-- A saving indicator that shows when a change is persisted.
+None for this component.

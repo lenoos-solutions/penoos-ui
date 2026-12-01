@@ -6,39 +6,49 @@
 //! | `label` | `Carousel` | The region's accessible name. |
 //! | `index` | `0` | A `Model<usize>`: the shown slide. The carousel writes it when the user moves, so the parent can read or set it. |
 //! | `wrap` | `false` | When `true`, moving past the last slide returns to the first, and the reverse. When `false`, the control at an end is disabled. |
+//! | `vertical` | `false` | Slides stack top to bottom. Up and Down move between them, and Left and Right are left to the browser. |
+//! | `dots` | `false` | One dot button per slide, named "Go to slide n". The shown slide's dot has `aria-current="true"`. |
+//! | `swipe` | none | Through the pointer port: a drag of more than 50 px moves one slide. It is a swipe on a touch screen. |
 //!
 //! Behavior: Previous and Next buttons. Keyboard: ArrowLeft and ArrowRight move one slide, Home
 //! and End go to the first and last. The keys work when focus is anywhere in the region, and
-//! keys with Control, Alt, or Meta are left to the browser. There is no automatic rotation,
-//! because the framework has no timers yet, so the user is never moved without asking.
+//! keys with Control, Alt, or Meta are left to the browser. Autoplay is opt-in, and a "Pause
+//! slides" button stops it, so the user is never moved without asking unless they chose autoplay.
 //!
 //! Accessibility: the region has `role="region"` and `aria-roledescription="carousel"`. Each
 //! slide is a group with `aria-roledescription="slide"` named "n of m". Slides other than the
 //! current one are `hidden`. The track is a polite live region, so a new slide is announced.
+//! A vertical carousel also sets `aria-orientation` on the region.
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{TimerId, Timers};
+use penoos_platform::{Drag, Pointer, PointerPress, TimerId, Timers};
 use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, focus, KeyEvent, Model, Renderer, Shared,
 };
 
 use crate::button::{ButtonSize, ButtonVariant};
-use crate::util::{bind_attr, classes, el, html_bool, text_in};
+use crate::util::{aria_bool, bind_attr, classes, el, html_bool, text_in};
 
-/// The props of [`carousel`].
-pub struct CarouselProps {
+/// How far, in pixels, a drag must go to move one slide.
+const SWIPE_THRESHOLD_PX: f64 = 50.0;
+
+/// The props of [`carousel`]. `N` is the backend's node handle, which the pointer port needs.
+pub struct CarouselProps<N = ()> {
     items: Vec<String>,
     label: String,
     index: Option<Model<usize>>,
     wrap: bool,
     autoplay: Option<(Rc<dyn Timers>, Duration)>,
+    vertical: bool,
+    dots: bool,
+    swipe: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl CarouselProps {
+impl<N: Clone + 'static> CarouselProps<N> {
     /// Props for a carousel with one slide per entry of `items`.
     pub fn new(items: &[&str]) -> Self {
         Self {
@@ -47,7 +57,32 @@ impl CarouselProps {
             index: None,
             wrap: false,
             autoplay: None,
+            vertical: false,
+            dots: false,
+            swipe: None,
         }
+    }
+
+    /// Stacks the slides vertically. Up and Down move between them.
+    #[must_use]
+    pub fn vertical(mut self) -> Self {
+        self.vertical = true;
+        self
+    }
+
+    /// Adds one dot button per slide. A dot jumps to its slide.
+    #[must_use]
+    pub fn dots(mut self) -> Self {
+        self.dots = true;
+        self
+    }
+
+    /// Moves one slide when a drag across the carousel is longer than 50 px, through the `pointer`
+    /// port. A drag to the left, or up for a vertical carousel, moves forward.
+    #[must_use]
+    pub fn swipe(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.swipe = Some(pointer);
+        self
     }
 
     /// Moves to the next slide every `every`, through the `timers` port, and wraps at the end. A
@@ -81,27 +116,38 @@ impl CarouselProps {
 }
 
 /// Builds a carousel.
-pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
+pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps<R::Node>) -> R::Node {
     let CarouselProps {
         items,
         label,
         index,
         wrap,
         autoplay,
+        vertical,
+        dots,
+        swipe,
     } = props;
     let index = index.unwrap_or_else(|| Model::new(Signal::new(0)));
     let len = items.len();
 
-    let region = el(
-        r,
-        "div",
-        &[
-            ("class", "penoos-carousel"),
-            ("role", "region"),
-            ("aria-roledescription", "carousel"),
-            ("aria-label", &label),
-        ],
-    );
+    let region_class = classes([
+        "penoos-carousel",
+        if vertical {
+            "penoos-carousel--vertical"
+        } else {
+            ""
+        },
+    ]);
+    let mut region_attrs = vec![
+        ("class", region_class.as_str()),
+        ("role", "region"),
+        ("aria-roledescription", "carousel"),
+        ("aria-label", label.as_str()),
+    ];
+    if vertical {
+        region_attrs.push(("aria-orientation", "vertical"));
+    }
+    let region = el(r, "div", &region_attrs);
     let track = el(
         r,
         "div",
@@ -154,6 +200,27 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
     }
     append_child(r, &region, &controls);
 
+    if dots {
+        let bar = el(r, "div", &[("class", "penoos-carousel-dots")]);
+        for i in 0..len {
+            let dot = el(
+                r,
+                "button",
+                &[
+                    ("type", "button"),
+                    ("class", "penoos-carousel-dot"),
+                    ("aria-label", &format!("Go to slide {}", i + 1)),
+                ],
+            );
+            bind_attr(r, &dot, "aria-current", move || {
+                aria_bool(active(index.get(), len) == i)
+            });
+            add_listener(r, &dot, "click", Box::new(move || index.set(i)));
+            append_child(r, &bar, &dot);
+        }
+        append_child(r, &region, &bar);
+    }
+
     for (button, forward) in [(&previous, false), (&next, true)] {
         bind_attr(r, button, "disabled", move || {
             let current = active(index.get(), len);
@@ -173,14 +240,19 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
     }
 
     let (r_key, previous_key, next_key) = (Shared::clone(r), previous.clone(), next.clone());
+    let (back, forward_key) = if vertical {
+        ("ArrowUp", "ArrowDown")
+    } else {
+        ("ArrowLeft", "ArrowRight")
+    };
     add_key_listener(r, &region, move |event: &KeyEvent| {
         if event.ctrl || event.alt || event.meta {
             return;
         }
         let current = active(index.get(), len);
         let target = match event.key.as_str() {
-            "ArrowLeft" => step(current, len, false, wrap),
-            "ArrowRight" => step(current, len, true, wrap),
+            key if key == back => step(current, len, false, wrap),
+            key if key == forward_key => step(current, len, true, wrap),
             "Home" => 0,
             "End" => len.saturating_sub(1),
             _ => return,
@@ -189,7 +261,88 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
         index.set(target);
         settle_focus(&r_key, &previous_key, &next_key, index, len, wrap);
     });
+    if let Some(pointer) = swipe {
+        swipe_slides(
+            r,
+            &region,
+            pointer,
+            SwipeSlides {
+                index,
+                len,
+                wrap,
+                vertical,
+                controls: (previous.clone(), next.clone()),
+            },
+        );
+    }
     region
+}
+
+/// What a swipe needs to move the carousel: the shown slide and how to step it.
+struct SwipeSlides<N> {
+    index: Model<usize>,
+    len: usize,
+    wrap: bool,
+    vertical: bool,
+    controls: (N, N),
+}
+
+/// Moves one slide when a drag that starts inside `region` ends more than
+/// [`SWIPE_THRESHOLD_PX`] away along the carousel's axis. The listeners are removed when the scope
+/// ends.
+fn swipe_slides<R: Renderer>(
+    r: &Shared<R>,
+    region: &R::Node,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+    slides: SwipeSlides<R::Node>,
+) {
+    // The press position when a drag started inside the region. `None` outside a drag.
+    let origin: Rc<Cell<Option<(f64, f64)>>> = Rc::default();
+    let (press_origin, press_pointer, press_region) =
+        (Rc::clone(&origin), Rc::clone(&pointer), region.clone());
+    let press = pointer.listen(Box::new(move |press: &PointerPress<R::Node>| {
+        if press_pointer.contains(&press_region, &press.target) {
+            press_origin.set(Some((press.x, press.y)));
+        }
+    }));
+    let drag_r = Shared::clone(r);
+    let drag = pointer.listen_drag(Box::new(move |event: &Drag| {
+        let Drag::End { x, y } = *event else {
+            return;
+        };
+        let Some((start_x, start_y)) = origin.take() else {
+            return;
+        };
+        let delta = if slides.vertical {
+            y - start_y
+        } else {
+            x - start_x
+        };
+        let forward = if delta <= -SWIPE_THRESHOLD_PX {
+            true
+        } else if delta >= SWIPE_THRESHOLD_PX {
+            false
+        } else {
+            return;
+        };
+        let current = active(slides.index.get(), slides.len);
+        slides
+            .index
+            .set(step(current, slides.len, forward, slides.wrap));
+        let (previous, next) = &slides.controls;
+        settle_focus(
+            &drag_r,
+            previous,
+            next,
+            slides.index,
+            slides.len,
+            slides.wrap,
+        );
+    }));
+    let _ = on_cleanup(move || {
+        pointer.unlisten(press);
+        pointer.unlisten(drag);
+    });
 }
 
 /// Builds one of the Previous and Next buttons.
@@ -283,7 +436,7 @@ mod tests {
 
     type R = RecordingRenderer;
 
-    fn build(props: CarouselProps) -> Mounted<R> {
+    fn build(props: CarouselProps<RecordedNode>) -> Mounted<R> {
         mount(|r| carousel(r, props), R::new())
     }
 
@@ -557,6 +710,100 @@ mod tests {
         assert_eq!(index.get(), 0, "paused slides stay put");
         press(&m, pause);
         timers.advance(Duration::from_secs(3));
+        assert_eq!(index.get(), 1);
+    }
+
+    #[test]
+    fn vertical_carousel_moves_with_up_and_down_and_leaves_left_and_right_alone() {
+        let index = Signal::new(0);
+        let m = build(
+            CarouselProps::new(&["One", "Two", "Three"])
+                .index(Model::new(index))
+                .vertical(),
+        );
+        {
+            let r = m.renderer.borrow();
+            assert!(crate::util::has_class_attr(
+                &r,
+                m.root,
+                "penoos-carousel--vertical"
+            ));
+            assert_eq!(r.attr(m.root, "aria-orientation"), Some("vertical"));
+        }
+        key(&m, "ArrowDown");
+        assert_eq!(index.get(), 1);
+        key(&m, "ArrowUp");
+        assert_eq!(index.get(), 0);
+
+        let right = KeyEvent::new("ArrowRight");
+        RecordingRenderer::fire_key_event(&m.renderer, m.root, &right);
+        assert_eq!(index.get(), 0);
+        assert!(!right.is_default_prevented());
+    }
+
+    #[test]
+    fn dot_buttons_jump_to_their_slide_and_mark_the_current_one() {
+        let index = Signal::new(0);
+        let m = build(
+            CarouselProps::new(&["One", "Two", "Three"])
+                .index(Model::new(index))
+                .dots(),
+        );
+        let dots = {
+            let r = m.renderer.borrow();
+            r.children(r.children(m.root)[2]).to_vec()
+        };
+        assert_eq!(dots.len(), 3);
+        assert_eq!(
+            m.renderer.borrow().attr(dots[1], "aria-label"),
+            Some("Go to slide 2")
+        );
+        assert_eq!(
+            m.renderer.borrow().attr(dots[0], "aria-current"),
+            Some("true")
+        );
+
+        press(&m, dots[2]);
+        assert_eq!(index.get(), 2);
+        assert_eq!(
+            m.renderer.borrow().attr(dots[2], "aria-current"),
+            Some("true")
+        );
+        assert_eq!(m.renderer.borrow().attr(dots[0], "aria-current"), None);
+    }
+
+    #[test]
+    fn a_drag_of_more_than_50_pixels_moves_one_slide_and_a_short_one_does_not() {
+        use penoos_platform::fake::FakePointer;
+        let index = Signal::new(0);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = CarouselProps::new(&["One", "Two", "Three"])
+            .index(Model::new(index))
+            .swipe(pointer.clone());
+        let m = mount(move |r| carousel(r, props), RecordingRenderer::new());
+
+        pointer.press(200.0, 0.0, m.root);
+        pointer.release_at(120.0, 0.0);
+        assert_eq!(index.get(), 1, "a drag of 80 px to the left goes forward");
+
+        pointer.press(100.0, 0.0, m.root);
+        pointer.release_at(120.0, 0.0);
+        assert_eq!(index.get(), 1, "a drag of 20 px does nothing");
+    }
+
+    #[test]
+    fn a_vertical_swipe_up_moves_forward() {
+        use penoos_platform::fake::FakePointer;
+        let index = Signal::new(0);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = CarouselProps::new(&["One", "Two"])
+            .index(Model::new(index))
+            .vertical()
+            .swipe(pointer.clone());
+        let m = mount(move |r| carousel(r, props), RecordingRenderer::new());
+
+        pointer.press(0.0, 200.0, m.root);
+        pointer.release_at(0.0, 120.0);
         assert_eq!(index.get(), 1);
     }
 }

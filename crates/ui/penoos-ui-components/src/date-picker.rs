@@ -6,12 +6,19 @@
 //! | `label` | required | A visible `<label for>`. |
 //! | `value` | required | A `Model<String>` in `yyyy-mm-dd`. Empty means no date. |
 //! | `min`, `max` | none | Inclusive bounds in `yyyy-mm-dd`, set as the native `min` and `max`. |
+//! | `disabled_when` | none | `fn(&str) -> bool` on a `yyyy-mm-dd` date. A date it returns `true` for is rejected, such as a weekend. |
+//! | `format` | none | `fn(&str) -> String` that writes a valid date for display, such as "30 Nov 2026". The value stays `yyyy-mm-dd`. |
 //! | `disabled` | `false` | Reactive. |
 //!
-//! A typed value that is not a real calendar date, or that is outside `min` to `max`, is rejected:
-//! the model keeps its last valid value and a message says why. A model value that the parent
-//! sets to an invalid date shows the same message. The message is a polite live region, linked
-//! with `aria-describedby`, and the input gets `aria-invalid`.
+//! A typed value that is not a real calendar date, that is outside `min` to `max`, or that
+//! `disabled_when` rejects, is refused: the model keeps its last valid value and a message says
+//! why. A model value that the parent sets to an invalid date shows the same message. The message
+//! is a polite live region, linked with `aria-describedby`, and the input gets `aria-invalid`.
+//!
+//! The native input shows the date in the user's locale. `format` adds a line of help text under
+//! the input with the date in the format the application wants.
+
+use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
@@ -20,6 +27,12 @@ use penoos_view::{
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
 
+/// Decides whether a `yyyy-mm-dd` date is unavailable.
+type DateRule = Rc<dyn Fn(&str) -> bool>;
+
+/// Formats a valid `yyyy-mm-dd` date for display.
+type DateFormat = Rc<dyn Fn(&str) -> String>;
+
 /// The props of [`date_picker`].
 pub struct DatePickerProps {
     id: String,
@@ -27,6 +40,8 @@ pub struct DatePickerProps {
     value: Model<String>,
     min: Option<String>,
     max: Option<String>,
+    disabled_when: Option<DateRule>,
+    format: Option<DateFormat>,
     disabled: Option<Prop<bool>>,
 }
 
@@ -39,6 +54,8 @@ impl DatePickerProps {
             value,
             min: None,
             max: None,
+            disabled_when: None,
+            format: None,
             disabled: None,
         }
     }
@@ -57,6 +74,21 @@ impl DatePickerProps {
         self
     }
 
+    /// Makes individual dates unavailable. The closure gets a `yyyy-mm-dd` date and returns `true`
+    /// for a date that cannot be picked, such as a weekend.
+    #[must_use]
+    pub fn disabled_when(mut self, rule: impl Fn(&str) -> bool + 'static) -> Self {
+        self.disabled_when = Some(Rc::new(rule));
+        self
+    }
+
+    /// Sets the display format of a valid date. The value stays `yyyy-mm-dd`.
+    #[must_use]
+    pub fn format(mut self, format: impl Fn(&str) -> String + 'static) -> Self {
+        self.format = Some(Rc::new(format));
+        self
+    }
+
     /// Binds `disabled` to the parent's signal.
     #[must_use]
     pub fn disabled(mut self, disabled: Signal<bool>) -> Self {
@@ -65,11 +97,12 @@ impl DatePickerProps {
     }
 }
 
-/// The inclusive range a date must fall in.
+/// The inclusive range a date must fall in, and the dates that are unavailable.
 #[derive(Clone, Default)]
 struct Bounds {
     min: Option<String>,
     max: Option<String>,
+    disabled_when: Option<DateRule>,
 }
 
 impl Bounds {
@@ -90,6 +123,13 @@ impl Bounds {
             if value > max.as_str() {
                 return Some(format!("Choose a date on or before {max}."));
             }
+        }
+        if self
+            .disabled_when
+            .as_ref()
+            .is_some_and(|rule| (**rule)(value))
+        {
+            return Some("That date is not available.".to_owned());
         }
         None
     }
@@ -136,10 +176,16 @@ pub fn date_picker<R: Renderer>(r: &Shared<R>, props: DatePickerProps) -> R::Nod
         value,
         min,
         max,
+        disabled_when,
+        format,
         disabled,
     } = props;
     let error_id = format!("{id}-error");
-    let bounds = Bounds { min, max };
+    let bounds = Bounds {
+        min,
+        max,
+        disabled_when,
+    };
     let rejected: Signal<Option<String>> = Signal::new(None);
     // The rejection from the last input event wins; otherwise the model's value is checked.
     let error = {
@@ -216,6 +262,22 @@ pub fn date_picker<R: Renderer>(r: &Shared<R>, props: DatePickerProps) -> R::Nod
             aria_bool(current().is_some())
         });
     }
+    let shown_error = error.clone();
+    if let Some(format) = format {
+        let display = el(r, "p", &[("class", "penoos-help")]);
+        let text = create_text(r, "");
+        append_child(r, &display, &text);
+        append_child(r, &wrapper, &display);
+        bind(r, &text, move |r, node| {
+            let current = value.get();
+            let shown = if current.is_empty() || shown_error().is_some() {
+                String::new()
+            } else {
+                (*format)(&current)
+            };
+            set_text(r, node, &shown);
+        });
+    }
     bind_attr(r, &input, "aria-describedby", move || {
         error().is_some().then(|| error_id.clone())
     });
@@ -232,7 +294,45 @@ mod tests {
         Bounds {
             min: min.map(str::to_owned),
             max: max.map(str::to_owned),
+            ..Bounds::default()
         }
+    }
+
+    #[test]
+    fn a_disabled_date_is_refused_while_its_neighbours_are_not() {
+        let weekends_off = Bounds {
+            disabled_when: Some(Rc::new(|date: &str| date == "2026-11-28")),
+            ..Bounds::default()
+        };
+        assert_eq!(weekends_off.check("2026-11-27"), None);
+        assert_eq!(
+            weekends_off.check("2026-11-28").as_deref(),
+            Some("That date is not available.")
+        );
+    }
+
+    #[test]
+    fn a_format_shows_the_valid_date_while_the_value_stays_iso() {
+        let value = Signal::new("2026-11-30".to_owned());
+        let m = mount(
+            move |r| {
+                let props = DatePickerProps::new("start", "Start", Model::new(value))
+                    .format(|date: &str| format!("{}/{}/{}", &date[8..], &date[5..7], &date[..4]));
+                date_picker(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let display = m.renderer.borrow().children(m.root)[3];
+        let shown = |m: &Mounted<RecordingRenderer>| {
+            let r = m.renderer.borrow();
+            r.text(r.children(display)[0])
+                .unwrap_or_default()
+                .to_owned()
+        };
+        assert_eq!(shown(&m), "30/11/2026");
+        assert_eq!(value.get(), "2026-11-30");
+        value.set("2026-13-01".to_owned());
+        assert_eq!(shown(&m), "", "an invalid date shows no formatted text");
     }
 
     #[test]

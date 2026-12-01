@@ -41,6 +41,8 @@ pub struct ToggleGroupProps {
     label: Option<String>,
     disabled: Option<Prop<bool>>,
     aria_labels: Vec<String>,
+    vertical: bool,
+    wrap: bool,
 }
 
 impl ToggleGroupProps {
@@ -63,7 +65,25 @@ impl ToggleGroupProps {
             label: None,
             disabled: None,
             aria_labels: Vec::new(),
+            vertical: false,
+            wrap: false,
         }
+    }
+
+    /// Stacks the items in a column. ArrowUp and ArrowDown then move between them, and the
+    /// left and right arrows do nothing.
+    #[must_use]
+    pub fn vertical(mut self) -> Self {
+        self.vertical = true;
+        self
+    }
+
+    /// Lets the items wrap onto more lines when the row is too narrow. Without it the items stay
+    /// on one line and the group scrolls sideways in a narrow container.
+    #[must_use]
+    pub fn wrap(mut self) -> Self {
+        self.wrap = true;
+        self
     }
 
     /// Sets the group's accessible name.
@@ -98,15 +118,23 @@ pub fn toggle_group<R: Renderer>(r: &Shared<R>, props: ToggleGroupProps) -> R::N
         label,
         disabled,
         aria_labels,
+        vertical,
+        wrap,
     } = props;
 
-    let group = el(
-        r,
-        "div",
-        &[("role", "group"), ("class", "penoos-toggle-group")],
-    );
+    let mut class = String::from("penoos-toggle-group");
+    if vertical {
+        class.push_str(" penoos-toggle-group--vertical");
+    }
+    if wrap {
+        class.push_str(" penoos-toggle-group--wrap");
+    }
+    let group = el(r, "div", &[("role", "group"), ("class", &class)]);
     if let Some(text) = &label {
         set_attribute(r, &group, "aria-label", text);
+    }
+    if vertical {
+        set_attribute(r, &group, "aria-orientation", "vertical");
     }
     let is_disabled = move || disabled.is_some_and(|d| d.get());
 
@@ -141,6 +169,9 @@ pub fn toggle_group<R: Renderer>(r: &Shared<R>, props: ToggleGroupProps) -> R::N
         let key_r = Rc::clone(r);
         add_key_listener(r, &button, move |event: &KeyEvent| {
             if event.alt || event.ctrl || event.meta {
+                return;
+            }
+            if vertical && matches!(event.key.as_str(), "ArrowLeft" | "ArrowRight") {
                 return;
             }
             if let Some(target) = step(&event.key, index, key_buttons.len()) {
@@ -466,5 +497,48 @@ mod tests {
         RecordingRenderer::fire_key_event(&m.renderer, items(&m)[0], &letter);
         assert!(!letter.is_default_prevented());
         assert_eq!(m.renderer.borrow().focused(), None);
+    }
+
+    #[test]
+    fn vertical_group_moves_with_up_and_down_and_ignores_left_and_right() {
+        let selected = Signal::new(String::new());
+        let m = mount(
+            |r| {
+                toggle_group(
+                    r,
+                    ToggleGroupProps::single(&["A", "B", "C"], Model::new(selected)).vertical(),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(
+            m.renderer.borrow().attr(m.root, "aria-orientation"),
+            Some("vertical")
+        );
+        let right = KeyEvent::new("ArrowRight");
+        RecordingRenderer::fire_key_event(&m.renderer, items(&m)[0], &right);
+        assert!(!right.is_default_prevented());
+        let down = KeyEvent::new("ArrowDown");
+        RecordingRenderer::fire_key_event(&m.renderer, items(&m)[0], &down);
+        assert!(down.is_default_prevented());
+        assert_eq!(m.renderer.borrow().focused(), Some(items(&m)[1]));
+    }
+
+    #[test]
+    fn wrap_adds_the_wrapping_class_to_the_group() {
+        let m = mount(
+            |r| {
+                toggle_group(
+                    r,
+                    ToggleGroupProps::single(&["A"], Model::new(Signal::new(String::new()))).wrap(),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert!(crate::util::has_class_attr(
+            &m.renderer.borrow(),
+            m.root,
+            "penoos-toggle-group--wrap"
+        ));
     }
 }

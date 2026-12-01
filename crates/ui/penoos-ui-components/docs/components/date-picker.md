@@ -36,6 +36,8 @@ date_picker(&renderer, props);
 | `min` | `&str` | none | The earliest allowed date, inclusive. Set as the native `min`. |
 | `max` | `&str` | none | The latest allowed date, inclusive. Set as the native `max`. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Sets `disabled`, which removes the input from the tab order. |
+| `disabled_when` | `Fn(&str) -> bool` (`DatePickerProps::disabled_when`) | none | Makes individual dates unavailable. It receives a `yyyy-mm-dd` date and returns `true` for a date that cannot be picked, such as a weekend. A typed date it rejects shows "That date is not available." |
+| `format` | `Fn(&str) -> String` (`DatePickerProps::format`) | none | Formats a valid date for display, such as "30 Nov 2026", in a line of help text under the input. The value stays `yyyy-mm-dd`. |
 
 ## Variants
 
@@ -77,11 +79,14 @@ Unit tests in `src/date-picker.rs`:
 - `invalid_model_value_shows_error_and_links_it`
 - `model_changes_update_the_input`
 - `disabled_follows_the_signal`
+- `a_disabled_date_is_refused_while_its_neighbours_are_not`
+- `a_format_shows_the_valid_date_while_the_value_stays_iso`
 
 ## Not yet
 
-- Custom calendar popup and keyboard navigation of a calendar grid (the native control is used).
-- Date-and-time and date-range pickers.
-- Locale-specific display formats: the value is always `yyyy-mm-dd`, but the browser shows the
-  format of the user's locale.
-- Disabled individual dates (for example weekends).
+None for this component.
+
+## Out of scope
+
+- Custom calendar popup and keyboard navigation of a calendar grid. The reason: the native date control is used, so the browser provides the calendar and its keys.
+- Date-and-time and date-range pickers. The reason: a native date-time-local or range control is not part of this crate. Use two date pickers for a range, or a separate component.

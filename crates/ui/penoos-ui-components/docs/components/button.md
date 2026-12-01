@@ -75,6 +75,12 @@ Unit (`src/button.rs`):
 - `icon_button_hides_the_icon_and_names_the_button_by_its_label`
 - `loading_announcement_uses_the_localized_label_and_defaults_to_english`
 
+- `a_split_button_runs_its_action_and_has_a_separate_menu_trigger`
+
 ## Not yet
 
-- Split buttons and buttons that open a menu.
+None for this component.
+
+## Split buttons
+
+`split_button(r, label, on_click, menu_entries)` puts a primary button beside a "More options" menu, built with [dropdown menu](dropdown-menu.md). The primary button runs `on_click`, and the menu lists `menu_entries`. The menu's id is the label in lowercase with dashes, plus `-menu`, so two split buttons need different labels.

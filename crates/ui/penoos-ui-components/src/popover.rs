@@ -12,6 +12,10 @@
 //!
 //! Accessibility: the trigger carries `aria-haspopup="dialog"` and `aria-expanded`, and the panel
 //! is `role="dialog"`. The panel is not modal, so focus is not trapped in it.
+//!
+//! [`popover_modal`] is the modal variant. Its panel is `aria-modal="true"`. Opening moves focus
+//! into it, Tab stays inside, and focus that moves outside returns to it. Closing returns focus to
+//! the trigger.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -22,7 +26,10 @@ use penoos_view::{
     add_key_listener, add_listener, append_child, set_attribute, Prop, Renderer, Shared, Slot,
 };
 
-use crate::dialog::{close_on_outside_focus, close_on_outside_press, SharedClose};
+use crate::dialog::{
+    close_on_outside_focus, close_on_outside_press, focus_when_opened, keep_focus_inside,
+    return_focus_on_close, trap_tab, SharedClose,
+};
 use crate::util::{bind_attr, el, html_bool};
 
 /// Builds a popover that also closes when a press lands outside it, or when focus moves outside
@@ -46,6 +53,26 @@ pub fn popover_closing_outside<R: Renderer>(
     root
 }
 
+/// Builds a modal popover. While it is open, Tab and Shift+Tab stay inside its panel, and focus
+/// that moves to the page outside the panel returns to it, through the `pointer` port. Opening
+/// moves focus into the panel, and closing returns focus to the trigger.
+pub fn popover_modal<R: Renderer>(
+    r: &Shared<R>,
+    open: Signal<bool>,
+    trigger: &Slot<R>,
+    body: &Slot<R>,
+    pointer: Rc<dyn Pointer<Target = R::Node>>,
+) -> R::Node {
+    let (root, panel) = popover_parts(r, open, trigger, body);
+    set_attribute(r, &panel, "aria-modal", "true");
+    set_attribute(r, &panel, "tabindex", "-1");
+    return_focus_on_close(r, open);
+    focus_when_opened(r, &panel, open);
+    keep_focus_inside(r, &panel, Prop::new(open), pointer);
+    trap_tab(r, &panel, open);
+    root
+}
+
 /// Builds a popover.
 pub fn popover<R: Renderer>(
     r: &Shared<R>,
@@ -53,6 +80,16 @@ pub fn popover<R: Renderer>(
     trigger: &Slot<R>,
     body: &Slot<R>,
 ) -> R::Node {
+    popover_parts(r, open, trigger, body).0
+}
+
+/// Builds a popover and returns its root and its panel.
+fn popover_parts<R: Renderer>(
+    r: &Shared<R>,
+    open: Signal<bool>,
+    trigger: &Slot<R>,
+    body: &Slot<R>,
+) -> (R::Node, R::Node) {
     let root = el(r, "div", &[("class", "penoos-popover")]);
     let mut trigger_node = None;
     if let Some(node) = trigger.render(r) {
@@ -83,7 +120,7 @@ pub fn popover<R: Renderer>(
             }
         }
     });
-    root
+    (root, panel)
 }
 
 #[cfg(test)]
@@ -149,6 +186,85 @@ mod tests {
         RecordingRenderer::fire_key(&m.renderer, m.root, "Escape");
         assert!(!open.get());
         assert!(attr(&m, panel, "hidden").is_some());
+        assert_eq!(m.renderer.borrow().focused(), Some(trigger));
+    }
+
+    /// A modal popover whose panel holds two buttons, with the fake pointer that reports focus.
+    fn modal(
+        open: Signal<bool>,
+        pointer: Rc<penoos_platform::fake::FakePointer<RecordedNode>>,
+    ) -> Mounted<RecordingRenderer> {
+        use penoos_view::{append_child, create_element};
+        mount(
+            move |r| {
+                let trigger = Slot::new(|r| create_text(r, "Open"));
+                let body = Slot::new(|r| {
+                    let wrap = create_element(r, "div");
+                    for _ in 0..2 {
+                        append_child(r, &wrap, &create_element(r, "button"));
+                    }
+                    wrap
+                });
+                popover_modal(r, open, &trigger, &body, pointer.clone())
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    /// The modal's panel and its two buttons.
+    fn modal_parts(m: &Mounted<RecordingRenderer>) -> (RecordedNode, Vec<RecordedNode>) {
+        let r = m.renderer.borrow();
+        let panel = r.children(m.root)[1];
+        let wrap = r.children(panel)[0];
+        (panel, r.children(wrap).to_vec())
+    }
+
+    #[test]
+    fn modal_panel_is_a_modal_dialog_that_takes_focus_when_opened() {
+        use penoos_platform::fake::FakePointer;
+        let open = Signal::new(false);
+        let m = modal(open, Rc::new(FakePointer::new()));
+        let (panel, _) = modal_parts(&m);
+        assert_eq!(attr(&m, panel, "aria-modal").as_deref(), Some("true"));
+        assert_eq!(attr(&m, panel, "tabindex").as_deref(), Some("-1"));
+        open.set(true);
+        assert_eq!(m.renderer.borrow().focused(), Some(panel));
+    }
+
+    #[test]
+    fn tab_from_the_last_button_wraps_to_the_first() {
+        use penoos_platform::fake::FakePointer;
+        let open = Signal::new(true);
+        let m = modal(open, Rc::new(FakePointer::new()));
+        let (panel, buttons) = modal_parts(&m);
+        penoos_view::focus(&m.renderer, &buttons[1]);
+        let tab = penoos_view::KeyEvent::new("Tab");
+        RecordingRenderer::fire_key_event(&m.renderer, panel, &tab);
+        assert!(tab.is_default_prevented());
+        assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
+    }
+
+    #[test]
+    fn focus_that_leaves_the_open_modal_returns_to_its_panel() {
+        use penoos_platform::fake::FakePointer;
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let open = Signal::new(true);
+        let m = modal(open, pointer.clone());
+        let (panel, _) = modal_parts(&m);
+        let outside = m.renderer.borrow_mut().create_element("button");
+        pointer.focus_moved_to(outside);
+        assert_eq!(m.renderer.borrow().focused(), Some(panel));
+    }
+
+    #[test]
+    fn closing_the_modal_returns_focus_to_the_trigger() {
+        use penoos_platform::fake::FakePointer;
+        let open = Signal::new(false);
+        let m = modal(open, Rc::new(FakePointer::new()));
+        let trigger = m.renderer.borrow().children(m.root)[0];
+        penoos_view::focus(&m.renderer, &trigger);
+        open.set(true);
+        open.set(false);
         assert_eq!(m.renderer.borrow().focused(), Some(trigger));
     }
 }

@@ -4,14 +4,85 @@
 //! |-------|-------|
 //! | `items` | Labels from the top level down. The last item is the current page. An empty list shows an empty trail. |
 //!
-//! Behavior: static. Each item is text, and a "/" separator sits between items.
+//! Behavior: a static list by default. Each item is a list item. [`BreadcrumbProps::max_items`]
+//! collapses the middle of a deep trail behind an ellipsis button, and the button shows all of it.
+//! Separators are hidden from assistive technology.
 //!
 //! Accessibility: a `nav` labelled "Breadcrumb" over an `ol`. The last item has
 //! `aria-current="page"`. Separators are hidden from assistive technology.
 
-use penoos_view::{append_child, set_attribute, Renderer, Shared};
+use penoos_reactive::Signal;
+use penoos_view::{add_listener, append_child, set_attribute, Renderer, Shared};
 
-use crate::util::{el, text_in};
+use crate::util::{bind_attr, el, html_bool, text_in};
+
+/// One level of a trail: its label, and an `href` when the level links to a page.
+pub struct BreadcrumbItem {
+    label: String,
+    href: Option<String>,
+}
+
+impl BreadcrumbItem {
+    /// A level with no link, such as the current page.
+    pub fn new(label: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            href: None,
+        }
+    }
+
+    /// A level that links to `href`.
+    pub fn link(label: &str, href: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            href: Some(href.to_owned()),
+        }
+    }
+}
+
+/// The props of [`breadcrumb_with`]. Start from [`BreadcrumbProps::new`] and add options.
+pub struct BreadcrumbProps {
+    items: Vec<BreadcrumbItem>,
+    current: usize,
+    separator: String,
+    max_items: Option<usize>,
+}
+
+impl BreadcrumbProps {
+    /// Props for a trail of `items`, whose last item is the current page.
+    pub fn new(items: Vec<BreadcrumbItem>) -> Self {
+        let current = items.len().saturating_sub(1);
+        Self {
+            items,
+            current,
+            separator: "/".to_owned(),
+            max_items: None,
+        }
+    }
+
+    /// Marks the item at `index` as the current page. An index past the end marks none.
+    #[must_use]
+    pub fn current(mut self, index: usize) -> Self {
+        self.current = index;
+        self
+    }
+
+    /// Sets the text between two levels, such as a chevron icon. It is hidden from assistive
+    /// technology.
+    #[must_use]
+    pub fn separator(mut self, text: &str) -> Self {
+        self.separator = text.to_owned();
+        self
+    }
+
+    /// Shows at most `count` levels. A deeper trail shows the first level, an ellipsis button,
+    /// and the last levels. The button shows the whole trail. A `count` below two counts as two.
+    #[must_use]
+    pub fn max_items(mut self, count: usize) -> Self {
+        self.max_items = Some(count);
+        self
+    }
+}
 
 /// Builds a breadcrumb trail. The last item is the current page.
 pub fn breadcrumb<R: Renderer>(r: &Shared<R>, items: &[&str]) -> R::Node {
@@ -27,15 +98,47 @@ pub fn breadcrumb_with_current<R: Renderer>(
     items: &[&str],
     current: usize,
 ) -> R::Node {
+    let props = BreadcrumbProps::new(items.iter().map(|item| BreadcrumbItem::new(item)).collect())
+        .current(current);
+    breadcrumb_with(r, props)
+}
+
+/// The first index of the collapsed tail of a trail of `len` levels, or `None` when the trail
+/// fits in `max` levels. Levels before the tail are hidden, except the first. The tail keeps at
+/// least the last level.
+fn collapse_start(len: usize, max: Option<usize>) -> Option<usize> {
+    let max = max?.max(2);
+    if len <= max {
+        return None;
+    }
+    let tail = (max - 2).max(1);
+    Some(len - tail)
+}
+
+/// Builds a breadcrumb trail from `props`.
+pub fn breadcrumb_with<R: Renderer>(r: &Shared<R>, props: BreadcrumbProps) -> R::Node {
+    let BreadcrumbProps {
+        items,
+        current,
+        separator,
+        max_items,
+    } = props;
+    let len = items.len();
     let nav = el(
         r,
         "nav",
         &[("aria-label", "Breadcrumb"), ("class", "penoos-breadcrumb")],
     );
     let list = el(r, "ol", &[]);
-    for (i, item) in items.iter().enumerate() {
+    let collapse = collapse_start(len, max_items);
+    let expanded = Signal::new(false);
+    // Whether the level at `index` is hidden by the collapsed trail.
+    let hidden_level = move |index: usize| {
+        collapse.is_some_and(|start| !expanded.get() && (1..start).contains(&index))
+    };
+    for (i, item) in items.into_iter().enumerate() {
         if i > 0 {
-            let separator = el(
+            let separator_node = el(
                 r,
                 "li",
                 &[
@@ -43,14 +146,47 @@ pub fn breadcrumb_with_current<R: Renderer>(
                     ("aria-hidden", "true"),
                 ],
             );
-            text_in(r, &separator, "/");
-            append_child(r, &list, &separator);
+            text_in(r, &separator_node, &separator);
+            if collapse.is_some() {
+                bind_attr(r, &separator_node, "hidden", move || {
+                    html_bool(
+                        collapse.is_some_and(|start| !expanded.get() && (2..start).contains(&i)),
+                    )
+                });
+            }
+            append_child(r, &list, &separator_node);
+        }
+        if i == 1 && collapse.is_some() {
+            let ellipsis = el(r, "li", &[("class", "penoos-breadcrumb__ellipsis")]);
+            let button = el(
+                r,
+                "button",
+                &[
+                    ("type", "button"),
+                    ("class", "penoos-breadcrumb__more"),
+                    ("aria-label", &format!("Show all {len} levels")),
+                ],
+            );
+            text_in(r, &button, "…");
+            add_listener(r, &button, "click", Box::new(move || expanded.set(true)));
+            bind_attr(r, &ellipsis, "hidden", move || html_bool(expanded.get()));
+            append_child(r, &ellipsis, &button);
+            append_child(r, &list, &ellipsis);
         }
         let entry = el(r, "li", &[]);
         if i == current {
             set_attribute(r, &entry, "aria-current", "page");
         }
-        text_in(r, &entry, item);
+        if let Some(href) = &item.href {
+            let link = el(r, "a", &[("href", href)]);
+            text_in(r, &link, &item.label);
+            append_child(r, &entry, &link);
+        } else {
+            text_in(r, &entry, &item.label);
+        }
+        if collapse.is_some() {
+            bind_attr(r, &entry, "hidden", move || html_bool(hidden_level(i)));
+        }
         append_child(r, &list, &entry);
     }
     append_child(r, &nav, &list);
@@ -126,5 +262,87 @@ mod tests {
         let items = list_items(&m);
         assert_eq!(r.attr(items[2], "aria-current"), Some("page"));
         assert_eq!(r.attr(items[4], "aria-current"), None);
+    }
+
+    #[test]
+    fn link_items_render_anchors_with_hrefs() {
+        let m = mount(
+            |r| {
+                breadcrumb_with(
+                    r,
+                    BreadcrumbProps::new(vec![
+                        BreadcrumbItem::link("Home", "/"),
+                        BreadcrumbItem::new("Page"),
+                    ]),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let items = list_items(&m);
+        let link = r.children(items[0])[0];
+        assert_eq!(r.tag(link), Some("a"));
+        assert_eq!(r.attr(link, "href"), Some("/"));
+        assert_eq!(r.text(r.children(link)[0]), Some("Home"));
+    }
+
+    #[test]
+    fn separator_text_is_customizable() {
+        let m = mount(
+            |r| {
+                breadcrumb_with(
+                    r,
+                    BreadcrumbProps::new(vec![BreadcrumbItem::new("A"), BreadcrumbItem::new("B")])
+                        .separator("›"),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let items = list_items(&m);
+        assert_eq!(r.text(r.children(items[1])[0]), Some("›"));
+    }
+
+    fn hidden(m: &Mounted<R>, node: RecordedNode) -> bool {
+        m.renderer.borrow().attr(node, "hidden").is_some()
+    }
+
+    #[test]
+    fn deep_trail_collapses_the_middle_and_an_ellipsis_expands_it() {
+        let m = mount(
+            |r| {
+                breadcrumb_with(
+                    r,
+                    BreadcrumbProps::new(
+                        ["A", "B", "C", "D", "E"]
+                            .into_iter()
+                            .map(BreadcrumbItem::new)
+                            .collect(),
+                    )
+                    .max_items(3),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        // Order: A, sep, ellipsis, B, sep, C, sep, D, sep, E.
+        let items = list_items(&m);
+        assert_eq!(items.len(), 10);
+        assert!(hidden(&m, items[3]) && hidden(&m, items[5]) && hidden(&m, items[7]));
+        assert!(!hidden(&m, items[1]), "the separator after A stays");
+        assert!(!hidden(&m, items[2]), "the ellipsis is shown");
+        assert!(hidden(&m, items[4]) && hidden(&m, items[6]));
+        assert!(
+            !hidden(&m, items[8]) && !hidden(&m, items[9]),
+            "the tail stays"
+        );
+
+        let button = m.renderer.borrow().children(items[2])[0];
+        RecordingRenderer::fire(&m.renderer, button, "click");
+        let items = list_items(&m);
+        assert!(!hidden(&m, items[3]) && !hidden(&m, items[5]) && !hidden(&m, items[7]));
+        assert!(
+            hidden(&m, items[2]),
+            "the ellipsis goes once the trail is open"
+        );
     }
 }

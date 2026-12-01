@@ -41,6 +41,17 @@ pub enum Capability {
     Pointer,
 }
 
+/// The scroll position and the sizes of a scrollable element, in CSS pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ScrollMetrics {
+    /// How far the content is scrolled from its top edge.
+    pub top: f64,
+    /// The visible height of the box.
+    pub client: f64,
+    /// The full height of the content, including the part scrolled out of view.
+    pub height: f64,
+}
+
 /// Identifies one registered event listener, so that it can be removed again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ListenerId(pub u64);
@@ -189,6 +200,14 @@ pub trait Renderer: 'static {
     );
     /// Removes `child` from `parent`. The node stays alive so it can be reinserted.
     fn remove_child(&mut self, parent: &Self::Node, child: &Self::Node);
+    /// Reads the scroll position and sizes of an element. Backends without layout keep the
+    /// default, which reports zeros, so nothing overflows.
+    fn scroll_metrics(&self, _node: &Self::Node) -> ScrollMetrics {
+        ScrollMetrics::default()
+    }
+    /// Sets the scroll position of an element. The backend clamps it to the scrollable range.
+    /// Backends without layout ignore the call.
+    fn set_scroll_top(&mut self, _node: &Self::Node, _top: f64) {}
 }
 
 /// A renderer shared by a view and the effects that update it.
@@ -375,6 +394,16 @@ pub fn remove_child<R: Renderer>(r: &Shared<R>, parent: &R::Node, child: &R::Nod
     r.borrow_mut().remove_child(parent, child);
 }
 
+/// Reads the scroll metrics of an element through the shared renderer.
+pub fn scroll_metrics<R: Renderer>(r: &Shared<R>, node: &R::Node) -> ScrollMetrics {
+    r.borrow().scroll_metrics(node)
+}
+
+/// Sets the scroll position of an element through the shared renderer.
+pub fn set_scroll_top<R: Renderer>(r: &Shared<R>, node: &R::Node, top: f64) {
+    r.borrow_mut().set_scroll_top(node, top);
+}
+
 /// A view that has been built by a renderer.
 pub struct Mounted<R: Renderer> {
     /// The renderer that owns the nodes. Effects keep a clone of it.
@@ -416,4 +445,26 @@ where
         build(&renderer)
     };
     Mounted { renderer, root }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::RecordingRenderer;
+
+    #[test]
+    fn scroll_functions_read_and_set_through_the_shared_renderer() {
+        let r: Shared<RecordingRenderer> = Rc::new(RefCell::new(RecordingRenderer::new()));
+        let node = create_element(&r, "div");
+        r.borrow_mut().set_scroll_metrics(
+            node,
+            ScrollMetrics {
+                top: 0.0,
+                client: 100.0,
+                height: 300.0,
+            },
+        );
+        set_scroll_top(&r, &node, 150.0);
+        assert_eq!(scroll_metrics(&r, &node).top, 150.0);
+    }
 }

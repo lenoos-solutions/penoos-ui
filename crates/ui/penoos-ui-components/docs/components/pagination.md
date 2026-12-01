@@ -27,6 +27,11 @@ let nav = pagination(r, page, 10);
 |------|------|---------|-------------|
 | `page` | `Model<usize>` (argument) | required | The current page, numbered from 1. A click writes it, and a write moves the list. A value outside `1..=total` is shown clamped. |
 | `total` | `usize` (argument) | required | The number of pages. `0` shows no page numbers, and both buttons are disabled. |
+| `PaginationProps` | `PaginationProps::new(page, total)`, used with `pagination_with(r, props)` | none | The builder for the options below. `pagination(r, page, total)` keeps the plain markup. |
+| `.page_sizes(sizes, size)` | `&[usize]` and `Model<usize>` | none | Adds a select of page sizes, labelled "Items per page". Choosing one writes the size to `size`. |
+| `.jump_input()` | flag | off | Adds a number input and a Go button after the list. Go, or Enter in the input, moves to the typed page, clamped to `1..=total`. |
+| `.links(base)` | `&str` | off | Renders each control as an anchor to `base?page=n`, so the list works without script. With script, a click still moves the page in place. |
+| `.live_region()` | flag | off | Adds a polite status line, "Page n of m", that updates after each change. |
 
 ## Variants
 
@@ -34,7 +39,11 @@ There is one layout. The page list is a flat row of buttons in a `nav`, so the p
 
 ## Behavior
 
-- **Keyboard:** Tab moves between the buttons. Enter or Space presses the focused button.
+- **Keyboard:** Tab moves between the controls. Enter or Space presses the focused button. Left and Right arrow keys on a control move one page back or forward, and focus moves to the new current page's number.
+- **Links:** with `.links(base)`, each control is an anchor with `href="base?page=n"`. Previous and Next on the first or last page have no `href` and `aria-disabled="true"`.
+- **Jump:** the Go button or Enter in the number input moves to the typed page. A number below 1 goes to page 1, and one above `total` goes to the last page.
+- **Page size:** the select writes the chosen size to its model. A size of 0 is ignored.
+- **Live region:** the status line reads "Page n of m" after each change. Its text is announced politely.
 - **Pointer and touch:** a click on a page number selects that page. A click on Previous or Next moves one page.
 - **Ellipsis:** the list always shows the first and last page and the pages next to the current one. A gap of one page shows that page instead of an ellipsis. For ten pages on page 1 the list is `1 2 … 10`.
 - **Disabled ends:** Previous is disabled on the first page and Next on the last. A disabled button leaves the tab order.
@@ -64,10 +73,14 @@ Integration (`tests/catalog2.rs`):
 
 - `pagination_command_palette_and_dropdowns_are_accessible` (uses the new `Model<usize>` argument)
 
+Unit tests for the options (`src/pagination.rs`):
+
+- `page_size_select_writes_the_chosen_size`
+- `jump_input_moves_to_the_typed_page_clamped_to_the_range`
+- `links_render_anchors_with_hrefs_and_disable_the_ends`
+- `arrow_keys_move_the_page_and_focus_the_new_current_page`
+- `live_region_announces_the_current_page`
+
 ## Not yet
 
-- A page-size selector.
-- A "jump to page" input.
-- Links with `href` for each page, so that the list works without script. The buttons need a navigation handler.
-- Keyboard focus that follows the page after a keyboard move. It needs the renderer focus method.
-- A live region that announces the new page after a change.
+None.

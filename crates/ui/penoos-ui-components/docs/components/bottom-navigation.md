@@ -29,6 +29,10 @@ selected.set(1);
 |------|------|---------|-------------|
 | `active` | `Model<usize>` (argument) | required | The index of the selected item, from 0. A click writes it, and a write selects an item from outside. |
 | `items` | `&[&str]` (argument) | required | One button per label, in order. |
+| `badge` | `BottomNavigationProps::badge(index, count)` | none | A count on item `index`, such as unread messages. The count is announced as "n new". |
+| `icon` | `BottomNavigationProps::icon(index, text)` | none | A decorative glyph before the label of item `index`. It is `aria-hidden`, and the label stays the name. |
+| `hide_when` | `BottomNavigationProps::hide_when(Signal<bool>)` | none | Adds the `hidden` attribute to the bar while the signal is true, for example while the on-screen keyboard is open. |
+| `BottomNavigationProps` | `BottomNavigationProps::new(active, items)`, used with `bottom_navigation_with(r, props)` | none | The builder for the options above. `bottom_navigation(r, active, items)` keeps the plain markup. |
 
 ## Variants
 
@@ -40,6 +44,10 @@ There is one layout: a row of equal buttons. The selected item has the class `is
 - **Pointer and touch:** a click or tap selects the item.
 - **State:** the model is the only source of the selection. Writing it from outside moves the selection in the same frame.
 - **Accessibility:** a `nav` labelled "Bottom navigation". The selected item has `aria-current="page"`, which screen readers announce as the current destination.
+- **Badges:** a badge is a `role="img"` with the name "n new", so a button reads for example "Messages 3 new".
+- **Icons:** an icon is `aria-hidden`, so the item is still named by its label.
+- **Hiding:** `hide_when` sets `hidden` on the bar, which removes it from the layout and from assistive technology.
+- **Status line:** a polite `role="status"` after the items repeats the selected label, so a screen reader hears the change even when it does not announce `aria-current`.
 
 ## Related
 
@@ -53,11 +61,11 @@ Unit (`src/bottom-navigation.rs`):
 - `selected_item_is_the_current_page`
 - `click_selects_an_item`
 - `model_change_moves_the_selection`
+- `badge_reads_as_a_count_with_an_accessible_name`
+- `icon_is_decorative_and_comes_before_the_label`
+- `hide_when_sets_the_hidden_attribute_on_the_bar`
+- `status_line_names_the_selected_item`
 
 ## Not yet
 
-- Badges with a count on an item, such as unread messages.
-- Icons with the labels. The items take text only.
-- Hiding the bar when the on-screen keyboard is open.
-- Arrow-key movement between items. A navigation bar keeps the tab order, so this is not planned.
-- A notification that the selection changed, for screen readers that do not announce `aria-current`.
+- Arrow-key movement between items. Not planned: a navigation bar keeps the tab order.

@@ -38,6 +38,8 @@ toggle_group(
 | `label` | `&str` | none | The group's accessible name, set as `aria-label`. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Disables every item. |
 | `aria_labels` | `&[&str]` (`ToggleGroupProps::aria_labels`) | none | One accessible name per item, by position. Use it for icon-only items. |
+| `vertical` | `ToggleGroupProps::vertical()` | off | Stacks the items in a column. The group gets `aria-orientation="vertical"`, and ArrowUp and ArrowDown move between items. The left and right arrows do nothing. |
+| `wrap` | `ToggleGroupProps::wrap()` | off | Lets the items wrap onto more lines when the row is too narrow (`flex-wrap`). Without it the items stay on one line. |
 
 ## Variants
 
@@ -49,6 +51,7 @@ toggle_group(
 - **Keyboard:** a roving tab stop (APG toolbar). Tab enters at the item that last had focus. Arrow keys, Home, and End move focus between items and wrap at the ends. They do not press items. Space and Enter press the focused item. Handled keys are default-prevented.
 - **Pointer:** a click presses or releases the item.
 - **Touch:** a tap presses or releases the item.
+- **Layout:** `.vertical()` stacks the items in a column and sets `aria-orientation="vertical"`. In that layout ArrowUp and ArrowDown move focus, and ArrowLeft and ArrowRight do nothing. `.wrap()` lets the items wrap onto a new line, with the class `penoos-toggle-group--wrap`.
 - **Disabled:** every item is disabled and ignores presses.
 - **Accessibility:** `role="group"`, named by `label` when set. Each item is a `<button type="button">` with a reactive `aria-pressed`. The pressed state is announced, not conveyed by colour alone.
 - **Icon-only items:** the visible label can be a glyph, such as "B". `aria_labels` names each item for assistive technology, so the item is announced as "Bold". The model still stores the visible label.
@@ -64,7 +67,9 @@ In `src/toggle-group.rs`:
 - `disabled_group_disables_every_item_and_ignores_presses`
 - `the_group_is_named_and_items_stay_in_the_tab_order`
 - `item_aria_label_names_an_icon_item_separately_from_its_glyph`
+- `vertical_group_moves_with_up_and_down_and_ignores_left_and_right`
+- `wrap_adds_the_wrapping_class_to_the_group`
 
 ## Not yet
 
-- Vertical layout and overflow handling.
+None.
