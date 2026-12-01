@@ -17,6 +17,7 @@ Read [AGENTS.md](../../../AGENTS.md) §4 and §5 first.
 6. Add the trailer: `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 7. Stage the files by name, then commit. The `pre-commit` and `commit-msg` hooks run. Fix the cause if a hook fails. Do not use `--no-verify`.
 8. Before push, run the `pre-push` checks. Push to the current branch with `git push`.
+9. Version until the first tag: keep the workspace version on `0.1.x` and bump only the PATCH number in the root `Cargo.toml` (`[workspace.package] version`) for each code commit. Do not bump MINOR or MAJOR before the tag, even for `feat` or a breaking change (AGENTS.md §5).
 
 ## Examples
 

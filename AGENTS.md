@@ -113,6 +113,8 @@ Use Conventional Commits. The `commit-msg` hook enforces the format. Full proced
 
 A breaking change uses `!` after the type (for example `feat(penoos-router)!: ...`) or a `BREAKING CHANGE:` footer, and is MAJOR. Scope is the crate or area, for example `feat(penoos-router): ...`. Add the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` unless the user asks otherwise.
 
+**Version until the first tag.** The workspace version stays on `0.1.x`. Each commit that changes code increments only the PATCH number in the root `Cargo.toml` (`[workspace.package] version`, for example `0.1.1` then `0.1.2`). This overrides the SemVer effect column above: `feat`, `fix`, and breaking changes all bump PATCH only. MINOR and MAJOR bumps wait for the tag. Docs-only, test-only, and other no-release commits leave the version unchanged.
+
 ## 6. Safety, security, accessibility, and efficiency
 
 These are critical principles (doc 15). Treat a violation as a bug.
