@@ -42,7 +42,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 
 ## Behavior
 
-- **Keyboard:** Escape closes the dialog when it is open. Tab moves between the controls in the body. The focus trap is not built in yet, see below.
+- **Keyboard:** Escape closes the dialog when it is open. Tab moves between the controls in the body. Tab on the last control goes to the first, and Shift+Tab on the first goes to the last, so focus stays in the dialog. Opening moves focus to the dialog, and closing returns focus to the element that had it before. The trap works while focus is inside the dialog; see below.
 - **Pointer and touch:** the component has no backdrop, so a tap outside does not close it. Put a close button in the body.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
@@ -53,12 +53,19 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - `open_state_drives_visibility_and_the_is_open_class`
 - `escape_while_open_calls_on_close`
 - `escape_while_closed_does_nothing`
+- `tab_from_the_last_control_wraps_to_the_first`
+- `shift_tab_from_the_first_control_wraps_to_the_last`
+- `tab_between_controls_is_left_to_the_browser`
+- `closing_returns_focus_to_the_trigger`
+
+Browser (`tests/browser.rs`):
+
+- `tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom`
 
 Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- Focus moves into the dialog when it opens, and stays inside it (a focus trap). This needs the platform focus API.
-- Focus returns to the trigger when the dialog closes. This needs the platform focus API.
+- Keeping focus inside when a pointer moves it outside the dialog. That needs a document-level focus listener, which the renderer does not have yet.
 - A backdrop, and closing on an outside click.
 - Stacked dialogs.

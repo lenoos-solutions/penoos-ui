@@ -145,6 +145,18 @@ pub trait Renderer: 'static {
     }
     /// Moves keyboard focus to `node`. Backends without focus support ignore the call.
     fn focus(&mut self, _node: &Self::Node) {}
+    /// The element that has keyboard focus, when the backend can report it.
+    fn active_element(&self) -> Option<Self::Node> {
+        None
+    }
+    /// The elements inside `node` that can take keyboard focus, in tab order.
+    fn focusable_within(&self, _node: &Self::Node) -> Vec<Self::Node> {
+        Vec::new()
+    }
+    /// Whether two handles refer to the same node. Backends that cannot tell keep the default.
+    fn same_node(&self, _a: &Self::Node, _b: &Self::Node) -> bool {
+        false
+    }
     /// Registers a handler that receives each `keydown` with its key name.
     ///
     /// Backends that cannot report key names keep the listener registered and never call the
@@ -282,6 +294,21 @@ pub fn add_listener_with<R: Renderer>(
 /// Moves keyboard focus to `node`, if the backend supports focus.
 pub fn focus<R: Renderer>(r: &Shared<R>, node: &R::Node) {
     r.borrow_mut().focus(node);
+}
+
+/// The element with keyboard focus, when the backend can report it.
+pub fn active_element<R: Renderer>(r: &Shared<R>) -> Option<R::Node> {
+    r.borrow().active_element()
+}
+
+/// The focusable elements inside `node`, in tab order.
+pub fn focusable_within<R: Renderer>(r: &Shared<R>, node: &R::Node) -> Vec<R::Node> {
+    r.borrow().focusable_within(node)
+}
+
+/// Whether two handles refer to the same node.
+pub fn same_node<R: Renderer>(r: &Shared<R>, a: &R::Node, b: &R::Node) -> bool {
+    r.borrow().same_node(a, b)
 }
 
 /// Registers a keyboard handler that receives each key press. Like [`add_listener`], it is

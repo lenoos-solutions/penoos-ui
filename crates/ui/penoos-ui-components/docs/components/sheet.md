@@ -63,7 +63,6 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- Focus moves into the sheet when it opens, and stays inside it (a focus trap). This needs the platform focus API.
-- Focus returns to the trigger when the sheet closes. This needs the platform focus API.
+- Keeping focus inside when a pointer moves it outside the sheet. That needs a document-level focus listener.
 - Resizable sheets and snap points for touch.
 - A backdrop, and closing on an outside click.

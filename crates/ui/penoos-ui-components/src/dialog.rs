@@ -8,11 +8,17 @@
 //! | `on_close` | none | Runs when Escape is pressed while open. The handler should set `open` to false. |
 //!
 //! Accessibility: `role="dialog"` with `aria-modal="true"`, named by its title. Escape closes it.
-//! Not yet: focus moves and stays inside the dialog (a focus trap), and focus returns to the
-//! trigger on close. Both need the platform focus API.
+//! Opening moves focus into the dialog, Tab stays inside while focus is there, and closing returns
+//! focus to the element that had it before.
+
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use penoos_reactive::{effect, Signal};
-use penoos_view::{add_key_listener, focus, KeyEvent, Renderer, Shared, Slot};
+use penoos_view::{
+    active_element, add_key_listener, focus, focusable_within, same_node, KeyEvent, Renderer,
+    Shared, Slot,
+};
 
 use crate::util::{bind, bind_attr, el, text_in};
 
@@ -76,11 +82,60 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps, body: &Slot<R>) ->
     bind(r, &root, move |r, node| {
         penoos_view::set_class(r, node, "is-open", open.get());
     });
+    return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
     if let Some(close) = on_close {
         close_on_escape(r, &root, open, close);
     }
+    trap_tab(r, &root, open);
     root
+}
+
+/// Saves the focused element each time `open` becomes true, and moves focus back to it when
+/// `open` becomes false. Register it before [`focus_when_opened`], so the saved element is the
+/// trigger and not the opened content. Dialogs and sheets share it.
+pub(crate) fn return_focus_on_close<R: Renderer>(r: &Shared<R>, open: Signal<bool>) {
+    let (r, saved) = (Shared::clone(r), Rc::new(RefCell::new(None::<R::Node>)));
+    effect(move || {
+        if open.get() {
+            *saved.borrow_mut() = active_element(&r);
+        } else if let Some(node) = saved.borrow_mut().take() {
+            focus(&r, &node);
+        }
+    });
+}
+
+/// While `open` is true, Tab and Shift+Tab stay inside `node`: Tab on the last element goes to the
+/// first, and Shift+Tab on the first goes to the last. The trap works while focus is inside
+/// `node`, because key events reach only the element that has focus. Dialogs and sheets share it.
+pub(crate) fn trap_tab<R: Renderer>(r: &Shared<R>, node: &R::Node, open: Signal<bool>) {
+    let (handle, container) = (Shared::clone(r), node.clone());
+    add_key_listener(r, node, move |event: &KeyEvent| {
+        if event.key != "Tab" || !open.get() {
+            return;
+        }
+        let items = focusable_within(&handle, &container);
+        let (Some(first), Some(last)) = (items.first().cloned(), items.last().cloned()) else {
+            event.prevent_default();
+            return;
+        };
+        let index = active_element(&handle).and_then(|current| {
+            items
+                .iter()
+                .position(|item| same_node(&handle, item, &current))
+        });
+        let target = match (index, event.shift) {
+            (None, false) => Some(first),
+            (None, true) => Some(last),
+            (Some(0), true) => Some(last),
+            (Some(i), false) if i + 1 == items.len() => Some(first),
+            _ => None,
+        };
+        if let Some(target) = target {
+            event.prevent_default();
+            focus(&handle, &target);
+        }
+    });
 }
 
 /// Moves focus to `node` each time `open` becomes true, so the opened content is reached first.
@@ -229,5 +284,90 @@ mod tests {
         let closed_escape = KeyEvent::new("Escape");
         RecordingRenderer::fire_key_event(&m.renderer, m.root, &closed_escape);
         assert!(!closed_escape.is_default_prevented());
+    }
+
+    /// A trigger button, then a dialog whose body holds two buttons. Returns the mounted tree.
+    fn trigger_and_dialog(open: Signal<bool>) -> penoos_view::Mounted<RecordingRenderer> {
+        use penoos_view::{append_child, create_element};
+        mount(
+            move |r| {
+                let wrap = create_element(r, "div");
+                let trigger = create_element(r, "button");
+                append_child(r, &wrap, &trigger);
+                let body = Slot::new(|r| {
+                    let inner = create_element(r, "div");
+                    for _ in 0..2 {
+                        let button = create_element(r, "button");
+                        append_child(r, &inner, &button);
+                    }
+                    inner
+                });
+                let dlg = dialog(r, DialogProps::new("dlg", "Title", open), &body);
+                append_child(r, &wrap, &dlg);
+                wrap
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    /// The dialog root and its two body buttons.
+    fn dialog_parts(
+        m: &penoos_view::Mounted<RecordingRenderer>,
+    ) -> (RecordedNode, Vec<RecordedNode>) {
+        let r = m.renderer.borrow();
+        let dlg = r.children(m.root)[1];
+        let body = r.children(dlg)[1];
+        (dlg, r.children(body).to_vec())
+    }
+
+    fn press_tab(
+        m: &penoos_view::Mounted<RecordingRenderer>,
+        node: RecordedNode,
+        shift: bool,
+    ) -> bool {
+        let mut key = KeyEvent::new("Tab");
+        key.shift = shift;
+        RecordingRenderer::fire_key_event(&m.renderer, node, &key);
+        key.is_default_prevented()
+    }
+
+    #[test]
+    fn tab_from_the_last_control_wraps_to_the_first() {
+        let m = trigger_and_dialog(Signal::new(true));
+        let (dlg, buttons) = dialog_parts(&m);
+        penoos_view::focus(&m.renderer, &buttons[1]);
+        assert!(press_tab(&m, dlg, false));
+        assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
+    }
+
+    #[test]
+    fn shift_tab_from_the_first_control_wraps_to_the_last() {
+        let m = trigger_and_dialog(Signal::new(true));
+        let (dlg, buttons) = dialog_parts(&m);
+        penoos_view::focus(&m.renderer, &buttons[0]);
+        assert!(press_tab(&m, dlg, true));
+        assert_eq!(m.renderer.borrow().focused(), Some(buttons[1]));
+    }
+
+    #[test]
+    fn tab_between_controls_is_left_to_the_browser() {
+        let m = trigger_and_dialog(Signal::new(true));
+        let (dlg, buttons) = dialog_parts(&m);
+        penoos_view::focus(&m.renderer, &buttons[0]);
+        assert!(!press_tab(&m, dlg, false));
+        assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
+    }
+
+    #[test]
+    fn closing_returns_focus_to_the_trigger() {
+        let open = Signal::new(false);
+        let m = trigger_and_dialog(open);
+        let trigger = m.renderer.borrow().children(m.root)[0];
+        penoos_view::focus(&m.renderer, &trigger);
+        open.set(true);
+        let (dlg, _) = dialog_parts(&m);
+        assert_eq!(m.renderer.borrow().focused(), Some(dlg));
+        open.set(false);
+        assert_eq!(m.renderer.borrow().focused(), Some(trigger));
     }
 }

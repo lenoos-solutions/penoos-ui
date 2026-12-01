@@ -90,6 +90,31 @@ impl RecordingRenderer {
         &self.nodes[node.0].children
     }
 
+    /// Returns whether a Tab press can reach the element: an enabled control, a link with
+    /// `href`, or any element with a `tabindex` other than `-1`.
+    fn is_focusable(&self, node: RecordedNode) -> bool {
+        if self.tag(node).is_none() || self.attr(node, "disabled").is_some() {
+            return false;
+        }
+        match self.attr(node, "tabindex") {
+            Some(index) => index != "-1",
+            None => match self.tag(node) {
+                Some("a") => self.attr(node, "href").is_some(),
+                Some("button" | "input" | "select" | "textarea") => true,
+                _ => false,
+            },
+        }
+    }
+
+    fn collect_focusable(&self, node: RecordedNode, found: &mut Vec<RecordedNode>) {
+        for &child in self.children(node) {
+            if self.is_focusable(child) {
+                found.push(child);
+            }
+            self.collect_focusable(child, found);
+        }
+    }
+
     /// Returns how many listeners are registered across all nodes.
     pub fn listener_count(&self) -> usize {
         self.nodes.iter().map(|n| n.listeners.len()).sum()
@@ -256,6 +281,20 @@ impl Renderer for RecordingRenderer {
 
     fn focus(&mut self, node: &RecordedNode) {
         self.focused = Some(*node);
+    }
+
+    fn active_element(&self) -> Option<RecordedNode> {
+        self.focused
+    }
+
+    fn focusable_within(&self, node: &RecordedNode) -> Vec<RecordedNode> {
+        let mut found = Vec::new();
+        self.collect_focusable(*node, &mut found);
+        found
+    }
+
+    fn same_node(&self, a: &RecordedNode, b: &RecordedNode) -> bool {
+        a == b
     }
 
     fn remove_listener(&mut self, id: ListenerId) {

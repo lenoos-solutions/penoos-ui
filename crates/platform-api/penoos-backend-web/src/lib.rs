@@ -28,6 +28,15 @@ use web_sys::{
     HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, Node,
 };
 
+/// Elements a Tab press can reach. Disabled controls and `tabindex="-1"` are left out, as in the
+/// test renderer.
+const FOCUSABLE_SELECTOR: &str = "a[href]:not([tabindex='-1']), \
+    button:not([disabled]):not([tabindex='-1']), \
+    input:not([disabled]):not([type=hidden]):not([tabindex='-1']), \
+    select:not([disabled]):not([tabindex='-1']), \
+    textarea:not([disabled]):not([tabindex='-1']), \
+    [tabindex]:not([tabindex='-1'])";
+
 /// An event listener that the renderer keeps alive until its target leaves the page.
 struct Listener {
     id: ListenerId,
@@ -218,6 +227,26 @@ impl Renderer for WebRenderer {
         if let Some(element) = node.dyn_ref::<HtmlElement>() {
             let _ = element.focus();
         }
+    }
+
+    fn active_element(&self) -> Option<Node> {
+        self.document
+            .active_element()
+            .map(|element| element.unchecked_into::<Node>())
+    }
+
+    fn focusable_within(&self, node: &Node) -> Vec<Node> {
+        let Some(element) = node.dyn_ref::<Element>() else {
+            return Vec::new();
+        };
+        let Ok(list) = element.query_selector_all(FOCUSABLE_SELECTOR) else {
+            return Vec::new();
+        };
+        (0..list.length()).filter_map(|i| list.item(i)).collect()
+    }
+
+    fn same_node(&self, a: &Node, b: &Node) -> bool {
+        a.is_same_node(Some(b))
     }
 
     fn add_key_listener(&mut self, node: &Node, handler: Box<dyn FnMut(&KeyEvent)>) -> ListenerId {

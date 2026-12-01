@@ -15,7 +15,7 @@
 use penoos_reactive::Signal;
 use penoos_view::{append_child, Renderer, Shared, Slot};
 
-use crate::dialog::{close_on_escape, focus_when_opened};
+use crate::dialog::{close_on_escape, focus_when_opened, return_focus_on_close, trap_tab};
 use crate::util::{bind_attr, classes, el, html_bool, text_in};
 
 /// The screen edge a sheet is attached to.
@@ -103,10 +103,12 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps, body: &Slot<R>) -> R
     }
 
     bind_attr(r, &root, "hidden", move || html_bool(!open.get()));
+    return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
     if let Some(close) = on_close {
         close_on_escape(r, &root, open, close);
     }
+    trap_tab(r, &root, open);
     root
 }
 

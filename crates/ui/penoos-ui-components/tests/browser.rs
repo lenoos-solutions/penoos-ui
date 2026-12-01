@@ -230,3 +230,42 @@ fn backspace_removes_a_chip_in_a_real_dom_and_moves_focus() {
     );
     assert!(event.default_prevented());
 }
+
+#[wasm_bindgen_test]
+fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
+    use penoos_ui_components::{dialog, DialogProps};
+    use penoos_view::{append_child, create_element, Slot};
+    let open = Signal::new(true);
+    let host = host("light", "ltr");
+    let body = Slot::new(|r| {
+        let inner = create_element(r, "div");
+        for _ in 0..2 {
+            let button = create_element(r, "button");
+            append_child(r, &inner, &button);
+        }
+        inner
+    });
+    let m = mount(
+        |r| dialog(r, DialogProps::new("dlg", "Title", open), &body),
+        WebRenderer::new().unwrap(),
+    );
+    host.append_child(&m.root).unwrap();
+    let buttons = host.query_selector_all("button").unwrap();
+    let first: HtmlElement = buttons.item(0).unwrap().dyn_into().unwrap();
+    let last: HtmlElement = buttons.item(1).unwrap().dyn_into().unwrap();
+    last.focus().unwrap();
+    let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict(
+        "keydown",
+        web_sys::KeyboardEventInit::new()
+            .key("Tab")
+            .bubbles(true)
+            .cancelable(true),
+    )
+    .unwrap();
+    m.root.dispatch_event(&event).unwrap();
+    assert!(event.default_prevented());
+    assert!(document()
+        .active_element()
+        .unwrap()
+        .is_same_node(Some(&first)));
+}

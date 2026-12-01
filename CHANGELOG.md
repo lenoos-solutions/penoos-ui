@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to Penoos UI are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Architecture document changes are
+logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/drafts/CHANGELOG.md).
+
+## [Unreleased]
+
+### Added
+
+- `penoos-view`: `Renderer::active_element`, `focusable_within`, and `same_node`, with free helpers. Each has a default, so existing renderers keep compiling. The web and test renderers implement them.
+- `penoos-ui-components`: dialogs and sheets keep Tab inside while focus is inside them, and return focus to the trigger when they close.
+- `penoos-ui-components`: `badge_removable(r, text, variant, on_remove)` adds a close button.
+- `penoos-ui-components`: `alert_dismissible(r, variant, title, message, on_dismiss)` adds a
+  dismiss button.
+- `penoos-ui-components`: `separator_with_label(r, label)` draws a labelled separator such as "or".
+- `penoos-ui-components`: `breadcrumb_with_current(r, items, current)` marks a current item that is
+  not the last one. `breadcrumb` keeps its signature.
+
+### Changed
+
+- Component pages for badge, separator, and breadcrumb list the new behavior and no longer list
+  it under "Not yet".
+
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- Workspace with the reactive core (`penoos-reactive`, `penoos-runtime`), the platform ports and
+  web APIs (`penoos-platform`, `penoos-web-api`, `penoos-backend-web`), the view macro and renderer
+  (`penoos-macros`, `penoos-view`), the router, SSR, hydration, and server functions.
+- Accessible UI components (`penoos-ui-components`) with one page per component in
+  `crates/ui/penoos-ui-components/docs/components/`.
+- Token-based design system (`penoos-ui-tokens`) and a component stylesheet that uses logical
+  properties, visible focus rings, and reduced-motion rules.
+- Draft architecture set under `docs/architecture/drafts/` and the Architecture Decision Records.
