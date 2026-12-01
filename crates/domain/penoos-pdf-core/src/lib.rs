@@ -7,24 +7,38 @@
 //!
 //! Resource limits are always on. A file over the byte or object limit is an error, a stream is
 //! never copied without an explicit size bound, and malformed input never panics.
+//!
+//! [`PdfDocument`] is the flat text-and-structure summary the viewer uses. [`Document`] is the
+//! object-level parser: cross-reference tables and streams, object streams, repair mode, the
+//! object model and the page tree. It decodes streams with [`Document::stream_data`].
 
 use std::fmt;
 
+mod document;
+mod filter;
 mod flate;
+mod lexer;
+mod object;
+mod parse;
+mod xref;
 
+pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
+pub use object::{Dict, ObjRef, Object, Stream};
 
 /// A PDF parser limit set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
-    /// Maximum input bytes.
+    /// Maximum input bytes. Also the total budget for raw stream bytes read by a [`Document`].
     pub max_bytes: usize,
     /// Maximum indirect objects parsed.
     pub max_objects: usize,
-    /// Maximum stream bytes kept or examined.
+    /// Maximum stream bytes kept or examined, and the decoded output limit of a filter chain.
     pub max_stream_bytes: usize,
     /// Maximum page count.
     pub max_pages: usize,
+    /// Maximum nesting of arrays, dictionaries, page-tree levels and reference chains.
+    pub max_depth: usize,
 }
 
 impl Default for Limits {
@@ -34,6 +48,7 @@ impl Default for Limits {
             max_objects: 100_000,
             max_stream_bytes: 16 * 1024 * 1024,
             max_pages: 100_000,
+            max_depth: 64,
         }
     }
 }

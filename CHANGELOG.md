@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: object parser. Lexer, object model, classic and stream cross-reference tables, object streams, repair mode for damaged files, page tree with inherited attributes, and FlateDecode, ASCIIHex, ASCII85, and RunLength filters. Every read is bounded by `Limits`, and malformed input returns `PdfError`, never a panic. Decryption and fonts are not yet supported.
 - `penoos-view`: `KeyEvent::composing` (IME), `Renderer::files` and a drop listener for file zones, and horizontal scroll metrics. `penoos-validate`: `Schema::fields()`, so `AutoField::from_schema` builds fields from a schema.
 - `penoos-ui-components`: dropdown menu radio items and submenus; horizontal scroll-area overflow; rich-prompt ignores Enter during IME composition; dropzone file picker and drop (`on_files`); dialog and sheet backdrops (`backdrop`); bottom navigation arrow keys (`arrow_keys`).
 - `penoos-view`: `Renderer::scroll_metrics` and `set_scroll_top` (defaults keep existing renderers compiling). `penoos-backend-web` implements them.
