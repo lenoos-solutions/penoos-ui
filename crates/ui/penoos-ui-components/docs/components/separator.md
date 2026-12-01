@@ -54,7 +54,17 @@ Integration (`tests/components.rs`):
 
 Unit: none. The behavior is covered by the integration test above.
 
+## Labelled separator
+
+`separator_with_label(r, "or")` draws a horizontal rule on each side of a visible label. The
+container is `role="separator"` with the label as its name. The rules and the visible label text
+are hidden from assistive technology, so the label is read once.
+
+Unit (`src/separator.rs`):
+
+- `labelled_separator_is_named_by_its_label_and_shows_it`
+- `decorative_separator_has_no_separator_role`
+
 ## Not yet
 
-- Separators with a label, such as "or".
 - Separators in a menu that the keyboard can skip, which need the menu component.

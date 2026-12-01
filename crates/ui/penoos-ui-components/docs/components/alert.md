@@ -56,8 +56,18 @@ Unit (`src/alert.rs`):
 
 - `each_variant_sets_its_tone_and_keeps_title_before_message`
 
+## Dismissible alert
+
+`alert_dismissible(r, variant, title, message, on_dismiss)` adds a "Dismiss" button after the
+message. `on_dismiss` runs on each click. The alert does not remove itself, so the caller takes it
+out of the page in the handler.
+
+Unit (`src/alert.rs`):
+
+- `dismiss_button_runs_the_handler_after_the_message`
+
 ## Not yet
 
-- A dismiss button and an auto-dismiss timer.
+- An auto-dismiss timer. It needs timers.
 - Icons for each tone. The tone is currently carried by the text and the stylesheet.
 - Actions inside the alert.

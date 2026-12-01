@@ -130,6 +130,9 @@
 .penoos-separator { background: var(--penoos-color-border); }
 .penoos-separator--horizontal { block-size: var(--penoos-border-width-default); inline-size: 100%; }
 .penoos-separator--vertical { inline-size: var(--penoos-border-width-default); align-self: stretch; }
+.penoos-separator--labelled { background: none; display: flex; align-items: center; gap: var(--penoos-space-2, 0.5rem); block-size: auto; }
+.penoos-separator__rule { flex: 1; block-size: var(--penoos-border-width-default); background: var(--penoos-color-border); }
+.penoos-separator__label { color: var(--penoos-color-text-secondary); }
 
 /* ---- Spinner ---- */
 .penoos-spinner {

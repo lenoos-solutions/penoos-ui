@@ -13,15 +13,26 @@ use penoos_view::{append_child, set_attribute, Renderer, Shared};
 
 use crate::util::{el, text_in};
 
-/// Builds a breadcrumb trail.
+/// Builds a breadcrumb trail. The last item is the current page.
 pub fn breadcrumb<R: Renderer>(r: &Shared<R>, items: &[&str]) -> R::Node {
+    breadcrumb_with_current(r, items, items.len().saturating_sub(1))
+}
+
+/// Builds a breadcrumb trail whose `current` index is the current page.
+///
+/// Use this when the current page is not the last item, for example a trail that ends in a
+/// child page of the current one. An index past the end marks no item.
+pub fn breadcrumb_with_current<R: Renderer>(
+    r: &Shared<R>,
+    items: &[&str],
+    current: usize,
+) -> R::Node {
     let nav = el(
         r,
         "nav",
         &[("aria-label", "Breadcrumb"), ("class", "penoos-breadcrumb")],
     );
     let list = el(r, "ol", &[]);
-    let last = items.len().saturating_sub(1);
     for (i, item) in items.iter().enumerate() {
         if i > 0 {
             let separator = el(
@@ -36,7 +47,7 @@ pub fn breadcrumb<R: Renderer>(r: &Shared<R>, items: &[&str]) -> R::Node {
             append_child(r, &list, &separator);
         }
         let entry = el(r, "li", &[]);
-        if i == last {
+        if i == current {
             set_attribute(r, &entry, "aria-current", "page");
         }
         text_in(r, &entry, item);
@@ -103,5 +114,17 @@ mod tests {
         let items = list_items(&m);
         assert_eq!(items.len(), 1);
         assert_eq!(r.attr(items[0], "aria-current"), Some("page"));
+    }
+
+    #[test]
+    fn current_flag_can_sit_on_an_item_before_the_last() {
+        let m = mount(
+            |r| breadcrumb_with_current(r, &["Home", "Docs", "Page"], 1),
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let items = list_items(&m);
+        assert_eq!(r.attr(items[2], "aria-current"), Some("page"));
+        assert_eq!(r.attr(items[4], "aria-current"), None);
     }
 }

@@ -53,9 +53,18 @@ Integration (`tests/catalog2.rs`):
 
 - `accordion_and_breadcrumb_are_semantic`
 
+## Current page
+
+`breadcrumb_with_current(r, items, current)` marks the item at index `current` as the current page.
+Use it when the page is not the last item. An index past the end marks nothing. `breadcrumb` is
+the same call with the last item as current.
+
+Unit (`src/breadcrumb.rs`):
+
+- `current_flag_can_sit_on_an_item_before_the_last`
+
 ## Not yet
 
 - Links for the ancestor levels. The items take labels only, so a link needs an `href` for each item.
 - A custom separator, such as a chevron icon.
 - A collapsed trail with an ellipsis for deep paths.
-- A "current" flag on an item other than the last one.

@@ -9,7 +9,7 @@
 //! Accessibility: `role="alert"` for `Warning` and `Danger` (read at once), `role="status"` for
 //! `Info` and `Success` (read when the user is idle).
 
-use penoos_view::{append_child, Renderer, Shared};
+use penoos_view::{add_listener, append_child, Renderer, Shared};
 
 use crate::util::{classes, el, text_in};
 
@@ -70,11 +70,33 @@ pub fn alert<R: Renderer>(
     node
 }
 
+/// Builds an alert with a "Dismiss" button. `on_dismiss` runs on each click.
+///
+/// The alert does not remove itself. The caller takes it out of the page in `on_dismiss`.
+pub fn alert_dismissible<R: Renderer>(
+    r: &Shared<R>,
+    variant: AlertVariant,
+    title: &str,
+    message: &str,
+    on_dismiss: impl FnMut() + 'static,
+) -> R::Node {
+    let node = alert(r, variant, title, message);
+    let dismiss = el(
+        r,
+        "button",
+        &[("type", "button"), ("class", "penoos-alert__dismiss")],
+    );
+    text_in(r, &dismiss, "Dismiss");
+    add_listener(r, &dismiss, "click", Box::new(on_dismiss));
+    append_child(r, &node, &dismiss);
+    node
+}
+
 #[cfg(test)]
 mod tests {
     use penoos_ssr::render_to_string;
 
-    use super::{alert, AlertVariant};
+    use super::{alert, alert_dismissible, AlertVariant};
 
     #[test]
     fn each_variant_sets_its_tone_and_keeps_title_before_message() {
@@ -91,5 +113,33 @@ mod tests {
                  <p class=\"penoos-alert__message\">Changes stored</p></div>"
             ));
         }
+    }
+
+    #[test]
+    fn dismiss_button_runs_the_handler_after_the_message() {
+        use penoos_view::testing::RecordingRenderer;
+        use penoos_view::{mount, Mounted};
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let dismissed = Rc::new(Cell::new(0));
+        let hits = Rc::clone(&dismissed);
+        let m: Mounted<RecordingRenderer> = mount(
+            |r| {
+                alert_dismissible(
+                    r,
+                    AlertVariant::Info,
+                    "Saved",
+                    "Changes stored",
+                    move || hits.set(hits.get() + 1),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let button = m.renderer.borrow().children(m.root)[2];
+        assert_eq!(m.renderer.borrow().tag(button), Some("button"));
+        assert_eq!(m.renderer.borrow().attr(button, "type"), Some("button"));
+        RecordingRenderer::fire(&m.renderer, button, "click");
+        assert_eq!(dismissed.get(), 1);
     }
 }

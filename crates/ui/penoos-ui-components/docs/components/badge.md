@@ -55,9 +55,28 @@ Unit (`src/badge.rs`):
 
 - `each_variant_marks_the_badge_in_the_markup`
 
+## Counts
+
+`badge_count(r, count, max)` shows a number and caps it: a count above `max` shows `max+`, so
+`badge_count(r, 100, 99)` reads "99+". Zero is shown, not hidden.
+
+Unit (`src/badge.rs`), added with the counter:
+
+- `count_shows_the_number_up_to_the_cap`
+- `count_above_the_cap_shows_the_cap_with_a_plus`
+- `zero_count_is_shown_not_hidden`
+
+## Removable badge
+
+`badge_removable(r, text, variant, on_remove)` adds a close button named "Remove {text}".
+`on_remove` runs on each click. The badge does not remove itself, so the caller takes it out of
+the page in the handler.
+
+Unit (`src/badge.rs`):
+
+- `removable_badge_names_its_close_button_and_runs_the_handler`
+
 ## Not yet
 
-- A removable badge with a close button.
 - A badge with a leading icon.
-- A numeric counter that caps values, such as "99+".
 - A live region for badges whose status changes while the page is open.
