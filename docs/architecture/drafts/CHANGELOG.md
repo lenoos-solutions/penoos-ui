@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.73.0] - 2026-12-01
+
+### Added
+
+- Doc 04 (0.6.0), section 3.9: `listen_drag` on the Pointer port, reporting moves and the release, for drag interactions such as column resizing.
+
 ## [0.72.0] - 2026-12-01
 
 ### Added

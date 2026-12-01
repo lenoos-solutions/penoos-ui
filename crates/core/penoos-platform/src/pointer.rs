@@ -17,6 +17,29 @@ pub struct PointerPress<T> {
 /// The callback that receives each press.
 pub type PressHandler<T> = Box<dyn FnMut(&PointerPress<T>)>;
 
+/// A pointer movement while a drag is in progress, or the release that ends it. Positions are in
+/// viewport pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Drag {
+    /// The pointer moved to `(x, y)`.
+    Move {
+        /// Horizontal position.
+        x: f64,
+        /// Vertical position.
+        y: f64,
+    },
+    /// The pointer was released at `(x, y)`. No further drag events follow for this listener.
+    End {
+        /// Horizontal position.
+        x: f64,
+        /// Vertical position.
+        y: f64,
+    },
+}
+
+/// The callback that receives each drag event.
+pub type DragHandler = Box<dyn FnMut(&Drag)>;
+
 /// Identifies a document pointer listener, so that it can be removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PointerListenerId(pub u64);
@@ -29,7 +52,12 @@ pub trait Pointer {
     /// Adds `handler`, which runs on every press until it is removed.
     fn listen(&self, handler: PressHandler<Self::Target>) -> PointerListenerId;
 
-    /// Removes a listener. Removing an unknown id does nothing.
+    /// Adds `handler`, which runs on every pointer movement and on the release, until it is
+    /// removed. Moves are reported whether or not a button is held, so a handler that cares only
+    /// about drags must track the press itself.
+    fn listen_drag(&self, handler: DragHandler) -> PointerListenerId;
+
+    /// Removes a listener, press or drag. Removing an unknown id does nothing.
     fn unlisten(&self, id: PointerListenerId);
 
     /// Returns whether `node` is `container` or sits anywhere inside it.

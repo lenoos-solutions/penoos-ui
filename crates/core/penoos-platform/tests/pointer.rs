@@ -53,3 +53,25 @@ fn a_press_reaches_listeners_with_position_and_target_until_removed() {
     assert_eq!(*seen.borrow(), [(10.0, 20.0, 5)]);
     assert_eq!(pointer.listener_count(), 0);
 }
+
+#[test]
+fn drag_events_reach_listeners_until_removed() {
+    use penoos_platform::Drag;
+    let pointer = FakePointer::<u32>::new();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    let id = pointer.listen_drag(Box::new(move |event: &Drag| log.borrow_mut().push(*event)));
+
+    pointer.move_to(12.0, 3.0);
+    pointer.release_at(14.0, 3.0);
+    pointer.unlisten(id);
+    pointer.move_to(99.0, 99.0);
+
+    assert_eq!(
+        *seen.borrow(),
+        [
+            Drag::Move { x: 12.0, y: 3.0 },
+            Drag::End { x: 14.0, y: 3.0 },
+        ]
+    );
+}

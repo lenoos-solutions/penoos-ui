@@ -46,6 +46,7 @@ let grid = data_grid(
 | `id` | `&str`, through `.id()` | `data-grid` | The id prefix of the grid's own controls: the page-size select and the page-number field. Set it when two grids share a page. |
 | `frozen_columns` | `usize`, through `.frozen_columns()` | `0` | Keeps the first this-many data columns in view while the grid scrolls sideways (sticky position). Selection checkboxes are not counted. |
 | `resizable` | none, through `.resizable()` | off | Adds a resize handle to each header. Focus a handle and press ArrowLeft or ArrowRight to narrow or widen its column, by 8px per press, never below 40px. |
+| `pointer` | `Rc<dyn Pointer<Target = Node>>`, through `.pointer()` | none | With `resizable`, a press on a handle and a drag change its column's width. The drag starts from the column's current width and ends at the release. |
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
 | `multi_sort` | `Model<Vec<Sort>>`, through `.multi_sort()` | none | Sorts by several columns. The first key is the primary one. When set, it replaces `sort`. |
 | `selection` | `Model<Vec<usize>>`, through `.selection()` | none | Adds a checkbox to each row and a select-all checkbox to the header. The model holds the positions in `rows` of the selected rows, ascending. |
@@ -63,7 +64,7 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
 - **Frozen columns:** the first columns carry a sticky class, so they stay at the start edge when the grid scrolls sideways.
-- **Resizing:** a resize handle is a focusable `separator` labelled "Resize {column}". Arrow keys change the column's width. Other columns keep their automatic width.
+- **Resizing:** a resize handle is a focusable `separator` labelled "Resize {column}". Arrow keys change the column's width. With `pointer`, a press on a handle and a drag change it too, and the release ends the drag. Other columns keep their automatic width.
 - **Page size:** with `page_sizes`, a "Rows per page" select changes how many rows a page shows. The first page is shown again.
 - **Jump to page:** a "Page number" field and a "Go" button show the page typed in. Numbers past the last page show the last page, and text that is not a number does nothing.
 - **Pointer and touch:** a click on a cell does not move the active cell. Use the arrow keys, or a screen reader's grid navigation.
@@ -95,6 +96,9 @@ Unit (`src/data-grid.rs`):
 - `multi_sort_header_clicks_build_the_keys_the_grid_sorts_by`
 - `clear_sorts_empties_the_keys_in_multi_sort_mode`
 - `arrow_keys_on_a_resize_handle_change_the_column_width_down_to_the_minimum`
+- `a_drag_from_a_resize_handle_sets_the_width_until_the_release`
+- `a_press_outside_every_handle_does_not_start_a_resize`
+- `a_drag_cannot_shrink_a_column_below_the_minimum`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
 Browser (`tests/browser.rs`):
@@ -105,5 +109,4 @@ Browser (`tests/browser.rs`):
 
 - Editing cells. Enter does not start editing, and there is no cell editor.
 - Virtualized rows and infinite loading. Virtualization needs the scroll position and the viewport size, which no port provides yet. All rows on the current page are in the DOM, so a page should stay small.
-- Resizing with a pointer drag. The pointer port reports presses only, so it cannot follow a drag. Keyboard resizing is built.
 - Announcing the number of matching rows after a filter change.

@@ -403,3 +403,42 @@ fn pointer_port_reports_pressed_nodes_and_containment_on_the_dom() {
     assert!(pointer.contains(&inside, &inside));
     assert!(!pointer.contains(&inside, &outside));
 }
+
+#[wasm_bindgen_test]
+fn pointer_port_reports_drag_moves_and_the_release_on_the_document() {
+    use penoos_platform::{Drag, Pointer};
+    use penoos_web_api::WebPointer;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let pointer = WebPointer::new();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    let id = pointer.listen_drag(Box::new(move |event: &Drag| log.borrow_mut().push(*event)));
+    let body = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .body()
+        .unwrap();
+    let fire = |kind: &str, x: i32, y: i32| {
+        let init = web_sys::PointerEventInit::new();
+        init.set_bubbles(true);
+        init.set_client_x(x);
+        init.set_client_y(y);
+        let event = web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap();
+        body.dispatch_event(&event).unwrap();
+    };
+    fire("pointermove", 10, 4);
+    fire("pointerup", 15, 4);
+    pointer.unlisten(id);
+    fire("pointermove", 90, 90);
+
+    assert_eq!(
+        *seen.borrow(),
+        [
+            Drag::Move { x: 10.0, y: 4.0 },
+            Drag::End { x: 15.0, y: 4.0 }
+        ]
+    );
+}

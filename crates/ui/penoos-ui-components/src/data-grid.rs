@@ -20,7 +20,8 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, untrack, Signal};
+use penoos_platform::{Drag, Pointer, PointerListenerId, PointerPress};
+use penoos_reactive::{effect, on_cleanup, untrack, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, create_text, focus, remove_attribute,
     remove_child, set_attribute, set_class, set_style, set_text, KeyEvent, Model, Renderer, Shared,
@@ -41,7 +42,7 @@ use crate::select::{select, SelectOption, SelectProps};
 use crate::util::{el, text_in};
 
 /// The props of [`data_grid`].
-pub struct DataGridProps<T> {
+pub struct DataGridProps<T, N> {
     caption: Option<String>,
     columns: Vec<DataColumn<T>>,
     rows: Vec<T>,
@@ -52,12 +53,13 @@ pub struct DataGridProps<T> {
     id: String,
     frozen: usize,
     resizable: bool,
+    pointer: Option<Rc<dyn Pointer<Target = N>>>,
     sort: Option<Model<Option<Sort>>>,
     multi: Option<Model<Vec<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
 }
 
-impl<T: 'static> DataGridProps<T> {
+impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
     /// Props for a grid with `columns` and typed `rows`. It shows 10 rows per page.
     pub fn new(columns: Vec<DataColumn<T>>, rows: Vec<T>) -> Self {
         Self {
@@ -74,6 +76,7 @@ impl<T: 'static> DataGridProps<T> {
             id: "data-grid".to_owned(),
             frozen: 0,
             resizable: false,
+            pointer: None,
         }
     }
 
@@ -145,10 +148,19 @@ impl<T: 'static> DataGridProps<T> {
     }
 
     /// Adds a resize handle to each column header. Focus a handle and press ArrowLeft or
-    /// ArrowRight to narrow or widen its column. Dragging with a pointer is not supported yet.
+    /// ArrowRight to narrow or widen its column. With [`DataGridProps::pointer`], a press on a
+    /// handle and a drag resize the column too.
     #[must_use]
     pub fn resizable(mut self) -> Self {
         self.resizable = true;
+        self
+    }
+
+    /// Lets a pointer drag on a resize handle change its column's width, through the `pointer`
+    /// port. The grid stops following the drag when the pointer is released.
+    #[must_use]
+    pub fn pointer(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.pointer = Some(pointer);
         self
     }
 
@@ -289,8 +301,59 @@ fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Opti
 /// Nodes keyed by the row or column position they belong to.
 type Indexed<N> = Vec<(usize, N)>;
 
+/// Resizes a column while a pointer drag starts on its handle. A press on a handle starts a drag
+/// from the column's current width. Moves change the width, and the release ends the drag. Only one
+/// drag runs at a time.
+fn resize_by_drag<N: Clone + 'static>(
+    pointer: Rc<dyn Pointer<Target = N>>,
+    splitters: Rc<RefCell<Indexed<N>>>,
+    widths: Signal<Vec<Option<f64>>>,
+) {
+    let active: Rc<RefCell<Option<PointerListenerId>>> = Rc::default();
+    let press_pointer = Rc::clone(&pointer);
+    let press_active = Rc::clone(&active);
+    let press_id = pointer.listen(Box::new(move |press: &PointerPress<N>| {
+        let hit = splitters
+            .borrow()
+            .iter()
+            .find(|(_, handle)| press_pointer.contains(handle, &press.target))
+            .map(|(index, _)| *index);
+        let Some(index) = hit else {
+            return;
+        };
+        if let Some(previous) = press_active.borrow_mut().take() {
+            press_pointer.unlisten(previous);
+        }
+        let start_x = press.x;
+        let base = widths.get()[index].unwrap_or(RESIZE_BASE);
+        let (drag_pointer, drag_active) = (Rc::clone(&press_pointer), Rc::clone(&press_active));
+        let id = press_pointer.listen_drag(Box::new(move |event: &Drag| match *event {
+            Drag::Move { x, .. } => {
+                let mut all = widths.get();
+                all[index] = Some((base + (x - start_x)).max(RESIZE_MIN));
+                widths.set(all);
+            }
+            Drag::End { .. } => {
+                if let Some(id) = drag_active.borrow_mut().take() {
+                    drag_pointer.unlisten(id);
+                }
+            }
+        }));
+        *press_active.borrow_mut() = Some(id);
+    }));
+    let _ = on_cleanup(move || {
+        if let Some(id) = active.take() {
+            pointer.unlisten(id);
+        }
+        pointer.unlisten(press_id);
+    });
+}
+
 /// Builds a data grid.
-pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>) -> R::Node {
+pub fn data_grid<R: Renderer, T: 'static>(
+    r: &Shared<R>,
+    props: DataGridProps<T, R::Node>,
+) -> R::Node {
     let DataGridProps {
         caption,
         columns,
@@ -302,6 +365,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         id,
         frozen,
         resizable,
+        pointer,
         sort,
         multi,
         selection,
@@ -324,6 +388,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     let row_checks: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let sort_headers: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let header_cells: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
+    let splitters: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let widths = Signal::new(vec![None::<f64>; columns.len()]);
 
     let root = el(r, "div", &[("class", "penoos-data-grid")]);
@@ -410,6 +475,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
                 all[index] = Some((base + step).max(RESIZE_MIN));
                 widths.set(all);
             });
+            splitters.borrow_mut().push((index, handle.clone()));
             append_child(r, &th, &handle);
         }
         header_cells.borrow_mut().push((index, th.clone()));
@@ -420,6 +486,9 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     let body = el(r, "tbody", &[]);
     append_child(r, &table, &body);
     append_child(r, &root, &table);
+    if let Some(pointer) = pointer {
+        resize_by_drag(pointer, Rc::clone(&splitters), widths);
+    }
     {
         let (r, cells) = (Shared::clone(r), Rc::clone(&header_cells));
         effect(move || {
@@ -736,6 +805,7 @@ fn toggle_all(selection: Model<Vec<usize>>, page: &[usize]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use penoos_platform::fake::FakePointer;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
     use penoos_view::{mount, Mounted};
 
@@ -1316,5 +1386,69 @@ mod tests {
         );
         RecordingRenderer::fire(&m.renderer, button_text(&m, "Clear sorts"), "click");
         assert!(keys.get().is_empty());
+    }
+
+    fn mount_with_pointer(pointer: Rc<FakePointer<RecordedNode>>) -> Mounted<R> {
+        mount(
+            move |r| {
+                let props = DataGridProps::new(columns(), people(2))
+                    .resizable()
+                    .pointer(pointer);
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    #[test]
+    fn a_drag_from_a_resize_handle_sets_the_width_until_the_release() {
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let m = mount_with_pointer(Rc::clone(&pointer));
+        let handle = button(&m, "Resize Name");
+        pointer.press(100.0, 0.0, handle);
+        pointer.move_to(130.0, 0.0);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            Some("150px")
+        );
+        pointer.release_at(130.0, 0.0);
+        pointer.move_to(10.0, 0.0);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            Some("150px"),
+            "moves after the release do not resize the column"
+        );
+    }
+
+    #[test]
+    fn a_press_outside_every_handle_does_not_start_a_resize() {
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let m = mount_with_pointer(Rc::clone(&pointer));
+        pointer.press(100.0, 0.0, m.root);
+        pointer.move_to(200.0, 0.0);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_drag_cannot_shrink_a_column_below_the_minimum() {
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let m = mount_with_pointer(Rc::clone(&pointer));
+        pointer.press(100.0, 0.0, button(&m, "Resize Name"));
+        pointer.move_to(-500.0, 0.0);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            Some("40px")
+        );
     }
 }
