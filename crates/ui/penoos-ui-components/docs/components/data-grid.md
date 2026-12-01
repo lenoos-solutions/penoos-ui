@@ -47,6 +47,7 @@ let grid = data_grid(
 | `frozen_columns` | `usize`, through `.frozen_columns()` | `0` | Keeps the first this-many data columns in view while the grid scrolls sideways (sticky position). Selection checkboxes are not counted. |
 | `resizable` | none, through `.resizable()` | off | Adds a resize handle to each header. Focus a handle and press ArrowLeft or ArrowRight to narrow or widen its column, by 8px per press, never below 40px. |
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
+| `multi_sort` | `Model<Vec<Sort>>`, through `.multi_sort()` | none | Sorts by several columns. The first key is the primary one. When set, it replaces `sort`. |
 | `selection` | `Model<Vec<usize>>`, through `.selection()` | none | Adds a checkbox to each row and a select-all checkbox to the header. The model holds the positions in `rows` of the selected rows, ascending. |
 
 ## Variants
@@ -58,6 +59,7 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 - **Keyboard:** one cell is in the tab order, and the rest have `tabindex="-1"`. Arrow keys move one cell at a time and stop at the edges. Home and End move to the first and last column of the current row. Moving focus focuses the new cell.
 - **Filter:** typing in the bound query updates the rows at once. The grid returns to the first page when the query changes.
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
+- **Multi-column sort:** a click on a sortable header adds its column as the last sort key, then cycles it ascending, descending, and off. Each header's `aria-sort` shows its key's direction, or `none` when it has no key. A "Clear sorts" button empties the keys. Later keys break ties of earlier ones.
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
 - **Frozen columns:** the first columns carry a sticky class, so they stay at the start edge when the grid scrolls sideways.
@@ -89,6 +91,9 @@ Unit (`src/data-grid.rs`):
 - `page_size_choice_changes_rows_per_page_and_the_first_page_returns`
 - `jump_to_page_goes_to_the_typed_page_and_clamps_to_the_last`
 - `frozen_columns_carry_the_sticky_class_in_headers_and_cells`
+- `a_header_click_adds_a_key_then_cycles_it_and_finally_removes_it`
+- `multi_sort_header_clicks_build_the_keys_the_grid_sorts_by`
+- `clear_sorts_empties_the_keys_in_multi_sort_mode`
 - `arrow_keys_on_a_resize_handle_change_the_column_width_down_to_the_minimum`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
@@ -101,5 +106,4 @@ Browser (`tests/browser.rs`):
 - Editing cells. Enter does not start editing, and there is no cell editor.
 - Virtualized rows and infinite loading. Virtualization needs the scroll position and the viewport size, which no port provides yet. All rows on the current page are in the DOM, so a page should stay small.
 - Resizing with a pointer drag. The pointer port reports presses only, so it cannot follow a drag. Keyboard resizing is built.
-- Multi-column sorting. Only one column is sorted at a time.
 - Announcing the number of matching rows after a filter change.

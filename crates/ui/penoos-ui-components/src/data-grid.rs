@@ -35,7 +35,7 @@ const RESIZE_STEP: f64 = 8.0;
 /// The narrowest a resized column can be, in pixels.
 const RESIZE_MIN: f64 = 40.0;
 
-use crate::data_table::{active_direction, aria_sort, next_sort, DataColumn, Sort};
+use crate::data_table::{aria_sort, next_sort, DataColumn, Sort, SortDirection};
 use crate::field::{text_field, InputKind, TextFieldProps};
 use crate::select::{select, SelectOption, SelectProps};
 use crate::util::{el, text_in};
@@ -53,6 +53,7 @@ pub struct DataGridProps<T> {
     frozen: usize,
     resizable: bool,
     sort: Option<Model<Option<Sort>>>,
+    multi: Option<Model<Vec<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
 }
 
@@ -67,6 +68,7 @@ impl<T: 'static> DataGridProps<T> {
             page: None,
             page_size: 10,
             sort: None,
+            multi: None,
             selection: None,
             page_sizes: Vec::new(),
             id: "data-grid".to_owned(),
@@ -79,6 +81,15 @@ impl<T: 'static> DataGridProps<T> {
     #[must_use]
     pub fn sort(mut self, sort: Model<Option<Sort>>) -> Self {
         self.sort = Some(sort);
+        self
+    }
+
+    /// Binds a list of sort keys, primary first, for sorting by several columns. Clicking a
+    /// sortable header adds its column as the last key, then cycles it ascending, descending, and
+    /// off. A "Clear sorts" button empties the list. When set, this replaces [`DataGridProps::sort`].
+    #[must_use]
+    pub fn multi_sort(mut self, keys: Model<Vec<Sort>>) -> Self {
+        self.multi = Some(keys);
         self
     }
 
@@ -186,34 +197,75 @@ fn page_window(total: usize, page_size: usize, page: usize) -> PageWindow {
     }
 }
 
-/// The positions of `matches` in the order the sort asks for. Without a sort, or on a column that
-/// cannot be sorted, the order is unchanged. The sort is stable, and descending reverses the
-/// comparison, so ties keep their order.
+/// The positions of `matches` in the order the sort keys ask for. The first key is the primary
+/// one, and later keys break its ties. Keys on columns that cannot be sorted are skipped. The sort
+/// is stable, and descending reverses its key's comparison.
 fn sorted_positions<T: 'static>(
     rows: &[T],
     columns: &[DataColumn<T>],
     mut matches: Vec<usize>,
-    sort: Option<Sort>,
+    keys: &[Sort],
 ) -> Vec<usize> {
-    let Some(sort) = sort else {
-        return matches;
-    };
-    let Some(column) = columns.get(sort.column) else {
-        return matches;
-    };
-    if !column.is_sortable() {
+    let usable: Vec<(&DataColumn<T>, SortDirection)> = keys
+        .iter()
+        .filter_map(|key| {
+            let column = columns.get(key.column)?;
+            column.is_sortable().then_some((column, key.direction))
+        })
+        .collect();
+    if usable.is_empty() {
         return matches;
     }
     matches.sort_by(|&a, &b| {
-        let ordering = column
-            .order(&rows[a], &rows[b])
-            .unwrap_or(std::cmp::Ordering::Equal);
-        match sort.direction {
-            crate::data_table::SortDirection::Ascending => ordering,
-            crate::data_table::SortDirection::Descending => ordering.reverse(),
+        for (column, direction) in &usable {
+            let ordering = column
+                .order(&rows[a], &rows[b])
+                .unwrap_or(std::cmp::Ordering::Equal);
+            let ordering = match direction {
+                SortDirection::Ascending => ordering,
+                SortDirection::Descending => ordering.reverse(),
+            };
+            if ordering != std::cmp::Ordering::Equal {
+                return ordering;
+            }
         }
+        std::cmp::Ordering::Equal
     });
     matches
+}
+
+/// The sort keys after a click on `column`. A column with no key gets an ascending key at the end.
+/// Its key then turns descending in place, and the next click removes it.
+fn cycle_sort(keys: &[Sort], column: usize) -> Vec<Sort> {
+    let mut next = keys.to_vec();
+    match keys.iter().position(|key| key.column == column) {
+        None => next.push(Sort {
+            column,
+            direction: SortDirection::Ascending,
+        }),
+        Some(at) if keys[at].direction == SortDirection::Ascending => {
+            next[at].direction = SortDirection::Descending;
+        }
+        Some(at) => {
+            next.remove(at);
+        }
+    }
+    next
+}
+
+/// The direction of `column` in the sort keys, if it has a key.
+fn direction_in(keys: &[Sort], column: usize) -> Option<SortDirection> {
+    keys.iter()
+        .find(|key| key.column == column)
+        .map(|key| key.direction)
+}
+
+/// A click on a sortable header, in single-sort or multi-sort mode.
+fn click_sort(multi: Option<Model<Vec<Sort>>>, single: Model<Option<Sort>>, column: usize) {
+    match multi {
+        Some(keys) => keys.set(cycle_sort(&keys.get(), column)),
+        None => single.set(next_sort(single.get(), column)),
+    }
 }
 
 /// The cell that a navigation key moves to from `current`, or `None` for other keys and for a grid
@@ -251,12 +303,17 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         frozen,
         resizable,
         sort,
+        multi,
         selection,
     } = props;
     let size = Signal::new(page_size.max(1));
     let filter = filter.unwrap_or_else(|| Model::new(Signal::new(String::new())));
     let page = page.unwrap_or_else(|| Model::new(Signal::new(0)));
     let sort = sort.unwrap_or_else(|| Model::new(Signal::new(None)));
+    let keys: Rc<dyn Fn() -> Vec<Sort>> = match multi {
+        Some(keys) => Rc::new(move || keys.get()),
+        None => Rc::new(move || sort.get().into_iter().collect()),
+    };
     let selectable = selection.is_some();
     let selection = selection.unwrap_or_else(|| Model::new(Signal::new(Vec::new())));
     let columns = Rc::new(columns);
@@ -320,7 +377,7 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
                 r,
                 &button,
                 "click",
-                Box::new(move || sort.set(next_sort(sort.get(), index))),
+                Box::new(move || click_sort(multi, sort, index)),
             );
             sort_headers.borrow_mut().push((index, th.clone()));
         } else {
@@ -432,6 +489,17 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     let go = el(r, "button", &[("type", "button")]);
     text_in(r, &go, "Go");
     append_child(r, &pager, &go);
+    if let Some(sort_keys) = multi {
+        let clear = el(r, "button", &[("type", "button")]);
+        text_in(r, &clear, "Clear sorts");
+        append_child(r, &pager, &clear);
+        add_listener(
+            r,
+            &clear,
+            "click",
+            Box::new(move || sort_keys.set(Vec::new())),
+        );
+    }
     add_listener(
         r,
         &go,
@@ -467,11 +535,14 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
             status_text.clone(),
             Rc::clone(&rendered),
         );
-        let (row_checks, visible, sort_for_rows) =
-            (Rc::clone(&row_checks), Rc::clone(&visible), sort);
+        let (row_checks, visible, keys_for_rows) = (
+            Rc::clone(&row_checks),
+            Rc::clone(&visible),
+            Rc::clone(&keys),
+        );
         effect(move || {
             let matches = matching_rows(&rows, &columns, &filter.get());
-            let ordered = sorted_positions(&rows, &columns, matches, sort_for_rows.get());
+            let ordered = sorted_positions(&rows, &columns, matches, &keys_for_rows());
             let window = page_window(ordered.len(), size.get(), page.get());
             if window.page != page.get() {
                 page.set(window.page);
@@ -561,10 +632,11 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     }
     {
         let (r, sort_headers) = (Shared::clone(r), Rc::clone(&sort_headers));
+        let keys = Rc::clone(&keys);
         effect(move || {
-            let current = sort.get();
+            let current = keys();
             for (column, th) in sort_headers.borrow().iter() {
-                let direction = active_direction(current, *column);
+                let direction = direction_in(&current, *column);
                 set_attribute(&r, th, "aria-sort", aria_sort(direction));
             }
         });
@@ -938,22 +1010,32 @@ mod tests {
             direction: crate::data_table::SortDirection::Descending,
         };
         assert_eq!(
-            sorted_positions(&rows, &columns, all.clone(), Some(asc)),
+            sorted_positions(&rows, &columns, all.clone(), &[asc]),
             [0, 1, 2, 3]
         );
         assert_eq!(
-            sorted_positions(&rows, &columns, all.clone(), Some(desc)),
+            sorted_positions(&rows, &columns, all.clone(), &[desc]),
             [3, 2, 1, 0]
         );
         let city = Sort {
             column: 1,
             direction: crate::data_table::SortDirection::Ascending,
         };
+        assert_eq!(sorted_positions(&rows, &columns, all.clone(), &[city]), all);
+        assert_eq!(sorted_positions(&rows, &columns, all.clone(), &[]), all);
+
+        let by_name_then_city = [
+            Sort {
+                column: 0,
+                direction: crate::data_table::SortDirection::Descending,
+            },
+            city,
+        ];
         assert_eq!(
-            sorted_positions(&rows, &columns, all.clone(), Some(city)),
-            all
+            sorted_positions(&rows, &columns, all.clone(), &by_name_then_city),
+            [3, 2, 1, 0],
+            "the first key decides; the later key only breaks ties"
         );
-        assert_eq!(sorted_positions(&rows, &columns, all.clone(), None), all);
     }
 
     #[test]
@@ -1166,5 +1248,73 @@ mod tests {
             None,
             "other columns keep their automatic width"
         );
+    }
+
+    fn key(column: usize, direction: SortDirection) -> Sort {
+        Sort { column, direction }
+    }
+
+    #[test]
+    fn a_header_click_adds_a_key_then_cycles_it_and_finally_removes_it() {
+        let keys = cycle_sort(&[], 1);
+        assert_eq!(keys, [key(1, SortDirection::Ascending)]);
+        let keys = cycle_sort(&keys, 0);
+        assert_eq!(
+            keys,
+            [
+                key(1, SortDirection::Ascending),
+                key(0, SortDirection::Ascending)
+            ],
+            "a new column goes to the end, after the existing primary key"
+        );
+        let keys = cycle_sort(&keys, 1);
+        assert_eq!(
+            keys,
+            [
+                key(1, SortDirection::Descending),
+                key(0, SortDirection::Ascending)
+            ],
+            "a descending key keeps its place"
+        );
+        let keys = cycle_sort(&keys, 1);
+        assert_eq!(keys, [key(0, SortDirection::Ascending)]);
+    }
+
+    #[test]
+    fn multi_sort_header_clicks_build_the_keys_the_grid_sorts_by() {
+        let keys = Model::new(Signal::new(Vec::new()));
+        let m = mount(
+            |r| {
+                let props = DataGridProps::new(sortable_columns(), people(5)).multi_sort(keys);
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Name"), "click");
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Name"), "click");
+        assert_eq!(keys.get(), [key(0, SortDirection::Descending)]);
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(header_cell(&m, "Name"), "aria-sort"),
+            Some("descending")
+        );
+        assert_eq!(first_name(&m), "Eve");
+    }
+
+    #[test]
+    fn clear_sorts_empties_the_keys_in_multi_sort_mode() {
+        let keys = Model::new(Signal::new(vec![key(0, SortDirection::Ascending)]));
+        let m = mount(
+            |r| {
+                data_grid(
+                    r,
+                    DataGridProps::new(sortable_columns(), people(3)).multi_sort(keys),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        RecordingRenderer::fire(&m.renderer, button_text(&m, "Clear sorts"), "click");
+        assert!(keys.get().is_empty());
     }
 }
