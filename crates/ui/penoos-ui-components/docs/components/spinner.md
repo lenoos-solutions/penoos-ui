@@ -33,6 +33,7 @@ None. The spinner has one size and one colour, set by the stylesheet. Inside a b
 - **Pointer and touch:** no response to clicks or taps.
 - **Animation:** the rotation stops when the user prefers reduced motion.
 - **Accessibility:** `role="status"` with `aria-label` makes the label the announcement. The spinner has no text content, so the label is the only thing read.
+- `spinner_with_timeout(r, label, timers, after, slow)` reveals the `slow` message once the delay has passed, through the `timers` port.
 
 ## Writing the label
 
@@ -60,4 +61,3 @@ Unit: none. The behavior is covered by the integration test above.
 
 - Size variants.
 - A spinner with a visible caption.
-- A timeout message for a request that takes too long.

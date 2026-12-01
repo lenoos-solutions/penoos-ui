@@ -36,6 +36,7 @@ None.
 - **Pointer:** the tooltip shows when the pointer enters the trigger and hides when it leaves. It does not follow the pointer.
 - **Touch:** a touch that enters the trigger shows the tooltip, and leaving hides it. Tap-to-toggle and hold-to-show are not supported yet.
 - **Accessibility:** the text is `role="tooltip"` and stays in the document while hidden. The trigger carries `aria-describedby` that names it.
+- `tooltip_with_delays(r, text, trigger, timers, show_after, hide_after)` waits before it shows and before it hides, through the `timers` port. Leaving the trigger before the show delay cancels the show.
 
 ## Tests
 
@@ -52,7 +53,6 @@ Integration (`tests/extended.rs`):
 
 ## Not yet
 
-- An open delay and a close delay, which need a timer API.
 - Placement sides (top, bottom, left, right) and collision handling. Placement is left to CSS.
 - Touch-specific interaction, such as tap to toggle or long press to show.
 - Unique ids for tooltips that share the same text. Use different text, or wait for an explicit id prop.

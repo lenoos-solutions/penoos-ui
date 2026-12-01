@@ -45,6 +45,7 @@ The role follows the variant, so a caller never sets it by hand.
 - **Pointer and touch:** no response to clicks or taps. An alert with an action puts a [button](button.md) next to the message.
 - **Announcement:** `alert` is read as soon as it is rendered. `status` is read when the user is idle.
 - **Accessibility:** the title is a `<strong>` and the message is a `<p>`, in that order, so the title is read first.
+- `alert_auto_dismiss(r, timers, after, …)` runs the dismiss handler once after the delay, through the `timers` port. A click on Dismiss cancels the timer.
 
 ## Tests
 
@@ -68,6 +69,5 @@ Unit (`src/alert.rs`):
 
 ## Not yet
 
-- An auto-dismiss timer. It needs timers.
 - Icons for each tone. The tone is currently carried by the text and the stylesheet.
 - Actions inside the alert.

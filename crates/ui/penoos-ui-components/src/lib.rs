@@ -101,7 +101,7 @@ mod tooltip;
 mod util;
 
 pub use accordion::{accordion, accordion_group, AccordionMode};
-pub use alert::{alert, alert_dismissible, AlertVariant};
+pub use alert::{alert, alert_auto_dismiss, alert_dismissible, AlertVariant};
 pub use auto_form::{auto_form, AutoField, AutoFormProps, RADIO_LIMIT};
 pub use avatar::{avatar, AvatarProps, AvatarSize};
 pub use badge::{badge, badge_count, badge_removable, BadgeVariant};
@@ -146,7 +146,7 @@ pub use sheet::{sheet, SheetProps, SheetSide};
 pub use shimmer::shimmer;
 pub use skeleton::skeleton;
 pub use slider::{slider, SliderProps};
-pub use spinner::spinner;
+pub use spinner::{spinner, spinner_with_timeout};
 pub use stepper::stepper;
 pub use table::{table, TableProps};
 pub use tabs::{tabs, tabs_with_id};
@@ -155,7 +155,7 @@ pub use toast::{toast, ToastProps, ToastTone};
 pub use toggle::{checkbox, switch, ToggleProps};
 pub use toggle_group::{toggle_group, ToggleGroupProps};
 pub use toolbar::toolbar;
-pub use tooltip::tooltip;
+pub use tooltip::{tooltip, tooltip_with_delays};
 
 /// The component stylesheet.
 pub const CSS: &str = include_str!("../css/components.css");

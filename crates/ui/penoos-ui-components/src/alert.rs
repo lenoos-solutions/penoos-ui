@@ -9,9 +9,15 @@
 //! Accessibility: `role="alert"` for `Warning` and `Danger` (read at once), `role="status"` for
 //! `Info` and `Success` (read when the user is idle).
 
-use penoos_view::{add_listener, append_child, Renderer, Shared};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
 
-use crate::util::{classes, el, text_in};
+use penoos_platform::Timers;
+use penoos_reactive::Signal;
+use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
+
+use crate::util::{classes, dismiss_after, el, text_in, Dismiss};
 
 /// The kind of an alert.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -70,6 +76,28 @@ pub fn alert<R: Renderer>(
     node
 }
 
+/// Builds a dismissible alert that also runs `on_dismiss` after `after`, through the `timers`
+/// port. A click on "Dismiss" cancels the timer.
+pub fn alert_auto_dismiss<R: Renderer>(
+    r: &Shared<R>,
+    timers: Rc<dyn Timers>,
+    after: Duration,
+    variant: AlertVariant,
+    title: &str,
+    message: &str,
+    on_dismiss: impl FnMut() + 'static,
+) -> R::Node {
+    let handler: Dismiss = Rc::new(RefCell::new(Box::new(on_dismiss)));
+    let timed = Rc::clone(&handler);
+    let live = Signal::new(true);
+    let node = alert_dismissible(r, variant, title, message, move || {
+        live.set(false);
+        (handler.borrow_mut())();
+    });
+    dismiss_after(timers, after, Some(Prop::new(live)), timed);
+    node
+}
+
 /// Builds an alert with a "Dismiss" button. `on_dismiss` runs on each click.
 ///
 /// The alert does not remove itself. The caller takes it out of the page in `on_dismiss`.
@@ -96,7 +124,7 @@ pub fn alert_dismissible<R: Renderer>(
 mod tests {
     use penoos_ssr::render_to_string;
 
-    use super::{alert, alert_dismissible, AlertVariant};
+    use super::{alert, alert_auto_dismiss, alert_dismissible, AlertVariant};
 
     #[test]
     fn each_variant_sets_its_tone_and_keeps_title_before_message() {
@@ -141,5 +169,69 @@ mod tests {
         assert_eq!(m.renderer.borrow().attr(button, "type"), Some("button"));
         RecordingRenderer::fire(&m.renderer, button, "click");
         assert_eq!(dismissed.get(), 1);
+    }
+
+    #[test]
+    fn the_timer_runs_the_dismiss_handler_once_the_delay_has_passed() {
+        use penoos_platform::fake::FakeTimers;
+        use penoos_view::mount;
+        use penoos_view::testing::RecordingRenderer;
+        use std::cell::Cell;
+        use std::rc::Rc;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let hits = Rc::new(Cell::new(0));
+        let (clock, count) = (timers.clone(), Rc::clone(&hits));
+        let _m = mount(
+            move |r| {
+                alert_auto_dismiss(
+                    r,
+                    clock,
+                    Duration::from_secs(5),
+                    AlertVariant::Info,
+                    "Saved",
+                    "Changes stored",
+                    move || count.set(count.get() + 1),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        timers.advance(Duration::from_millis(4_999));
+        assert_eq!(hits.get(), 0);
+        timers.advance(Duration::from_millis(1));
+        assert_eq!(hits.get(), 1);
+    }
+
+    #[test]
+    fn a_click_on_dismiss_cancels_the_timer() {
+        use penoos_platform::fake::FakeTimers;
+        use penoos_view::mount;
+        use penoos_view::testing::RecordingRenderer;
+        use std::cell::Cell;
+        use std::rc::Rc;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let hits = Rc::new(Cell::new(0));
+        let (clock, count) = (timers.clone(), Rc::clone(&hits));
+        let m = mount(
+            move |r| {
+                alert_auto_dismiss(
+                    r,
+                    clock,
+                    Duration::from_secs(5),
+                    AlertVariant::Info,
+                    "Saved",
+                    "Changes stored",
+                    move || count.set(count.get() + 1),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let button = m.renderer.borrow().children(m.root)[2];
+        RecordingRenderer::fire(&m.renderer, button, "click");
+        timers.advance(Duration::from_secs(10));
+        assert_eq!(hits.get(), 1, "only the click ran the handler");
     }
 }

@@ -46,6 +46,7 @@ The carousel has one look. Its controls use the outline small button style from 
 - **Pointer and touch:** a click on Previous or Next moves one slide. A swipe gesture is not implemented yet.
 - **Automatic rotation:** none. The framework has no timers, and a carousel that moves on its own is hard to read and reach. Users are never moved without asking.
 - **Accessibility:** the region has `role="region"`, `aria-roledescription="carousel"`, and a label. Each slide is a `role="group"` with `aria-roledescription="slide"` and a name such as "2 of 3". Slides other than the current one have the `hidden` attribute, so they are removed from the accessibility tree. The track is `aria-live="polite"`, so the new slide is announced after a move.
+- `CarouselProps::autoplay(timers, every)` moves to the next slide each interval, through the `timers` port, and wraps at the end. A "Pause slides" button (`aria-pressed`) stops and restarts the rotation.
 
 ## Related
 
@@ -76,7 +77,6 @@ Unit (`src/carousel.rs`):
 
 ## Not yet
 
-- Automatic rotation with pause controls. It needs timers, which the framework does not have.
 - Swipe and drag gestures on touch screens.
 - Vertical orientation.
 - Dot indicators that jump to a slide.

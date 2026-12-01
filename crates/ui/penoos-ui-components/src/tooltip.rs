@@ -12,24 +12,93 @@
 //! names it. The text stays in the document while hidden, so the description is always
 //! available to assistive technology.
 
-use penoos_reactive::Signal;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use penoos_platform::{TimerId, Timers};
+use penoos_reactive::{on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, set_attribute, Renderer, Shared, Slot,
 };
 
 use crate::util::{bind_attr, el, html_bool, text_in};
 
-/// Builds a tooltip around `trigger`.
+/// Builds a tooltip around `trigger`. It shows and hides at once.
 pub fn tooltip<R: Renderer>(r: &Shared<R>, text: &str, trigger: &Slot<R>) -> R::Node {
-    let id = tooltip_id(text);
     let open = Signal::new(false);
+    tooltip_node(
+        r,
+        text,
+        trigger,
+        open,
+        Rc::new(move |value| open.set(value)),
+    )
+}
+
+/// Builds a tooltip that waits `show_after` before it shows and `hide_after` before it hides, so
+/// a pointer that only crosses the trigger shows nothing. The delays run through the `timers`
+/// port. A zero delay acts at once. Escape hides it after `hide_after`.
+pub fn tooltip_with_delays<R: Renderer>(
+    r: &Shared<R>,
+    text: &str,
+    trigger: &Slot<R>,
+    timers: Rc<dyn Timers>,
+    show_after: Duration,
+    hide_after: Duration,
+) -> R::Node {
+    let open = Signal::new(false);
+    let set = delayed_setter(timers, open, show_after, hide_after);
+    tooltip_node(r, text, trigger, open, set)
+}
+
+/// Sets `open` after the delay for its direction, cancelling a pending change first. A delay of
+/// zero sets it at once. The pending change is cancelled when the scope ends.
+fn delayed_setter(
+    timers: Rc<dyn Timers>,
+    open: Signal<bool>,
+    show_after: Duration,
+    hide_after: Duration,
+) -> Rc<dyn Fn(bool)> {
+    let pending: Rc<Cell<Option<TimerId>>> = Rc::default();
+    let (cleanup_timers, cleanup_pending) = (Rc::clone(&timers), Rc::clone(&pending));
+    let _ = on_cleanup(move || {
+        if let Some(id) = cleanup_pending.take() {
+            cleanup_timers.clear_timeout(id);
+        }
+    });
+    Rc::new(move |value| {
+        if let Some(id) = pending.take() {
+            timers.clear_timeout(id);
+        }
+        let delay = if value { show_after } else { hide_after };
+        if delay.is_zero() {
+            open.set(value);
+        } else {
+            pending.set(Some(
+                timers.set_timeout(delay, Box::new(move || open.set(value))),
+            ));
+        }
+    })
+}
+
+/// The tooltip element and its listeners. `set` changes `open`, possibly after a delay.
+fn tooltip_node<R: Renderer>(
+    r: &Shared<R>,
+    text: &str,
+    trigger: &Slot<R>,
+    open: Signal<bool>,
+    set: Rc<dyn Fn(bool)>,
+) -> R::Node {
+    let id = tooltip_id(text);
 
     let wrapper = el(r, "span", &[("class", "penoos-tooltip")]);
     if let Some(node) = trigger.render(r) {
         set_attribute(r, &node, "aria-describedby", &id);
         append_child(r, &wrapper, &node);
     }
-    add_listener(r, &wrapper, "focusin", Box::new(move || open.set(true)));
+    let show = Rc::clone(&set);
+    add_listener(r, &wrapper, "focusin", Box::new(move || show(true)));
 
     let tip = el(
         r,
@@ -44,22 +113,13 @@ pub fn tooltip<R: Renderer>(r: &Shared<R>, text: &str, trigger: &Slot<R>) -> R::
     bind_attr(r, &tip, "hidden", move || html_bool(!open.get()));
     append_child(r, &wrapper, &tip);
 
-    add_listener(
-        r,
-        &wrapper,
-        "pointerenter",
-        Box::new(move || open.set(true)),
-    );
-    add_listener(
-        r,
-        &wrapper,
-        "pointerleave",
-        Box::new(move || open.set(false)),
-    );
-    add_listener(r, &wrapper, "focusout", Box::new(move || open.set(false)));
+    let (enter, leave, blur) = (Rc::clone(&set), Rc::clone(&set), Rc::clone(&set));
+    add_listener(r, &wrapper, "pointerenter", Box::new(move || enter(true)));
+    add_listener(r, &wrapper, "pointerleave", Box::new(move || leave(false)));
+    add_listener(r, &wrapper, "focusout", Box::new(move || blur(false)));
     add_key_listener(r, &wrapper, move |event| {
         if event.key == "Escape" {
-            open.set(false);
+            set(false);
         }
     });
     wrapper
@@ -147,5 +207,68 @@ mod tests {
         let m = build("Tip");
         assert_eq!(attr(&m, m.root, "class").as_deref(), Some("penoos-tooltip"));
         assert_eq!(tooltip_id("Save the file"), "penoos-tooltip-save-the-file");
+    }
+
+    #[test]
+    fn delays_show_and_hide_the_tip_through_the_timers_port() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let clock = timers.clone();
+        let m = mount(
+            move |r| {
+                let trigger = Slot::new(|r| create_text(r, "Save"));
+                tooltip_with_delays(
+                    r,
+                    "Save file",
+                    &trigger,
+                    clock,
+                    Duration::from_millis(300),
+                    Duration::from_millis(100),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let (_, tip) = parts(&m);
+        RecordingRenderer::fire(&m.renderer, m.root, "pointerenter");
+        timers.advance(Duration::from_millis(299));
+        assert!(attr(&m, tip, "hidden").is_some());
+        timers.advance(Duration::from_millis(1));
+        assert!(attr(&m, tip, "hidden").is_none());
+
+        RecordingRenderer::fire(&m.renderer, m.root, "pointerleave");
+        timers.advance(Duration::from_millis(99));
+        assert!(attr(&m, tip, "hidden").is_none());
+        timers.advance(Duration::from_millis(1));
+        assert!(attr(&m, tip, "hidden").is_some());
+    }
+
+    #[test]
+    fn leaving_before_the_show_delay_cancels_the_show() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let clock = timers.clone();
+        let m = mount(
+            move |r| {
+                let trigger = Slot::new(|r| create_text(r, "Save"));
+                tooltip_with_delays(
+                    r,
+                    "Save file",
+                    &trigger,
+                    clock,
+                    Duration::from_millis(300),
+                    Duration::ZERO,
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let (_, tip) = parts(&m);
+        RecordingRenderer::fire(&m.renderer, m.root, "pointerenter");
+        RecordingRenderer::fire(&m.renderer, m.root, "pointerleave");
+        timers.advance(Duration::from_secs(1));
+        assert!(attr(&m, tip, "hidden").is_some());
     }
 }

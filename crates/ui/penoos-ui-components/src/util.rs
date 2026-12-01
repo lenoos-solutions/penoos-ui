@@ -1,9 +1,18 @@
 //! Shared helpers for the components: element building, reactive attributes, class lists.
 
-use penoos_reactive::effect;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use penoos_platform::{TimerId, Timers};
+use penoos_reactive::{effect, on_cleanup};
 use penoos_view::{
-    append_child, create_element, create_text, remove_attribute, set_attribute, Renderer, Shared,
+    append_child, create_element, create_text, remove_attribute, set_attribute, Prop, Renderer,
+    Shared,
 };
+
+/// A callback that a timer or a button can run.
+pub(crate) type Dismiss = Rc<RefCell<Box<dyn FnMut()>>>;
 
 /// Joins class names, skipping empty ones and repeats.
 pub fn classes<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
@@ -64,4 +73,31 @@ pub(crate) fn aria_bool(on: bool) -> Option<String> {
 /// `Some("")` when `on`, otherwise `None`, for HTML boolean attributes such as `disabled`.
 pub(crate) fn html_bool(on: bool) -> Option<String> {
     on.then(String::new)
+}
+
+/// Calls `dismiss` after `after`, each time the toast is shown (or from the start when it has no
+/// `visible` signal). Hiding the toast cancels the pending call.
+pub(crate) fn dismiss_after(
+    timers: Rc<dyn Timers>,
+    after: Duration,
+    shown: Option<Prop<bool>>,
+    dismiss: Dismiss,
+) {
+    let pending: Rc<Cell<Option<TimerId>>> = Rc::new(Cell::new(None));
+    let (cleanup_timers, cleanup_pending) = (Rc::clone(&timers), Rc::clone(&pending));
+    let _ = on_cleanup(move || {
+        if let Some(id) = cleanup_pending.take() {
+            cleanup_timers.clear_timeout(id);
+        }
+    });
+    effect(move || {
+        if let Some(id) = pending.take() {
+            timers.clear_timeout(id);
+        }
+        if shown.is_none_or(|shown| shown.get()) {
+            let handler = Rc::clone(&dismiss);
+            let id = timers.set_timeout(after, Box::new(move || (handler.borrow_mut())()));
+            pending.set(Some(id));
+        }
+    });
 }

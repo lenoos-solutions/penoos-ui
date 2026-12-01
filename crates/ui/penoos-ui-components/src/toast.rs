@@ -13,18 +13,15 @@
 //! its content is announced when it changes. The dismiss handler should set the `visible`
 //! signal to `false`.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{TimerId, Timers};
-use penoos_reactive::{effect, on_cleanup, Signal};
+use penoos_platform::Timers;
+use penoos_reactive::Signal;
 use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
 
-use crate::util::{bind_attr, classes, el, html_bool, text_in};
-
-/// The dismiss handler, shared by the button and the auto-dismiss timer.
-type Dismiss = Rc<RefCell<Box<dyn FnMut()>>>;
+use crate::util::{bind_attr, classes, dismiss_after, el, html_bool, text_in, Dismiss};
 
 /// Toast tone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,33 +158,6 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
         }
     }
     node
-}
-
-/// Calls `dismiss` after `after`, each time the toast is shown (or from the start when it has no
-/// `visible` signal). Hiding the toast cancels the pending call.
-fn dismiss_after(
-    timers: Rc<dyn Timers>,
-    after: Duration,
-    shown: Option<Prop<bool>>,
-    dismiss: Dismiss,
-) {
-    let pending: Rc<Cell<Option<TimerId>>> = Rc::new(Cell::new(None));
-    let (cleanup_timers, cleanup_pending) = (Rc::clone(&timers), Rc::clone(&pending));
-    let _ = on_cleanup(move || {
-        if let Some(id) = cleanup_pending.take() {
-            cleanup_timers.clear_timeout(id);
-        }
-    });
-    effect(move || {
-        if let Some(id) = pending.take() {
-            timers.clear_timeout(id);
-        }
-        if shown.is_none_or(|shown| shown.get()) {
-            let handler = Rc::clone(&dismiss);
-            let id = timers.set_timeout(after, Box::new(move || (handler.borrow_mut())()));
-            pending.set(Some(id));
-        }
-    });
 }
 
 #[cfg(test)]

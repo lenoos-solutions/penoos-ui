@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-ui-components`: timers for `alert_auto_dismiss` (runs its handler after a delay; Dismiss cancels it), `spinner_with_timeout` (reveals a "still working" message), `tooltip_with_delays` (show and hide delays), and `CarouselProps::autoplay` (rotation with a "Pause slides" button). Each uses the `Timers` port.
 - `penoos-platform`: `Pointer::listen_focus` reports the node that gains focus anywhere in the document. `KeyPress::composing` is true while an input method is composing text. `penoos-web-api` implements both.
 - `penoos-ui-components`: `DialogProps` and `SheetProps` keep focus inside when focus moves outside them through the pointer port. `SheetProps::close_on_outside_press` closes a sheet on an outside press. `DropdownMenuProps::close_on_outside_press` closes a menu on an outside press (focus returns to the trigger) or when focus leaves it. `popover_closing_outside` closes a popover on an outside press or focus move.
 - `penoos-ui-components`: `data_grid` loads rows as the user reaches the end. `RowFeed` holds the rows, the host appends to it, and `on_end` requests the next batch once per new row count. Arrow keys move past the rendered window: the grid scrolls the target row into view and focuses it.

@@ -16,7 +16,12 @@
 //! slide is a group with `aria-roledescription="slide"` named "n of m". Slides other than the
 //! current one are `hidden`. The track is a polite live region, so a new slide is announced.
 
-use penoos_reactive::Signal;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use penoos_platform::{TimerId, Timers};
+use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, focus, KeyEvent, Model, Renderer, Shared,
 };
@@ -30,6 +35,7 @@ pub struct CarouselProps {
     label: String,
     index: Option<Model<usize>>,
     wrap: bool,
+    autoplay: Option<(Rc<dyn Timers>, Duration)>,
 }
 
 impl CarouselProps {
@@ -40,7 +46,16 @@ impl CarouselProps {
             label: "Carousel".to_owned(),
             index: None,
             wrap: false,
+            autoplay: None,
         }
+    }
+
+    /// Moves to the next slide every `every`, through the `timers` port, and wraps at the end. A
+    /// "Pause slides" button stops and restarts the rotation.
+    #[must_use]
+    pub fn autoplay(mut self, timers: Rc<dyn Timers>, every: Duration) -> Self {
+        self.autoplay = Some((timers, every));
+        self
     }
 
     /// Sets the region's accessible name.
@@ -72,6 +87,7 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
         label,
         index,
         wrap,
+        autoplay,
     } = props;
     let index = index.unwrap_or_else(|| Model::new(Signal::new(0)));
     let len = items.len();
@@ -121,6 +137,21 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
     let next = control(r, &button_class, "Next slide");
     append_child(r, &controls, &previous);
     append_child(r, &controls, &next);
+    if let Some((timers, every)) = autoplay {
+        let paused = Signal::new(false);
+        let pause = control(r, &button_class, "Pause slides");
+        bind_attr(r, &pause, "aria-pressed", move || {
+            Some(if paused.get() { "true" } else { "false" }.to_owned())
+        });
+        add_listener(
+            r,
+            &pause,
+            "click",
+            Box::new(move || paused.set(!paused.get())),
+        );
+        append_child(r, &controls, &pause);
+        rotate_every(timers, every, index, paused, len);
+    }
     append_child(r, &region, &controls);
 
     for (button, forward) in [(&previous, false), (&next, true)] {
@@ -162,6 +193,38 @@ pub fn carousel<R: Renderer>(r: &Shared<R>, props: CarouselProps) -> R::Node {
 }
 
 /// Builds one of the Previous and Next buttons.
+/// Advances `index` one slide, with wrapping, after each `every` while `paused` is false. A change
+/// of `index` or `paused` re-arms the timer, so a manual move restarts the wait.
+fn rotate_every(
+    timers: Rc<dyn Timers>,
+    every: Duration,
+    index: Model<usize>,
+    paused: Signal<bool>,
+    len: usize,
+) {
+    let pending: Rc<Cell<Option<TimerId>>> = Rc::default();
+    let (cleanup_timers, cleanup_pending) = (Rc::clone(&timers), Rc::clone(&pending));
+    let _ = on_cleanup(move || {
+        if let Some(id) = cleanup_pending.take() {
+            cleanup_timers.clear_timeout(id);
+        }
+    });
+    effect(move || {
+        let _ = index.get();
+        if let Some(id) = pending.take() {
+            timers.clear_timeout(id);
+        }
+        if !paused.get() && len > 1 {
+            let next = index;
+            let id = timers.set_timeout(
+                every,
+                Box::new(move || next.set(step(active(next.get(), len), len, true, true))),
+            );
+            pending.set(Some(id));
+        }
+    });
+}
+
 fn control<R: Renderer>(r: &Shared<R>, class: &str, text: &str) -> R::Node {
     let button = el(r, "button", &[("type", "button"), ("class", class)]);
     text_in(r, &button, text);
@@ -449,5 +512,51 @@ mod tests {
         let m = build(CarouselProps::new(&["One"]));
         let track = m.renderer.borrow().children(m.root)[0];
         assert_eq!(m.renderer.borrow().attr(track, "aria-live"), Some("polite"));
+    }
+
+    #[test]
+    fn autoplay_advances_each_interval_and_wraps_at_the_end() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let index = Signal::new(0);
+        let (clock, model) = (timers.clone(), Model::new(index));
+        let props = CarouselProps::new(&["a", "b", "c"])
+            .index(model)
+            .autoplay(clock, Duration::from_secs(3));
+        let _m = mount(move |r| carousel(r, props), RecordingRenderer::new());
+
+        timers.advance(Duration::from_secs(3));
+        assert_eq!(index.get(), 1);
+        timers.advance(Duration::from_secs(3));
+        assert_eq!(index.get(), 2);
+        timers.advance(Duration::from_secs(3));
+        assert_eq!(index.get(), 0, "rotation wraps from the last slide");
+    }
+
+    #[test]
+    fn the_pause_button_stops_the_rotation_until_it_is_pressed_again() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let timers = Rc::new(FakeTimers::new());
+        let index = Signal::new(0);
+        let (clock, model) = (timers.clone(), Model::new(index));
+        let props = CarouselProps::new(&["a", "b", "c"])
+            .index(model)
+            .autoplay(clock, Duration::from_secs(3));
+        let m = mount(move |r| carousel(r, props), RecordingRenderer::new());
+        let pause = {
+            let r = m.renderer.borrow();
+            r.children(r.children(m.root)[1])[2]
+        };
+
+        press(&m, pause);
+        timers.advance(Duration::from_secs(30));
+        assert_eq!(index.get(), 0, "paused slides stay put");
+        press(&m, pause);
+        timers.advance(Duration::from_secs(3));
+        assert_eq!(index.get(), 1);
     }
 }
