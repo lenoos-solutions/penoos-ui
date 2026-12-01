@@ -13,10 +13,18 @@
 //! its content is announced when it changes. The dismiss handler should set the `visible`
 //! signal to `false`.
 
-use penoos_reactive::Signal;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use penoos_platform::{TimerId, Timers};
+use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
 
 use crate::util::{bind_attr, classes, el, html_bool, text_in};
+
+/// The dismiss handler, shared by the button and the auto-dismiss timer.
+type Dismiss = Rc<RefCell<Box<dyn FnMut()>>>;
 
 /// Toast tone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,7 +63,8 @@ pub struct ToastProps {
     message: String,
     title: Option<String>,
     visible: Option<Prop<bool>>,
-    on_dismiss: Option<Box<dyn FnMut()>>,
+    on_dismiss: Option<Dismiss>,
+    auto_dismiss: Option<(Rc<dyn Timers>, Duration)>,
 }
 
 impl ToastProps {
@@ -67,6 +76,7 @@ impl ToastProps {
             title: None,
             visible: None,
             on_dismiss: None,
+            auto_dismiss: None,
         }
     }
 
@@ -87,7 +97,17 @@ impl ToastProps {
     /// Sets the handler for the "Dismiss" button, which makes the button appear.
     #[must_use]
     pub fn on_dismiss(mut self, handler: impl FnMut() + 'static) -> Self {
-        self.on_dismiss = Some(Box::new(handler));
+        self.on_dismiss = Some(Rc::new(RefCell::new(Box::new(handler))));
+        self
+    }
+
+    /// Runs the dismiss handler `after` a delay, measured from when the toast is shown. The
+    /// timer uses the `timers` port, is cancelled when the toast is hidden or removed, and starts
+    /// again when it is shown. It needs an `on_dismiss` handler, which should set `visible` to
+    /// false.
+    #[must_use]
+    pub fn auto_dismiss(mut self, timers: Rc<dyn Timers>, after: Duration) -> Self {
+        self.auto_dismiss = Some((timers, after));
         self
     }
 }
@@ -100,9 +120,11 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
         title,
         visible,
         on_dismiss,
+        auto_dismiss,
     } = props;
     let class = classes(["penoos-toast", tone.class()]);
     let node = el(r, "div", &[("role", tone.role()), ("class", &class)]);
+    let shown = visible;
     if let Some(visible) = visible {
         bind_attr(r, &node, "hidden", move || html_bool(!visible.get()));
     }
@@ -126,10 +148,46 @@ pub fn toast<R: Renderer>(r: &Shared<R>, props: ToastProps) -> R::Node {
                 ("aria-label", "Dismiss"),
             ],
         );
-        add_listener(r, &dismiss, "click", on_dismiss);
+        let button_handler = Rc::clone(&on_dismiss);
+        add_listener(
+            r,
+            &dismiss,
+            "click",
+            Box::new(move || (button_handler.borrow_mut())()),
+        );
         append_child(r, &node, &dismiss);
+        if let Some((timers, after)) = auto_dismiss {
+            dismiss_after(timers, after, shown, on_dismiss);
+        }
     }
     node
+}
+
+/// Calls `dismiss` after `after`, each time the toast is shown (or from the start when it has no
+/// `visible` signal). Hiding the toast cancels the pending call.
+fn dismiss_after(
+    timers: Rc<dyn Timers>,
+    after: Duration,
+    shown: Option<Prop<bool>>,
+    dismiss: Dismiss,
+) {
+    let pending: Rc<Cell<Option<TimerId>>> = Rc::new(Cell::new(None));
+    let (cleanup_timers, cleanup_pending) = (Rc::clone(&timers), Rc::clone(&pending));
+    let _ = on_cleanup(move || {
+        if let Some(id) = cleanup_pending.take() {
+            cleanup_timers.clear_timeout(id);
+        }
+    });
+    effect(move || {
+        if let Some(id) = pending.take() {
+            timers.clear_timeout(id);
+        }
+        if shown.is_none_or(|shown| shown.get()) {
+            let handler = Rc::clone(&dismiss);
+            let id = timers.set_timeout(after, Box::new(move || (handler.borrow_mut())()));
+            pending.set(Some(id));
+        }
+    });
 }
 
 #[cfg(test)]
@@ -221,5 +279,64 @@ mod tests {
 
         visible.set(true);
         assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), None);
+    }
+
+    #[test]
+    fn auto_dismiss_runs_the_handler_after_the_delay() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let shown = Signal::new(true);
+        let timers = Rc::new(FakeTimers::new());
+        let dismissed = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&dismissed);
+        let m = mount(
+            |r| {
+                let props = ToastProps::new(ToastTone::Info, "Saved")
+                    .visible(shown)
+                    .on_dismiss(move || {
+                        seen.set(seen.get() + 1);
+                        shown.set(false);
+                    })
+                    .auto_dismiss(timers.clone(), Duration::from_secs(5));
+                toast(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        timers.advance(Duration::from_millis(4_999));
+        assert_eq!(dismissed.get(), 0);
+        timers.advance(Duration::from_millis(1));
+        assert_eq!(dismissed.get(), 1);
+        assert_eq!(m.renderer.borrow().attr(m.root, "hidden"), Some(""));
+    }
+
+    #[test]
+    fn hiding_cancels_the_pending_dismissal_and_showing_restarts_it() {
+        use penoos_platform::fake::FakeTimers;
+        use std::time::Duration;
+
+        let shown = Signal::new(true);
+        let timers = Rc::new(FakeTimers::new());
+        let dismissed = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&dismissed);
+        let _m = mount(
+            |r| {
+                let props = ToastProps::new(ToastTone::Info, "Saved")
+                    .visible(shown)
+                    .on_dismiss(move || seen.set(seen.get() + 1))
+                    .auto_dismiss(timers.clone(), Duration::from_secs(5));
+                toast(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        timers.advance(Duration::from_secs(3));
+        shown.set(false);
+        timers.advance(Duration::from_secs(10));
+        assert_eq!(dismissed.get(), 0);
+        shown.set(true);
+        timers.advance(Duration::from_millis(4_999));
+        assert_eq!(dismissed.get(), 0);
+        timers.advance(Duration::from_millis(1));
+        assert_eq!(dismissed.get(), 1);
     }
 }

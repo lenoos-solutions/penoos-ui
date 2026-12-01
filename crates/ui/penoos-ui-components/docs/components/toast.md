@@ -50,6 +50,7 @@ let message = toast(
 
 - **Keyboard:** the Dismiss button is in the tab order when it is shown. Pressing Enter or Space on it runs `on_dismiss`.
 - **Focus:** a toast never moves focus. The user reaches it with Tab when it is shown.
+- **Auto-dismiss:** `auto_dismiss(timers, after)` runs `on_dismiss` after the delay. The timer comes from the `Timers` port (`penoos_platform`), so tests use `FakeTimers`. Hiding the toast cancels the pending call, and showing it again starts a new delay. Auto-dismiss needs an `on_dismiss` handler, which should set `visible` to false.
 - **Pointer and touch:** a click or tap on Dismiss runs `on_dismiss`.
 - **Visibility:** the `visible` signal adds or removes the `hidden` attribute. Hiding the toast removes it from the accessibility tree.
 - **Timing:** a toast does not hide itself after a delay. The framework has no timers yet, so the parent sets `visible` to `false`, for example from its own timer.
@@ -69,6 +70,8 @@ Unit (`src/toast.rs`):
 - `title_comes_before_the_message_only_when_set`
 - `dismiss_button_appears_only_with_a_handler_and_runs_it`
 - `visibility_signal_hides_and_shows_the_toast`
+- `auto_dismiss_runs_the_handler_after_the_delay`
+- `hiding_cancels_the_pending_dismissal_and_showing_restarts_it`
 
 Integration (`tests/extended.rs`):
 
@@ -76,7 +79,6 @@ Integration (`tests/extended.rs`):
 
 ## Not yet
 
-- Automatic dismissal after a timeout. It needs timers.
 - Stacking several toasts in a viewport region, with a keyboard shortcut to jump to it.
 - Swipe to dismiss on touch screens.
 - Action buttons, such as "Undo", inside the toast.

@@ -5,8 +5,13 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
+use std::rc::Rc;
+use std::time::Duration;
 
-use crate::{Clock, KeyValueStore, NetError, Network, Request, Response, StorageError};
+use crate::{
+    Clock, KeyListenerId, KeyPress, KeyValueStore, Keyboard, NetError, Network, Request, Response,
+    StorageError, TimerId, Timers,
+};
 
 /// A clock that only moves when told to.
 #[derive(Debug, Default)]
@@ -33,6 +38,121 @@ impl FakeClock {
 impl Clock for FakeClock {
     fn now_ms(&self) -> f64 {
         self.now.get()
+    }
+}
+
+/// A timer waiting in a [`FakeTimers`]: its id, due time, and callback.
+type ScheduledTimer = (u64, Duration, Box<dyn FnOnce()>);
+
+/// A key listener shared between the keyboard and the snapshot taken during a press.
+type KeyHandler = Rc<RefCell<Box<dyn FnMut(&KeyPress)>>>;
+
+/// Timers that run only when the test advances virtual time. A timer fires once its delay has
+/// passed, in order of due time, and a callback may schedule more timers.
+#[derive(Default)]
+pub struct FakeTimers {
+    now: Cell<Duration>,
+    next_id: Cell<u64>,
+    pending: RefCell<Vec<ScheduledTimer>>,
+}
+
+impl FakeTimers {
+    /// Creates a timer set at virtual time zero with nothing pending.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Moves virtual time forward by `by`, running every timer that comes due on the way.
+    pub fn advance(&self, by: Duration) {
+        let target = self.now.get() + by;
+        loop {
+            let next = {
+                let mut pending = self.pending.borrow_mut();
+                let due = pending
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (_, at, _))| *at <= target)
+                    .min_by_key(|(_, (id, at, _))| (*at, *id))
+                    .map(|(index, _)| index);
+                due.map(|index| pending.remove(index))
+            };
+            let Some((_, at, callback)) = next else {
+                break;
+            };
+            self.now.set(at);
+            callback();
+        }
+        self.now.set(target);
+    }
+
+    /// Returns how many timers are waiting to fire.
+    pub fn pending(&self) -> usize {
+        self.pending.borrow().len()
+    }
+}
+
+impl Timers for FakeTimers {
+    fn set_timeout(&self, delay: Duration, callback: Box<dyn FnOnce()>) -> TimerId {
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        let due = self.now.get() + delay;
+        self.pending.borrow_mut().push((id, due, callback));
+        TimerId(id)
+    }
+
+    fn clear_timeout(&self, id: TimerId) {
+        self.pending
+            .borrow_mut()
+            .retain(|(pending, _, _)| *pending != id.0);
+    }
+}
+
+/// A keyboard that delivers each press to its listeners when the test presses a key.
+#[derive(Default)]
+pub struct FakeKeyboard {
+    next_id: Cell<u64>,
+    listeners: RefCell<Vec<(u64, KeyHandler)>>,
+}
+
+impl FakeKeyboard {
+    /// Creates a keyboard with no listeners.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Delivers `press` to every listener. Listeners removed during the press still finish it.
+    pub fn press(&self, press: &KeyPress) {
+        let snapshot: Vec<_> = self
+            .listeners
+            .borrow()
+            .iter()
+            .map(|(_, handler)| Rc::clone(handler))
+            .collect();
+        for handler in snapshot {
+            (handler.borrow_mut())(press);
+        }
+    }
+
+    /// Returns how many listeners are registered.
+    pub fn listener_count(&self) -> usize {
+        self.listeners.borrow().len()
+    }
+}
+
+impl Keyboard for FakeKeyboard {
+    fn listen(&self, handler: Box<dyn FnMut(&KeyPress)>) -> KeyListenerId {
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        self.listeners
+            .borrow_mut()
+            .push((id, Rc::new(RefCell::new(handler))));
+        KeyListenerId(id)
+    }
+
+    fn unlisten(&self, id: KeyListenerId) {
+        self.listeners
+            .borrow_mut()
+            .retain(|(listener, _)| *listener != id.0);
     }
 }
 

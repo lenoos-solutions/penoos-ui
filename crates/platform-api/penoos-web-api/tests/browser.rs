@@ -267,3 +267,101 @@ async fn indexed_db_round_trip_survives_commit() {
     assert_eq!(db.get("alpha").await.expect("get"), None);
     db.delete("beta").await.expect("delete");
 }
+
+/// Resolves after `ms` milliseconds of real time, so timers in the page have fired.
+async fn wait_ms(ms: i32) {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        web_sys::window()
+            .unwrap()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
+            .unwrap();
+    });
+    wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+}
+
+#[wasm_bindgen_test]
+fn keyboard_port_delivers_document_keys_until_unlistened() {
+    use penoos_platform::{KeyPress, Keyboard};
+    use penoos_web_api::WebKeyboard;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use wasm_bindgen::JsCast;
+
+    let keyboard = WebKeyboard::new();
+    let hits = Rc::new(RefCell::new(Vec::new()));
+    let seen = Rc::clone(&hits);
+    let id = keyboard.listen(Box::new(move |press: &KeyPress| {
+        seen.borrow_mut()
+            .push(format!("{}:{}", press.ctrl, press.key));
+    }));
+    let body = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .body()
+        .unwrap();
+    let press = |key: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_ctrl_key(true);
+        init.set_bubbles(true);
+        let event =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        body.dispatch_event(event.unchecked_ref()).unwrap();
+    };
+    press("k");
+    keyboard.unlisten(id);
+    press("Enter");
+    assert_eq!(*hits.borrow(), ["true:k"]);
+}
+
+#[wasm_bindgen_test]
+async fn web_timers_fire_after_their_delay_and_cleared_ones_never_run() {
+    use penoos_platform::Timers;
+    use penoos_web_api::WebTimers;
+    use std::cell::Cell;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    let timers = WebTimers::new();
+    let fired = Rc::new(Cell::new(0));
+    let seen = Rc::clone(&fired);
+    timers.set_timeout(
+        Duration::from_millis(10),
+        Box::new(move || seen.set(seen.get() + 1)),
+    );
+    let cancelled = Rc::new(Cell::new(false));
+    let flag = Rc::clone(&cancelled);
+    let id = timers.set_timeout(Duration::from_millis(10), Box::new(move || flag.set(true)));
+    timers.clear_timeout(id);
+    wait_ms(60).await;
+    assert_eq!(fired.get(), 1);
+    assert!(!cancelled.get());
+}
+
+#[wasm_bindgen_test]
+async fn a_timer_that_clears_itself_inside_its_callback_is_safe() {
+    use penoos_platform::{TimerId, Timers};
+    use penoos_web_api::WebTimers;
+    use std::cell::Cell;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    let timers = Rc::new(WebTimers::new());
+    let own_id = Rc::new(Cell::new(None::<TimerId>));
+    let ran = Rc::new(Cell::new(false));
+    let (inner_timers, inner_id, inner_ran) =
+        (Rc::clone(&timers), Rc::clone(&own_id), Rc::clone(&ran));
+    let id = timers.set_timeout(
+        Duration::from_millis(5),
+        Box::new(move || {
+            inner_ran.set(true);
+            if let Some(id) = inner_id.get() {
+                inner_timers.clear_timeout(id);
+            }
+        }),
+    );
+    own_id.set(Some(id));
+    wait_ms(40).await;
+    assert!(ran.get());
+}

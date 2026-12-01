@@ -16,7 +16,7 @@ wasm-bindgen-futures = { version = "0.4.80" }
 web-sys = { version = "0.3.107", features = [
     "Window", "Storage", "Performance", "Request", "RequestInit", "Headers", "Response",
     "DomException", "WebSocket", "BinaryType", "MessageEvent", "CloseEvent", "ErrorEvent",
-    "Document", "Element", "HtmlElement", "DomTokenList", "Event", "EventTarget", "History", "Location",
+    "Document", "Element", "HtmlElement", "DomTokenList", "Event", "EventTarget", "KeyboardEvent", "KeyboardEventInit", "History", "Location",
     "MediaQueryList", "IdbFactory", "IdbDatabase", "IdbOpenDbRequest", "IdbRequest",
     "IdbTransaction", "IdbTransactionMode", "IdbObjectStore",
 ] }

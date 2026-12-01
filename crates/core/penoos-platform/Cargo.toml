@@ -1,6 +1,6 @@
 [package]
 name = "penoos-platform"
-description = "Platform port traits (clock, key-value storage, network) and in-memory fakes for Penoos UI. Std only."
+description = "Platform port traits (clock, key-value storage, network, timers, document keyboard) and in-memory fakes for Penoos UI. Std only."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

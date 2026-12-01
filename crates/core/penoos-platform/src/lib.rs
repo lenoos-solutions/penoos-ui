@@ -18,13 +18,17 @@
 //! ```
 
 pub mod fake;
+mod keyboard;
 mod network;
 mod storage;
+mod timers;
 
 use std::time::Duration;
 
+pub use keyboard::{KeyListenerId, KeyPress, Keyboard};
 pub use network::{Method, NetError, Network, Request, Response};
 pub use storage::{KeyValueStore, StorageError};
+pub use timers::{TimerId, Timers};
 
 /// A monotonic clock. Values are milliseconds from an arbitrary origin.
 pub trait Clock {

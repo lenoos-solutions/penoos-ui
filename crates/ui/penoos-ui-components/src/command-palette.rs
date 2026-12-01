@@ -23,7 +23,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
+use penoos_platform::{KeyPress, Keyboard};
+use penoos_reactive::{on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, bind_model, set_class, KeyEvent, Model, Renderer,
     Shared,
@@ -61,6 +62,7 @@ pub struct CommandPaletteProps {
     placeholder: String,
     items: Vec<CommandItem>,
     open: Option<Model<bool>>,
+    shortcut: Option<Rc<dyn Keyboard>>,
 }
 
 impl CommandPaletteProps {
@@ -72,6 +74,7 @@ impl CommandPaletteProps {
             placeholder: "Type a command or search".to_owned(),
             items,
             open: None,
+            shortcut: None,
         }
     }
 
@@ -93,6 +96,14 @@ impl CommandPaletteProps {
     #[must_use]
     pub fn open(mut self, open: Model<bool>) -> Self {
         self.open = Some(open);
+        self
+    }
+
+    /// Opens the palette on Ctrl+K or Command+K, through the keyboard port. It works with the
+    /// `open` model. The listener is removed when the palette's scope ends.
+    #[must_use]
+    pub fn shortcut(mut self, keyboard: Rc<dyn Keyboard>) -> Self {
+        self.shortcut = Some(keyboard);
         self
     }
 }
@@ -180,6 +191,16 @@ fn option_id(id: &str, index: usize) -> String {
     format!("{id}-option-{index}")
 }
 
+/// Opens the palette when Ctrl+K or Command+K is pressed.
+fn open_on_shortcut(keyboard: Rc<dyn Keyboard>, open: Model<bool>) {
+    let id = keyboard.listen(Box::new(move |press: &KeyPress| {
+        if (press.ctrl || press.meta) && press.key.eq_ignore_ascii_case("k") {
+            open.set(true);
+        }
+    }));
+    let _ = on_cleanup(move || keyboard.unlisten(id));
+}
+
 /// Builds a command palette.
 pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -> R::Node {
     let CommandPaletteProps {
@@ -188,6 +209,7 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -
         placeholder,
         items,
         open,
+        shortcut,
     } = props;
     let palette = Palette {
         labels: Rc::new(items.iter().map(|item| item.label.clone()).collect()),
@@ -196,6 +218,9 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -
         open: open.unwrap_or_else(|| Model::new(Signal::new(false))),
         active: Signal::new(None),
     };
+    if let Some(keyboard) = shortcut {
+        open_on_shortcut(keyboard, palette.open);
+    }
     let (input_id, list_id, empty_id) = (
         format!("{id}-input"),
         format!("{id}-listbox"),
@@ -474,5 +499,26 @@ mod tests {
         let escape = penoos_view::KeyEvent::new("Escape");
         RecordingRenderer::fire_key_event(&p.m.renderer, p.input, &escape);
         assert!(!escape.is_default_prevented());
+    }
+
+    #[test]
+    fn ctrl_or_command_k_opens_the_palette_and_other_keys_do_not() {
+        use penoos_platform::fake::FakeKeyboard;
+        use penoos_platform::KeyPress;
+        use penoos_view::Model;
+
+        let open = Signal::new(false);
+        let keyboard = Rc::new(FakeKeyboard::new());
+        let props = CommandPaletteProps::new("cmd", vec![CommandItem::new("Open file")])
+            .open(Model::new(open))
+            .shortcut(keyboard.clone());
+        let _m = mount(|r| command_palette(r, props), RecordingRenderer::new());
+
+        keyboard.press(&KeyPress::new("k"));
+        assert!(!open.get());
+        let mut shortcut = KeyPress::new("k");
+        shortcut.ctrl = true;
+        keyboard.press(&shortcut);
+        assert!(open.get());
     }
 }

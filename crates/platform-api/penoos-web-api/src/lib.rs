@@ -19,6 +19,8 @@ mod history;
 #[cfg(target_arch = "wasm32")]
 mod indexed_db;
 #[cfg(target_arch = "wasm32")]
+mod keyboard_port;
+#[cfg(target_arch = "wasm32")]
 mod media;
 #[cfg(target_arch = "wasm32")]
 mod network;
@@ -30,6 +32,8 @@ mod socket;
 mod storage;
 #[cfg(target_arch = "wasm32")]
 mod timers;
+#[cfg(target_arch = "wasm32")]
+mod timers_port;
 
 pub use backoff::ReconnectPolicy;
 #[cfg(target_arch = "wasm32")]
@@ -45,6 +49,8 @@ pub use history::History;
 #[cfg(target_arch = "wasm32")]
 pub use indexed_db::IndexedDb;
 #[cfg(target_arch = "wasm32")]
+pub use keyboard_port::WebKeyboard;
+#[cfg(target_arch = "wasm32")]
 pub use media::MediaQuery;
 #[cfg(target_arch = "wasm32")]
 pub use network::FetchNetwork;
@@ -56,3 +62,5 @@ pub use socket::{SocketError, SocketEvent, WebSocket};
 pub use storage::WebStorage;
 #[cfg(target_arch = "wasm32")]
 pub use timers::{Interval, Timeout};
+#[cfg(target_arch = "wasm32")]
+pub use timers_port::WebTimers;
