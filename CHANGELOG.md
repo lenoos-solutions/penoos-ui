@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-platform`: `Pointer` port with document presses and `contains`, with `FakePointer`. `penoos-web-api` implements it as `WebPointer`.
+- `penoos-ui-components`: `DialogProps::close_on_outside_press` and `CommandPaletteProps::close_on_outside_press` close the component on a press outside it, through the `Pointer` port.
 - `penoos-pdf-core`: `flate_decode(data, max_out)` decodes FlateDecode (zlib and DEFLATE, all three
   block types) with a hard output limit and a checked Adler-32. It never panics on bad input.
 - `penoos-view`: `Renderer::active_element`, `focusable_within`, and `same_node`, with free helpers. Each has a default, so existing renderers keep compiling. The web and test renderers implement them.

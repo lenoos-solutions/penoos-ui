@@ -269,3 +269,35 @@ fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
         .unwrap()
         .is_same_node(Some(&first)));
 }
+
+#[wasm_bindgen_test]
+fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
+    use penoos_platform::Pointer;
+    use penoos_ui_components::{dialog, DialogProps};
+    use penoos_view::{create_text, Slot};
+    use penoos_web_api::WebPointer;
+    use std::rc::Rc;
+
+    let open = Signal::new(true);
+    let pointer = Rc::new(WebPointer::new());
+    let props = DialogProps::new("dlg", "Title", open)
+        .on_close(move || open.set(false))
+        .close_on_outside_press(pointer.clone() as Rc<dyn Pointer<Target = web_sys::Node>>);
+    let body = Slot::new(|r| create_text(r, "body"));
+    let m = mount(|r| dialog(r, props, &body), WebRenderer::new().unwrap());
+    let page = host("light", "ltr");
+    page.append_child(&m.root).unwrap();
+    let outside = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&outside).unwrap();
+
+    let press = |target: &web_sys::EventTarget| {
+        let init = web_sys::PointerEventInit::new();
+        init.set_bubbles(true);
+        let event = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+        target.dispatch_event(&event).unwrap();
+    };
+    press(m.root.as_ref());
+    assert!(open.get(), "a press inside the dialog keeps it open");
+    press(outside.as_ref());
+    assert!(!open.get());
+}

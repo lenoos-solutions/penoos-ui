@@ -20,6 +20,7 @@
 pub mod fake;
 mod keyboard;
 mod network;
+mod pointer;
 mod storage;
 mod timers;
 
@@ -27,6 +28,7 @@ use std::time::Duration;
 
 pub use keyboard::{KeyListenerId, KeyPress, Keyboard};
 pub use network::{Method, NetError, Network, Request, Response};
+pub use pointer::{Pointer, PointerListenerId, PointerPress, PressHandler};
 pub use storage::{KeyValueStore, StorageError};
 pub use timers::{TimerId, Timers};
 

@@ -19,9 +19,10 @@ penoos-ui-tokens = { path = "../penoos-ui-tokens", version = "0.1.0" }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 penoos-backend-web = { path = "../../platform-api/penoos-backend-web", version = "0.1.0" }
+penoos-web-api = { path = "../../platform-api/penoos-web-api", version = "0.1.0" }
 wasm-bindgen = "0.2"
 wasm-bindgen-test = "0.3.80"
-web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "HtmlElement", "CssStyleDeclaration", "Node", "DomRect", "Event", "KeyboardEvent", "KeyboardEventInit"] }
+web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "HtmlElement", "CssStyleDeclaration", "Node", "DomRect", "Event", "KeyboardEvent", "KeyboardEventInit", "PointerEvent", "PointerEventInit"] }
 
 [lints]
 workspace = true

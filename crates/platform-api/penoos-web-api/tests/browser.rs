@@ -365,3 +365,41 @@ async fn a_timer_that_clears_itself_inside_its_callback_is_safe() {
     wait_ms(40).await;
     assert!(ran.get());
 }
+
+#[wasm_bindgen_test]
+fn pointer_port_reports_pressed_nodes_and_containment_on_the_dom() {
+    use penoos_platform::{Pointer, PointerPress};
+    use penoos_web_api::WebPointer;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let pointer = WebPointer::new();
+    let document = web_sys::window().unwrap().document().unwrap();
+    let body = document.body().unwrap();
+    let inside = document.create_element("div").unwrap();
+    let outside = document.create_element("div").unwrap();
+    body.append_child(&inside).unwrap();
+    body.append_child(&outside).unwrap();
+
+    let hits = Rc::new(RefCell::new(Vec::new()));
+    let seen = Rc::clone(&hits);
+    let id = pointer.listen(Box::new(move |press: &PointerPress<web_sys::Node>| {
+        seen.borrow_mut().push(press.target.clone());
+    }));
+    let press = |target: &web_sys::Element| {
+        let init = web_sys::PointerEventInit::new();
+        init.set_bubbles(true);
+        let event = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+        target.dispatch_event(&event).unwrap();
+    };
+    press(&inside);
+    pointer.unlisten(id);
+    press(&outside);
+
+    let hits = hits.borrow();
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].is_same_node(Some(&inside)));
+    assert!(pointer.contains(&body, &inside));
+    assert!(pointer.contains(&inside, &inside));
+    assert!(!pointer.contains(&inside, &outside));
+}

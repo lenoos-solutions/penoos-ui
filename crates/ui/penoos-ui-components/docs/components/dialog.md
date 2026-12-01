@@ -43,7 +43,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 ## Behavior
 
 - **Keyboard:** Escape closes the dialog when it is open. Tab moves between the controls in the body. Tab on the last control goes to the first, and Shift+Tab on the first goes to the last, so focus stays in the dialog. Opening moves focus to the dialog, and closing returns focus to the element that had it before. The trap works while focus is inside the dialog; see below.
-- **Pointer and touch:** the component has no backdrop, so a tap outside does not close it. Put a close button in the body.
+- **Pointer and touch:** the component has no backdrop. A tap outside does not close it unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
 
@@ -53,6 +53,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - `open_state_drives_visibility_and_the_is_open_class`
 - `escape_while_open_calls_on_close`
 - `escape_while_closed_does_nothing`
+- `a_press_outside_closes_the_dialog_and_a_press_inside_does_not`
 - `tab_from_the_last_control_wraps_to_the_first`
 - `shift_tab_from_the_first_control_wraps_to_the_last`
 - `tab_between_controls_is_left_to_the_browser`
@@ -67,5 +68,5 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 ## Not yet
 
 - Keeping focus inside when a pointer moves it outside the dialog. That needs a document-level focus listener, which the renderer does not have yet.
-- A backdrop, and closing on an outside click.
+- A backdrop, which is a visual layer and not part of the dialog's behavior.
 - Stacked dialogs.

@@ -25,6 +25,8 @@ mod media;
 #[cfg(target_arch = "wasm32")]
 mod network;
 #[cfg(target_arch = "wasm32")]
+mod pointer_port;
+#[cfg(target_arch = "wasm32")]
 mod reconnect;
 #[cfg(target_arch = "wasm32")]
 mod socket;
@@ -54,6 +56,8 @@ pub use keyboard_port::WebKeyboard;
 pub use media::MediaQuery;
 #[cfg(target_arch = "wasm32")]
 pub use network::FetchNetwork;
+#[cfg(target_arch = "wasm32")]
+pub use pointer_port::WebPointer;
 #[cfg(target_arch = "wasm32")]
 pub use reconnect::ReconnectingSocket;
 #[cfg(target_arch = "wasm32")]

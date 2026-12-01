@@ -14,23 +14,28 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Signal};
+use penoos_platform::Pointer;
+use penoos_reactive::{effect, on_cleanup, Signal};
 use penoos_view::{
-    active_element, add_key_listener, focus, focusable_within, same_node, KeyEvent, Renderer,
+    active_element, add_key_listener, focus, focusable_within, same_node, KeyEvent, Prop, Renderer,
     Shared, Slot,
 };
 
 use crate::util::{bind, bind_attr, el, text_in};
 
-/// The props of [`dialog`].
-pub struct DialogProps {
+/// A close handler shared by the Escape key, the outside press, and the caller.
+pub(crate) type SharedClose = Rc<RefCell<Box<dyn FnMut()>>>;
+
+/// The props of [`dialog`]. `N` is the backend's node handle, which the pointer port needs.
+pub struct DialogProps<N> {
     id: String,
     title: String,
     open: Signal<bool>,
-    on_close: Option<Box<dyn FnMut()>>,
+    on_close: Option<SharedClose>,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl DialogProps {
+impl<N: Clone + 'static> DialogProps<N> {
     /// Props for a dialog with `id`, a `title`, and a reactive `open` state.
     pub fn new(id: &str, title: &str, open: Signal<bool>) -> Self {
         Self {
@@ -38,24 +43,34 @@ impl DialogProps {
             title: title.to_owned(),
             open,
             on_close: None,
+            outside: None,
         }
     }
 
     /// Sets the handler that runs when Escape closes the dialog.
     #[must_use]
     pub fn on_close(mut self, handler: impl FnMut() + 'static) -> Self {
-        self.on_close = Some(Box::new(handler));
+        self.on_close = Some(Rc::new(RefCell::new(Box::new(handler))));
+        self
+    }
+
+    /// Closes the dialog when a press lands outside it, through the `pointer` port. It needs an
+    /// `on_close` handler, which should set `open` to false.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
         self
     }
 }
 
 /// Builds a dialog.
-pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps, body: &Slot<R>) -> R::Node {
+pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Slot<R>) -> R::Node {
     let DialogProps {
         id,
         title,
         open,
         on_close,
+        outside,
     } = props;
     let title_id = format!("{id}-title");
     let root = el(
@@ -84,11 +99,33 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps, body: &Slot<R>) ->
     });
     return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
-    if let Some(close) = on_close {
-        close_on_escape(r, &root, open, close);
+    if let Some(close) = &on_close {
+        let close = Rc::clone(close);
+        close_on_escape(r, &root, open, Box::new(move || (close.borrow_mut())()));
+    }
+    if let (Some(pointer), Some(close)) = (outside, on_close) {
+        close_on_outside_press(&root, Prop::new(open), pointer, close);
     }
     trap_tab(r, &root, open);
     root
+}
+
+/// Runs `close` when a press lands outside `node` while `open` is true. The listener is removed
+/// when the scope ends. Dialogs and palettes share it.
+pub(crate) fn close_on_outside_press<N: Clone + 'static>(
+    node: &N,
+    open: Prop<bool>,
+    pointer: Rc<dyn Pointer<Target = N>>,
+    close: SharedClose,
+) {
+    let container = node.clone();
+    let checker = Rc::clone(&pointer);
+    let id = pointer.listen(Box::new(move |press| {
+        if open.get() && !checker.contains(&container, &press.target) {
+            (close.borrow_mut())();
+        }
+    }));
+    let _ = on_cleanup(move || pointer.unlisten(id));
 }
 
 /// Saves the focused element each time `open` becomes true, and moves focus back to it when
@@ -369,5 +406,35 @@ mod tests {
         assert_eq!(m.renderer.borrow().focused(), Some(dlg));
         open.set(false);
         assert_eq!(m.renderer.borrow().focused(), Some(trigger));
+    }
+
+    #[test]
+    fn a_press_outside_closes_the_dialog_and_a_press_inside_does_not() {
+        use penoos_platform::fake::FakePointer;
+
+        let open = Signal::new(true);
+        let closes = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&closes);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = DialogProps::new("dlg", "Title", open)
+            .on_close(move || {
+                seen.set(seen.get() + 1);
+                open.set(false);
+            })
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| dialog(r, props, &body()), RecordingRenderer::new());
+        let outside = m.renderer.borrow_mut().create_element("div");
+
+        pointer.press(0.0, 0.0, m.root);
+        assert_eq!(
+            closes.get(),
+            0,
+            "a press on the dialog itself keeps it open"
+        );
+        pointer.press(0.0, 0.0, outside);
+        assert_eq!(closes.get(), 1);
+        assert!(!open.get());
+        pointer.press(0.0, 0.0, outside);
+        assert_eq!(closes.get(), 1, "a closed dialog does not close again");
     }
 }

@@ -23,13 +23,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_platform::{KeyPress, Keyboard};
+use penoos_platform::{KeyPress, Keyboard, Pointer};
 use penoos_reactive::{on_cleanup, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, bind_model, set_class, KeyEvent, Model, Renderer,
     Shared,
 };
 
+use crate::dialog::{close_on_outside_press, SharedClose};
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
 
 /// One command in a palette.
@@ -55,17 +56,18 @@ impl CommandItem {
     }
 }
 
-/// The props of [`command_palette`].
-pub struct CommandPaletteProps {
+/// The props of [`command_palette`]. `N` is the backend's node handle, which the pointer port needs.
+pub struct CommandPaletteProps<N> {
     id: String,
     label: String,
     placeholder: String,
     items: Vec<CommandItem>,
     open: Option<Model<bool>>,
     shortcut: Option<Rc<dyn Keyboard>>,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl CommandPaletteProps {
+impl<N: Clone + 'static> CommandPaletteProps<N> {
     /// Props for a palette with `id` and its `items`, in order.
     pub fn new(id: &str, items: Vec<CommandItem>) -> Self {
         Self {
@@ -75,6 +77,7 @@ impl CommandPaletteProps {
             items,
             open: None,
             shortcut: None,
+            outside: None,
         }
     }
 
@@ -104,6 +107,14 @@ impl CommandPaletteProps {
     #[must_use]
     pub fn shortcut(mut self, keyboard: Rc<dyn Keyboard>) -> Self {
         self.shortcut = Some(keyboard);
+        self
+    }
+
+    /// Closes the palette when a press lands outside it, through the `pointer` port. It works with
+    /// the `open` model.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
         self
     }
 }
@@ -202,7 +213,7 @@ fn open_on_shortcut(keyboard: Rc<dyn Keyboard>, open: Model<bool>) {
 }
 
 /// Builds a command palette.
-pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -> R::Node {
+pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R::Node>) -> R::Node {
     let CommandPaletteProps {
         id,
         label,
@@ -210,6 +221,7 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -
         items,
         open,
         shortcut,
+        outside,
     } = props;
     let palette = Palette {
         labels: Rc::new(items.iter().map(|item| item.label.clone()).collect()),
@@ -240,6 +252,11 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps) -
     );
     let shown = palette.open;
     bind_attr(r, &root, "hidden", move || html_bool(!shown.get()));
+    if let Some(pointer) = outside {
+        let model = palette.open;
+        let close: SharedClose = Rc::new(RefCell::new(Box::new(move || model.set(false))));
+        close_on_outside_press(&root, palette.open.prop(), pointer, close);
+    }
 
     let input = el(
         r,
@@ -520,5 +537,24 @@ mod tests {
         shortcut.ctrl = true;
         keyboard.press(&shortcut);
         assert!(open.get());
+    }
+
+    #[test]
+    fn a_press_outside_closes_the_palette_through_the_pointer_port() {
+        use penoos_platform::fake::FakePointer;
+        use penoos_view::Model;
+
+        let open = Signal::new(true);
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = CommandPaletteProps::new("cmd", vec![CommandItem::new("Open file")])
+            .open(Model::new(open))
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| command_palette(r, props), RecordingRenderer::new());
+        let outside = m.renderer.borrow_mut().create_element("div");
+
+        pointer.press(0.0, 0.0, m.root);
+        assert!(open.get());
+        pointer.press(0.0, 0.0, outside);
+        assert!(!open.get());
     }
 }

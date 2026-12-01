@@ -54,6 +54,7 @@ None.
 - **Filtering:** each typed query keeps the commands whose label contains it, ignoring case. Other commands stay in the page, hidden. When nothing matches, a "No results" status appears.
 - **Keyboard, from the search field:** ArrowDown and ArrowUp move through the visible commands and wrap. Enter runs the active command and closes the palette. Escape closes the palette.
 - **Pointer:** a click on a visible command runs it and closes the palette.
+- **Outside press:** `close_on_outside_press(pointer)` closes the palette when a press lands outside it, through the `Pointer` port (`penoos_platform`). A press inside the palette does nothing special.
 - **Shortcut:** `shortcut(keyboard)` opens the palette on Ctrl+K or Command+K, through the `Keyboard` port (`penoos_platform`). The listener is removed when the palette's scope ends. The browser's own Ctrl+K action (for example, focusing the address bar in some browsers) is not suppressed, because the port cannot cancel default actions.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the dialog is `role="dialog"` with `aria-modal="true"` and the given `label`. The search field is a `combobox` that controls the `listbox`, and `aria-activedescendant` names the active command. Commands are `role="option"` with `aria-selected`. The "No results" text is a `status` region. A hidden active command is not announced.
@@ -71,10 +72,10 @@ Unit (`src/command-palette.rs`):
 - `clicking_an_option_runs_it_and_closes`
 - `hidden_active_item_is_not_announced`
 - `ctrl_or_command_k_opens_the_palette_and_other_keys_do_not`
+- `a_press_outside_closes_the_palette_through_the_pointer_port`
 
 ## Not yet
 
 - Disabled commands and grouped sections.
-- Closing on a click outside the dialog. It needs a document-level listener.
 - Moving DOM focus into the search field when the palette opens. The renderer has no focus call yet.
 - Clearing the query when the palette closes.

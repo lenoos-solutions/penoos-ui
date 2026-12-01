@@ -9,8 +9,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::{
-    Clock, KeyListenerId, KeyPress, KeyValueStore, Keyboard, NetError, Network, Request, Response,
-    StorageError, TimerId, Timers,
+    Clock, KeyListenerId, KeyPress, KeyValueStore, Keyboard, NetError, Network, Pointer,
+    PointerListenerId, PointerPress, PressHandler, Request, Response, StorageError, TimerId,
+    Timers,
 };
 
 /// A clock that only moves when told to.
@@ -153,6 +154,102 @@ impl Keyboard for FakeKeyboard {
         self.listeners
             .borrow_mut()
             .retain(|(listener, _)| *listener != id.0);
+    }
+}
+
+/// A press handler shared between the pointer and the snapshot taken during a press.
+type SharedPressHandler<T> = Rc<RefCell<PressHandler<T>>>;
+
+/// A pointer that delivers presses to its listeners when the test presses. Containment follows
+/// the parents the test declares with [`FakePointer::attach`].
+pub struct FakePointer<T> {
+    next_id: Cell<u64>,
+    parents: RefCell<Vec<(T, T)>>,
+    listeners: RefCell<Vec<(u64, SharedPressHandler<T>)>>,
+}
+
+impl<T: Clone + PartialEq + 'static> FakePointer<T> {
+    /// Creates a pointer with no listeners and no declared parents.
+    pub fn new() -> Self {
+        Self {
+            next_id: Cell::new(0),
+            parents: RefCell::new(Vec::new()),
+            listeners: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Declares that `child` sits inside `parent`. A node with no declared parent sits at the top.
+    pub fn attach(&self, child: T, parent: T) {
+        self.parents.borrow_mut().push((child, parent));
+    }
+
+    /// Delivers a press at `(x, y)` on `target` to every listener. Listeners removed during the
+    /// press still finish it.
+    pub fn press(&self, x: f64, y: f64, target: T) {
+        let snapshot: Vec<_> = self
+            .listeners
+            .borrow()
+            .iter()
+            .map(|(_, handler)| Rc::clone(handler))
+            .collect();
+        let press = PointerPress { x, y, target };
+        for handler in snapshot {
+            (handler.borrow_mut())(&press);
+        }
+    }
+
+    /// Returns how many listeners are registered.
+    pub fn listener_count(&self) -> usize {
+        self.listeners.borrow().len()
+    }
+
+    fn parent_of(&self, node: &T) -> Option<T> {
+        self.parents
+            .borrow()
+            .iter()
+            .find(|(child, _)| child == node)
+            .map(|(_, parent)| parent.clone())
+    }
+}
+
+impl<T: Clone + PartialEq + 'static> Default for FakePointer<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T: Clone + PartialEq + 'static> Pointer for FakePointer<T> {
+    type Target = T;
+
+    fn listen(&self, handler: Box<dyn FnMut(&PointerPress<T>)>) -> PointerListenerId {
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
+        self.listeners
+            .borrow_mut()
+            .push((id, Rc::new(RefCell::new(handler))));
+        PointerListenerId(id)
+    }
+
+    fn unlisten(&self, id: PointerListenerId) {
+        self.listeners
+            .borrow_mut()
+            .retain(|(listener, _)| *listener != id.0);
+    }
+
+    fn contains(&self, container: &T, node: &T) -> bool {
+        // The walk stops after as many steps as there are declared parents, so a cycle in the
+        // declarations cannot loop forever.
+        let mut current = node.clone();
+        for _ in 0..=self.parents.borrow().len() {
+            if current == *container {
+                return true;
+            }
+            match self.parent_of(&current) {
+                Some(parent) => current = parent,
+                None => return false,
+            }
+        }
+        false
     }
 }
 
