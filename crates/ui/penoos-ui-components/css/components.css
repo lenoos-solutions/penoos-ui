@@ -196,3 +196,6 @@
 .penoos-auto-form { display:flex; flex-direction:column; gap:var(--penoos-space-3); }
 .penoos-auto-form--two-columns { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--penoos-space-3); }
 .penoos-auto-form__section { grid-column:1 / -1; border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--penoos-space-3); min-inline-size:0; }
+.penoos-data-grid__frozen { position:sticky; inset-inline-start:0; background:var(--penoos-color-surface); }
+.penoos-data-grid__splitter { display:inline-block; inline-size:var(--penoos-space-2); block-size:100%; cursor:col-resize; vertical-align:middle; }
+.penoos-data-grid__splitter:focus-visible { outline:var(--penoos-border-width-focus) solid var(--penoos-color-focus-ring); }

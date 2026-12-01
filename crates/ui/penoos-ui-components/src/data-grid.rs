@@ -23,8 +23,17 @@ use std::rc::Rc;
 use penoos_reactive::{effect, untrack, Signal};
 use penoos_view::{
     add_key_listener, add_listener, append_child, create_text, focus, remove_attribute,
-    remove_child, set_attribute, set_text, KeyEvent, Model, Renderer, Shared,
+    remove_child, set_attribute, set_class, set_style, set_text, KeyEvent, Model, Renderer, Shared,
 };
+
+/// Marks a leading column that stays in view while the grid scrolls sideways.
+const FROZEN_CLASS: &str = "penoos-data-grid__frozen";
+/// The width a column header uses before the user resizes it.
+const RESIZE_BASE: f64 = 120.0;
+/// How far one arrow-key press moves a column edge, in pixels.
+const RESIZE_STEP: f64 = 8.0;
+/// The narrowest a resized column can be, in pixels.
+const RESIZE_MIN: f64 = 40.0;
 
 use crate::data_table::{active_direction, aria_sort, next_sort, DataColumn, Sort};
 use crate::field::{text_field, InputKind, TextFieldProps};
@@ -41,6 +50,8 @@ pub struct DataGridProps<T> {
     page_size: usize,
     page_sizes: Vec<usize>,
     id: String,
+    frozen: usize,
+    resizable: bool,
     sort: Option<Model<Option<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
 }
@@ -59,6 +70,8 @@ impl<T: 'static> DataGridProps<T> {
             selection: None,
             page_sizes: Vec::new(),
             id: "data-grid".to_owned(),
+            frozen: 0,
+            resizable: false,
         }
     }
 
@@ -110,6 +123,21 @@ impl<T: 'static> DataGridProps<T> {
     #[must_use]
     pub fn page_sizes(mut self, sizes: &[usize]) -> Self {
         self.page_sizes = sizes.to_vec();
+        self
+    }
+
+    /// Sets the id prefix of the grid's own controls, so two grids on one page do not clash.
+    #[must_use]
+    pub fn frozen_columns(mut self, count: usize) -> Self {
+        self.frozen = count;
+        self
+    }
+
+    /// Adds a resize handle to each column header. Focus a handle and press ArrowLeft or
+    /// ArrowRight to narrow or widen its column. Dragging with a pointer is not supported yet.
+    #[must_use]
+    pub fn resizable(mut self) -> Self {
+        self.resizable = true;
         self
     }
 
@@ -220,6 +248,8 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         page_size,
         page_sizes,
         id,
+        frozen,
+        resizable,
         sort,
         selection,
     } = props;
@@ -236,6 +266,8 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     let visible: Rc<RefCell<Vec<usize>>> = Rc::default();
     let row_checks: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let sort_headers: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
+    let header_cells: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
+    let widths = Signal::new(vec![None::<f64>; columns.len()]);
 
     let root = el(r, "div", &[("class", "penoos-data-grid")]);
     let table = el(
@@ -294,6 +326,36 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
         } else {
             text_in(r, &th, column.header());
         }
+        if index < frozen {
+            set_class(r, &th, FROZEN_CLASS, true);
+        }
+        if resizable {
+            let handle = el(
+                r,
+                "span",
+                &[
+                    ("role", "separator"),
+                    ("tabindex", "0"),
+                    ("aria-orientation", "vertical"),
+                    ("aria-label", &format!("Resize {}", column.header())),
+                    ("class", "penoos-data-grid__splitter"),
+                ],
+            );
+            add_key_listener(r, &handle, move |event: &KeyEvent| {
+                let step = match event.key.as_str() {
+                    "ArrowLeft" => -RESIZE_STEP,
+                    "ArrowRight" => RESIZE_STEP,
+                    _ => return,
+                };
+                event.prevent_default();
+                let mut all = widths.get();
+                let base = all[index].unwrap_or(RESIZE_BASE);
+                all[index] = Some((base + step).max(RESIZE_MIN));
+                widths.set(all);
+            });
+            append_child(r, &th, &handle);
+        }
+        header_cells.borrow_mut().push((index, th.clone()));
         append_child(r, &head_row, &th);
     }
     append_child(r, &head, &head_row);
@@ -301,6 +363,18 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
     let body = el(r, "tbody", &[]);
     append_child(r, &table, &body);
     append_child(r, &root, &table);
+    {
+        let (r, cells) = (Shared::clone(r), Rc::clone(&header_cells));
+        effect(move || {
+            let all = widths.get();
+            for (index, th) in cells.borrow().iter() {
+                match all.get(*index).copied().flatten() {
+                    Some(px) => set_style(&r, th, "inline-size", &format!("{px}px")),
+                    None => set_style(&r, th, "inline-size", ""),
+                }
+            }
+        });
+    }
 
     let pager = el(r, "div", &[("class", "penoos-data-grid__pager")]);
     let previous = el(
@@ -436,8 +510,11 @@ pub fn data_grid<R: Renderer, T: 'static>(r: &Shared<R>, props: DataGridProps<T>
                     row_checks.borrow_mut().push((index, check));
                     row_cells.push(td);
                 }
-                for column in columns.iter() {
+                for (position, column) in columns.iter().enumerate() {
                     let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
+                    if position < frozen {
+                        set_class(&r, &td, FROZEN_CLASS, true);
+                    }
                     text_in(&r, &td, &column.cell_text(&rows[index]));
                     append_child(&r, &tr, &td);
                     row_cells.push(td);
@@ -1023,5 +1100,71 @@ mod tests {
         RecordingRenderer::fire(&m.renderer, button_text(&m, "Go"), "click");
         assert!(shows_text(&m, "Page 3 of 3"));
         assert_eq!(body_cells(&m).len(), 5);
+    }
+
+    /// The header cell whose own text is `text`.
+    fn column_header(m: &Mounted<R>, text: &str) -> RecordedNode {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        *nodes
+            .iter()
+            .find(|n| {
+                r.tag(**n) == Some("th")
+                    && r.children(**n).first().and_then(|c| r.text(*c)) == Some(text)
+            })
+            .expect("a header with that text")
+    }
+
+    #[test]
+    fn frozen_columns_carry_the_sticky_class_in_headers_and_cells() {
+        let m = mount(
+            |r| {
+                data_grid(
+                    r,
+                    DataGridProps::new(columns(), people(2)).frozen_columns(1),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        assert!(r.has_class(column_header(&m, "Name"), FROZEN_CLASS));
+        assert!(!r.has_class(column_header(&m, "City"), FROZEN_CLASS));
+        drop(r);
+        let cells = body_cells(&m);
+        let r = m.renderer.borrow();
+        assert!(r.has_class(cells[0][0], FROZEN_CLASS));
+        assert!(!r.has_class(cells[0][1], FROZEN_CLASS));
+    }
+
+    #[test]
+    fn arrow_keys_on_a_resize_handle_change_the_column_width_down_to_the_minimum() {
+        let m = mount(
+            |r| data_grid(r, DataGridProps::new(columns(), people(2)).resizable()),
+            RecordingRenderer::new(),
+        );
+        let handle = button(&m, "Resize Name");
+        RecordingRenderer::fire_key(&m.renderer, handle, "ArrowRight");
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            Some("128px")
+        );
+        for _ in 0..20 {
+            RecordingRenderer::fire_key(&m.renderer, handle, "ArrowLeft");
+        }
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "Name"), "inline-size"),
+            Some("40px")
+        );
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .style(column_header(&m, "City"), "inline-size"),
+            None,
+            "other columns keep their automatic width"
+        );
     }
 }

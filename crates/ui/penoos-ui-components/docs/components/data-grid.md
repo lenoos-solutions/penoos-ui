@@ -44,6 +44,8 @@ let grid = data_grid(
 | `page_size` | `usize`, through `.page_size()` | `10` | Rows per page. A value below 1 is read as 1. |
 | `page_sizes` | `&[usize]`, through `.page_sizes()` | none | Offers these sizes in a "Rows per page" select. Changing the size returns to the first page. |
 | `id` | `&str`, through `.id()` | `data-grid` | The id prefix of the grid's own controls: the page-size select and the page-number field. Set it when two grids share a page. |
+| `frozen_columns` | `usize`, through `.frozen_columns()` | `0` | Keeps the first this-many data columns in view while the grid scrolls sideways (sticky position). Selection checkboxes are not counted. |
+| `resizable` | none, through `.resizable()` | off | Adds a resize handle to each header. Focus a handle and press ArrowLeft or ArrowRight to narrow or widen its column, by 8px per press, never below 40px. |
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
 | `selection` | `Model<Vec<usize>>`, through `.selection()` | none | Adds a checkbox to each row and a select-all checkbox to the header. The model holds the positions in `rows` of the selected rows, ascending. |
 
@@ -58,6 +60,8 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
+- **Frozen columns:** the first columns carry a sticky class, so they stay at the start edge when the grid scrolls sideways.
+- **Resizing:** a resize handle is a focusable `separator` labelled "Resize {column}". Arrow keys change the column's width. Other columns keep their automatic width.
 - **Page size:** with `page_sizes`, a "Rows per page" select changes how many rows a page shows. The first page is shown again.
 - **Jump to page:** a "Page number" field and a "Go" button show the page typed in. Numbers past the last page show the last page, and text that is not a number does nothing.
 - **Pointer and touch:** a click on a cell does not move the active cell. Use the arrow keys, or a screen reader's grid navigation.
@@ -84,6 +88,8 @@ Unit (`src/data-grid.rs`):
 - `row_checkbox_toggles_its_row_in_the_selection`
 - `page_size_choice_changes_rows_per_page_and_the_first_page_returns`
 - `jump_to_page_goes_to_the_typed_page_and_clamps_to_the_last`
+- `frozen_columns_carry_the_sticky_class_in_headers_and_cells`
+- `arrow_keys_on_a_resize_handle_change_the_column_width_down_to_the_minimum`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
 Browser (`tests/browser.rs`):
@@ -94,6 +100,6 @@ Browser (`tests/browser.rs`):
 
 - Editing cells. Enter does not start editing, and there is no cell editor.
 - Virtualized rows and infinite loading. Virtualization needs the scroll position and the viewport size, which no port provides yet. All rows on the current page are in the DOM, so a page should stay small.
-- Frozen columns and column resizing. Resizing needs pointer drag, which the pointer port does not report yet.
+- Resizing with a pointer drag. The pointer port reports presses only, so it cannot follow a drag. Keyboard resizing is built.
 - Multi-column sorting. Only one column is sorted at a time.
 - Announcing the number of matching rows after a filter change.
