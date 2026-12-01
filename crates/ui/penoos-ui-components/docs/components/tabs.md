@@ -34,6 +34,7 @@ let other = tabs_with_id(r, "settings", selected, &["Profile", "Team"], &panels)
 | `labels` | `&[&str]` (argument) | required | One tab per label, in order. |
 | `panels` | `&[Slot<R>]` (argument) | required | One panel per tab, in the same order. An empty slot leaves its panel empty. |
 | `id` | `&str` (argument of `tabs_with_id`) | `penoos-tabs` for `tabs` | The prefix of the tab and panel ids. It must be unique on the page. |
+| `disabled` | `&[bool]` (argument to `tabs_with_disabled`) | none | Marks tabs by position. A disabled tab is skipped by the arrow keys and ignores clicks. |
 
 ## Variants
 
@@ -46,6 +47,7 @@ There is one layout: a horizontal tab list above the panels. The selected tab ha
 - **Pointer and touch:** a click on a tab selects it.
 - **State:** the model is the only source of the selection. A write to `active` updates the tabs and the panels in the same frame.
 - **Accessibility:** a `tablist` of `tab` buttons with `aria-selected` and `aria-controls`. Each `tabpanel` has `aria-labelledby` and `tabindex="0"`. Inactive panels have the `hidden` attribute, so assistive technology skips them.
+- **Disabled tabs:** a disabled tab has `disabled`, is skipped by ArrowRight, ArrowLeft, Home, and End, and ignores clicks. When the selected tab is disabled, the tab stop moves to the next enabled tab.
 
 ## Related
 
@@ -65,6 +67,7 @@ Unit (`src/tabs.rs`):
 - `home_and_end_select_the_first_and_last_tab`
 - `modified_and_unrelated_keys_do_nothing`
 - `model_change_moves_the_tab_stop_and_the_visible_panel`
+- `disabled_tabs_are_skipped_by_arrows_and_ignore_clicks`
 
 Integration (`tests/extended.rs`):
 
@@ -74,5 +77,4 @@ Integration (`tests/extended.rs`):
 
 - Vertical orientation with ArrowUp and ArrowDown.
 - Right-to-left arrow mapping, where ArrowLeft selects the next tab.
-- Disabled tabs.
 - Closable or reorderable tabs.

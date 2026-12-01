@@ -27,6 +27,32 @@ pub fn classes<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
     out.join(" ")
 }
 
+/// Widths for `lines` lines of placeholder text: each line is full width except the last, which
+/// is `last_width`.
+pub(crate) fn text_line_widths(lines: usize, last_width: &str) -> Vec<String> {
+    (0..lines)
+        .map(|i| {
+            if i + 1 == lines {
+                last_width.to_owned()
+            } else {
+                "100%".to_owned()
+            }
+        })
+        .collect()
+}
+
+/// Whether the `class` attribute of a recorded node names `class`. Test-only: classes given at
+/// build time are attributes, and `set_class` updates are tracked apart from them.
+#[cfg(test)]
+pub(crate) fn has_class_attr(
+    r: &penoos_view::testing::RecordingRenderer,
+    node: penoos_view::testing::RecordedNode,
+    class: &str,
+) -> bool {
+    r.attr(node, "class")
+        .is_some_and(|names| names.split_whitespace().any(|name| name == class))
+}
+
 /// Creates an element with static attributes.
 pub(crate) fn el<R: Renderer>(r: &Shared<R>, tag: &str, attrs: &[(&str, &str)]) -> R::Node {
     let node = create_element(r, tag);

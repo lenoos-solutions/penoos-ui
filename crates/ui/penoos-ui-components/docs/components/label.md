@@ -32,6 +32,8 @@ None.
 - **Keyboard:** not focusable. The control it names is reached by Tab as usual.
 - **Pointer and touch:** a click or tap on the text focuses the named control.
 - **Accessibility:** the text is the name of the control with the matching `id`. The label must match an `id` in the same document, or the control has no name.
+- **Required:** `label_required(r, for_id, text)` adds an asterisk hidden from assistive technology and a visually hidden " required", so the name read is "Email required". Use it for controls that are not text fields.
+- **Control id:** `control_id(base)` returns `"{base}-control"`. Use it for both the control's `id` and the label's `for_id`, so they cannot drift apart.
 
 ## Writing the text
 
@@ -53,8 +55,9 @@ None.
 ## Tests
 
 - `a_label_names_the_control_it_is_for`
+- `a_required_label_hides_the_asterisk_and_says_required_for_assistive_technology`
+- `the_control_id_is_derived_from_the_base_id`
 
 ## Not yet
 
-- A required marker for controls that are not wrapped by the text field.
-- A helper that generates the `id` of the control.
+None for this component.

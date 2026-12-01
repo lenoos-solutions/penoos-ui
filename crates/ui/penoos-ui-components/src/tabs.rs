@@ -42,9 +42,23 @@ pub fn tabs_with_id<R: Renderer>(
     labels: &[&str],
     panels: &[Slot<R>],
 ) -> R::Node {
+    tabs_with_disabled(r, id, active, labels, &[], panels)
+}
+
+/// Like [`tabs_with_id`], with `disabled` marking tabs by position. A disabled tab is skipped by
+/// the arrow keys and ignores clicks. A tab with no entry in `disabled` is enabled.
+pub fn tabs_with_disabled<R: Renderer>(
+    r: &Shared<R>,
+    id: &str,
+    active: Model<usize>,
+    labels: &[&str],
+    disabled: &[bool],
+    panels: &[Slot<R>],
+) -> R::Node {
     let root = el(r, "div", &[("class", "penoos-tabs")]);
     let list = el(r, "div", &[("role", "tablist")]);
     let count = labels.len();
+    let enabled: Rc<Vec<bool>> = Rc::new(disabled_flags(disabled, count));
     let mut tab_nodes = Vec::with_capacity(count);
     for (i, label) in labels.iter().enumerate() {
         let (tab_id, panel_id) = ids(id, i);
@@ -60,17 +74,37 @@ pub fn tabs_with_id<R: Renderer>(
             ],
         );
         text_in(r, &tab, label);
+        let disabled_enabled = Rc::clone(&enabled);
+        bind_attr(r, &tab, "disabled", move || html_bool(!disabled_enabled[i]));
+        let tab_enabled = Rc::clone(&enabled);
         bind_attr(r, &tab, "aria-selected", move || {
             Some(if active.get() == i { "true" } else { "false" }.to_owned())
         });
+        let stop_enabled = Rc::clone(&enabled);
         bind_attr(r, &tab, "tabindex", move || {
-            Some(roving_tabindex(roving_stop(active.get(), count) == i))
+            let stop = tab_stop(active.get(), &stop_enabled);
+            Some(roving_tabindex(stop == Some(i)))
         });
-        add_listener(r, &tab, "click", Box::new(move || active.set(i)));
+        add_listener(
+            r,
+            &tab,
+            "click",
+            Box::new(move || {
+                if tab_enabled[i] {
+                    active.set(i);
+                }
+            }),
+        );
         append_child(r, &list, &tab);
         tab_nodes.push(tab);
     }
-    add_roving_keys(r, &Rc::new(tab_nodes), move |next| active.set(next));
+    let key_enabled = Rc::clone(&enabled);
+    add_roving_keys(
+        r,
+        &Rc::new(tab_nodes),
+        move |next| active.set(next),
+        move |i| key_enabled[i],
+    );
     append_child(r, &root, &list);
 
     for (i, panel) in panels.iter().enumerate() {
@@ -99,12 +133,14 @@ fn ids(id: &str, index: usize) -> (String, String) {
     (format!("{id}-tab-{index}"), format!("{id}-panel-{index}"))
 }
 
-/// Makes arrow, Home, and End keys move between `items`. A handled key cancels its default
-/// action, calls `select` with the target, and moves keyboard focus to the target.
+/// Makes arrow, Home, and End keys move between `items`, skipping those that `enabled` rejects.
+/// A handled key cancels its default action, calls `select` with the target, and moves keyboard
+/// focus to the target.
 pub(crate) fn add_roving_keys<R: Renderer>(
     r: &Shared<R>,
     items: &Rc<Vec<R::Node>>,
     select: impl Fn(usize) + Clone + 'static,
+    enabled: impl Fn(usize) -> bool + Clone + 'static,
 ) {
     let count = items.len();
     for index in 0..count {
@@ -112,8 +148,9 @@ pub(crate) fn add_roving_keys<R: Renderer>(
         let renderer = Shared::clone(r);
         let items = Rc::clone(items);
         let select = select.clone();
+        let enabled = enabled.clone();
         add_key_listener(r, &node, move |key: &KeyEvent| {
-            let Some(next) = roving_target(key, index, count) else {
+            let Some(next) = roving_target_where(key, index, count, &enabled) else {
                 return;
             };
             key.prevent_default();
@@ -123,9 +160,27 @@ pub(crate) fn add_roving_keys<R: Renderer>(
     }
 }
 
+/// The per-item flags as a vector of `len` entries. Missing entries are enabled.
+pub(crate) fn disabled_flags(disabled: &[bool], len: usize) -> Vec<bool> {
+    (0..len)
+        .map(|i| !disabled.get(i).copied().unwrap_or(false))
+        .collect()
+}
+
 /// The item in the tab order: the selected one, or the last item when the selection is past the end.
 pub(crate) fn roving_stop(selected: usize, len: usize) -> usize {
     selected.min(len.saturating_sub(1))
+}
+
+/// The item in the tab order when some items are disabled: the selected one if it is enabled,
+/// otherwise the next enabled item after it. `None` when every item is disabled.
+fn tab_stop(selected: usize, enabled: &[bool]) -> Option<usize> {
+    let len = enabled.len();
+    if len == 0 {
+        return None;
+    }
+    let start = roving_stop(selected, len);
+    (0..len).map(|k| (start + k) % len).find(|&i| enabled[i])
 }
 
 /// The `tabindex` of an item: `0` for the tab stop, `-1` for the others.
@@ -133,19 +188,54 @@ pub(crate) fn roving_tabindex(is_stop: bool) -> String {
     if is_stop { "0" } else { "-1" }.to_owned()
 }
 
-/// The item that an arrow, Home, or End key moves to from `current`. `None` for other keys and
-/// for keys with Control, Alt, or Meta held.
-pub(crate) fn roving_target(key: &KeyEvent, current: usize, len: usize) -> Option<usize> {
+/// The item that an arrow, Home, or End key moves to from `current`, skipping items that
+/// `enabled` rejects. `None` for other keys, for keys with Control, Alt, or Meta held, and when no
+/// other item can be reached.
+pub(crate) fn roving_target_where(
+    key: &KeyEvent,
+    current: usize,
+    len: usize,
+    enabled: impl Fn(usize) -> bool,
+) -> Option<usize> {
     if len == 0 || key.ctrl || key.alt || key.meta {
         return None;
     }
     match key.key.as_str() {
-        "ArrowRight" => Some((current + 1) % len),
-        "ArrowLeft" => Some((current + len - 1) % len),
-        "Home" => Some(0),
-        "End" => Some(len - 1),
+        "ArrowRight" => next_enabled(current, len, true, &enabled),
+        "ArrowLeft" => next_enabled(current, len, false, &enabled),
+        "Home" => first_enabled(len, &enabled),
+        "End" => last_enabled(len, &enabled),
         _ => None,
     }
+}
+
+/// The next enabled item after `current` in the given direction, wrapping at the ends. It never
+/// returns `current` itself.
+pub(crate) fn next_enabled(
+    current: usize,
+    len: usize,
+    forward: bool,
+    enabled: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    (1..len)
+        .map(|k| {
+            if forward {
+                (current + k) % len
+            } else {
+                (current + len - k) % len
+            }
+        })
+        .find(|&i| enabled(i))
+}
+
+/// The first enabled item, if any.
+pub(crate) fn first_enabled(len: usize, enabled: impl Fn(usize) -> bool) -> Option<usize> {
+    (0..len).find(|&i| enabled(i))
+}
+
+/// The last enabled item, if any.
+pub(crate) fn last_enabled(len: usize, enabled: impl Fn(usize) -> bool) -> Option<usize> {
+    (0..len).rev().find(|&i| enabled(i))
 }
 
 #[cfg(test)]
@@ -303,5 +393,32 @@ mod tests {
         assert_eq!(attr(&m, tab(&m, 0), "tabindex").as_deref(), Some("-1"));
         assert_eq!(attr(&m, panel(&m, 1), "hidden"), None);
         assert_eq!(attr(&m, panel(&m, 0), "hidden").as_deref(), Some(""));
+    }
+
+    #[test]
+    fn disabled_tabs_are_skipped_by_arrows_and_ignore_clicks() {
+        let active = Model::new(Signal::new(0));
+        let m = mount(
+            |r| {
+                let panels: Vec<Slot<R>> = ["A", "B", "C"]
+                    .into_iter()
+                    .map(|text| Slot::new(move |r| create_text(r, text)))
+                    .collect();
+                tabs_with_disabled(
+                    r,
+                    "t",
+                    active,
+                    &["A", "B", "C"],
+                    &[false, true, false],
+                    &panels,
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(attr(&m, tab(&m, 1), "disabled").as_deref(), Some(""));
+        press(&m, tab(&m, 0), "ArrowRight");
+        assert_eq!(active.get(), 2, "the arrow skips the disabled middle tab");
+        RecordingRenderer::fire(&m.renderer, tab(&m, 1), "click");
+        assert_eq!(active.get(), 2, "a click on a disabled tab selects nothing");
     }
 }

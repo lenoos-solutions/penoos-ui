@@ -46,6 +46,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 - **Pointer and touch:** the component has no backdrop. A tap outside does not close it unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
+- With `close_on_outside_press(pointer)`, focus that moves outside the open dialog returns to the dialog, so keyboard users stay inside it.
 
 ## Tests
 
@@ -67,6 +68,5 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- Keeping focus inside when a pointer moves it outside the dialog. That needs a document-level focus listener, which the renderer does not have yet.
 - A backdrop, which is a visual layer and not part of the dialog's behavior.
 - Stacked dialogs.

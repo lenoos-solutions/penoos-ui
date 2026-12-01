@@ -16,7 +16,7 @@
 //! the tab order.
 
 use penoos_reactive::{untrack, Signal};
-use penoos_view::{add_listener, set_style, Prop, Renderer, Shared};
+use penoos_view::{add_listener, set_style, Prop, Renderer, Shared, Slot};
 
 use crate::util::{aria_bool, bind, bind_attr, classes, el, html_bool, text_in};
 
@@ -91,7 +91,7 @@ impl ButtonKind {
     }
 }
 
-/// The props of [`button`].
+/// The props of [`button`] and [`icon_button`].
 pub struct ButtonProps {
     label: String,
     variant: ButtonVariant,
@@ -99,6 +99,7 @@ pub struct ButtonProps {
     kind: ButtonKind,
     disabled: Option<Prop<bool>>,
     loading: Option<Prop<bool>>,
+    loading_label: String,
     aria_label: Option<String>,
     on_click: Option<Box<dyn FnMut()>>,
 }
@@ -113,6 +114,7 @@ impl ButtonProps {
             kind: ButtonKind::default(),
             disabled: None,
             loading: None,
+            loading_label: "Loading".to_owned(),
             aria_label: None,
             on_click: None,
         }
@@ -153,6 +155,14 @@ impl ButtonProps {
         self
     }
 
+    /// Sets the text announced when the button starts loading. The default is "Loading". Pass a
+    /// translated string for other languages.
+    #[must_use]
+    pub fn loading_label(mut self, text: &str) -> Self {
+        self.loading_label = text.to_owned();
+        self
+    }
+
     /// Sets an accessible name that replaces the label for assistive technology.
     #[must_use]
     pub fn aria_label(mut self, label: &str) -> Self {
@@ -170,6 +180,16 @@ impl ButtonProps {
 
 /// Builds a button.
 pub fn button<R: Renderer>(r: &Shared<R>, props: ButtonProps) -> R::Node {
+    build(r, props, None)
+}
+
+/// Builds an icon-only button. `icon` is drawn in place of the label and hidden from assistive
+/// technology. The label of `props` is the accessible name, unless `aria_label` overrides it.
+pub fn icon_button<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: &Slot<R>) -> R::Node {
+    build(r, props, Some(icon))
+}
+
+fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>) -> R::Node {
     let ButtonProps {
         label,
         variant,
@@ -177,13 +197,21 @@ pub fn button<R: Renderer>(r: &Shared<R>, props: ButtonProps) -> R::Node {
         kind,
         disabled,
         loading,
+        loading_label,
         aria_label,
         on_click,
     } = props;
-    let class = classes(["penoos-button", variant.class(), size.class()]);
+    let icon_class = if icon.is_some() {
+        "penoos-button--icon"
+    } else {
+        ""
+    };
+    let class = classes(["penoos-button", variant.class(), size.class(), icon_class]);
     let node = el(r, "button", &[("type", kind.as_str()), ("class", &class)]);
-    if let Some(name) = &aria_label {
-        penoos_view::set_attribute(r, &node, "aria-label", name);
+    match (&aria_label, icon) {
+        (Some(name), _) => penoos_view::set_attribute(r, &node, "aria-label", name),
+        (None, Some(_)) => penoos_view::set_attribute(r, &node, "aria-label", &label),
+        (None, None) => {}
     }
 
     let is_disabled = move || disabled.is_some_and(|d| d.get());
@@ -195,7 +223,7 @@ pub fn button<R: Renderer>(r: &Shared<R>, props: ButtonProps) -> R::Node {
         penoos_view::set_class(r, node, "is-loading", is_loading());
     });
 
-    // The spinner exists only for sighted users: the busy state is announced by `aria-busy`.
+    // The spinner exists only for sighted users: the busy state is announced by the status region.
     let spinner = el(
         r,
         "span",
@@ -208,7 +236,38 @@ pub fn button<R: Renderer>(r: &Shared<R>, props: ButtonProps) -> R::Node {
     bind(r, &spinner, move |r, node| {
         set_style(r, node, "display", if is_loading() { "" } else { "none" });
     });
-    text_in(r, &node, &label);
+
+    let announcement = el(
+        r,
+        "span",
+        &[("class", "penoos-sr-only"), ("aria-live", "polite")],
+    );
+    let announcement_text = penoos_view::create_text(r, "");
+    penoos_view::append_child(r, &announcement, &announcement_text);
+    bind(r, &announcement_text, move |r, node| {
+        let text = if is_loading() {
+            loading_label.clone()
+        } else {
+            String::new()
+        };
+        penoos_view::set_text(r, node, &text);
+    });
+    penoos_view::append_child(r, &node, &announcement);
+
+    match icon {
+        Some(icon) => {
+            if let Some(glyph) = icon.render(r) {
+                let wrapper = el(
+                    r,
+                    "span",
+                    &[("class", "penoos-button__icon"), ("aria-hidden", "true")],
+                );
+                penoos_view::append_child(r, &wrapper, &glyph);
+                penoos_view::insert_before(r, &node, &wrapper, Some(&announcement));
+            }
+        }
+        None => text_in(r, &node, &label),
+    }
 
     if let Some(mut handler) = on_click {
         add_listener(
@@ -224,4 +283,72 @@ pub fn button<R: Renderer>(r: &Shared<R>, props: ButtonProps) -> R::Node {
         );
     }
     node
+}
+
+#[cfg(test)]
+mod tests {
+    use penoos_reactive::Signal;
+    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_view::{create_text, mount, Mounted, Slot};
+
+    use super::{button, icon_button, ButtonProps};
+    use crate::util::has_class_attr;
+
+    fn announcement(m: &Mounted<RecordingRenderer>) -> RecordedNode {
+        let r = m.renderer.borrow();
+        *r.children(m.root)
+            .iter()
+            .find(|n| r.attr(**n, "aria-live") == Some("polite"))
+            .expect("the button has a live region")
+    }
+
+    fn announced_text(m: &Mounted<RecordingRenderer>) -> String {
+        let r = m.renderer.borrow();
+        r.text(r.children(announcement(m))[0])
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    #[test]
+    fn icon_button_hides_the_icon_and_names_the_button_by_its_label() {
+        let m = mount(
+            |r| {
+                let icon = Slot::new(|r| create_text(r, "×"));
+                icon_button(r, ButtonProps::new("Close dialog"), &icon)
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        assert_eq!(r.attr(m.root, "aria-label"), Some("Close dialog"));
+        assert!(has_class_attr(&r, m.root, "penoos-button--icon"));
+        let wrapper = r.children(m.root)[1];
+        assert_eq!(r.attr(wrapper, "aria-hidden"), Some("true"));
+        assert_eq!(r.text(r.children(wrapper)[0]), Some("×"));
+    }
+
+    #[test]
+    fn loading_announcement_uses_the_localized_label_and_defaults_to_english() {
+        let loading = Signal::new(false);
+        let m = mount(
+            |r| button(r, ButtonProps::new("Save").loading(loading)),
+            RecordingRenderer::new(),
+        );
+        assert_eq!(announced_text(&m), "");
+        loading.set(true);
+        assert_eq!(announced_text(&m), "Loading");
+
+        let loading = Signal::new(true);
+        let m = mount(
+            |r| {
+                button(
+                    r,
+                    ButtonProps::new("Enregistrer")
+                        .loading(loading)
+                        .loading_label("Chargement"),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(announced_text(&m), "Chargement");
+    }
 }

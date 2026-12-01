@@ -56,6 +56,8 @@ behavior. It is text in a `<kbd>` element.
 **Accessibility.** `<kbd>` is the semantic element for keyboard input. Screen readers read the text
 as written, for example "Ctrl plus Shift plus K" in most engines. The component adds no role or label.
 Show the shortcut in the visible text of the control it belongs to, not only in the `<kbd>`.
+**Key caps.** `kbd_keys(r, &keys)` draws one `<kbd>` per key for visual key caps. The wrapper has `role="img"` and an `aria-label` with the keys joined by " plus ", so the shortcut is read once.
+**Platform names.** `platform_keys(&["Meta", "K"], mac)` maps `Meta` to `Command` on macOS and to `Ctrl` elsewhere. The caller passes the names, and other names are kept as given.
 
 ## Tests
 
@@ -63,9 +65,9 @@ Unit tests in `src/kbd.rs`:
 
 - `joins_modifiers_and_key_with_a_plus_sign`
 - `a_single_key_is_shown_alone`
+- `key_caps_are_one_kbd_per_key_under_a_labelled_group`
+- `meta_becomes_command_on_mac_and_ctrl_elsewhere`
 
 ## Not yet
 
-- Platform-aware labels, such as `⌘` on macOS and `Ctrl` elsewhere. The caller passes the names.
-- A separate `<kbd>` per key for visual key caps. The joined text is simpler and reads the same to
-  assistive technology.
+None for this component.

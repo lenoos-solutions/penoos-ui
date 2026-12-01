@@ -68,6 +68,8 @@ pub struct TextFieldProps {
     placeholder: Option<String>,
     autocomplete: Option<String>,
     read_only: bool,
+    prefix: Option<String>,
+    suffix: Option<String>,
 }
 
 impl TextFieldProps {
@@ -85,6 +87,8 @@ impl TextFieldProps {
             placeholder: None,
             autocomplete: None,
             read_only: false,
+            prefix: None,
+            suffix: None,
         }
     }
 
@@ -138,11 +142,33 @@ impl TextFieldProps {
     }
 
     /// Sets the `autocomplete` token, such as `email` or `current-password`.
+    /// Shows `text` before the input, such as a currency symbol or a scheme. It is decorative text,
+    /// so the input's label still names the field. Icons are passed as text or symbols.
+    #[must_use]
+    pub fn prefix(mut self, text: &str) -> Self {
+        self.prefix = Some(text.to_owned());
+        self
+    }
+
+    /// Shows `text` after the input, such as a unit. See [`TextFieldProps::prefix`].
+    #[must_use]
+    pub fn suffix(mut self, text: &str) -> Self {
+        self.suffix = Some(text.to_owned());
+        self
+    }
+
     #[must_use]
     pub fn autocomplete(mut self, token: &str) -> Self {
         self.autocomplete = Some(token.to_owned());
         self
     }
+}
+
+/// A decorative text piece beside the input.
+fn adornment<R: Renderer>(r: &Shared<R>, text: &str) -> R::Node {
+    let node = el(r, "span", &[("class", "penoos-input__adornment")]);
+    text_in(r, &node, text);
+    node
 }
 
 /// Builds a labelled text field and returns its wrapper.
@@ -159,6 +185,8 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
         placeholder,
         autocomplete,
         read_only,
+        prefix,
+        suffix,
     } = props;
     let (desc_id, error_id) = (format!("{id}-description"), format!("{id}-error"));
 
@@ -208,7 +236,19 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
         html_bool(disabled.is_some_and(|d| d.get()))
     });
     bind_model(r, &input, value);
-    penoos_view::append_child(r, &wrapper, &input);
+    if prefix.is_none() && suffix.is_none() {
+        penoos_view::append_child(r, &wrapper, &input);
+    } else {
+        let group = el(r, "div", &[("class", "penoos-input-group")]);
+        if let Some(text) = &prefix {
+            penoos_view::append_child(r, &group, &adornment(r, text));
+        }
+        penoos_view::append_child(r, &group, &input);
+        if let Some(text) = &suffix {
+            penoos_view::append_child(r, &group, &adornment(r, text));
+        }
+        penoos_view::append_child(r, &wrapper, &group);
+    }
 
     if let Some(text) = &description {
         let help = el(r, "p", &[("id", &desc_id), ("class", "penoos-help")]);
@@ -294,5 +334,53 @@ mod tests {
         );
         assert!(page.html.contains("aria-invalid=\"true\""), "{}", page.html);
         assert!(!page.html.contains("zip-description"), "{}", page.html);
+    }
+
+    #[test]
+    fn prefix_and_suffix_wrap_the_input_in_a_group_and_leave_plain_fields_alone() {
+        let adorned = mount(
+            |r| {
+                text_field(
+                    r,
+                    TextFieldProps::new("price", "Price", Model::new(Signal::new(String::new())))
+                        .prefix("$")
+                        .suffix("USD"),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let group = adorned.renderer.borrow().children(adorned.root)[1];
+        let parts: Vec<_> = adorned.renderer.borrow().children(group).to_vec();
+        assert_eq!(parts.len(), 3, "prefix, input, suffix");
+        assert_eq!(
+            adorned
+                .renderer
+                .borrow()
+                .text(adorned.renderer.borrow().children(parts[0])[0]),
+            Some("$")
+        );
+        assert_eq!(
+            adorned
+                .renderer
+                .borrow()
+                .text(adorned.renderer.borrow().children(parts[2])[0]),
+            Some("USD")
+        );
+
+        let plain = mount(
+            |r| {
+                text_field(
+                    r,
+                    TextFieldProps::new("name", "Name", Model::new(Signal::new(String::new()))),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let input = plain.renderer.borrow().children(plain.root)[1];
+        assert_eq!(
+            plain.renderer.borrow().tag(input),
+            Some("input"),
+            "no group without adornments"
+        );
     }
 }

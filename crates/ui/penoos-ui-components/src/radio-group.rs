@@ -22,13 +22,16 @@ use penoos_view::{
     add_key_listener, add_listener, append_child, KeyEvent, Model, Renderer, Shared,
 };
 
-use crate::util::{bind_attr, el, text_in};
+use crate::tabs::{first_enabled, last_enabled, next_enabled};
+use crate::util::{bind_attr, el, html_bool, text_in};
 
 /// One radio option.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RadioOption {
     pub value: String,
     pub label: String,
+    /// A disabled option cannot be checked, and the arrow keys skip it.
+    pub disabled: bool,
 }
 
 /// Radio-group props.
@@ -36,6 +39,8 @@ pub struct RadioProps {
     pub name: String,
     pub value: Model<String>,
     pub options: Vec<RadioOption>,
+    /// A disabled group disables every option.
+    pub disabled: bool,
 }
 
 /// Builds a radio group.
@@ -44,6 +49,7 @@ pub fn radio_group<R: Renderer>(r: &Shared<R>, props: RadioProps) -> R::Node {
         name,
         value,
         options,
+        disabled,
     } = props;
     let group = el(
         r,
@@ -55,6 +61,8 @@ pub fn radio_group<R: Renderer>(r: &Shared<R>, props: RadioProps) -> R::Node {
         ],
     );
     let values: Rc<Vec<String>> = Rc::new(options.iter().map(|o| o.value.clone()).collect());
+    let enabled: Rc<Vec<bool>> =
+        Rc::new(options.iter().map(|o| !disabled && !o.disabled).collect());
 
     let radios: Rc<Vec<R::Node>> = Rc::new(
         options
@@ -88,23 +96,36 @@ pub fn radio_group<R: Renderer>(r: &Shared<R>, props: RadioProps) -> R::Node {
                 .to_owned(),
             )
         });
+        let is_disabled_flag = Rc::clone(&enabled);
+        bind_attr(r, &radio, "disabled", move || {
+            html_bool(!is_disabled_flag[index])
+        });
 
         let tab_values = Rc::clone(&values);
+        let tab_enabled = Rc::clone(&enabled);
         bind_attr(r, &radio, "tabindex", move || {
-            let tab_stop = checked_index(&tab_values, value).unwrap_or(0);
-            Some(if tab_stop == index { "0" } else { "-1" }.to_owned())
+            let stop = checked_index(&tab_values, value)
+                .filter(|&i| tab_enabled[i])
+                .or_else(|| first_enabled(tab_enabled.len(), |i| tab_enabled[i]));
+            Some(if stop == Some(index) { "0" } else { "-1" }.to_owned())
         });
 
         let click_value = own.clone();
+        let click_enabled = Rc::clone(&enabled);
         add_listener(
             r,
             &radio,
             "click",
-            Box::new(move || value.set(click_value.clone())),
+            Box::new(move || {
+                if click_enabled[index] {
+                    value.set(click_value.clone());
+                }
+            }),
         );
 
         let key_values = Rc::clone(&values);
         let key_radios = Rc::clone(&radios);
+        let key_enabled = Rc::clone(&enabled);
         let key_r = Rc::clone(r);
         add_key_listener(r, &radio, move |event: &KeyEvent| {
             if event.alt || event.ctrl || event.meta {
@@ -112,7 +133,9 @@ pub fn radio_group<R: Renderer>(r: &Shared<R>, props: RadioProps) -> R::Node {
             }
             // Step from the checked option, not from this one, so a repeated key keeps moving.
             let base = checked_index(&key_values, value).unwrap_or(index);
-            if let Some(target) = step(&event.key, base, key_values.len()) {
+            if let Some(target) =
+                step_enabled(&event.key, base, key_values.len(), |i| key_enabled[i])
+            {
                 event.prevent_default();
                 value.set(key_values[target].clone());
                 penoos_view::focus(&key_r, &key_radios[target]);
@@ -131,11 +154,22 @@ fn checked_index(values: &[String], value: Model<String>) -> Option<usize> {
 
 /// The option to check after `key`, or `None` when the key is not a navigation key.
 pub(crate) fn step(key: &str, current: usize, len: usize) -> Option<usize> {
+    step_enabled(key, current, len, |_| true)
+}
+
+/// Like [`step`], but skips options that `enabled` rejects. `None` when no other option can be
+/// reached.
+pub(crate) fn step_enabled(
+    key: &str,
+    current: usize,
+    len: usize,
+    enabled: impl Fn(usize) -> bool,
+) -> Option<usize> {
     match key {
-        "ArrowDown" | "ArrowRight" => Some((current + 1) % len),
-        "ArrowUp" | "ArrowLeft" => Some((current + len - 1) % len),
-        "Home" => Some(0),
-        "End" => Some(len - 1),
+        "ArrowDown" | "ArrowRight" => next_enabled(current, len, true, &enabled),
+        "ArrowUp" | "ArrowLeft" => next_enabled(current, len, false, &enabled),
+        "Home" => first_enabled(len, &enabled),
+        "End" => last_enabled(len, &enabled),
         _ => None,
     }
 }
@@ -152,6 +186,7 @@ mod tests {
         RadioOption {
             value: value.into(),
             label: label.into(),
+            disabled: false,
         }
     }
 
@@ -164,6 +199,7 @@ mod tests {
                 option("m", "Medium"),
                 option("l", "Large"),
             ],
+            disabled: false,
         }
     }
 
@@ -343,5 +379,42 @@ mod tests {
         RecordingRenderer::fire_key_event(&m.renderer, options[2], &home);
         assert!(home.is_default_prevented());
         assert_eq!(m.renderer.borrow().focused(), Some(options[0]));
+    }
+
+    #[test]
+    fn disabled_option_is_skipped_by_arrows_and_cannot_be_clicked() {
+        let value = Signal::new("s".to_owned());
+        let mut props = group(Model::new(value));
+        props.options[1].disabled = true;
+        let m = mount(|r| radio_group(r, props), RecordingRenderer::new());
+        let options = radios(&m);
+        assert_eq!(m.renderer.borrow().attr(options[1], "disabled"), Some(""));
+        RecordingRenderer::fire_key(&m.renderer, options[0], "ArrowDown");
+        assert_eq!(
+            value.get(),
+            "l",
+            "the arrow skips the disabled medium option"
+        );
+        RecordingRenderer::fire(&m.renderer, options[1], "click");
+        assert_eq!(
+            value.get(),
+            "l",
+            "a disabled option cannot be checked by a click"
+        );
+    }
+
+    #[test]
+    fn disabled_group_disables_every_option_and_ignores_input() {
+        let value = Signal::new("m".to_owned());
+        let mut props = group(Model::new(value));
+        props.disabled = true;
+        let m = mount(|r| radio_group(r, props), RecordingRenderer::new());
+        let options = radios(&m);
+        for option in &options {
+            assert_eq!(m.renderer.borrow().attr(*option, "disabled"), Some(""));
+        }
+        RecordingRenderer::fire(&m.renderer, options[0], "click");
+        RecordingRenderer::fire_key(&m.renderer, options[1], "ArrowDown");
+        assert_eq!(value.get(), "m");
     }
 }

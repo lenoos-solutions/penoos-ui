@@ -23,6 +23,7 @@ pub struct SelectOption {
     value: String,
     label: String,
     disabled: bool,
+    group: Option<String>,
 }
 
 impl SelectOption {
@@ -32,6 +33,7 @@ impl SelectOption {
             value: value.to_owned(),
             label: label.to_owned(),
             disabled: false,
+            group: None,
         }
     }
 
@@ -39,6 +41,14 @@ impl SelectOption {
     #[must_use]
     pub fn disabled(mut self) -> Self {
         self.disabled = true;
+        self
+    }
+
+    /// Places the option under an `<optgroup>` named `group`. Consecutive options with the same
+    /// group share one group.
+    #[must_use]
+    pub fn group(mut self, group: &str) -> Self {
+        self.group = Some(group.to_owned());
         self
     }
 }
@@ -113,13 +123,29 @@ pub fn select<R: Renderer>(r: &Shared<R>, props: SelectProps) -> R::Node {
         text_in(r, &hint, text);
         append_child(r, &select_node, &hint);
     }
+    let mut current: Option<(String, R::Node)> = None;
     for option in &options {
         let node = el(r, "option", &[("value", &option.value)]);
         if option.disabled {
             set_attribute(r, &node, "disabled", "");
         }
         text_in(r, &node, &option.label);
-        append_child(r, &select_node, &node);
+        match option.group.as_deref() {
+            Some(name) => {
+                if current.as_ref().is_none_or(|(group, _)| group != name) {
+                    let group = el(r, "optgroup", &[("label", name)]);
+                    append_child(r, &select_node, &group);
+                    current = Some((name.to_owned(), group));
+                }
+                if let Some((_, group)) = &current {
+                    append_child(r, group, &node);
+                }
+            }
+            None => {
+                current = None;
+                append_child(r, &select_node, &node);
+            }
+        }
     }
     // Options come first: a value set before its option exists would not select it.
     bind_model(r, &select_node, value);
@@ -230,5 +256,31 @@ mod tests {
         assert!(page.html.contains("for=\"lang\""), "{}", page.html);
         assert!(page.html.contains("id=\"lang\""), "{}", page.html);
         assert!(page.html.contains(">Language</label>"), "{}", page.html);
+    }
+
+    #[test]
+    fn grouped_options_share_one_optgroup_and_ungrouped_ones_stay_direct() {
+        let m = mount(
+            |r| {
+                select(
+                    r,
+                    SelectProps::new("fruit", "Fruit", Model::new(Signal::new(String::new())))
+                        .options(vec![
+                            SelectOption::new("apple", "Apple").group("Pome"),
+                            SelectOption::new("pear", "Pear").group("Pome"),
+                            SelectOption::new("fig", "Fig"),
+                        ]),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let parts = r.children(m.root);
+        let select_node = parts[1];
+        let children = r.children(select_node).to_vec();
+        assert_eq!(r.tag(children[0]), Some("optgroup"));
+        assert_eq!(r.attr(children[0], "label"), Some("Pome"));
+        assert_eq!(r.children(children[0]).len(), 2);
+        assert_eq!(r.tag(children[1]), Some("option"));
     }
 }

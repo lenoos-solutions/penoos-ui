@@ -31,6 +31,7 @@ let node = empty_state(&renderer, props);
 | `description` | `&str` (in `new`) | required | Says why the view is empty and what to do next. |
 | `heading_level` | `HeadingLevel` | `H2` | The heading tag, `H1` to `H6`, so the heading fits the page outline. |
 | `action` | `Slot<R>` | none | Content rendered after the description, usually a button or link. |
+| `icon` | `Slot<R>` (`EmptyStateProps::icon`) | none | A decorative icon rendered above the title. |
 
 ## Variants
 
@@ -48,14 +49,15 @@ The component has no visual variants. Choose the heading level to match the page
 - **Pointer and touch:** the component does not respond to input. The action slot does.
 - **Accessibility:** the root has `role="status"`, so the title and description are announced when the empty state appears. The title is a real heading at the configured level.
 - **Classes:** `penoos-empty-state` on the root, `penoos-empty-title` on the heading, `penoos-empty-description` on the paragraph.
+- **Icon:** the icon slot is rendered above the title in a wrapper with `aria-hidden="true"`, so it adds no announcement.
 
 ## Tests
 
 - `title_and_description_are_announced_in_a_status_region`
 - `heading_level_is_configurable`
 - `action_slot_renders_after_the_description`
+- `icon_slot_renders_first_and_is_hidden_from_assistive_technology`
 
 ## Not yet
 
-- An illustration or icon slot.
 - Automatic announcement when the component is already on screen and its content changes. It is announced when it is inserted.

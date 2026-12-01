@@ -19,9 +19,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use penoos_platform::Pointer;
 use penoos_reactive::Signal;
 use penoos_view::{add_key_listener, add_listener, append_child, Renderer, Shared};
 
+use crate::dialog::close_when_outside;
 use crate::util::{bind_attr, el, html_bool, text_in};
 
 /// A link in a navigation bar or in one of its panels.
@@ -68,19 +70,40 @@ impl NavigationEntry {
     }
 }
 
-/// The props of [`navigation_menu`].
-pub struct NavigationMenuProps {
+/// The props of [`navigation_menu`]. `N` is the backend's node type; it is inferred from
+/// [`navigation_menu`].
+pub struct NavigationMenuProps<N = ()> {
     id: String,
     entries: Vec<NavigationEntry>,
+    hover: bool,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl NavigationMenuProps {
+impl<N: Clone + 'static> NavigationMenuProps<N> {
     /// Props for a navigation bar with `id` and its `entries`, in order.
     pub fn new(id: &str, entries: Vec<NavigationEntry>) -> Self {
         Self {
             id: id.to_owned(),
             entries,
+            hover: false,
+            outside: None,
         }
+    }
+
+    /// Opens a panel when the pointer enters its trigger, and closes it when the pointer leaves
+    /// the entry. A click still opens and closes it too.
+    #[must_use]
+    pub fn hover_open(mut self) -> Self {
+        self.hover = true;
+        self
+    }
+
+    /// Closes the open panel when a press lands outside the bar, or when focus moves outside it,
+    /// through the `pointer` port. Focus is not moved.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
+        self
     }
 }
 
@@ -88,8 +111,13 @@ impl NavigationMenuProps {
 type TopFocus = Rc<RefCell<Vec<Rc<dyn Fn()>>>>;
 
 /// Builds a navigation menu.
-pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps) -> R::Node {
-    let NavigationMenuProps { id, entries } = props;
+pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps<R::Node>) -> R::Node {
+    let NavigationMenuProps {
+        id,
+        entries,
+        hover,
+        outside,
+    } = props;
     let open: Signal<Option<usize>> = Signal::new(None);
     let top: TopFocus = Rc::new(RefCell::new(Vec::new()));
 
@@ -109,7 +137,7 @@ pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps) -
                 append_child(r, &item, &anchor);
             }
             NavigationEntry::Panel { label, links } => {
-                panel_entry(r, &item, &id, index, &label, links, open, &top);
+                panel_entry(r, &item, &id, index, &label, links, open, &top, hover);
             }
         }
         append_child(r, &list, &item);
@@ -127,6 +155,14 @@ pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps) -
             }
         }
     });
+    if let Some(pointer) = outside {
+        close_when_outside(
+            &nav,
+            pointer,
+            move || open.get().is_some(),
+            move || open.set(None),
+        );
+    }
     nav
 }
 
@@ -165,6 +201,7 @@ fn panel_entry<R: Renderer>(
     links: Vec<NavLink>,
     open: Signal<Option<usize>>,
     top: &TopFocus,
+    hover: bool,
 ) {
     let (trigger_id, panel_id) = (
         format!("{id}-trigger-{index}"),
@@ -181,6 +218,24 @@ fn panel_entry<R: Renderer>(
         ],
     );
     text_in(r, &trigger, label);
+    if hover {
+        add_listener(
+            r,
+            &trigger,
+            "pointerenter",
+            Box::new(move || open.set(Some(index))),
+        );
+        add_listener(
+            r,
+            item,
+            "pointerleave",
+            Box::new(move || {
+                if open.get() == Some(index) {
+                    open.set(None);
+                }
+            }),
+        );
+    }
     bind_attr(r, &trigger, "aria-expanded", move || {
         Some(
             if open.get() == Some(index) {
@@ -401,5 +456,78 @@ mod tests {
         let link = m.renderer.borrow().children(row)[0];
         fire(&m, link, "click");
         assert!(attr(&m, panel, "hidden").is_some());
+    }
+
+    fn item_of(m: &Mounted<RecordingRenderer>, index: usize) -> RecordedNode {
+        let r = m.renderer.borrow();
+        r.children(r.children(m.root)[0])[index]
+    }
+
+    fn trigger_of(m: &Mounted<RecordingRenderer>, index: usize) -> RecordedNode {
+        let r = m.renderer.borrow();
+        r.children(item_of(m, index))[0]
+    }
+
+    fn expanded(m: &Mounted<RecordingRenderer>, index: usize) -> Option<String> {
+        m.renderer
+            .borrow()
+            .attr(trigger_of(m, index), "aria-expanded")
+            .map(str::to_owned)
+    }
+
+    fn panel_entries() -> Vec<NavigationEntry> {
+        vec![NavigationEntry::panel(
+            "Products",
+            vec![NavLink::new("Tools", "/tools")],
+        )]
+    }
+
+    #[test]
+    fn hovering_a_panel_opens_it_and_leaving_the_entry_closes_it() {
+        let m = mount(
+            |r| {
+                navigation_menu(
+                    r,
+                    NavigationMenuProps::new("nav", panel_entries()).hover_open(),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        fire(&m, trigger_of(&m, 0), "pointerenter");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("true"));
+        fire(&m, item_of(&m, 0), "pointerleave");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("false"));
+    }
+
+    #[test]
+    fn hovering_does_nothing_unless_hover_open_is_set() {
+        let m = mount(
+            |r| navigation_menu(r, NavigationMenuProps::new("nav", panel_entries())),
+            RecordingRenderer::new(),
+        );
+        fire(&m, trigger_of(&m, 0), "pointerenter");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("false"));
+    }
+
+    #[test]
+    fn a_press_outside_the_bar_closes_the_open_panel() {
+        use penoos_platform::fake::FakePointer;
+
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let m = mount(
+            |r| {
+                navigation_menu(
+                    r,
+                    NavigationMenuProps::new("nav", panel_entries())
+                        .close_on_outside_press(pointer.clone()),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        fire(&m, trigger_of(&m, 0), "click");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("true"));
+        let outside = m.renderer.borrow_mut().create_element("div");
+        pointer.press(0.0, 0.0, outside);
+        assert_eq!(expanded(&m, 0).as_deref(), Some("false"));
     }
 }

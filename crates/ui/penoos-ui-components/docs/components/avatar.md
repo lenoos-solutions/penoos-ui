@@ -28,6 +28,7 @@ let with_initials = avatar(r, AvatarProps::new("Grace Hopper"));
 | `name` | `&str` (argument to `AvatarProps::new`) | required | The person's name. It is the alt text of the picture, the accessible name of the initials, and the source of the initials. |
 | `src` | `&str` (`AvatarProps::src`) | none | The picture's URL. When unset, the avatar shows initials. |
 | `size` | `AvatarSize` (`AvatarProps::size`) | `Md` | The size of the avatar. |
+| `status` | `AvatarStatus` (`AvatarProps::status`) | none | A dot at the corner: `Online`, `Away`, `Busy`, or `Offline`. |
 
 ## Variants
 
@@ -43,9 +44,13 @@ The size sets a class, `penoos-avatar--sm`, `--md`, `--lg`, or `--xl`, which the
 ## Behavior
 
 - **Initials:** the first letter of the first two words, in upper case. "Grace Brewster Hopper" gives "GB". A one-word name gives one letter.
-- **Picture:** an `<img>` with the name as its alt text. It is not focusable.
+- **Picture:** a `span` with `role="img"` named by the person's name. An image picture holds an `img` with empty alt text, so the name is read once. The picture is not focusable.
 - **Keyboard and pointer:** an avatar is not focusable and does not respond to clicks. It has no keyboard behavior of its own.
 - **Accessibility:** an initials avatar is a `role="img"` with the name as its label, so the letters are not read one by one. A picture avatar is read as an image named by the person's name.
+- **Loading:** while a picture loads, the picture has the `penoos-shimmer` class. The class is removed when the picture loads or fails.
+- **Fallback:** when the picture fails to load, the image is replaced by the initials, so a broken image never shows.
+- **Status:** the dot is a `role="img"` labelled with the status, such as "Busy". It is a sibling of the picture, so assistive technology reads it.
+- **Group:** `avatar_group(r, people, max)` lays out up to `max` avatars that overlap. The rest are counted in a "+N" element labelled "N more".
 
 ## Related
 
@@ -60,6 +65,10 @@ Unit (`src/avatar.rs`):
 - `avatar_with_src_is_an_image_with_the_name_as_alt`
 - `initials_use_at_most_two_words_and_one_word_gives_one_letter`
 - `each_size_selects_its_class`
+- `picture_shimmers_until_it_loads`
+- `a_failed_picture_is_replaced_by_initials`
+- `status_dot_is_a_labelled_sibling_of_the_picture`
+- `avatar_group_overlaps_up_to_the_limit_and_counts_the_rest`
 
 Integration (`tests/extended.rs`):
 
@@ -67,7 +76,4 @@ Integration (`tests/extended.rs`):
 
 ## Not yet
 
-- A fallback to initials when the picture fails to load. The image is shown or missing, not replaced.
-- Status dots such as online or away.
-- Avatar groups that overlap several people.
-- A loading state with a shimmer while the picture loads.
+None for this component.

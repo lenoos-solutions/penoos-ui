@@ -31,6 +31,9 @@ advanced.set(true);
 | `open` | `Model<bool>` (argument) | required | The open state. A click writes it, and a write opens or closes the section. |
 | `title` | `&str` (argument) | required | The summary text. It is the control that toggles the section. |
 | `body` | `&Slot<R>` (argument) | empty | The content shown while the section is open. |
+| `open` (read-only) | `Prop<bool>` (`CollapsibleProps::new`) | required | Shows the parent's state without writing it. Clicks do nothing unless `.model(..)` is set. |
+| `disabled` | `Signal<bool>` (`CollapsibleProps::disabled`) | `false` | Reactive. A disabled section ignores clicks. |
+| `preview_lines` | `u32` (`CollapsibleProps::preview_lines`) | none | Shows the body clamped to that many lines until the section is expanded. The toggle becomes a button with `aria-expanded`. |
 
 ## Variants
 
@@ -42,6 +45,9 @@ There are no variants. The section is one `details` element with the class `peno
 - **Pointer and touch:** a click on the summary toggles the section.
 - **State:** the click cancels the browser's own toggle, so the model is the only source of the open state. A `true` model opens the section on first render.
 - **Accessibility:** a native `details` and `summary`. The summary exposes its expanded state, and the browser hides the body while the section is closed.
+- **Read-only:** `CollapsibleProps::new` takes a `Prop<bool>` and no model. The section follows the prop and clicks do nothing, so the parent owns the state.
+- **Disabled:** a disabled section's summary has `disabled` and ignores clicks.
+- **Show more:** with `preview_lines(n)`, the body stays visible, clamped to `n` lines while collapsed, and shows in full when expanded. The toggle is a button with `aria-expanded`, not a `details` element.
 
 ## Related
 
@@ -57,10 +63,10 @@ Unit (`src/collapsible.rs`):
 - `click_on_summary_toggles_the_model`
 - `summary_click_cancels_the_native_toggle`
 - `model_write_opens_and_closes_the_section`
+- `read_only_section_follows_the_prop_and_ignores_clicks`
+- `disabled_section_ignores_clicks_and_exposes_disabled_state`
+- `preview_clamps_the_body_until_the_section_is_expanded`
 
 ## Not yet
 
-- A disabled collapsible.
 - Animated open and close.
-- A "show more" preview of the first lines of the body.
-- A read-only `Prop<bool>` for the open state. The section writes its model, which is what a two-way control needs.

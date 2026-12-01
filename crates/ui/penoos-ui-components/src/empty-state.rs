@@ -5,6 +5,7 @@
 //! | `title` | required | The heading that names the empty view. |
 //! | `description` | required | Says why the view is empty and what to do next. |
 //! | `heading_level` | `H2` | `H1` to `H6`, so the heading fits the page outline. |
+//! | `icon` | none | A slot for a decorative icon, shown above the title. It is hidden from assistive technology. |
 //! | `action` | none | A slot for a button or link, shown after the description. |
 //!
 //! Accessibility: the wrapper has `role="status"`, so assistive technology announces the message
@@ -50,6 +51,7 @@ pub struct EmptyStateProps<R: Renderer> {
     title: String,
     description: String,
     heading: HeadingLevel,
+    icon: Option<Slot<R>>,
     action: Option<Slot<R>>,
 }
 
@@ -60,6 +62,7 @@ impl<R: Renderer> EmptyStateProps<R> {
             title: title.to_owned(),
             description: description.to_owned(),
             heading: HeadingLevel::default(),
+            icon: None,
             action: None,
         }
     }
@@ -68,6 +71,13 @@ impl<R: Renderer> EmptyStateProps<R> {
     #[must_use]
     pub fn heading_level(mut self, heading: HeadingLevel) -> Self {
         self.heading = heading;
+        self
+    }
+
+    /// Sets a decorative icon rendered above the title. It is hidden from assistive technology.
+    #[must_use]
+    pub fn icon(mut self, icon: Slot<R>) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -85,6 +95,7 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
         title,
         description,
         heading,
+        icon,
         action,
     } = props;
     let root = el(
@@ -92,6 +103,17 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
         "div",
         &[("role", "status"), ("class", "penoos-empty-state")],
     );
+    if let Some(icon) = icon {
+        if let Some(node) = icon.render(r) {
+            let wrapper = el(
+                r,
+                "span",
+                &[("class", "penoos-empty-icon"), ("aria-hidden", "true")],
+            );
+            append_child(r, &wrapper, &node);
+            append_child(r, &root, &wrapper);
+        }
+    }
     let title_node = el(r, heading.tag(), &[("class", "penoos-empty-title")]);
     text_in(r, &title_node, &title);
     append_child(r, &root, &title_node);
@@ -111,6 +133,7 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::util::has_class_attr;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
     use penoos_view::{create_text, mount};
 
@@ -164,5 +187,22 @@ mod tests {
         let children = r.children(m.root);
         assert_eq!(children.len(), 3);
         assert_eq!(text(&r, children[2]), "Add item");
+    }
+
+    #[test]
+    fn icon_slot_renders_first_and_is_hidden_from_assistive_technology() {
+        let m = mount(
+            |r| {
+                let props = EmptyStateProps::new("Nothing", "Try again")
+                    .icon(Slot::new(|r| create_text(r, "∅")));
+                empty_state(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let icon = r.children(m.root)[0];
+        assert!(has_class_attr(&r, icon, "penoos-empty-icon"));
+        assert_eq!(r.attr(icon, "aria-hidden"), Some("true"));
+        assert_eq!(r.tag(r.children(m.root)[1]), Some("h2"));
     }
 }

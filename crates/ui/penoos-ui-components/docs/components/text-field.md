@@ -53,6 +53,7 @@ let field = text_field(
 - **Pointer and touch:** clicking the label focuses the input. The input is a normal text control, so the platform's editing and autofill work.
 - **Errors:** the error element is always in the markup, so the live region exists before the first message. Setting an error updates `aria-invalid` and `aria-describedby`.
 - **Accessibility:** the label is bound with `for`. `aria-describedby` lists the help text and the error, in that order, when each is present.
+- `prefix(text)` and `suffix(text)` show decorative text before and after the input, such as a currency symbol or a unit. The input and its label stay the same. Icons are not part of the crate, so pass a text or symbol.
 
 ## Tests
 
@@ -72,5 +73,4 @@ Unit (`src/field.rs`):
 ## Not yet
 
 - Multi-line input (see the textarea component).
-- Input adornments such as prefixes, suffixes, and icons.
 - Built-in validation rules. Validation stays with the caller, which sets `error`.

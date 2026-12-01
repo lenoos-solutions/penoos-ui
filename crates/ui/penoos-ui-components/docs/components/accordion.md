@@ -38,6 +38,7 @@ let faq = accordion_group(r, AccordionMode::Single, open, &["Question one", "Que
 | `open` | `Model<Vec<usize>>` (argument to `accordion_group`) | required | The indexes of the open sections, sorted. A write opens or closes the matching sections. |
 | `titles` | `&[&str]` (argument to `accordion_group`) | required | One summary per section. |
 | `bodies` | `&[Slot<R>]` (argument to `accordion_group`) | required | One body per title, in the same order. |
+| `disabled` | `bool` (argument to `accordion_with_disabled`), `&[bool]` (argument to `accordion_group_with_disabled`) | `false` | A disabled section's summary is disabled and its click does nothing. |
 
 ## Variants
 
@@ -51,6 +52,7 @@ let faq = accordion_group(r, AccordionMode::Single, open, &["Question one", "Que
 - **Pointer and touch:** a click on a summary toggles its section.
 - **State:** the click cancels the browser's own toggle, so the group's model is the only source of the open state. A write to `open` updates the sections in the same frame.
 - **Accessibility:** each section is a `details` element with a `summary`. The browser exposes the expanded state, and it hides the body while the section is closed.
+- **Disabled:** a disabled section's summary has `disabled` and `aria-disabled="true"`, and a click does nothing. Arrow keys still reach it, as the APG pattern allows. A write to `open` still opens or closes it.
 
 ## Related
 
@@ -70,6 +72,7 @@ Unit (`src/accordion.rs`):
 - `arrow_keys_move_focus_between_summaries_and_wrap`
 - `home_and_end_move_focus_to_the_first_and_last_summary`
 - `modified_and_unrelated_keys_leave_focus_alone`
+- `disabled_section_ignores_clicks_and_exposes_disabled_state`
 
 Integration (`tests/catalog2.rs`):
 
@@ -77,6 +80,5 @@ Integration (`tests/catalog2.rs`):
 
 ## Not yet
 
-- Disabled sections.
 - Animated open and close. The browser's `details` element does not animate by default.
 - A controlled single section that takes a `Model<bool>`. Use [collapsible](collapsible.md) for that.

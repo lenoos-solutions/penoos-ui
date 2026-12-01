@@ -6,6 +6,7 @@
 //! | `selection` | required | [`ToggleGroupProps::single`] binds a `Model<String>`, where `""` means nothing is pressed. [`ToggleGroupProps::multiple`] binds a `Model<Vec<String>>`. |
 //! | `label` | none | The group's accessible name (`aria-label`). |
 //! | `disabled` | `false` | Reactive. Disables every item. |
+//! | `aria_labels` | none | One accessible name per item, by position. Use it for icon-only items, whose visible label is a glyph. |
 //!
 //! Each item is a `<button type="button">` with a reactive `aria-pressed`, so Space and Enter
 //! press it without extra code. In single mode, pressing the pressed item releases it. In
@@ -39,6 +40,7 @@ pub struct ToggleGroupProps {
     selection: Selection,
     label: Option<String>,
     disabled: Option<Prop<bool>>,
+    aria_labels: Vec<String>,
 }
 
 impl ToggleGroupProps {
@@ -60,6 +62,7 @@ impl ToggleGroupProps {
             selection,
             label: None,
             disabled: None,
+            aria_labels: Vec::new(),
         }
     }
 
@@ -76,6 +79,15 @@ impl ToggleGroupProps {
         self.disabled = Some(Prop::new(disabled));
         self
     }
+
+    /// Sets the accessible name of each item, by position. The name replaces the visible label
+    /// for assistive technology, so an icon-only item can be named "Bold" while its glyph is "B".
+    /// Items past the end of `names` keep their visible label as the name.
+    #[must_use]
+    pub fn aria_labels(mut self, names: &[&str]) -> Self {
+        self.aria_labels = names.iter().map(|name| (*name).to_owned()).collect();
+        self
+    }
 }
 
 /// Builds a toggle group.
@@ -85,6 +97,7 @@ pub fn toggle_group<R: Renderer>(r: &Shared<R>, props: ToggleGroupProps) -> R::N
         selection,
         label,
         disabled,
+        aria_labels,
     } = props;
 
     let group = el(
@@ -115,6 +128,9 @@ pub fn toggle_group<R: Renderer>(r: &Shared<R>, props: ToggleGroupProps) -> R::N
     for (index, item) in items.into_iter().enumerate() {
         let button = buttons[index].clone();
         text_in(r, &button, &item);
+        if let Some(name) = aria_labels.get(index) {
+            set_attribute(r, &button, "aria-label", name);
+        }
 
         bind_attr(r, &button, "tabindex", move || {
             Some(if stop.get() == index { "0" } else { "-1" }.to_owned())
@@ -202,6 +218,25 @@ mod tests {
             .iter()
             .map(|n| r.attr(*n, "aria-pressed").unwrap().to_owned())
             .collect()
+    }
+
+    #[test]
+    fn item_aria_label_names_an_icon_item_separately_from_its_glyph() {
+        let m = mount(
+            |r| {
+                toggle_group(
+                    r,
+                    ToggleGroupProps::single(&["B", "I"], Model::new(Signal::new(String::new())))
+                        .aria_labels(&["Bold", "Italic"]),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        let r = m.renderer.borrow();
+        let buttons = r.children(m.root).to_vec();
+        assert_eq!(r.attr(buttons[0], "aria-label"), Some("Bold"));
+        assert_eq!(r.text(r.children(buttons[0])[0]), Some("B"));
+        assert_eq!(r.attr(buttons[1], "aria-label"), Some("Italic"));
     }
 
     #[test]

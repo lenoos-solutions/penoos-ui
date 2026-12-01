@@ -37,6 +37,7 @@ toggle_group(
 | `selection` | constructor | required | `ToggleGroupProps::single` binds a `Model<String>`. `ToggleGroupProps::multiple` binds a `Model<Vec<String>>`. |
 | `label` | `&str` | none | The group's accessible name, set as `aria-label`. |
 | `disabled` | `Signal<bool>` | `false` | Reactive. Disables every item. |
+| `aria_labels` | `&[&str]` (`ToggleGroupProps::aria_labels`) | none | One accessible name per item, by position. Use it for icon-only items. |
 
 ## Variants
 
@@ -50,6 +51,7 @@ toggle_group(
 - **Touch:** a tap presses or releases the item.
 - **Disabled:** every item is disabled and ignores presses.
 - **Accessibility:** `role="group"`, named by `label` when set. Each item is a `<button type="button">` with a reactive `aria-pressed`. The pressed state is announced, not conveyed by colour alone.
+- **Icon-only items:** the visible label can be a glyph, such as "B". `aria_labels` names each item for assistive technology, so the item is announced as "Bold". The model still stores the visible label.
 
 ## Tests
 
@@ -61,8 +63,8 @@ In `src/toggle-group.rs`:
 - `multiple_mode_reflects_external_changes`
 - `disabled_group_disables_every_item_and_ignores_presses`
 - `the_group_is_named_and_items_stay_in_the_tab_order`
+- `item_aria_label_names_an_icon_item_separately_from_its_glyph`
 
 ## Not yet
 
-- Icon-only items with an accessible name separate from the visible label.
 - Vertical layout and overflow handling.

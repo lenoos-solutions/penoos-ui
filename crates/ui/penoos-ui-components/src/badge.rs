@@ -5,9 +5,9 @@
 //! | `text` | required | The visible text. Its meaning must not depend on colour. |
 //! | `variant` | `Default` | `Default`, `Accent`, `Danger`. Each has a border, so colour is never the only cue. |
 
-use penoos_view::{add_listener, append_child, Renderer, Shared};
+use penoos_view::{add_listener, append_child, create_text, Prop, Renderer, Shared, Slot};
 
-use crate::util::{classes, el, text_in};
+use crate::util::{bind, classes, el, text_in};
 
 /// The look of a badge.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,12 +33,61 @@ impl BadgeVariant {
 
 /// Builds a badge with `text`.
 pub fn badge<R: Renderer>(r: &Shared<R>, text: &str, variant: BadgeVariant) -> R::Node {
-    let node = el(
+    let node = badge_shell(r, variant);
+    text_in(r, &node, text);
+    node
+}
+
+fn badge_shell<R: Renderer>(r: &Shared<R>, variant: BadgeVariant) -> R::Node {
+    el(
         r,
         "span",
         &[("class", &classes(["penoos-badge", variant.class()]))],
-    );
+    )
+}
+
+/// Builds a badge with a leading icon. The icon is decorative, so it is hidden from assistive
+/// technology and the text carries the meaning.
+pub fn badge_with_icon<R: Renderer>(
+    r: &Shared<R>,
+    icon: &Slot<R>,
+    text: &str,
+    variant: BadgeVariant,
+) -> R::Node {
+    let node = badge_shell(r, variant);
+    if let Some(glyph) = icon.render(r) {
+        let wrapper = el(
+            r,
+            "span",
+            &[("class", "penoos-badge__icon"), ("aria-hidden", "true")],
+        );
+        append_child(r, &wrapper, &glyph);
+        append_child(r, &node, &wrapper);
+    }
     text_in(r, &node, text);
+    node
+}
+
+/// Builds a badge whose text follows `text`. It is a live region (`role="status"`), so a change
+/// to the text is announced.
+pub fn badge_live<R: Renderer>(
+    r: &Shared<R>,
+    text: Prop<String>,
+    variant: BadgeVariant,
+) -> R::Node {
+    let node = el(
+        r,
+        "span",
+        &[
+            ("class", &classes(["penoos-badge", variant.class()])),
+            ("role", "status"),
+        ],
+    );
+    let content = create_text(r, "");
+    append_child(r, &node, &content);
+    bind(r, &content, move |r, content| {
+        penoos_view::set_text(r, content, &text.get());
+    });
     node
 }
 
@@ -81,7 +130,7 @@ pub fn badge_removable<R: Renderer>(
 mod tests {
     use penoos_ssr::render_to_string;
 
-    use super::{badge, badge_count, badge_removable, BadgeVariant};
+    use super::{badge, badge_count, badge_live, badge_removable, badge_with_icon, BadgeVariant};
 
     #[test]
     fn count_shows_the_number_up_to_the_cap() {
@@ -139,5 +188,41 @@ mod tests {
         assert_eq!(m.renderer.borrow().attr(close, "type"), Some("button"));
         RecordingRenderer::fire(&m.renderer, close, "click");
         assert_eq!(removed.get(), 1);
+    }
+
+    #[test]
+    fn leading_icon_is_hidden_from_assistive_technology_and_precedes_the_text() {
+        use penoos_view::{create_text, Slot};
+
+        let icon = Slot::new(|r: &penoos_view::Shared<_>| create_text(r, "✓"));
+        let page = render_to_string(|r| badge_with_icon(r, &icon, "Paid", BadgeVariant::Accent));
+        assert!(
+            page.html.contains(
+                "<span class=\"penoos-badge__icon\" aria-hidden=\"true\">✓</span>Paid</span>"
+            ),
+            "{}",
+            page.html
+        );
+    }
+
+    #[test]
+    fn live_badge_is_a_status_region_that_follows_its_text() {
+        use penoos_reactive::Signal;
+        use penoos_view::testing::RecordingRenderer;
+        use penoos_view::{mount, Mounted, Prop};
+
+        let count = Signal::new("2".to_owned());
+        let m: Mounted<RecordingRenderer> = mount(
+            |r| badge_live(r, Prop::new(count), BadgeVariant::Default),
+            RecordingRenderer::new(),
+        );
+        let text = {
+            let r = m.renderer.borrow();
+            assert_eq!(r.attr(m.root, "role"), Some("status"));
+            r.children(m.root)[0]
+        };
+        assert_eq!(m.renderer.borrow().text(text), Some("2"));
+        count.set("3".to_owned());
+        assert_eq!(m.renderer.borrow().text(text), Some("3"));
     }
 }

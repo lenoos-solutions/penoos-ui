@@ -24,6 +24,8 @@ let new_item = badge(r, "New", BadgeVariant::Accent);
 |------|------|---------|-------------|
 | `text` | `&str` (argument to `badge`) | required | The visible text. Its meaning must not depend on colour. |
 | `variant` | `BadgeVariant` (argument to `badge`) | `Default` | The look of the badge. |
+| `icon` | `&Slot<R>` (argument to `badge_with_icon`) | none | A decorative icon before the text. It is hidden from assistive technology. |
+| `text` (live) | `Prop<String>` (argument to `badge_live`) | required | The text, which can change while the page is open. A change is announced. |
 
 ## Variants
 
@@ -38,7 +40,9 @@ Every variant has the same border, so the shape of the badge does not depend on 
 - **Keyboard:** not focusable, and it has no keyboard behavior.
 - **Pointer and touch:** no response to clicks or taps.
 - **Text:** the text is rendered as plain content. A badge takes no markup, so the caller passes the words that should be read.
-- **Accessibility:** a badge is read as ordinary text in document order. It has no role. If the status matters to the user, put the same information in the text of the surrounding item too.
+- **Accessibility:** a badge is read as ordinary text in document order. It has no role, except a live badge from `badge_live`. If the status matters to the user, put the same information in the text of the surrounding item too.
+- **Icon:** `badge_with_icon` puts the icon before the text. The icon is `aria-hidden`, so the text carries the meaning.
+- **Live status:** `badge_live` is a `role="status"` region. When its text changes, the new text is announced politely.
 
 ## Related
 
@@ -54,6 +58,8 @@ Integration (`tests/components.rs`):
 Unit (`src/badge.rs`):
 
 - `each_variant_marks_the_badge_in_the_markup`
+- `leading_icon_is_hidden_from_assistive_technology_and_precedes_the_text`
+- `live_badge_is_a_status_region_that_follows_its_text`
 
 ## Counts
 
@@ -78,5 +84,4 @@ Unit (`src/badge.rs`):
 
 ## Not yet
 
-- A badge with a leading icon.
-- A live region for badges whose status changes while the page is open.
+None for this component.

@@ -68,6 +68,7 @@ The trigger uses the outline button style. The menu itself has no variants.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Enter and Space:** the browser also sends a click to the trigger for these keys. The component drops that click, so activating an item does not reopen the menu.
 - **Accessibility:** the trigger has `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`. The menu is `role="menu"` and names itself with the trigger. Items are `menuitem`, checkbox items are `menuitemcheckbox` with `aria-checked`, and separators are `role="separator"`. The keyboard moves DOM focus to the active item, and focus returns to the trigger when the menu closes. Disabled items carry `aria-disabled`.
+- `DropdownMenuProps::close_on_outside_press(pointer)`: a press outside closes the menu and returns focus to the trigger. Focus that moves outside closes it without moving focus.
 
 ## Tests
 
@@ -91,7 +92,5 @@ Unit (`src/dropdown-menu.rs`):
 
 ## Not yet
 
-- Moving focus back to the trigger when the menu closes by a click outside it. That needs a document-level listener.
-- Closing on a click outside the menu. It needs a document-level listener.
 - Radio items and nested submenus.
 - Positioning the panel against the viewport edges. Placement is left to CSS.

@@ -39,6 +39,7 @@ let save = button(
 | `loading` | `Signal<bool>` | `false` | Reactive. Sets `aria-busy` and `aria-disabled`, shows a spinner, and ignores clicks. |
 | `aria_label` | `&str` | none | Replaces the label as the accessible name. Use only when the label cannot say what the button does. |
 | `on_click` | `impl FnMut()` | none | Runs on click, which keyboard Enter and Space also produce. |
+| `loading_label` | `&str` (`ButtonProps::loading_label`) | `"Loading"` | The text announced when the button starts loading. Pass a translated string for other languages. |
 
 ## Variants
 
@@ -56,6 +57,8 @@ let save = button(
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Loading:** the button stays focusable and keeps its label. The spinner is hidden from assistive technology, and `aria-busy="true"` announces the busy state. Clicks are dropped while loading.
 - **Accessibility:** the label is the accessible name unless `aria_label` is set. The `type` attribute is always present.
+- **Icon-only:** `icon_button(r, props, &icon)` draws the icon slot in place of the label. The icon is `aria-hidden`. The label of `ButtonProps::new` is the accessible name, unless `aria_label` overrides it.
+- **Loading announcement:** a visually hidden live region (`aria-live="polite"`) announces `loading_label` when loading starts. Its default is "Loading".
 
 ## Tests
 
@@ -67,8 +70,11 @@ Integration (`tests/components.rs`):
 - `a_loading_button_stays_focusable_announces_busy_and_ignores_clicks`
 - `an_explicit_accessible_name_is_set_only_when_given`
 
+Unit (`src/button.rs`):
+
+- `icon_button_hides_the_icon_and_names_the_button_by_its_label`
+- `loading_announcement_uses_the_localized_label_and_defaults_to_english`
+
 ## Not yet
 
-- Icon-only buttons with a built-in icon slot.
 - Split buttons and buttons that open a menu.
-- A localized default for the loading announcement.

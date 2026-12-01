@@ -72,7 +72,7 @@ fn a_button_is_a_real_button_with_its_label_and_classes() {
         page.html,
         "<button class=\"penoos-button penoos-button--outline penoos-button--lg\" type=\"submit\">\
          <span class=\"penoos-spinner penoos-spinner--inline\" aria-hidden=\"true\" \
-         style=\"display:none\"></span>Save</button>"
+         style=\"display:none\"></span><span class=\"penoos-sr-only\" aria-live=\"polite\"><!----></span>Save</button>"
     );
 }
 

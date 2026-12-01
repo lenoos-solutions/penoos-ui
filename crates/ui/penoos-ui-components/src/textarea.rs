@@ -28,6 +28,50 @@ pub struct TextareaProps {
     rows: u32,
     maxlength: Option<usize>,
     disabled: Option<Prop<bool>>,
+    unit: CountUnit,
+    auto_grow: bool,
+}
+
+/// What a length limit and its live count measure. The browser's `maxlength` counts characters
+/// (or UTF-16 code units for the attribute's own check), so only [`CountUnit::Characters`] and
+/// [`CountUnit::Utf16`] also set the native attribute. Words and bytes are counted for display,
+/// and the caller checks the limit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CountUnit {
+    /// Unicode scalar values, which is what a user sees as characters.
+    #[default]
+    Characters,
+    /// Runs of non-whitespace text.
+    Words,
+    /// UTF-8 bytes, the size of the text when it is stored.
+    Bytes,
+    /// UTF-16 code units, the count the browser uses for `maxlength`.
+    Utf16,
+}
+
+impl CountUnit {
+    /// The number of units in `text`.
+    pub fn measure(self, text: &str) -> usize {
+        match self {
+            Self::Characters => text.chars().count(),
+            Self::Words => text.split_whitespace().count(),
+            Self::Bytes => text.len(),
+            Self::Utf16 => text.encode_utf16().count(),
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Characters => "characters",
+            Self::Words => "words",
+            Self::Bytes => "bytes",
+            Self::Utf16 => "code units",
+        }
+    }
+
+    fn native(self) -> bool {
+        matches!(self, Self::Characters | Self::Utf16)
+    }
 }
 
 impl TextareaProps {
@@ -39,8 +83,25 @@ impl TextareaProps {
             value,
             rows: 3,
             maxlength: None,
+            unit: CountUnit::default(),
+            auto_grow: false,
             disabled: None,
         }
+    }
+
+    /// Chooses what the length limit and its count measure. The default is characters.
+    #[must_use]
+    pub fn count_in(mut self, unit: CountUnit) -> Self {
+        self.unit = unit;
+        self
+    }
+
+    /// Grows the textarea with its content, instead of a fixed height the user drags. The
+    /// stylesheet does this with `field-sizing: content`.
+    #[must_use]
+    pub fn auto_grow(mut self, on: bool) -> Self {
+        self.auto_grow = on;
+        self
     }
 
     /// Sets the initial visible row count.
@@ -74,22 +135,25 @@ pub fn textarea<R: Renderer>(r: &Shared<R>, props: TextareaProps) -> R::Node {
         rows,
         maxlength,
         disabled,
+        unit,
+        auto_grow,
     } = props;
     let count_id = format!("{id}-count");
 
     let wrapper = el(r, "div", &[("class", "penoos-field")]);
     let label_node = el(r, "label", &[("for", &id), ("class", "penoos-label")]);
     text_in(r, &label_node, &label);
+    let class = if auto_grow {
+        "penoos-textarea penoos-textarea--grow"
+    } else {
+        "penoos-textarea"
+    };
     let area = el(
         r,
         "textarea",
-        &[
-            ("id", &id),
-            ("rows", &rows.to_string()),
-            ("class", "penoos-textarea"),
-        ],
+        &[("id", &id), ("rows", &rows.to_string()), ("class", class)],
     );
-    if let Some(max) = maxlength {
+    if let Some(max) = maxlength.filter(|_| unit.native()) {
         set_attribute(r, &area, "maxlength", &max.to_string());
     }
     bind_model(r, &area, value);
@@ -113,8 +177,8 @@ pub fn textarea<R: Renderer>(r: &Shared<R>, props: TextareaProps) -> R::Node {
         let text = create_text(r, "");
         append_child(r, &counter, &text);
         bind(r, &text, move |r, node| {
-            let used = value.with(|s| s.chars().count());
-            set_text(r, node, &format!("{used} of {max} characters"));
+            let used = value.with(|s| unit.measure(s));
+            set_text(r, node, &format!("{used} of {max} {}", unit.label()));
         });
         append_child(r, &wrapper, &counter);
     }
@@ -243,5 +307,50 @@ mod tests {
         assert_eq!(m.renderer.borrow().attr(area_of(&m), "disabled"), None);
         disabled.set(true);
         assert_eq!(m.renderer.borrow().attr(area_of(&m), "disabled"), Some(""));
+    }
+
+    #[test]
+    fn each_count_unit_measures_the_same_text_differently() {
+        let text = "héllo 😀";
+        assert_eq!(CountUnit::Characters.measure(text), 7);
+        assert_eq!(CountUnit::Words.measure(text), 2);
+        assert_eq!(CountUnit::Bytes.measure(text), 11);
+        assert_eq!(CountUnit::Utf16.measure(text), 8);
+    }
+
+    #[test]
+    fn a_words_limit_counts_words_and_does_not_set_the_native_attribute() {
+        let text = Signal::new("one two three".to_owned());
+        let m = mount(
+            move |r| {
+                textarea(
+                    r,
+                    TextareaProps::new("bio", "Bio", Model::new(text))
+                        .maxlength(10)
+                        .count_in(CountUnit::Words),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(m.renderer.borrow().attr(area_of(&m), "maxlength"), None);
+        assert_eq!(counter_text(&m), "3 of 10 words");
+    }
+
+    #[test]
+    fn auto_grow_adds_the_growing_class() {
+        let m = mount(
+            |r| {
+                textarea(
+                    r,
+                    TextareaProps::new("bio", "Bio", Model::new(Signal::new(String::new())))
+                        .auto_grow(true),
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(
+            m.renderer.borrow().attr(area_of(&m), "class"),
+            Some("penoos-textarea penoos-textarea--grow")
+        );
     }
 }

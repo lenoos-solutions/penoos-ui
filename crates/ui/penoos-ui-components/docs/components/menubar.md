@@ -55,6 +55,7 @@ None. Top-level items use the ghost button style.
 - **Pointer:** a click on a top-level item toggles its menu and closes any other open menu. A click on an enabled item activates it.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the bar is `role="menubar"`. Each top-level item is `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`, and `aria-controls` names its menu. The current item is the only one in the tab order (roving `tabindex`), and the keys move that stop between items.
+- While a menu is open, pointer entry on another top-level item opens that menu. A press outside the bar, or focus that moves outside it, closes the open menu (`MenubarProps::close_on_outside_press`, through the `pointer` port).
 
 ## Tests
 
@@ -71,5 +72,3 @@ Unit (`src/menubar.rs`):
 
 - Focus on a pointer open of the bar. Only keyboard use moves focus, and a click leaves focus where the browser puts it.
 - Submenus and radio items.
-- Opening a menu on hover while another one is open, as desktop menu bars do.
-- Closing on a click outside the bar. It needs a document-level listener.

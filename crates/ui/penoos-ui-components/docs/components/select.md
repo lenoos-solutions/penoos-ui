@@ -54,6 +54,7 @@ None. The select has one look. Size and width come from the `penoos-select` clas
 - **Accessibility:** a native `<select>` labelled by a `<label for>`. The placeholder is `disabled` and `hidden`, so it is shown but cannot be chosen again. Disabled options are announced as unavailable.
 - **Two-way binding:** a change writes the model. A model write updates the displayed option without moving focus.
 - **Ordering:** options are appended before the model is bound, so the initial value selects the right option.
+- `SelectOption::group(name)` places an option under an `<optgroup>` labelled `name`. Consecutive options with the same group share one group. Ungrouped options stay directly under the select.
 
 ## Tests
 
@@ -67,7 +68,6 @@ In `src/select.rs`:
 
 ## Not yet
 
-- Option groups (`<optgroup>`).
 - Multiple selection. Use [MultiSelect](multi-select.md).
 - Custom-styled dropdown panel (the native picker is used).
 - Form validation messages. Compose with the field component.

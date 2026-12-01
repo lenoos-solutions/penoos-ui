@@ -21,10 +21,12 @@
 
 use std::rc::Rc;
 
+use penoos_platform::Pointer;
 use penoos_reactive::Signal;
 use penoos_view::{add_key_listener, add_listener, append_child, KeyEvent, Renderer, Shared};
 
 use crate::button::{ButtonSize, ButtonVariant};
+use crate::dialog::close_when_outside;
 use crate::dropdown_menu::{menu_panel, MenuEntry, MenuState, Open};
 use crate::util::{bind_attr, classes, el, text_in};
 
@@ -44,19 +46,29 @@ impl MenubarMenu {
     }
 }
 
-/// The props of [`menubar`].
-pub struct MenubarProps {
+/// The props of [`menubar`]. `N` is the backend's node type; it is inferred from [`menubar`].
+pub struct MenubarProps<N = ()> {
     id: String,
     menus: Vec<MenubarMenu>,
+    outside: Option<Rc<dyn Pointer<Target = N>>>,
 }
 
-impl MenubarProps {
+impl<N: Clone + 'static> MenubarProps<N> {
     /// Props for a menu bar with `id` and its `menus`, in order.
     pub fn new(id: &str, menus: Vec<MenubarMenu>) -> Self {
         Self {
             id: id.to_owned(),
             menus,
+            outside: None,
         }
+    }
+
+    /// Closes the open menu when a press lands outside the bar, or when focus moves outside it,
+    /// through the `pointer` port. Focus is not moved.
+    #[must_use]
+    pub fn close_on_outside_press(mut self, pointer: Rc<dyn Pointer<Target = N>>) -> Self {
+        self.outside = Some(pointer);
+        self
     }
 }
 
@@ -66,8 +78,8 @@ fn step(index: usize, delta: isize, len: usize) -> usize {
 }
 
 /// Builds a menu bar.
-pub fn menubar<R: Renderer>(r: &Shared<R>, props: MenubarProps) -> R::Node {
-    let MenubarProps { id, menus } = props;
+pub fn menubar<R: Renderer>(r: &Shared<R>, props: MenubarProps<R::Node>) -> R::Node {
+    let MenubarProps { id, menus, outside } = props;
     // The index of the open menu, and the top-level item that holds the roving tab stop.
     let open_index: Signal<Option<usize>> = Signal::new(None);
     let current: Signal<usize> = Signal::new(0);
@@ -138,6 +150,18 @@ pub fn menubar<R: Renderer>(r: &Shared<R>, props: MenubarProps) -> R::Node {
         });
         let toggle = state.clone();
         add_listener(r, &trigger, "click", Box::new(move || toggle.toggle()));
+        // While one menu is open, moving the pointer onto another trigger opens that one instead.
+        add_listener(
+            r,
+            &trigger,
+            "pointerenter",
+            Box::new(move || {
+                if open_index.get().is_some_and(|open| open != index) {
+                    open_index.set(Some(index));
+                    current.set(index);
+                }
+            }),
+        );
         let (focus_r, focus_trigger) = (Shared::clone(r), trigger.clone());
         state.set_trigger_focus(move || penoos_view::focus(&focus_r, &focus_trigger));
 
@@ -152,6 +176,14 @@ pub fn menubar<R: Renderer>(r: &Shared<R>, props: MenubarProps) -> R::Node {
             navigate(event, index, &menus, open_index, current)
         });
         append_child(r, &bar, &group);
+    }
+    if let Some(pointer) = outside {
+        close_when_outside(
+            &bar,
+            pointer,
+            move || open_index.get().is_some(),
+            move || open_index.set(None),
+        );
     }
     bar
 }
@@ -322,5 +354,58 @@ mod tests {
         let (file_group, file, _) = item(&m, 0);
         RecordingRenderer::fire(&m.renderer, file, "click");
         assert!(!press(&m, file_group, "Tab"));
+    }
+
+    fn trigger_of(m: &Mounted<RecordingRenderer>, index: usize) -> RecordedNode {
+        let r = m.renderer.borrow();
+        r.children(r.children(m.root)[index])[0]
+    }
+
+    fn expanded(m: &Mounted<RecordingRenderer>, index: usize) -> Option<String> {
+        m.renderer
+            .borrow()
+            .attr(trigger_of(m, index), "aria-expanded")
+            .map(str::to_owned)
+    }
+
+    #[test]
+    fn hovering_another_trigger_switches_the_open_menu_and_an_outside_press_closes_it() {
+        use penoos_platform::fake::FakePointer;
+
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = MenubarProps::new(
+            "bar",
+            vec![
+                MenubarMenu::new("File", Vec::new()),
+                MenubarMenu::new("Edit", Vec::new()),
+            ],
+        )
+        .close_on_outside_press(pointer.clone());
+        let m = mount(|r| menubar(r, props), RecordingRenderer::new());
+
+        RecordingRenderer::fire(&m.renderer, trigger_of(&m, 0), "click");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("true"));
+        RecordingRenderer::fire(&m.renderer, trigger_of(&m, 1), "pointerenter");
+        assert_eq!(expanded(&m, 0).as_deref(), Some("false"));
+        assert_eq!(expanded(&m, 1).as_deref(), Some("true"));
+
+        let outside = m.renderer.borrow_mut().create_element("div");
+        pointer.press(0.0, 0.0, outside);
+        assert_eq!(expanded(&m, 1).as_deref(), Some("false"));
+    }
+
+    #[test]
+    fn focus_moving_outside_the_bar_closes_the_open_menu() {
+        use penoos_platform::fake::FakePointer;
+
+        let pointer = Rc::new(FakePointer::<RecordedNode>::new());
+        let props = MenubarProps::new("bar", vec![MenubarMenu::new("File", Vec::new())])
+            .close_on_outside_press(pointer.clone());
+        let m = mount(|r| menubar(r, props), RecordingRenderer::new());
+        RecordingRenderer::fire(&m.renderer, trigger_of(&m, 0), "click");
+        let outside = m.renderer.borrow_mut().create_element("button");
+
+        pointer.focus_moved_to(outside);
+        assert_eq!(expanded(&m, 0).as_deref(), Some("false"));
     }
 }

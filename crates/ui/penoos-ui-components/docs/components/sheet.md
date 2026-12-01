@@ -51,6 +51,7 @@ Both variants share the `penoos-sheet` class, which sets the position, width, an
 - **Pointer and touch:** the component has no backdrop, so a tap outside does not close it. Put a close button in the body.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed sheet has the `hidden` attribute, so it is removed from view and from the accessibility tree.
 - **Classes:** `penoos-sheet` on the root, plus the side class.
+- `SheetProps::close_on_outside_press(pointer)` closes the sheet on a press outside it, and focus that moves outside the open sheet returns to it. It needs an `on_close` handler.
 
 ## Tests
 
@@ -63,6 +64,5 @@ Also see `dialog_and_sheet_follow_open_state` in `tests/extended.rs`.
 
 ## Not yet
 
-- Keeping focus inside when a pointer moves it outside the sheet. That needs a document-level focus listener.
+- A backdrop. It is a visual layer, so it belongs in the stylesheet, and the outside press closes the sheet without it.
 - Resizable sheets and snap points for touch.
-- A backdrop, and closing on an outside click.

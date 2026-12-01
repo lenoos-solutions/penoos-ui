@@ -39,6 +39,7 @@ None.
 - **Pointer:** a click on the trigger toggles the panel. The panel stays where the CSS places it, next to the trigger.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the trigger carries `aria-haspopup="dialog"` and `aria-expanded`. The panel is `role="dialog"`. A closed panel is `hidden`. The panel is not modal, so focus is not trapped.
+- `popover_closing_outside(r, open, trigger, body, pointer)` closes the popover on a press outside it or a focus move outside it, through the `pointer` port.
 
 ## Tests
 
@@ -54,7 +55,6 @@ Integration (`tests/extended.rs`):
 
 ## Not yet
 
-- Closing on a click outside the popover. It needs a document-level listener.
 - Moving focus into the panel when it opens by a click. Only ArrowDown moves focus to the first link.
 - Placement against the trigger with collision handling. Placement is left to CSS.
 - A modal variant with a focus trap.

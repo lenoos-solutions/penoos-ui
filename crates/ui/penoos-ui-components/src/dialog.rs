@@ -132,6 +132,34 @@ pub(crate) fn close_on_outside_press<N: Clone + 'static>(
     let _ = on_cleanup(move || pointer.unlisten(id));
 }
 
+/// Calls `close` when a press, or a focus move, lands outside `node` while `is_open` returns true.
+/// The listeners are removed when the scope ends. Menu bars and navigation menus share it.
+pub(crate) fn close_when_outside<N: Clone + 'static>(
+    node: &N,
+    pointer: Rc<dyn Pointer<Target = N>>,
+    is_open: impl Fn() -> bool + 'static,
+    close: impl Fn() + 'static,
+) {
+    let (is_open, close) = (Rc::new(is_open), Rc::new(close));
+    let (press_box, focus_box) = (node.clone(), node.clone());
+    let (press_pointer, focus_pointer) = (Rc::clone(&pointer), Rc::clone(&pointer));
+    let (press_open, press_close) = (Rc::clone(&is_open), Rc::clone(&close));
+    let press = pointer.listen(Box::new(move |press| {
+        if press_open() && !press_pointer.contains(&press_box, &press.target) {
+            press_close();
+        }
+    }));
+    let focus = pointer.listen_focus(Box::new(move |target| {
+        if is_open() && !focus_pointer.contains(&focus_box, target) {
+            close();
+        }
+    }));
+    let _ = on_cleanup(move || {
+        pointer.unlisten(press);
+        pointer.unlisten(focus);
+    });
+}
+
 /// Runs `close` when focus moves to a node outside `node` while `open` is true. Menus use it, so
 /// that focus leaving an open menu closes it.
 pub(crate) fn close_on_outside_focus<N: Clone + 'static>(

@@ -56,6 +56,8 @@ be resized vertically.
 **Accessibility.** The label is bound with `for`. With a limit, the counter is a polite live region,
 and it is also the textarea's `aria-describedby`. A screen reader reads the count when the field
 gets focus and announces changes without interrupting speech.
+- `count_in(CountUnit)` measures the limit and its count in characters (default), words, bytes, or UTF-16 code units (what the browser uses for `maxlength`). Only characters and UTF-16 units also set the native `maxlength` attribute, so words and bytes are checked by the caller.
+- `auto_grow(true)` grows the textarea with its content (`field-sizing: content`), instead of a height the user drags.
 
 ## Tests
 
@@ -72,7 +74,4 @@ The two-way binding is also covered in `tests/extended.rs` (`textarea_is_labelle
 
 ## Not yet
 
-- Auto-grow to fit the content (the textarea resizes only when the user drags it).
-- Counting words or bytes instead of characters.
-- Counting the length as the browser does for `maxlength` (UTF-16 code units). Characters are
-  counted, so an emoji counts as one character here.
+None for this component.

@@ -100,19 +100,22 @@ mod toolbar;
 mod tooltip;
 mod util;
 
-pub use accordion::{accordion, accordion_group, AccordionMode};
+pub use accordion::{
+    accordion, accordion_group, accordion_group_with_disabled, accordion_with_disabled,
+    AccordionMode,
+};
 pub use alert::{alert, alert_auto_dismiss, alert_dismissible, AlertVariant};
 pub use auto_form::{auto_form, AutoField, AutoFormProps, RADIO_LIMIT};
-pub use avatar::{avatar, AvatarProps, AvatarSize};
-pub use badge::{badge, badge_count, badge_removable, BadgeVariant};
+pub use avatar::{avatar, avatar_group, AvatarProps, AvatarSize, AvatarStatus};
+pub use badge::{badge, badge_count, badge_live, badge_removable, badge_with_icon, BadgeVariant};
 pub use bottom_navigation::bottom_navigation;
 pub use breadcrumb::{breadcrumb, breadcrumb_with_current};
-pub use button::{button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
-pub use card::{card, CardProps};
+pub use button::{button, icon_button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
+pub use card::{card, card_with_slots, CardProps};
 pub use carousel::{carousel, CarouselProps};
 pub use chat_bubble::{chat_bubble, BubbleSide, ChatBubbleProps};
 pub use chips::{chips, ChipsProps};
-pub use collapsible::collapsible;
+pub use collapsible::{collapsible, collapsible_with, CollapsibleProps};
 pub use combobox::{combobox, ComboboxProps};
 pub use command_palette::{command_palette, CommandItem, CommandPaletteProps};
 pub use context_menu::{context_menu, ContextMenuProps};
@@ -126,8 +129,8 @@ pub use empty_state::{empty_state, EmptyStateProps, HeadingLevel};
 pub use field::{text_field, InputKind, TextFieldProps};
 pub use form::form;
 pub use image::{image_blur, ImageProps};
-pub use kbd::kbd;
-pub use label::label;
+pub use kbd::{kbd, kbd_keys, platform_keys};
+pub use label::{control_id, label, label_required};
 pub use marquee::marquee;
 pub use menubar::{menubar, MenubarMenu, MenubarProps};
 pub use multi_select::{multi_select, MultiSelectProps};
@@ -143,13 +146,15 @@ pub use scroll_area::{scroll_area, ScrollAreaProps};
 pub use select::{select, SelectOption, SelectProps};
 pub use separator::{separator, separator_with_label, Orientation};
 pub use sheet::{sheet, SheetProps, SheetSide};
-pub use shimmer::shimmer;
-pub use skeleton::skeleton;
+pub use shimmer::{shimmer, shimmer_group, shimmer_shaped, shimmer_text_lines, ShimmerShape};
+pub use skeleton::{
+    skeleton, skeleton_circle, skeleton_image, skeleton_sweep, skeleton_text_lines,
+};
 pub use slider::{slider, SliderProps};
 pub use spinner::{spinner, spinner_with_timeout};
 pub use stepper::stepper;
 pub use table::{table, TableProps};
-pub use tabs::{tabs, tabs_with_id};
+pub use tabs::{tabs, tabs_with_disabled, tabs_with_id};
 pub use textarea::{textarea, TextareaProps};
 pub use toast::{toast, ToastProps, ToastTone};
 pub use toggle::{checkbox, switch, ToggleProps};

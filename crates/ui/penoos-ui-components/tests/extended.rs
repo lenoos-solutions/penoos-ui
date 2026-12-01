@@ -72,12 +72,15 @@ fn radio_group_marks_the_selected_option_and_click_updates_the_model() {
                         RadioOption {
                             value: "a".into(),
                             label: "Small".into(),
+                            disabled: false,
                         },
                         RadioOption {
                             value: "b".into(),
                             label: "Big".into(),
+                            disabled: false,
                         },
                     ],
+                    disabled: false,
                 },
             )
         },
@@ -134,9 +137,11 @@ fn avatar_uses_initials_without_an_image_and_alt_with_an_image() {
         },
         RecordingRenderer::new(),
     );
-    assert_eq!(image.renderer.borrow().tag(image.root), Some("img"));
+    let picture = image.renderer.borrow().children(image.root)[0];
+    let img = image.renderer.borrow().children(picture)[0];
+    assert_eq!(image.renderer.borrow().tag(img), Some("img"));
     assert_eq!(
-        image.renderer.borrow().attr(image.root, "alt"),
+        image.renderer.borrow().attr(picture, "aria-label"),
         Some("Ada Lovelace")
     );
 }

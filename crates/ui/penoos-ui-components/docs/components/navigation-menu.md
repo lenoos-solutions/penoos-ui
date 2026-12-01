@@ -58,6 +58,7 @@ None. Links use the `penoos-link` class. Panels use the `penoos-navigation-menu`
 - **Pointer:** a click on a trigger toggles its panel. Opening one panel closes the other. A click on a link in a panel closes the panel and lets the browser follow the link.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the bar is a `<nav>` landmark. Each trigger is a `<button>` with `aria-expanded` and `aria-controls`. A closed panel is `hidden`, so its links are not in the accessibility tree.
+- `NavigationMenuProps::hover_open()` opens a panel when the pointer enters its trigger, and closes it when the pointer leaves the entry. Without it, hovering does nothing. `close_on_outside_press(pointer)` closes the open panel on a press or focus move outside the bar.
 
 ## Tests
 
@@ -70,6 +71,4 @@ Unit (`src/navigation-menu.rs`):
 
 ## Not yet
 
-- Hover-to-open, which needs pointer enter and leave events on the panel.
 - Active page highlighting with `aria-current`.
-- Closing on a click outside the bar. It needs a document-level listener.

@@ -11,8 +11,10 @@
 //! | | `open` | required | A `Model<Vec<usize>>`: the open sections, sorted. Reactive both ways. |
 //! | | `titles` | required | One summary per section. |
 //! | | `bodies` | required | One [`Slot`] per title, in the same order. |
+//! | | `disabled` | none | Set with [`accordion_group_with_disabled`]: one flag per section by position. |
 //!
-//! Behavior: a click, or Enter or Space on a summary, toggles that section. A group keeps its
+//! Behavior: a click, or Enter or Space on a summary, toggles that section. A disabled section's
+//! summary is disabled and ignores clicks, but it stays in the arrow-key order. A group keeps its
 //! model in step with the sections, so a write to `open` opens or closes the matching sections.
 //! On a summary in a group, ArrowDown and ArrowUp move focus to the next or previous summary and
 //! wrap at the ends, and Home and End move it to the first or last summary. Each handled key
@@ -41,6 +43,16 @@ pub enum AccordionMode {
 
 /// A single accordion section that keeps its own open state.
 pub fn accordion<R: Renderer>(r: &Shared<R>, title: &str, body: &Slot<R>) -> R::Node {
+    accordion_with_disabled(r, title, body, false)
+}
+
+/// A single accordion section. When `disabled`, its summary is disabled and clicks do nothing.
+pub fn accordion_with_disabled<R: Renderer>(
+    r: &Shared<R>,
+    title: &str,
+    body: &Slot<R>,
+    disabled: bool,
+) -> R::Node {
     let open = Model::new(Signal::new(false));
     section(
         r,
@@ -49,6 +61,7 @@ pub fn accordion<R: Renderer>(r: &Shared<R>, title: &str, body: &Slot<R>) -> R::
         body,
         move || open.get(),
         move |next| open.set(next),
+        move || disabled,
     )
     .0
 }
@@ -62,9 +75,23 @@ pub fn accordion_group<R: Renderer>(
     titles: &[&str],
     bodies: &[Slot<R>],
 ) -> R::Node {
+    accordion_group_with_disabled(r, mode, open, titles, bodies, &[])
+}
+
+/// Like [`accordion_group`], with `disabled` marking sections by position. A section with no
+/// entry, or an entry past the end of `disabled`, is enabled.
+pub fn accordion_group_with_disabled<R: Renderer>(
+    r: &Shared<R>,
+    mode: AccordionMode,
+    open: Model<Vec<usize>>,
+    titles: &[&str],
+    bodies: &[Slot<R>],
+    disabled: &[bool],
+) -> R::Node {
     let root = el(r, "div", &[]);
     let mut summaries = Vec::with_capacity(titles.len());
     for (i, (title, body)) in titles.iter().zip(bodies).enumerate() {
+        let is_disabled = disabled.get(i).copied().unwrap_or(false);
         let (details, summary) = section(
             r,
             "penoos-accordion",
@@ -72,6 +99,7 @@ pub fn accordion_group<R: Renderer>(
             body,
             move || open.with(|sections| sections.contains(&i)),
             move |want| open.set(next_open(mode, &open.get(), i, want)),
+            move || is_disabled,
         );
         append_child(r, &root, &details);
         summaries.push(summary);
@@ -272,5 +300,40 @@ mod tests {
         assert!(is_open(&m, 0));
         assert!(!is_open(&m, 1));
         assert!(is_open(&m, 2));
+    }
+
+    #[test]
+    fn disabled_section_ignores_clicks_and_exposes_disabled_state() {
+        let open = open_model(vec![]);
+        let m = mount(
+            |r| {
+                let bodies: Vec<Slot<R>> = ["A", "B", "C"]
+                    .into_iter()
+                    .map(|text| Slot::new(move |r| create_text(r, text)))
+                    .collect();
+                accordion_group_with_disabled(
+                    r,
+                    AccordionMode::Multiple,
+                    open,
+                    &["One", "Two", "Three"],
+                    &bodies,
+                    &[false, true],
+                )
+            },
+            RecordingRenderer::new(),
+        );
+        assert_eq!(
+            m.renderer.borrow().attr(summary(&m, 1), "disabled"),
+            Some("")
+        );
+        assert_eq!(
+            m.renderer.borrow().attr(summary(&m, 1), "aria-disabled"),
+            Some("true")
+        );
+        assert_eq!(m.renderer.borrow().attr(summary(&m, 0), "disabled"), None);
+        RecordingRenderer::fire(&m.renderer, summary(&m, 1), "click");
+        assert!(open.get().is_empty());
+        RecordingRenderer::fire(&m.renderer, summary(&m, 0), "click");
+        assert_eq!(open.get(), vec![0]);
     }
 }

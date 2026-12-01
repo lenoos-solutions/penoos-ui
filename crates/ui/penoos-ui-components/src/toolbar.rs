@@ -36,7 +36,7 @@ pub fn toolbar<R: Renderer>(r: &Shared<R>, items: &[&str]) -> R::Node {
         append_child(r, &root, &item);
         nodes.push(item);
     }
-    add_roving_keys(r, &Rc::new(nodes), move |next| stop.set(next));
+    add_roving_keys(r, &Rc::new(nodes), move |next| stop.set(next), |_| true);
     root
 }
 

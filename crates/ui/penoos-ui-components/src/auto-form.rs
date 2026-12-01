@@ -363,8 +363,13 @@ fn choice<R: Renderer>(
                 value,
                 options: options
                     .into_iter()
-                    .map(|(value, label)| RadioOption { value, label })
+                    .map(|(value, label)| RadioOption {
+                        value,
+                        label,
+                        disabled: false,
+                    })
                     .collect(),
+                disabled: false,
             },
         );
         append_child(r, &fieldset, &group);

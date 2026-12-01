@@ -34,6 +34,9 @@ None. Shape and colour come from the stylesheet. Build a shape from several skel
 - **Pointer and touch:** no response to clicks or taps.
 - **Animation:** the pulse stops when the user prefers reduced motion.
 - **Accessibility:** `aria-hidden="true"` hides the shape from assistive technology. The loading state should be announced elsewhere, for example by a spinner or a busy region.
+- **Presets:** `skeleton_circle(r, diameter)` is a circle for avatars. `skeleton_image(r, width, height)` has rounded corners for thumbnails.
+- **Sweep:** `skeleton_sweep(r, width, height)` sweeps a highlight across the shape instead of pulsing. It uses the shimmer class, so reduced motion stops it too.
+- **Text lines:** `skeleton_text_lines(r, lines, last_width)` stacks text-height skeletons, and the last one is `last_width`.
 
 ## Matching the layout
 
@@ -52,10 +55,12 @@ Integration (`tests/components.rs`):
 
 - `a_spinner_announces_its_label_and_a_skeleton_stays_silent`
 
-Unit: none. The behavior is covered by the integration test above.
+Unit (`src/skeleton.rs`):
+
+- `circle_is_a_square_of_the_diameter_with_the_circle_class`
+- `text_lines_end_with_a_shorter_line`
+- `sweep_uses_the_shimmer_class_instead_of_the_pulse_alone`
 
 ## Not yet
 
-- Circle and image shape presets.
-- A helper that renders several text lines with a shorter last line.
-- A shimmer sweep as an alternative to the pulse.
+None for this component.
