@@ -36,6 +36,22 @@ fn pdf(bodies: &[Vec<u8>]) -> Vec<u8> {
     out
 }
 
+/// Bytes of a one-page PDF with `content`, a `/MediaBox` given as `media_box` (for example
+/// `"[0 0 20 10]"`) and `/Rotate` `rotate`, with no resources.
+#[allow(dead_code)]
+pub fn one_page_pdf(content: &str, media_box: &str, rotate: i64) -> Vec<u8> {
+    let bodies = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        format!("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox {media_box} >>").into_bytes(),
+        format!(
+            "<< /Type /Page /Parent 2 0 R /Rotate {rotate} /Resources << >> /Contents 4 0 R >>"
+        )
+        .into_bytes(),
+        stream_body("", content.as_bytes()),
+    ];
+    pdf(&bodies)
+}
+
 /// The display list of a one-page PDF whose content is `content`.
 ///
 /// Resources: `/F1` is Helvetica (object 5) and `/Im0` is a 1 x 1 grey image (object 6).

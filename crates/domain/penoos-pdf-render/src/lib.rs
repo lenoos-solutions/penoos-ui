@@ -3,15 +3,17 @@
 //! [`commands`] maps a page's display list to a flat stream of [`DrawCommand`]s in painting order,
 //! with no backend types. [`replay`] runs that stream on a [`Canvas2d`] target, a trait that
 //! mirrors the Canvas 2D calls the stream needs. [`RecordingCanvas`] records those calls for tests.
-//! The web binding is behind the `web` feature on wasm32. The CPU rasterizer is not in this crate
-//! yet.
+//! [`RasterCanvas`] is the native CPU target, and [`render_page`] rasterizes a page with it. Glyph
+//! outlines and images are not drawn yet. The web binding is behind the `web` feature on wasm32.
 
 mod canvas;
 mod command;
+mod raster;
 mod recording;
 #[cfg(all(feature = "web", target_arch = "wasm32"))]
 pub mod web;
 
 pub use canvas::{replay, Canvas2d};
 pub use command::{commands, DrawCommand, ImageRef};
+pub use raster::{render_page, RasterCanvas, RasterImage};
 pub use recording::RecordingCanvas;
