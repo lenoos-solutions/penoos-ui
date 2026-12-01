@@ -49,7 +49,8 @@ pub trait Canvas2d {
     fn set_font(&mut self, size: f64, name: &str);
     /// Fills text at a point (`fillText`).
     fn fill_text(&mut self, text: &str, x: f64, y: f64);
-    /// Draws an image into the unit square of the current transform (`drawImage`).
+    /// Draws an image into the unit square of the current transform (`drawImage`). A stencil
+    /// mask is painted with the current fill style.
     fn draw_image(&mut self, image: ImageRef, width: u32, height: u32);
 }
 
@@ -102,7 +103,11 @@ pub fn replay(commands: &[DrawCommand], target: &mut dyn Canvas2d) {
                 width,
                 height,
                 data,
-            } => target.draw_image(*data, *width, *height),
+                color,
+            } => {
+                target.set_fill_style(*color);
+                target.draw_image(*data, *width, *height);
+            }
         }
     }
 }

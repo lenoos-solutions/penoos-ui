@@ -73,7 +73,23 @@ pub fn one_page_pdf_with_font(content: &str, font: &str, program: Option<&[u8]>)
     pdf(&bodies)
 }
 
+/// Bytes of a one-page PDF, 20 by 20 points, with `content` and an image XObject `/Im1` (object
+/// 5). `image` is the stream dictionary entries and `data` the stream data.
+#[allow(dead_code)]
+pub fn one_page_pdf_with_image(content: &str, image: &str, data: &[u8]) -> Vec<u8> {
+    let bodies = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] >>".to_vec(),
+        b"<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>"
+            .to_vec(),
+        stream_body("", content.as_bytes()),
+        stream_body(image, data),
+    ];
+    pdf(&bodies)
+}
+
 /// The display list of a one-page PDF whose content is `content`.
+#[allow(dead_code)]
 ///
 /// Resources: `/F1` is Helvetica (object 5) and `/Im0` is a 1 x 1 grey image (object 6).
 pub fn display_list_of(content: &str) -> DisplayList {

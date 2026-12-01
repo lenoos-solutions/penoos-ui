@@ -349,7 +349,7 @@ impl<'a> Document<'a> {
         }
     }
 
-    fn filter_names(&self, value: Option<&Object>) -> Result<Vec<Vec<u8>>, PdfError> {
+    pub(crate) fn filter_names(&self, value: Option<&Object>) -> Result<Vec<Vec<u8>>, PdfError> {
         let Some(value) = value else {
             return Ok(Vec::new());
         };
@@ -367,7 +367,10 @@ impl<'a> Document<'a> {
         }
     }
 
-    fn decode_parms(&self, value: Option<&Object>) -> Result<Vec<Option<Dict>>, PdfError> {
+    pub(crate) fn decode_parms(
+        &self,
+        value: Option<&Object>,
+    ) -> Result<Vec<Option<Dict>>, PdfError> {
         let Some(value) = value else {
             return Ok(Vec::new());
         };

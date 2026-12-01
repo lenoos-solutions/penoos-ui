@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: image decoding. Raw samples at 1 to 16 bits, Indexed, Gray, RGB, and CMYK color spaces, stencil masks, soft and explicit masks, and baseline and extended-sequential JPEG (DCTDecode). Progressive JPEG, JPX, JBIG2, CCITT, and LZW are refused with clear errors.
+- `penoos-pdf-render`: images are drawn with nearest-neighbour sampling, honoring the clip. The web binding does not draw images yet.
 - `penoos-pdf-core`: glyph outlines for embedded fonts: TrueType (simple and composite glyphs, cmap formats 0, 4, 6, 12), CFF and Type 1C (Type 2 charstrings), and Type 1 (eexec, charstrings, seac). Malformed programs return errors.
 - `penoos-pdf-render`: text with embedded font outlines is filled as paths. Standard-14 text is not drawn yet.
 - `penoos-pdf-viewer`: `render_visible` rasterizes the visible pages at zoom, a continuous layout with `visible_range` for page virtualization, and `open_streamed` for range-based loading from a `PageSource` (re-parse based; streamed viewers have page geometry only). `open_bytes` makes whole-file viewers renderable.

@@ -8,15 +8,20 @@
 //! an 8-bit coverage mask, shared between saved states.
 //!
 //! Glyphs of embedded font programs are filled as paths, like any other path. Text without an
-//! outline (standard-14 fonts, which have no program here) is a documented no-op in `fill_text`,
-//! and images are a no-op in `draw_image` until the image decoders exist.
+//! outline (standard-14 fonts, which have no program here) is a documented no-op in `fill_text`.
+//! Images are drawn by `draw_image` from the decoded pixels registered with
+//! [`RasterCanvas::set_image`]. They are sampled with the nearest neighbour, not interpolated.
 
+use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::sync::Arc;
 
-use penoos_pdf_core::{display_list, Document, FillRule, Limits, Matrix, PdfError, Point, Rgb};
+use penoos_pdf_core::{
+    decode_source, display_list, DecodedImage, DisplayList, Document, FillRule, Limits, Matrix,
+    PdfError, Point, Rgb, MAX_IMAGE_BYTES,
+};
 
-use crate::{commands, replay, Canvas2d, ImageRef};
+use crate::{commands, replay, Canvas2d, DrawCommand, ImageRef};
 
 /// The largest pixel buffer, in pixels, that a canvas or a rendered page may allocate.
 const MAX_PIXELS: u64 = 64 * 1024 * 1024;
@@ -133,6 +138,8 @@ pub struct RasterCanvas {
     state: State,
     stack: Vec<State>,
     subpaths: Vec<Subpath>,
+    /// Decoded images, by the `ImageRef` of the display-list item they came from.
+    images: HashMap<usize, DecodedImage>,
 }
 
 impl RasterCanvas {
@@ -149,6 +156,7 @@ impl RasterCanvas {
             state: State::new(base),
             stack: Vec::new(),
             subpaths: Vec::new(),
+            images: HashMap::new(),
         })
     }
 
@@ -160,6 +168,11 @@ impl RasterCanvas {
     /// Height in pixels.
     pub fn height(&self) -> u32 {
         self.height
+    }
+
+    /// Registers the decoded pixels of the image item `image`, so that `draw_image` paints them.
+    pub fn set_image(&mut self, image: ImageRef, decoded: DecodedImage) {
+        self.images.insert(image.0, decoded);
     }
 
     /// Paints every pixel opaque `color`.
@@ -418,19 +431,128 @@ impl Canvas2d for RasterCanvas {
     /// from, so this is a no-op.
     fn fill_text(&mut self, _text: &str, _x: f64, _y: f64) {}
 
-    /// Images are not decoded until the image pipeline exists, so this is a no-op.
-    fn draw_image(&mut self, _image: ImageRef, _width: u32, _height: u32) {}
+    /// Draws the image registered for `image` into the unit square of the current transform. A
+    /// stencil mask is filled with the fill colour. An image that was never registered draws
+    /// nothing.
+    fn draw_image(&mut self, image: ImageRef, _width: u32, _height: u32) {
+        let Some(decoded) = self.images.get(&image.0) else {
+            return;
+        };
+        let clip = self.state.clip.clone();
+        paint_image(
+            &mut self.pixels,
+            self.width,
+            self.height,
+            clip.as_deref().map(Vec::as_slice),
+            decoded,
+            self.state.ctm,
+            self.state.fill,
+        );
+    }
+}
+
+/// Source-over paints `image` through the unit square of `ctm`, which maps user space to device
+/// pixels. Each device pixel centre is mapped back into the image and takes its nearest sample,
+/// so the image is not interpolated. Pixels outside the square, or where the clip is zero, are
+/// left alone.
+fn paint_image(
+    pixels: &mut [u8],
+    width: u32,
+    height: u32,
+    clip: Option<&[u8]>,
+    image: &DecodedImage,
+    ctm: Matrix,
+    fill: Rgb,
+) {
+    let det = ctm.a * ctm.d - ctm.b * ctm.c;
+    if !det.is_finite() || det.abs() < 1e-12 {
+        return;
+    }
+    let inverse = Matrix::new(
+        ctm.d / det,
+        -ctm.b / det,
+        -ctm.c / det,
+        ctm.a / det,
+        (ctm.c * ctm.f - ctm.d * ctm.e) / det,
+        (ctm.b * ctm.e - ctm.a * ctm.f) / det,
+    );
+    let corners = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].map(|(x, y)| ctm.apply(x, y));
+    let min_x = corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+    let max_x = corners
+        .iter()
+        .map(|p| p.0)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let min_y = corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let max_y = corners
+        .iter()
+        .map(|p| p.1)
+        .fold(f64::NEG_INFINITY, f64::max);
+    if !(min_x.is_finite() && max_x.is_finite() && min_y.is_finite() && max_y.is_finite()) {
+        return;
+    }
+    let x0 = min_x.floor().clamp(0.0, f64::from(width)) as usize;
+    let x1 = max_x.ceil().clamp(0.0, f64::from(width)) as usize;
+    let y0 = min_y.floor().clamp(0.0, f64::from(height)) as usize;
+    let y1 = max_y.ceil().clamp(0.0, f64::from(height)) as usize;
+
+    let (iw, ih) = (image.width as usize, image.height as usize);
+    let nc = usize::from(image.components);
+    let fill_src = [unit(fill.r), unit(fill.g), unit(fill.b)];
+    if iw == 0 || ih == 0 {
+        return;
+    }
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let (u, v) = inverse.apply(px as f64 + 0.5, py as f64 + 0.5);
+            if !((0.0..1.0).contains(&u) && (0.0..1.0).contains(&v)) {
+                continue;
+            }
+            let col = ((u * iw as f64) as usize).min(iw - 1);
+            let row = (((1.0 - v) * ih as f64) as usize).min(ih - 1);
+            let sample = row * iw + col;
+            let index = py * width as usize + px;
+            let clip_cover = clip.map_or(1.0, |m| f32::from(m[index]) / 255.0);
+            let (src, alpha) = if image.is_mask {
+                let Some(&a) = image.data.get(sample) else {
+                    continue;
+                };
+                (fill_src, f32::from(a) / 255.0)
+            } else {
+                let Some(p) = image.data.get(sample * nc..sample * nc + nc) else {
+                    continue;
+                };
+                let src = [
+                    unit(f64::from(p[0]) / 255.0),
+                    unit(f64::from(p[1]) / 255.0),
+                    unit(f64::from(p[2]) / 255.0),
+                ];
+                let a = if nc == 4 {
+                    f32::from(p[3]) / 255.0
+                } else {
+                    1.0
+                };
+                (src, a)
+            };
+            let a = alpha * clip_cover;
+            if a > 0.0 {
+                blend(&mut pixels[index * 4..index * 4 + 4], src, a);
+            }
+        }
+    }
 }
 
 /// Renders one page of `doc` at `scale` device pixels per PDF point, on a white background.
 ///
 /// The image is the media box, rotated by `/Rotate` (clockwise), and is `round(width * scale)`
-/// by `round(height * scale)` pixels, at least 1 by 1. Glyphs of embedded fonts and paths are
-/// drawn; standard-14 text and images are not yet.
+/// by `round(height * scale)` pixels, at least 1 by 1. Glyphs of embedded fonts, paths and images
+/// are drawn; standard-14 text is not yet. Images are decoded with `penoos_pdf_core::decode_source`.
+/// An image the decoder does not support, such as JPEG 2000 or a malformed one, is left out and the
+/// rest of the page is drawn.
 ///
 /// Fails with `PdfError::Invalid` for a non-positive scale or an empty media box, and with
-/// `PdfError::Limit` when the image would have more than 64M pixels or the display list exceeds
-/// `limits`.
+/// `PdfError::Limit` when the image would have more than 64M pixels, the display list exceeds
+/// `limits`, an image is over `limits.max_image_pixels`, or the page's decoded images exceed
+/// `MAX_IMAGE_BYTES` in total.
 pub fn render_page(
     doc: &Document<'_>,
     page: usize,
@@ -476,8 +598,42 @@ pub fn render_page(
     let draw = commands(&list, limits)?;
     let mut canvas = RasterCanvas::new(width as u32, height as u32, base)?;
     canvas.clear(WHITE);
+    decode_images(doc, &list, &draw, limits, &mut canvas)?;
     replay(&draw, &mut canvas);
     Ok(canvas.into_image())
+}
+
+/// Decodes the image of each `DrawImage` command and registers it with `canvas`.
+fn decode_images(
+    doc: &Document<'_>,
+    list: &DisplayList,
+    draw: &[DrawCommand],
+    limits: &Limits,
+    canvas: &mut RasterCanvas,
+) -> Result<(), PdfError> {
+    let mut total = 0usize;
+    for command in draw {
+        let DrawCommand::DrawImage { data, .. } = command else {
+            continue;
+        };
+        let Some(source) = data.source(list) else {
+            continue;
+        };
+        match decode_source(doc, source, limits) {
+            Ok(image) => {
+                total += image.data.len();
+                if total > MAX_IMAGE_BYTES {
+                    return Err(PdfError::Limit(format!(
+                        "the page's images exceed {MAX_IMAGE_BYTES} decoded bytes"
+                    )));
+                }
+                canvas.set_image(*data, image);
+            }
+            Err(PdfError::Limit(message)) => return Err(PdfError::Limit(message)),
+            Err(PdfError::Invalid(_)) => {}
+        }
+    }
+    Ok(())
 }
 
 /// The pixel count of a `width` x `height` canvas, refused above the limit.

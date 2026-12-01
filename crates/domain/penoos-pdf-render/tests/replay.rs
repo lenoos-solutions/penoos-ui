@@ -62,6 +62,7 @@ fn replays_stroke_style_and_image_with_their_transform() {
             "lineDashOffset(1)",
             "stroke",
             "setTransform(2,0,0,2,10,20)",
+            "fillStyle(rgb(0,0,0))",
             "drawImage(1,1,#1)",
         ])
     );

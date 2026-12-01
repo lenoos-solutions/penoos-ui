@@ -74,7 +74,8 @@ pub enum DrawCommand {
         /// The font's resource name.
         font_name: String,
     },
-    /// Draws an image into the unit square of the current transform.
+    /// Draws an image into the unit square of the current transform. A stencil mask is filled
+    /// with `color`.
     DrawImage {
         /// Width in samples.
         width: u32,
@@ -82,6 +83,8 @@ pub enum DrawCommand {
         height: u32,
         /// The image item in the display list.
         data: ImageRef,
+        /// The fill colour, for a stencil mask.
+        color: Rgb,
     },
 }
 
@@ -150,13 +153,18 @@ pub fn commands(list: &DisplayList, limits: &Limits) -> Result<Vec<DrawCommand>,
                 out.glyphs(glyphs, font, *fill_color)?;
             }
             DisplayItem::Image {
-                width, height, ctm, ..
+                width,
+                height,
+                ctm,
+                fill_color,
+                ..
             } => {
                 out.push(DrawCommand::SetTransform(*ctm))?;
                 out.push(DrawCommand::DrawImage {
                     width: *width,
                     height: *height,
                     data: ImageRef(index),
+                    color: *fill_color,
                 })?;
             }
         }

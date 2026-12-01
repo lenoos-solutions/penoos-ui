@@ -166,6 +166,8 @@ pub enum DisplayItem {
         color_space: Option<String>,
         /// The CTM at the time of painting. The image covers the unit square.
         ctm: Matrix,
+        /// The fill colour in RGB in effect when painted. A stencil mask is painted with it.
+        fill_color: Rgb,
     },
 }
 
@@ -841,6 +843,7 @@ impl<'d, 'a> Builder<'d, 'a> {
                     height: dimension(&stream.dict, "Height", "H"),
                     color_space,
                     ctm: self.gs.ctm,
+                    fill_color: self.gs.fill.rgb,
                 };
                 self.push_item(item)
             }
@@ -867,6 +870,7 @@ impl<'d, 'a> Builder<'d, 'a> {
             height,
             color_space,
             ctm,
+            fill_color: self.gs.fill.rgb,
         })
     }
 
@@ -1363,6 +1367,7 @@ mod tests {
                     height,
                     color_space,
                     ctm,
+                    ..
                 } => Some((data.clone(), *width, *height, color_space.clone(), *ctm)),
                 _ => None,
             })

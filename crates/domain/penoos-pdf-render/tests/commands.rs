@@ -115,6 +115,7 @@ fn stroke_clip_save_restore_and_image_map_with_their_state() {
                 width: 1,
                 height: 1,
                 data: ImageRef(image),
+                color: Rgb::BLACK,
             },
         ]
     );

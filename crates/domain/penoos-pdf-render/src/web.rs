@@ -1,7 +1,8 @@
 //! Canvas 2D binding over `web_sys::CanvasRenderingContext2d`.
 //!
-//! Font families are not mapped yet: text uses `sans-serif` at the glyph size, and `DrawImage`
-//! draws nothing because image samples are not decoded. Calls that the browser rejects (for
+//! Font families are not mapped yet: text uses `sans-serif` at the glyph size. `DrawImage` draws
+//! nothing: decoded samples are only painted by the CPU rasterizer. Putting them on the canvas
+//! needs the `ImageData` and offscreen canvas web-sys features, which are not enabled yet. Calls that the browser rejects (for
 //! example a non-finite transform) are ignored, as the canvas specification does.
 
 use js_sys::{Array, Number};
@@ -124,5 +125,6 @@ impl Canvas2d for WebCanvas {
         let _ = self.ctx.fill_text(text, x, y);
     }
 
+    /// A documented no-op: see the module docs.
     fn draw_image(&mut self, _image: ImageRef, _width: u32, _height: u32) {}
 }

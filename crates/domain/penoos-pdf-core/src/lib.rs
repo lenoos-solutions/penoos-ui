@@ -23,6 +23,8 @@ mod filter;
 mod flate;
 mod font;
 mod graphics;
+mod image;
+mod jpeg;
 mod lexer;
 mod object;
 mod outline;
@@ -39,6 +41,7 @@ pub use display::{
 pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
 pub use graphics::{LineStyle, Matrix, Rgb};
+pub use image::{decode_image, decode_source, DecodedImage, ImageBytes, MAX_IMAGE_BYTES};
 pub use object::{Dict, ObjRef, Object, Stream};
 pub use outline::Outline;
 pub use text::{page_text, Match, PageText, Rect, TextRun};
@@ -65,6 +68,8 @@ pub struct Limits {
     pub max_form_depth: usize,
     /// Maximum depth of the graphics state stack (`q`).
     pub max_gstate_depth: usize,
+    /// Maximum pixels of one image (width times height), checked before its samples are decoded.
+    pub max_image_pixels: usize,
 }
 
 impl Default for Limits {
@@ -79,6 +84,7 @@ impl Default for Limits {
             max_display_items: 1_000_000,
             max_form_depth: 16,
             max_gstate_depth: 256,
+            max_image_pixels: 200_000_000,
         }
     }
 }
