@@ -1,4 +1,4 @@
-use penoos_pdf_core::{FillRule, Matrix, Point, Rgb};
+use penoos_pdf_core::{FillRule, Matrix, PathSegment, Point, Rgb};
 
 use crate::{DrawCommand, ImageRef};
 
@@ -80,6 +80,12 @@ pub fn replay(commands: &[DrawCommand], target: &mut dyn Canvas2d) {
                 target.stroke();
             }
             DrawCommand::ClipPath(rule) => target.clip(*rule),
+            DrawCommand::FillGlyph { segments, color } => {
+                target.set_fill_style(*color);
+                target.begin_path();
+                replay_segments(segments, target);
+                target.fill(FillRule::NonZero);
+            }
             DrawCommand::FillText {
                 text,
                 x,
@@ -97,6 +103,18 @@ pub fn replay(commands: &[DrawCommand], target: &mut dyn Canvas2d) {
                 height,
                 data,
             } => target.draw_image(*data, *width, *height),
+        }
+    }
+}
+
+/// Adds `segments` to the current path.
+fn replay_segments(segments: &[PathSegment], target: &mut dyn Canvas2d) {
+    for segment in segments {
+        match *segment {
+            PathSegment::Move(p) => target.move_to(p),
+            PathSegment::Line(p) => target.line_to(p),
+            PathSegment::Cubic { c1, c2, end } => target.bezier_curve_to(c1, c2, end),
+            PathSegment::Close => target.close_path(),
         }
     }
 }

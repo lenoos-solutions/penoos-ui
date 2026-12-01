@@ -1,6 +1,6 @@
 use penoos_pdf_core::{
-    DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Limits, LineStyle, Matrix, PathSegment,
-    PdfError, Point, Rgb,
+    DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Limits, LineStyle, Matrix, Outline,
+    PathSegment, PdfError, Point, Rgb,
 };
 
 /// A reference to an image item of the display list it came from: the index in
@@ -50,7 +50,16 @@ pub enum DrawCommand {
     Stroke(Rgb, LineStyle),
     /// Intersects the clip region with the current path.
     ClipPath(FillRule),
-    /// Fills one glyph's text with its origin in the current transform.
+    /// Fills one glyph's outline, already in user space, with the current transform. Used for
+    /// glyphs of an embedded font program.
+    FillGlyph {
+        /// The glyph path in user space, with nonzero winding.
+        segments: Vec<PathSegment>,
+        /// Fill colour.
+        color: Rgb,
+    },
+    /// Fills one glyph's text with its origin in the current transform, for glyphs without an
+    /// outline.
     FillText {
         /// The Unicode text of the glyph.
         text: String,
@@ -80,7 +89,8 @@ pub enum DrawCommand {
 ///
 /// Every drawing item starts with `SetTransform` carrying the CTM recorded with it, so the stream
 /// does not depend on the transform left by an earlier item. Paths that neither fill nor stroke,
-/// text in a non-fill render mode, and glyphs without Unicode text produce no commands.
+/// and text in a non-fill render mode, produce no commands. A glyph with an embedded outline is a
+/// `FillGlyph`; a glyph without one is a `FillText`, and only if it has Unicode text.
 ///
 /// Fails with `PdfError::Limit` when the stream would exceed `limits.max_display_items` commands.
 pub fn commands(list: &DisplayList, limits: &Limits) -> Result<Vec<DrawCommand>, PdfError> {
@@ -131,7 +141,9 @@ pub fn commands(list: &DisplayList, limits: &Limits) -> Result<Vec<DrawCommand>,
                 ctm,
                 ..
             } => {
-                if !fills_text(*render_mode) || !glyphs.iter().any(has_text) {
+                if !fills_text(*render_mode)
+                    || !glyphs.iter().any(|g| has_text(g) || g.outline.is_some())
+                {
                     continue;
                 }
                 out.push(DrawCommand::SetTransform(*ctm))?;
@@ -159,6 +171,27 @@ fn fills_text(mode: u8) -> bool {
 
 fn has_text(glyph: &Glyph) -> bool {
     !glyph.unicode.is_empty()
+}
+
+/// The outline of `glyph` in user space: font units scaled to em, then the text rendering matrix.
+fn glyph_path(glyph: &Glyph, outline: &Outline) -> Vec<PathSegment> {
+    let m = glyph.matrix;
+    let scale = 1.0 / outline.units_per_em;
+    let map = |(x, y): Point| m.apply(x * scale, y * scale);
+    outline
+        .segments
+        .iter()
+        .map(|segment| match *segment {
+            PathSegment::Move(p) => PathSegment::Move(map(p)),
+            PathSegment::Line(p) => PathSegment::Line(map(p)),
+            PathSegment::Cubic { c1, c2, end } => PathSegment::Cubic {
+                c1: map(c1),
+                c2: map(c2),
+                end: map(end),
+            },
+            PathSegment::Close => PathSegment::Close,
+        })
+        .collect()
 }
 
 /// The command buffer, with the cap from `Limits`.
@@ -193,15 +226,22 @@ impl Stream {
     }
 
     fn glyphs(&mut self, glyphs: &[Glyph], font: &str, color: Rgb) -> Result<(), PdfError> {
-        for glyph in glyphs.iter().filter(|g| has_text(g)) {
-            self.push(DrawCommand::FillText {
-                text: glyph.unicode.clone(),
-                x: glyph.x,
-                y: glyph.y,
-                font_size: glyph.font_size,
-                color,
-                font_name: font.to_string(),
-            })?;
+        for glyph in glyphs {
+            if let Some(outline) = &glyph.outline {
+                self.push(DrawCommand::FillGlyph {
+                    segments: glyph_path(glyph, outline),
+                    color,
+                })?;
+            } else if has_text(glyph) {
+                self.push(DrawCommand::FillText {
+                    text: glyph.unicode.clone(),
+                    x: glyph.x,
+                    y: glyph.y,
+                    font_size: glyph.font_size,
+                    color,
+                    font_name: font.to_string(),
+                })?;
+            }
         }
         Ok(())
     }

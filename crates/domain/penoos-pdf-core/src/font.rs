@@ -1,22 +1,29 @@
-//! Font resources: glyph widths, encodings and Unicode mapping for simple and composite fonts.
+//! Font resources: glyph widths, encodings, Unicode mapping and glyph outlines for simple and
+//! composite fonts.
 //!
 //! Supported: Type1, TrueType and Type3 simple fonts (one byte per code), and Type0 fonts with
 //! CIDFont descendants (two bytes per code). Widths come from `/Widths` or `/W`. Without them,
 //! the Standard 14 fonts use their AFM widths, and the Courier family is 600 units.
 //!
-//! Limits: glyph programs are never read or drawn, and a Type3 font's glyph procedures are not
-//! run (only its widths are used). A composite font is always read with two-byte codes, so a
-//! non-Identity CMap gives wrong codes and widths. Embedded encodings of a font program are not
-//! read; a simple font without `/Encoding` uses StandardEncoding (WinAnsi for TrueType).
+//! Outlines come from the embedded program (`FontFile`, `FontFile2` or `FontFile3`) of the font
+//! or of its CIDFont descendant, through [`Font::glyph_outline`]. A simple font maps a code to a
+//! glyph by its encoding name (CFF and Type 1) or through a `cmap` table (TrueType). A composite
+//! font maps a CID through `CIDToGIDMap` (TrueType) or the charset (CFF). Standard 14 fonts and
+//! fonts without a program have no outlines. A composite font is always read with two-byte codes,
+//! so a non-Identity CMap gives wrong codes and widths. A simple font without `/Encoding` uses
+//! StandardEncoding (WinAnsi for TrueType), or the program's built-in encoding for Type 1.
 
-mod names;
+pub(crate) mod names;
 mod std14;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::display::resolve;
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, Object};
+use crate::outline::{Outline, Program};
 use crate::Document;
 
 /// Entries kept from one ToUnicode CMap, and the largest `bfrange` expanded.
@@ -36,6 +43,22 @@ pub(crate) struct Font {
     fallback: Vec<String>,
     /// Codes mapped by the ToUnicode CMap, which takes precedence.
     to_unicode: HashMap<u32, String>,
+    /// The embedded font program, when the descriptor has one that parses.
+    program: Option<Program>,
+    /// Simple fonts: the glyph name of each code.
+    glyph_names: Vec<String>,
+    /// Composite fonts: how a CID becomes a glyph index.
+    cid_map: CidMap,
+    /// Outlines by code, computed once per code.
+    outlines: RefCell<HashMap<u32, Option<Arc<Outline>>>>,
+}
+
+/// How a CID of a composite font becomes a glyph index in a TrueType program.
+#[derive(Debug)]
+enum CidMap {
+    Identity,
+    /// Two big-endian bytes per CID.
+    Table(Vec<u8>),
 }
 
 /// A Standard 14 font family: its AFM metrics, or a fixed width, and its built-in encoding.
@@ -105,7 +128,17 @@ impl Font {
             (None, Some(b"TrueType")) => &names::WIN_ANSI,
             (None, _) => &names::STANDARD,
         };
-        let names = encoding_names(doc, dict, default);
+        let program = font_program(doc, dict);
+        let mut names = encoding_names(doc, dict, default);
+        if dict.get("Encoding").is_none() {
+            if let Some(table) = program.as_ref().and_then(|p| p.builtin_encoding()) {
+                for (name, builtin) in names.iter_mut().zip(table) {
+                    if let Some(builtin) = builtin {
+                        *name = builtin.clone();
+                    }
+                }
+            }
+        }
         let missing = missing_width(doc, dict);
         let widths = match dict.get("Widths").and_then(|o| resolve(doc, o)) {
             Some(array) if array.as_array().is_some() => {
@@ -131,7 +164,10 @@ impl Font {
                 None => vec![missing; 256],
             },
         };
-        Font::simple(names_to_unicode(&names), widths, to_unicode(doc, dict))
+        let mut font = Font::simple(names_to_unicode(&names), widths, to_unicode(doc, dict));
+        font.program = program;
+        font.glyph_names = names;
+        font
     }
 
     /// The Standard 14 font `base` with its AFM widths and no ToUnicode map.
@@ -157,6 +193,71 @@ impl Font {
             default_width: 0.0,
             fallback,
             to_unicode,
+            program: None,
+            glyph_names: Vec::new(),
+            cid_map: CidMap::Identity,
+            outlines: RefCell::new(HashMap::new()),
+        }
+    }
+
+    /// The outline of the glyph for `code`, in font units, or `None` when the font has no
+    /// program or the code maps to no glyph. Results are cached per code.
+    pub(crate) fn glyph_outline(&self, code: u32) -> Option<Arc<Outline>> {
+        if let Some(hit) = self.outlines.borrow().get(&code) {
+            return hit.clone();
+        }
+        let program = self.program.as_ref()?;
+        let gid = if self.composite {
+            self.composite_gid(program, code)
+        } else {
+            self.simple_gid(program, code)
+        };
+        let outline = gid
+            .and_then(|gid| program.outline(gid).ok().flatten())
+            .map(Arc::new);
+        self.outlines.borrow_mut().insert(code, outline.clone());
+        outline
+    }
+
+    /// The glyph of a simple font's `code`: the glyph named by the encoding for CFF and Type 1,
+    /// or for TrueType a Unicode `cmap` lookup, then the symbol subtable, then Mac Roman.
+    fn simple_gid(&self, program: &Program, code: u32) -> Option<u32> {
+        let name = self.glyph_names.get(code as usize)?;
+        if !matches!(program, Program::TrueType(_)) {
+            return program.gid_for_name(name);
+        }
+        let mut chars = self.fallback.get(code as usize)?.chars();
+        if let (Some(c), None) = (chars.next(), chars.next()) {
+            if let Some(gid) = program.cmap(3, 1, u32::from(c)) {
+                return Some(gid);
+            }
+        }
+        if program.has_cmap(3, 0) {
+            for candidate in [code, 0xF000 | code, 0xF100 | code, 0xF200 | code] {
+                if let Some(gid) = program.cmap(3, 0, candidate) {
+                    return Some(gid);
+                }
+            }
+        }
+        program.cmap(1, 0, code)
+    }
+
+    /// The glyph of a composite font's CID `code`: `CIDToGIDMap` for TrueType, the charset for
+    /// CFF. Glyph 0 (`.notdef`) counts as missing.
+    fn composite_gid(&self, program: &Program, code: u32) -> Option<u32> {
+        match program {
+            Program::TrueType(_) => {
+                let gid = match &self.cid_map {
+                    CidMap::Identity => code,
+                    CidMap::Table(table) => {
+                        let at = code as usize * 2;
+                        let bytes = table.get(at..at + 2)?;
+                        u32::from(u16::from_be_bytes([bytes[0], bytes[1]]))
+                    }
+                };
+                (gid != 0).then_some(gid)
+            }
+            _ => program.gid_for_cid(code),
         }
     }
 
@@ -204,6 +305,38 @@ impl Font {
     }
 }
 
+/// The embedded font program of a font dictionary: `FontFile`, `FontFile2` or `FontFile3` of its
+/// descriptor. `None` when there is none or it does not parse.
+fn font_program(doc: &Document<'_>, dict: &Dict) -> Option<Program> {
+    let descriptor = dict.get("FontDescriptor").and_then(|o| resolve(doc, o))?;
+    let descriptor = descriptor.as_dict()?;
+    ["FontFile", "FontFile2", "FontFile3"]
+        .iter()
+        .find_map(|key| {
+            let object = descriptor.get(key).and_then(|o| resolve(doc, o))?;
+            let stream = object.as_stream()?;
+            let data = doc.stream_data(stream).ok()?;
+            Program::load(&data).ok()
+        })
+}
+
+/// The CIDToGIDMap of a CIDFont: `Identity` by default, or a stream of two-byte entries.
+fn cid_map(doc: &Document<'_>, cid: Option<&Dict>) -> CidMap {
+    let Some(object) = cid
+        .and_then(|d| d.get("CIDToGIDMap"))
+        .and_then(|o| resolve(doc, o))
+    else {
+        return CidMap::Identity;
+    };
+    match object.as_stream() {
+        Some(stream) => doc
+            .stream_data(stream)
+            .map(CidMap::Table)
+            .unwrap_or(CidMap::Identity),
+        None => CidMap::Identity,
+    }
+}
+
 fn load_composite(doc: &Document<'_>, dict: &Dict) -> Font {
     let descendant = dict
         .get("DescendantFonts")
@@ -227,6 +360,10 @@ fn load_composite(doc: &Document<'_>, dict: &Dict) -> Font {
         default_width,
         fallback: Vec::new(),
         to_unicode: to_unicode(doc, dict),
+        program: cid.and_then(|d| font_program(doc, d)),
+        glyph_names: Vec::new(),
+        cid_map: cid_map(doc, cid),
+        outlines: RefCell::new(HashMap::new()),
     }
 }
 
@@ -547,7 +684,8 @@ fn utf16_string(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::page_pdf;
+    use crate::outline::fixtures::{t1_num, t2_num, truetype, TtGlyph};
+    use crate::test_support::{page_pdf, stream_body};
     use crate::{Limits, ObjRef};
 
     #[test]
@@ -616,5 +754,156 @@ mod tests {
         assert_eq!(font.width(2), 400.0);
         assert_eq!(font.width(9), 700.0);
         assert_eq!(font.width(77), 500.0);
+    }
+
+    /// A one-triangle TrueType font whose `A` is glyph 1.
+    fn triangle_program() -> Vec<u8> {
+        truetype(&[TtGlyph::triangle()], &[(0x41, 1)])
+    }
+
+    /// A glyph of a rising square: moveto (10, 20), then three lines.
+    fn square_charstring() -> Vec<u8> {
+        let mut code: Vec<u8> = [10, 20].iter().flat_map(|&v| t2_num(v)).collect();
+        code.push(21);
+        code.extend([t2_num(100), t2_num(0), vec![5]].concat());
+        code.extend([t2_num(0), t2_num(100), vec![5]].concat());
+        code.push(14);
+        code
+    }
+
+    #[test]
+    fn an_embedded_truetype_program_gives_outlines_by_code() {
+        let pdf = page_pdf(
+            b"",
+            "<< >>",
+            &[
+                b"<< /Type /Font /Subtype /TrueType /BaseFont /Tri /FirstChar 65 /LastChar 66 \
+                   /Widths [700 700] /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>"
+                    .to_vec(),
+                b"<< /Type /FontDescriptor /FontName /Tri /FontFile2 7 0 R >>".to_vec(),
+                stream_body("", &triangle_program()),
+            ],
+        );
+        let doc = Document::open(&pdf, Limits::default()).unwrap();
+        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let font = Font::load(&doc, obj.as_dict().unwrap());
+        let outline = font.glyph_outline(0x41).expect("A has an outline");
+        assert_eq!(outline.units_per_em, 1000.0);
+        assert_eq!(outline.segments.len(), 5);
+        assert!(font.glyph_outline(0x42).is_none(), "B is not in the cmap");
+        assert!(Font::standard("Helvetica").glyph_outline(0x41).is_none());
+    }
+
+    #[test]
+    fn an_embedded_cff_program_maps_the_encoding_name_to_its_glyph() {
+        let program =
+            crate::outline::fixtures::cff(&[vec![14], square_charstring()], &["A"], &[], &[]);
+        let pdf = page_pdf(
+            b"",
+            "<< >>",
+            &[
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Sq /Encoding /WinAnsiEncoding \
+                   /FontDescriptor 6 0 R >>"
+                    .to_vec(),
+                b"<< /Type /FontDescriptor /FontName /Sq /FontFile3 7 0 R >>".to_vec(),
+                stream_body("/Subtype /Type1C", &program),
+            ],
+        );
+        let doc = Document::open(&pdf, Limits::default()).unwrap();
+        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let font = Font::load(&doc, obj.as_dict().unwrap());
+        assert_eq!(font.glyph_outline(0x41).unwrap().segments.len(), 4);
+        assert!(font.glyph_outline(0x42).is_none());
+    }
+
+    #[test]
+    fn a_type1_program_without_an_encoding_uses_standard_names() {
+        // hsbw 0 500, then the same square: its operators and small operands read the same in
+        // both charstring formats.
+        let glyph = [t1_num(0), t1_num(500), vec![13], square_charstring()].concat();
+        let program = crate::outline::fixtures::type1(
+            &[("A", glyph)],
+            &[],
+            true,
+            false,
+            "[0.001 0 0 0.001 0 0]",
+        );
+        let pdf = page_pdf(
+            b"",
+            "<< >>",
+            &[
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Sq /FontDescriptor 6 0 R >>".to_vec(),
+                b"<< /Type /FontDescriptor /FontName /Sq /FontFile 7 0 R >>".to_vec(),
+                stream_body("", &program),
+            ],
+        );
+        let doc = Document::open(&pdf, Limits::default()).unwrap();
+        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let font = Font::load(&doc, obj.as_dict().unwrap());
+        assert!(
+            font.glyph_outline(0x41).is_some(),
+            "StandardEncoding 65 is A"
+        );
+        assert!(font.glyph_outline(0x42).is_none());
+    }
+
+    #[test]
+    fn a_composite_truetype_font_maps_cids_through_cid_to_gid() {
+        let pdf = page_pdf(
+            b"",
+            "<< >>",
+            &[
+                b"<< /Type /Font /Subtype /Type0 /BaseFont /Tri /Encoding /Identity-H \
+                   /DescendantFonts [6 0 R] >>"
+                    .to_vec(),
+                b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Tri /FontDescriptor 7 0 R \
+                   /CIDToGIDMap 9 0 R >>"
+                    .to_vec(),
+                b"<< /Type /FontDescriptor /FontName /Tri /FontFile2 8 0 R >>".to_vec(),
+                stream_body("", &truetype(&[TtGlyph::triangle()], &[])),
+                stream_body("", &[0, 0, 0, 1, 0, 0, 0, 0]),
+            ],
+        );
+        let doc = Document::open(&pdf, Limits::default()).unwrap();
+        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let font = Font::load(&doc, obj.as_dict().unwrap());
+        assert!(font.glyph_outline(1).is_some(), "CID 1 maps to glyph 1");
+        assert!(font.glyph_outline(0).is_none(), "CID 0 maps to .notdef");
+        assert!(font.glyph_outline(2).is_none(), "CID 2 maps to glyph 0");
+        assert!(font.glyph_outline(9).is_none(), "past the end of the map");
+    }
+
+    #[test]
+    fn a_symbol_cmap_serves_codes_when_there_is_no_unicode_subtable() {
+        let mut program = triangle_program();
+        // Turn the cmap's (3, 1) record into (3, 0): the table directory gives the cmap offset.
+        let record = program
+            .windows(4)
+            .position(|w| w == b"cmap")
+            .expect("a cmap table");
+        let offset = u32::from_be_bytes([
+            program[record + 8],
+            program[record + 9],
+            program[record + 10],
+            program[record + 11],
+        ]) as usize;
+        program[offset + 4 + 3] = 0;
+        let pdf = page_pdf(
+            b"",
+            "<< >>",
+            &[
+                b"<< /Type /Font /Subtype /TrueType /BaseFont /Tri /FontDescriptor 6 0 R >>"
+                    .to_vec(),
+                b"<< /Type /FontDescriptor /FontName /Tri /FontFile2 7 0 R >>".to_vec(),
+                stream_body("", &program),
+            ],
+        );
+        let doc = Document::open(&pdf, Limits::default()).unwrap();
+        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let font = Font::load(&doc, obj.as_dict().unwrap());
+        assert!(
+            font.glyph_outline(0x41).is_some(),
+            "code 0x41 through the (3, 0) subtable"
+        );
     }
 }

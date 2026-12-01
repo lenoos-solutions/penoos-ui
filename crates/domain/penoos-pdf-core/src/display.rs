@@ -13,11 +13,13 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::content::{ContentLexer, Item, Operation};
 use crate::font::Font;
 use crate::graphics::{ColorSpace, ColorState, GState, LineStyle, Matrix, Rgb};
 use crate::object::{Dict, ObjRef, Object, Stream};
+use crate::outline::Outline;
 use crate::{Document, Limits, PdfError};
 
 /// A point in user space.
@@ -82,6 +84,9 @@ pub struct Glyph {
     pub width: f64,
     /// Text rendering matrix in user space, excluding the CTM.
     pub matrix: Matrix,
+    /// The glyph outline in font units (divide by `units_per_em` for em units), from the
+    /// embedded font program. `None` for fonts without one.
+    pub outline: Option<Arc<Outline>>,
 }
 
 /// Where an image's samples come from.
@@ -777,6 +782,7 @@ impl<'d, 'a> Builder<'d, 'a> {
                 font_size: trm.c.hypot(trm.d),
                 width: w0 * size * scale * unit,
                 matrix: trm,
+                outline: font.glyph_outline(code),
             });
             self.tm = Matrix::translate(tx, 0.0).then(self.tm);
         }

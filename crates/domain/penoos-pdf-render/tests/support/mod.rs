@@ -52,6 +52,27 @@ pub fn one_page_pdf(content: &str, media_box: &str, rotate: i64) -> Vec<u8> {
     pdf(&bodies)
 }
 
+/// Bytes of a one-page PDF, 100 by 100 points, with `content` and `font` as resource `/F1`. An
+/// embedded `program` is object 7 and its descriptor object 6, so `font` can refer to `6 0 R`.
+#[allow(dead_code)]
+pub fn one_page_pdf_with_font(content: &str, font: &str, program: Option<&[u8]>) -> Vec<u8> {
+    let mut bodies = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>".to_vec(),
+        b"<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"
+            .to_vec(),
+        stream_body("", content.as_bytes()),
+        font.as_bytes().to_vec(),
+    ];
+    if let Some(program) = program {
+        bodies.push(
+            b"<< /Type /FontDescriptor /FontName /Square /Flags 32 /FontFile2 7 0 R >>".to_vec(),
+        );
+        bodies.push(stream_body("", program));
+    }
+    pdf(&bodies)
+}
+
 /// The display list of a one-page PDF whose content is `content`.
 ///
 /// Resources: `/F1` is Helvetica (object 5) and `/Im0` is a 1 x 1 grey image (object 6).

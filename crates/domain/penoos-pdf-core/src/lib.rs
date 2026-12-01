@@ -1,8 +1,8 @@
 //! Dependency-free PDF core subset.
 //!
 //! The first layer protects the process and finds the PDF structures the viewer uses. It parses
-//! only bounded plain objects and text, never executing a PDF action or a font program. Glyph
-//! shapes and pixels are renderer work. This crate interprets page content into a
+//! only bounded plain objects and text, never executing a PDF action. Embedded font programs are
+//! parsed into glyph [`Outline`]s, and pixels are renderer work. This crate interprets page content into a
 //! [`DisplayList`] (paths, clips, text glyphs and images in user space, built once per page), and
 //! extracts positioned text with [`page_text`]. It also gives the renderer links, annotations,
 //! attachments and signature ranges.
@@ -25,6 +25,7 @@ mod font;
 mod graphics;
 mod lexer;
 mod object;
+mod outline;
 mod parse;
 mod text;
 mod xref;
@@ -39,6 +40,7 @@ pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
 pub use graphics::{LineStyle, Matrix, Rgb};
 pub use object::{Dict, ObjRef, Object, Stream};
+pub use outline::Outline;
 pub use text::{page_text, Match, PageText, Rect, TextRun};
 
 /// A PDF parser limit set.

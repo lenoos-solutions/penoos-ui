@@ -4,7 +4,8 @@
 //! with no backend types. [`replay`] runs that stream on a [`Canvas2d`] target, a trait that
 //! mirrors the Canvas 2D calls the stream needs. [`RecordingCanvas`] records those calls for tests.
 //! [`RasterCanvas`] is the native CPU target, and [`render_page`] rasterizes a page with it. Glyph
-//! outlines and images are not drawn yet. The web binding is behind the `web` feature on wasm32.
+//! outlines of embedded fonts are drawn as paths; standard-14 text and images are not yet. The web
+//! binding is behind the `web` feature on wasm32.
 
 mod canvas;
 mod command;

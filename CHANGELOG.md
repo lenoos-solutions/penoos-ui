@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: glyph outlines for embedded fonts: TrueType (simple and composite glyphs, cmap formats 0, 4, 6, 12), CFF and Type 1C (Type 2 charstrings), and Type 1 (eexec, charstrings, seac). Malformed programs return errors.
+- `penoos-pdf-render`: text with embedded font outlines is filled as paths. Standard-14 text is not drawn yet.
 - `penoos-pdf-viewer`: `render_visible` rasterizes the visible pages at zoom, a continuous layout with `visible_range` for page virtualization, and `open_streamed` for range-based loading from a `PageSource` (re-parse based; streamed viewers have page geometry only). `open_bytes` makes whole-file viewers renderable.
 - `penoos-pdf-render`: native CPU rasterizer (`RasterCanvas`, `render_page`) with anti-aliased nonzero and even-odd fills, strokes with joins, caps and dashes, clipping, and rotation. Text and images are not drawn yet.
 - `penoos-pdf-render`: new crate. Maps a display list to draw commands, replays them on a `Canvas2d` trait (with a recording test double), and provides a feature-gated (`web`) binding over `web-sys`. Glyph outlines, image decoding, and a native CPU rasterizer are not yet supported.

@@ -7,8 +7,9 @@
 //! of oriented polygons (segment quads, joins and caps) filled with the non-zero rule. The clip is
 //! an 8-bit coverage mask, shared between saved states.
 //!
-//! Not rasterized yet: glyph outlines (`fill_text`) and images (`draw_image`). Both are no-ops
-//! until the glyph and image decoders exist.
+//! Glyphs of embedded font programs are filled as paths, like any other path. Text without an
+//! outline (standard-14 fonts, which have no program here) is a documented no-op in `fill_text`,
+//! and images are a no-op in `draw_image` until the image decoders exist.
 
 use std::f64::consts::PI;
 use std::sync::Arc;
@@ -409,10 +410,12 @@ impl Canvas2d for RasterCanvas {
         self.state.dash_offset = offset;
     }
 
-    /// Font size and name are recorded by the display list only; glyphs are not drawn yet.
+    /// Font size and name are recorded by the display list only. Glyphs with an outline are drawn
+    /// as `FillGlyph` paths and never reach this call.
     fn set_font(&mut self, _size: f64, _name: &str) {}
 
-    /// Text is not rasterized until glyph outlines exist, so this is a no-op.
+    /// Text without an embedded outline is not rasterized: standard-14 text has no program to draw
+    /// from, so this is a no-op.
     fn fill_text(&mut self, _text: &str, _x: f64, _y: f64) {}
 
     /// Images are not decoded until the image pipeline exists, so this is a no-op.
@@ -422,7 +425,8 @@ impl Canvas2d for RasterCanvas {
 /// Renders one page of `doc` at `scale` device pixels per PDF point, on a white background.
 ///
 /// The image is the media box, rotated by `/Rotate` (clockwise), and is `round(width * scale)`
-/// by `round(height * scale)` pixels, at least 1 by 1. Text and images are not drawn yet.
+/// by `round(height * scale)` pixels, at least 1 by 1. Glyphs of embedded fonts and paths are
+/// drawn; standard-14 text and images are not yet.
 ///
 /// Fails with `PdfError::Invalid` for a non-positive scale or an empty media box, and with
 /// `PdfError::Limit` when the image would have more than 64M pixels or the display list exceeds
