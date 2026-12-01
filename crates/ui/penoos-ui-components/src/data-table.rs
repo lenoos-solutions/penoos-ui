@@ -45,12 +45,14 @@ pub struct Sort {
 }
 
 type Compare<T> = Box<dyn Fn(&T, &T) -> Ordering>;
+type Setter<T> = Box<dyn Fn(&mut T, &str)>;
 
 /// One column: its header, how to render a row's cell, and how to order rows by it.
 pub struct DataColumn<T> {
     header: String,
     cell: Box<dyn Fn(&T) -> String>,
     compare: Option<Compare<T>>,
+    setter: Option<Setter<T>>,
 }
 
 impl<T: 'static> DataColumn<T> {
@@ -60,6 +62,27 @@ impl<T: 'static> DataColumn<T> {
             header: header.to_owned(),
             cell: Box::new(cell),
             compare: None,
+            setter: None,
+        }
+    }
+
+    /// Makes the column editable: `setter` writes the edited text back into the row.
+    #[must_use]
+    pub fn editable(mut self, setter: impl Fn(&mut T, &str) + 'static) -> Self {
+        self.setter = Some(Box::new(setter));
+        self
+    }
+
+    /// Whether the column can be edited.
+    pub(crate) fn is_editable(&self) -> bool {
+        self.setter.is_some()
+    }
+
+    /// Writes `text` into `row` through the column's setter. A column that is not editable
+    /// leaves the row unchanged.
+    pub(crate) fn set_text(&self, row: &mut T, text: &str) {
+        if let Some(setter) = &self.setter {
+            setter(row, text);
         }
     }
 
@@ -161,6 +184,7 @@ pub fn data_table<R: Renderer, T: 'static>(r: &Shared<R>, props: DataTableProps<
             header,
             cell,
             compare,
+            ..
         } = column;
         let th = el(r, "th", &[("scope", "col")]);
         if compare.is_some() {

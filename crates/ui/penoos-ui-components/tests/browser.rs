@@ -367,3 +367,66 @@ fn arrow_keys_move_real_focus_between_grid_cells() {
         Some("-1")
     );
 }
+
+#[wasm_bindgen_test]
+fn enter_in_a_grid_editor_commits_once_and_does_not_reopen_the_editor() {
+    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    struct Note {
+        text: String,
+    }
+    let edits = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&edits);
+    let columns = vec![DataColumn::new("Text", |n: &Note| n.text.clone())
+        .editable(|n: &mut Note, v: &str| n.text = v.to_owned())];
+    let notes = vec![Note {
+        text: "first".to_owned(),
+    }];
+    let m = mount(
+        |r| {
+            let props = DataGridProps::new(columns, notes).on_edit(move |row, col, text| {
+                log.borrow_mut().push((row, col, text.to_owned()));
+            });
+            data_grid(r, props)
+        },
+        WebRenderer::new().unwrap(),
+    );
+    let page = host("light", "ltr");
+    page.append_child(&m.root).unwrap();
+    let cell: HtmlElement = page
+        .query_selector("tbody td")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    cell.focus().unwrap();
+
+    let key = |target: &web_sys::Element, name: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(name);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let event =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        target.dispatch_event(&event).unwrap();
+    };
+    key(&cell, "Enter");
+    let input: web_sys::HtmlInputElement = page
+        .query_selector(".penoos-data-grid__editor")
+        .unwrap()
+        .expect("Enter opens the editor")
+        .dyn_into()
+        .unwrap();
+    input.set_value("changed");
+    key(&input, "Enter");
+
+    assert_eq!(*edits.borrow(), [(0, 0, "changed".to_owned())]);
+    assert!(
+        page.query_selector(".penoos-data-grid__editor")
+            .unwrap()
+            .is_none(),
+        "the Enter that committed the edit must not open a new editor"
+    );
+}

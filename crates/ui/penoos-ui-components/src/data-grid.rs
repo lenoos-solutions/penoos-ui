@@ -16,7 +16,7 @@
 //! Pagination: "Previous page" and "Next page" buttons are disabled at the ends. A status line
 //! reads "Page x of y".
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -55,6 +55,7 @@ pub struct DataGridProps<T, N> {
     resizable: bool,
     pointer: Option<Rc<dyn Pointer<Target = N>>>,
     virtual_rows: Option<VirtualRows>,
+    on_edit: Option<EditHandler>,
     sort: Option<Model<Option<Sort>>>,
     multi: Option<Model<Vec<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
@@ -79,6 +80,7 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
             resizable: false,
             pointer: None,
             virtual_rows: None,
+            on_edit: None,
         }
     }
 
@@ -175,6 +177,14 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
             viewport: viewport_height,
             scroll_top,
         });
+        self
+    }
+
+    /// Runs when an edit is committed with Enter, with the row's position in the rows given to the
+    /// grid, the data column, and the new text. Escape cancels an edit without calling it.
+    #[must_use]
+    pub fn on_edit(mut self, handler: impl FnMut(usize, usize, &str) + 'static) -> Self {
+        self.on_edit = Some(Rc::new(RefCell::new(Box::new(handler))));
         self
     }
 
@@ -352,6 +362,12 @@ fn visible_window(
     start..end.max(start)
 }
 
+/// Called with the row's position in the rows given to the grid, the data column, and the new text.
+type EditHandler = Rc<RefCell<Box<dyn FnMut(usize, usize, &str)>>>;
+
+/// The text node of each rendered cell, row by row. A selection checkbox has none.
+type CellTexts<N> = Vec<Vec<Option<N>>>;
+
 /// Nodes keyed by the row or column position they belong to.
 type Indexed<N> = Vec<(usize, N)>;
 
@@ -421,6 +437,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
         resizable,
         pointer,
         virtual_rows,
+        on_edit,
         sort,
         multi,
         selection,
@@ -436,7 +453,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
     let selectable = selection.is_some();
     let selection = selection.unwrap_or_else(|| Model::new(Signal::new(Vec::new())));
     let columns = Rc::new(columns);
-    let rows = Rc::new(rows);
+    let rows = Rc::new(RefCell::new(rows));
     let cells: Rc<RefCell<Vec<Vec<R::Node>>>> = Rc::default();
     let active = Signal::new((0usize, 0usize));
     let visible: Rc<RefCell<Vec<usize>>> = Rc::default();
@@ -444,6 +461,17 @@ pub fn data_grid<R: Renderer, T: 'static>(
     let sort_headers: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let header_cells: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
     let splitters: Rc<RefCell<Indexed<R::Node>>> = Rc::default();
+    // Bumped to rebuild the rows after an edit. The edit itself is written to `rows` first.
+    let revision = Signal::new(0u64);
+    let editing: Signal<Option<(usize, usize)>> = Signal::new(None);
+    // Set by the editor when it handles a key, so the same key does not also reach the grid.
+    let just_closed = Rc::new(Cell::new(false));
+    // The cell to focus after the next rebuild, set when an edit ends.
+    let restore: Rc<Cell<Option<(usize, usize)>>> = Rc::default();
+    // Per rendered row, the text node of each cell (None for the selection checkbox), and the
+    // rows' positions in `rows`.
+    let texts: Rc<RefCell<CellTexts<R::Node>>> = Rc::default();
+    let rendered_rows: Rc<RefCell<Vec<usize>>> = Rc::default();
     let widths = Signal::new(vec![None::<f64>; columns.len()]);
 
     let root = el(r, "div", &[("class", "penoos-data-grid")]);
@@ -668,14 +696,21 @@ pub fn data_grid<R: Renderer, T: 'static>(
             status_text.clone(),
             Rc::clone(&rendered),
         );
+        let (texts, rendered_rows, restore) = (
+            Rc::clone(&texts),
+            Rc::clone(&rendered_rows),
+            Rc::clone(&restore),
+        );
         let (row_checks, visible, keys_for_rows) = (
             Rc::clone(&row_checks),
             Rc::clone(&visible),
             Rc::clone(&keys),
         );
         effect(move || {
-            let matches = matching_rows(&rows, &columns, &filter.get());
-            let ordered = sorted_positions(&rows, &columns, matches, &keys_for_rows());
+            let _ = revision.get();
+            let rows_now = rows.borrow();
+            let matches = matching_rows(&rows_now, &columns, &filter.get());
+            let ordered = sorted_positions(&rows_now, &columns, matches, &keys_for_rows());
             let window = page_window(ordered.len(), size.get(), page.get());
             if window.page != page.get() {
                 page.set(window.page);
@@ -684,6 +719,8 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 remove_child(&r, &body, &row);
             }
             cells.borrow_mut().clear();
+            texts.borrow_mut().clear();
+            rendered_rows.borrow_mut().clear();
             row_checks.borrow_mut().clear();
             let page_rows: Vec<usize> = ordered[window.range.clone()].to_vec();
             // Selection changes update the checkboxes in place. A rebuild would lose focus.
@@ -724,6 +761,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
                     ],
                 );
                 let mut row_cells = Vec::with_capacity(columns.len() + 1);
+                let mut row_texts: Vec<Option<R::Node>> = Vec::with_capacity(columns.len() + 1);
                 if selectable {
                     let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
                     let check = el(
@@ -746,19 +784,24 @@ pub fn data_grid<R: Renderer, T: 'static>(
                     append_child(&r, &tr, &td);
                     row_checks.borrow_mut().push((index, check));
                     row_cells.push(td);
+                    row_texts.push(None);
                 }
                 for (position, column) in columns.iter().enumerate() {
                     let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
                     if position < frozen {
                         set_class(&r, &td, FROZEN_CLASS, true);
                     }
-                    text_in(&r, &td, &column.cell_text(&rows[index]));
+                    let text = create_text(&r, &column.cell_text(&rows_now[index]));
+                    append_child(&r, &td, &text);
                     append_child(&r, &tr, &td);
                     row_cells.push(td);
+                    row_texts.push(Some(text));
                 }
                 append_child(&r, &body, &tr);
                 rendered.borrow_mut().push(tr);
                 cells.borrow_mut().push(row_cells);
+                texts.borrow_mut().push(row_texts);
+                rendered_rows.borrow_mut().push(index);
             }
             if let Some(geometry) = &virtual_rows {
                 let below = page_rows.len() - shown.end;
@@ -767,10 +810,28 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 rendered.borrow_mut().push(spacer);
             }
             *visible.borrow_mut() = page_rows;
-            if let Some(first) = cells.borrow().first().and_then(|row| row.first()) {
-                set_attribute(&r, first, "tabindex", "0");
+            let restored = restore.take().filter(|(row, col)| {
+                cells
+                    .borrow()
+                    .get(*row)
+                    .and_then(|cells| cells.get(*col))
+                    .is_some()
+            });
+            let target = restored.unwrap_or((0, 0));
+            for (row_index, row) in cells.borrow().iter().enumerate() {
+                for (column_index, cell) in row.iter().enumerate() {
+                    let tab = if (row_index, column_index) == target {
+                        "0"
+                    } else {
+                        "-1"
+                    };
+                    set_attribute(&r, cell, "tabindex", tab);
+                }
             }
-            active.set((0, 0));
+            active.set(target);
+            if restored.is_some() {
+                focus(&r, &cells.borrow()[target.0][target.1]);
+            }
             set_text(
                 &r,
                 &status_text,
@@ -827,7 +888,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
             &next,
             "click",
             Box::new(move || {
-                let matches = matching_rows(&rows, &columns, &filter.get());
+                let matches = matching_rows(&rows.borrow(), &columns, &filter.get());
                 let window = page_window(matches.len(), size.get(), page.get());
                 page.set((window.page + 1).min(window.count - 1));
             }),
@@ -835,11 +896,88 @@ pub fn data_grid<R: Renderer, T: 'static>(
     }
 
     let keyed = Shared::clone(r);
+    let offset = usize::from(selectable);
     add_key_listener(r, &root, move |event: &KeyEvent| {
+        // The key that closed an editor also reaches the grid while bubbling. Skip it once.
+        if just_closed.replace(false) || editing.get().is_some() {
+            return;
+        }
+        let (row, col) = active.get();
+        if event.key == "Enter" {
+            let Some(data_column) = col.checked_sub(offset) else {
+                return;
+            };
+            let Some(column) = columns.get(data_column) else {
+                return;
+            };
+            if !column.is_editable() {
+                return;
+            }
+            let Some(index) = rendered_rows.borrow().get(row).copied() else {
+                return;
+            };
+            let cell_parts = (
+                cells
+                    .borrow()
+                    .get(row)
+                    .and_then(|cells| cells.get(col))
+                    .cloned(),
+                texts
+                    .borrow()
+                    .get(row)
+                    .and_then(|cells| cells.get(col))
+                    .cloned()
+                    .flatten(),
+            );
+            let (Some(td), Some(text)) = cell_parts else {
+                return;
+            };
+            event.prevent_default();
+            let current = column.cell_text(&rows.borrow()[index]);
+            remove_child(&keyed, &td, &text);
+            let input = el(
+                &keyed,
+                "input",
+                &[
+                    ("type", "text"),
+                    ("class", "penoos-data-grid__editor"),
+                    ("aria-label", column.header()),
+                ],
+            );
+            keyed.borrow_mut().write_value(&input, &current);
+            append_child(&keyed, &td, &input);
+            editing.set(Some((row, col)));
+
+            let (rows, columns, on_edit) = (Rc::clone(&rows), Rc::clone(&columns), on_edit.clone());
+            let (restore, closed, editor) = (
+                Rc::clone(&restore),
+                Rc::clone(&just_closed),
+                Shared::clone(&keyed),
+            );
+            let input_node = input.clone();
+            add_key_listener(&keyed, &input, move |key: &KeyEvent| {
+                if key.key != "Enter" && key.key != "Escape" {
+                    return;
+                }
+                key.prevent_default();
+                closed.set(true);
+                if key.key == "Enter" {
+                    let value = editor.borrow().read_value(&input_node);
+                    columns[data_column].set_text(&mut rows.borrow_mut()[index], &value);
+                    if let Some(handler) = &on_edit {
+                        (handler.borrow_mut())(index, data_column, &value);
+                    }
+                }
+                editing.set(None);
+                restore.set(Some((row, col)));
+                revision.set(revision.get() + 1);
+            });
+            focus(&keyed, &input);
+            return;
+        }
         let grid = cells.borrow();
-        let (rows, columns) = (grid.len(), grid.first().map_or(0, Vec::len));
-        let current = active.get();
-        let Some(next) = step(current, &event.key, rows, columns) else {
+        let (row_count, column_count) = (grid.len(), grid.first().map_or(0, Vec::len));
+        let Some(next) = step(active.get(), &event.key, row_count, column_count) else {
             return;
         };
         event.prevent_default();
@@ -1641,5 +1779,94 @@ mod tests {
             .iter()
             .find(|n| r.tag(**n) == Some("tr") && r.children(**n).contains(&cell))
             .expect("the row that holds this cell")
+    }
+
+    struct Note {
+        text: String,
+        pinned: bool,
+    }
+
+    fn note_grid(edits: Rc<RefCell<Vec<(usize, usize, String)>>>) -> Mounted<R> {
+        mount(
+            move |r| {
+                let columns = vec![
+                    DataColumn::new("Text", |n: &Note| n.text.clone())
+                        .editable(|n: &mut Note, v: &str| n.text = v.to_owned()),
+                    DataColumn::new("Pinned", |n: &Note| n.pinned.to_string()),
+                ];
+                let notes = vec![
+                    Note {
+                        text: "first".to_owned(),
+                        pinned: true,
+                    },
+                    Note {
+                        text: "second".to_owned(),
+                        pinned: false,
+                    },
+                ];
+                let props = DataGridProps::new(columns, notes).on_edit(move |row, col, text| {
+                    edits.borrow_mut().push((row, col, text.to_owned()));
+                });
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        )
+    }
+
+    /// The editor input, when one is open.
+    fn editor(m: &Mounted<R>) -> Option<RecordedNode> {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        nodes.into_iter().find(|n| {
+            r.tag(*n) == Some("input") && r.attr(*n, "class") == Some("penoos-data-grid__editor")
+        })
+    }
+
+    fn cell_text(m: &Mounted<R>, row: usize, col: usize) -> String {
+        let cells = body_cells(m);
+        let r = m.renderer.borrow();
+        r.text(r.children(cells[row][col])[0])
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    #[test]
+    fn enter_edits_a_cell_and_enter_commits_it_through_the_setter() {
+        let edits = Rc::new(RefCell::new(Vec::new()));
+        let m = note_grid(Rc::clone(&edits));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Enter");
+        let input = editor(&m).expect("Enter opens an editor on an editable cell");
+        m.renderer.borrow_mut().write_value(&input, "changed");
+        RecordingRenderer::fire_key(&m.renderer, input, "Enter");
+
+        assert_eq!(*edits.borrow(), [(0, 0, "changed".to_owned())]);
+        assert_eq!(cell_text(&m, 0, 0), "changed");
+        assert!(editor(&m).is_none(), "the editor closes after the commit");
+        assert_eq!(
+            m.renderer.borrow().focused(),
+            Some(body_cells(&m)[0][0]),
+            "focus returns to the edited cell"
+        );
+    }
+
+    #[test]
+    fn escape_discards_the_edit_and_does_not_report_it() {
+        let edits = Rc::new(RefCell::new(Vec::new()));
+        let m = note_grid(Rc::clone(&edits));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Enter");
+        let input = editor(&m).expect("an editor is open");
+        m.renderer.borrow_mut().write_value(&input, "discarded");
+        RecordingRenderer::fire_key(&m.renderer, input, "Escape");
+
+        assert!(edits.borrow().is_empty());
+        assert_eq!(cell_text(&m, 0, 0), "first");
+    }
+
+    #[test]
+    fn enter_on_a_column_that_is_not_editable_opens_no_editor() {
+        let m = note_grid(Rc::new(RefCell::new(Vec::new())));
+        RecordingRenderer::fire_key(&m.renderer, m.root, "ArrowRight");
+        RecordingRenderer::fire_key(&m.renderer, m.root, "Enter");
+        assert!(editor(&m).is_none());
     }
 }
