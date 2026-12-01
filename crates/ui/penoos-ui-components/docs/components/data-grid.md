@@ -46,6 +46,7 @@ let grid = data_grid(
 | `id` | `&str`, through `.id()` | `data-grid` | The id prefix of the grid's own controls: the page-size select and the page-number field. Set it when two grids share a page. |
 | `frozen_columns` | `usize`, through `.frozen_columns()` | `0` | Keeps the first this-many data columns in view while the grid scrolls sideways (sticky position). Selection checkboxes are not counted. |
 | `resizable` | none, through `.resizable()` | off | Adds a resize handle to each header. Focus a handle and press ArrowLeft or ArrowRight to narrow or widen its column, by 8px per press, never below 40px. |
+| `virtualized` | `row_height`, `viewport_height` (pixels) and `Signal<f64>` scroll offset, through `.virtualized()` | off | Renders only the rows of the page in view, plus 3 rows of overscan on each side. The grid root becomes a scroll container of `viewport_height`. The host sets the scroll offset from the scroll event. |
 | `pointer` | `Rc<dyn Pointer<Target = Node>>`, through `.pointer()` | none | With `resizable`, a press on a handle and a drag change its column's width. The drag starts from the column's current width and ends at the release. |
 | `sort` | `Model<Option<Sort>>`, through `.sort()` | unsorted | The active sort: a column index and a direction. Sortable columns (those given a comparison in the data table) sort on a header click: ascending first, then descending. |
 | `multi_sort` | `Model<Vec<Sort>>`, through `.multi_sort()` | none | Sorts by several columns. The first key is the primary one. When set, it replaces `sort`. |
@@ -61,6 +62,7 @@ There are no variants. The grid is the same whether or not it is filtered or pag
 - **Filter:** typing in the bound query updates the rows at once. The grid returns to the first page when the query changes.
 - **Sorting:** a sortable header is a button. The header's `aria-sort` shows the direction. The sort is stable, and it applies before paging. Sorting does not change the page.
 - **Multi-column sort:** a click on a sortable header adds its column as the last sort key, then cycles it ascending, descending, and off. Each header's `aria-sort` shows its key's direction, or `none` when it has no key. A "Clear sorts" button empties the keys. Later keys break ties of earlier ones.
+- **Virtualization:** spacer rows hold the height of the rows that are not rendered. The table reports `aria-rowcount` for every row on the page, and each rendered row reports its `aria-rowindex`. Keyboard movement covers the rendered rows only, so an arrow key at the last rendered row does not scroll the grid. Scrolling rebuilds the rendered rows, which moves focus back to the first cell.
 - **Selection:** each row checkbox is a `button` with `role="checkbox"` and `aria-checked`. Select-all selects the rows on the current page, and clears them when they are all selected already. Changing the selection updates the checkboxes in place, so focus stays where it is.
 - **Pagination:** "Previous page" is disabled on the first page and "Next page" is disabled on the last one. A status line reads "Page x of y" and is a polite live region, so the new page is announced.
 - **Frozen columns:** the first columns carry a sticky class, so they stay at the start edge when the grid scrolls sideways.
@@ -99,6 +101,8 @@ Unit (`src/data-grid.rs`):
 - `a_drag_from_a_resize_handle_sets_the_width_until_the_release`
 - `a_press_outside_every_handle_does_not_start_a_resize`
 - `a_drag_cannot_shrink_a_column_below_the_minimum`
+- `visible_window_covers_the_viewport_with_overscan_and_stays_in_range`
+- `a_virtualized_grid_renders_only_the_rows_in_view_and_follows_the_scroll`
 - `select_all_selects_the_page_and_clears_it_when_all_are_selected`
 
 Browser (`tests/browser.rs`):
@@ -108,5 +112,6 @@ Browser (`tests/browser.rs`):
 ## Not yet
 
 - Editing cells. Enter does not start editing, and there is no cell editor.
-- Virtualized rows and infinite loading. Virtualization needs the scroll position and the viewport size, which no port provides yet. All rows on the current page are in the DOM, so a page should stay small.
+- Infinite loading. Rows are added as the user scrolls to the end, which needs a callback when the scroll nears the end of the list.
+- Keyboard movement that scrolls the viewport to a row that is not rendered, and keeping focus when the rendered rows change on scroll.
 - Announcing the number of matching rows after a filter change.

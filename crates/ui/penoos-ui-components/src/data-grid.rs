@@ -54,6 +54,7 @@ pub struct DataGridProps<T, N> {
     frozen: usize,
     resizable: bool,
     pointer: Option<Rc<dyn Pointer<Target = N>>>,
+    virtual_rows: Option<VirtualRows>,
     sort: Option<Model<Option<Sort>>>,
     multi: Option<Model<Vec<Sort>>>,
     selection: Option<Model<Vec<usize>>>,
@@ -77,6 +78,7 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
             frozen: 0,
             resizable: false,
             pointer: None,
+            virtual_rows: None,
         }
     }
 
@@ -153,6 +155,26 @@ impl<T: 'static, N: Clone + 'static> DataGridProps<T, N> {
     #[must_use]
     pub fn resizable(mut self) -> Self {
         self.resizable = true;
+        self
+    }
+
+    /// Renders only the rows of the page that are in view, with `overscan` rows beyond each edge.
+    /// Heights are in pixels: `row_height` for one row and `viewport_height` for the scroll area.
+    /// `scroll_top` holds the scroll position of the grid's scroll container, which the host sets
+    /// from the scroll event. The grid's root becomes the scroll container with that height.
+    /// Scrolling rebuilds the rendered rows, so keyboard focus moves back to the first cell.
+    #[must_use]
+    pub fn virtualized(
+        mut self,
+        row_height: f64,
+        viewport_height: f64,
+        scroll_top: Signal<f64>,
+    ) -> Self {
+        self.virtual_rows = Some(VirtualRows {
+            row_height,
+            viewport: viewport_height,
+            scroll_top,
+        });
         self
     }
 
@@ -298,6 +320,38 @@ fn step(current: (usize, usize), key: &str, rows: usize, columns: usize) -> Opti
     }
 }
 
+/// Rows rendered beyond each edge of the viewport, so a fast scroll does not show blank space.
+const OVERSCAN: usize = 3;
+
+/// Pixel geometry for a virtualized grid, and the scroll offset the host keeps up to date.
+#[derive(Clone)]
+struct VirtualRows {
+    row_height: f64,
+    viewport: f64,
+    scroll_top: Signal<f64>,
+}
+
+/// The rows of a page that fall in the viewport at `scroll_top`, plus `overscan` rows on each side.
+/// The range is always inside `0..total`, and it holds at least one row when `total` is not zero.
+fn visible_window(
+    total: usize,
+    row_height: f64,
+    viewport: f64,
+    scroll_top: f64,
+    overscan: usize,
+) -> Range<usize> {
+    if total == 0 {
+        return 0..0;
+    }
+    let height = row_height.max(1.0);
+    let top = scroll_top.max(0.0);
+    let first = ((top / height).floor() as usize).min(total - 1);
+    let last = ((top + viewport.max(0.0)) / height).ceil() as usize;
+    let start = first.saturating_sub(overscan);
+    let end = (last.max(first + 1) + overscan).min(total);
+    start..end.max(start)
+}
+
 /// Nodes keyed by the row or column position they belong to.
 type Indexed<N> = Vec<(usize, N)>;
 
@@ -366,6 +420,7 @@ pub fn data_grid<R: Renderer, T: 'static>(
         frozen,
         resizable,
         pointer,
+        virtual_rows,
         sort,
         multi,
         selection,
@@ -392,6 +447,15 @@ pub fn data_grid<R: Renderer, T: 'static>(
     let widths = Signal::new(vec![None::<f64>; columns.len()]);
 
     let root = el(r, "div", &[("class", "penoos-data-grid")]);
+    if let Some(geometry) = &virtual_rows {
+        set_style(r, &root, "overflow-y", "auto");
+        set_style(
+            r,
+            &root,
+            "max-block-size",
+            &format!("{}px", geometry.viewport),
+        );
+    }
     let table = el(
         r,
         "table",
@@ -624,8 +688,41 @@ pub fn data_grid<R: Renderer, T: 'static>(
             let page_rows: Vec<usize> = ordered[window.range.clone()].to_vec();
             // Selection changes update the checkboxes in place. A rebuild would lose focus.
             let chosen = untrack(|| selection.get());
-            for &index in &page_rows {
-                let tr = el(&r, "tr", &[("role", "row")]);
+            let shown = match &virtual_rows {
+                Some(geometry) => visible_window(
+                    page_rows.len(),
+                    geometry.row_height,
+                    geometry.viewport,
+                    geometry.scroll_top.get(),
+                    OVERSCAN,
+                ),
+                None => 0..page_rows.len(),
+            };
+            if let Some(geometry) = &virtual_rows {
+                set_attribute(
+                    &r,
+                    &table,
+                    "aria-rowcount",
+                    &(page_rows.len() + 1).to_string(),
+                );
+                let spacer = spacer_row(&r, shown.start, geometry.row_height);
+                append_child(&r, &body, &spacer);
+                rendered.borrow_mut().push(spacer);
+            }
+            for (position, &index) in page_rows
+                .iter()
+                .enumerate()
+                .take(shown.end)
+                .skip(shown.start)
+            {
+                let tr = el(
+                    &r,
+                    "tr",
+                    &[
+                        ("role", "row"),
+                        ("aria-rowindex", &(position + 2).to_string()),
+                    ],
+                );
                 let mut row_cells = Vec::with_capacity(columns.len() + 1);
                 if selectable {
                     let td = el(&r, "td", &[("role", "gridcell"), ("tabindex", "-1")]);
@@ -662,6 +759,12 @@ pub fn data_grid<R: Renderer, T: 'static>(
                 append_child(&r, &body, &tr);
                 rendered.borrow_mut().push(tr);
                 cells.borrow_mut().push(row_cells);
+            }
+            if let Some(geometry) = &virtual_rows {
+                let below = page_rows.len() - shown.end;
+                let spacer = spacer_row(&r, below, geometry.row_height);
+                append_child(&r, &body, &spacer);
+                rendered.borrow_mut().push(spacer);
             }
             *visible.borrow_mut() = page_rows;
             if let Some(first) = cells.borrow().first().and_then(|row| row.first()) {
@@ -755,6 +858,18 @@ pub fn data_grid<R: Renderer, T: 'static>(
     });
 
     root
+}
+
+/// A hidden, empty row that holds the place of `rows` rows that are not rendered.
+fn spacer_row<R: Renderer>(r: &Shared<R>, rows: usize, row_height: f64) -> R::Node {
+    let spacer = el(r, "tr", &[("aria-hidden", "true")]);
+    set_style(
+        r,
+        &spacer,
+        "height",
+        &format!("{}px", rows as f64 * row_height.max(1.0)),
+    );
+    spacer
 }
 
 fn set_disabled<R: Renderer>(r: &Shared<R>, button: &R::Node, disabled: bool) {
@@ -1450,5 +1565,81 @@ mod tests {
                 .style(column_header(&m, "Name"), "inline-size"),
             Some("40px")
         );
+    }
+
+    #[test]
+    fn visible_window_covers_the_viewport_with_overscan_and_stays_in_range() {
+        assert_eq!(visible_window(0, 20.0, 100.0, 0.0, 3), 0..0);
+        assert_eq!(visible_window(100, 20.0, 100.0, 0.0, 0), 0..5);
+        assert_eq!(visible_window(100, 20.0, 100.0, 0.0, 3), 0..8);
+        assert_eq!(visible_window(100, 20.0, 100.0, 200.0, 3), 7..18);
+        assert_eq!(visible_window(4, 20.0, 100.0, 10_000.0, 3), 0..4);
+        assert_eq!(
+            visible_window(100, 20.0, 0.0, 0.0, 0),
+            0..1,
+            "one row is always shown"
+        );
+        assert_eq!(
+            visible_window(100, 20.0, 100.0, -50.0, 0),
+            0..5,
+            "a negative offset is the top"
+        );
+    }
+
+    fn rendered_rows(m: &Mounted<R>) -> Vec<RecordedNode> {
+        body_cells(m)
+            .into_iter()
+            .filter(|row| !row.is_empty())
+            .map(|row| row[0])
+            .collect()
+    }
+
+    #[test]
+    fn a_virtualized_grid_renders_only_the_rows_in_view_and_follows_the_scroll() {
+        let scroll = Signal::new(0.0);
+        let m = mount(
+            |r| {
+                let props = DataGridProps::new(columns(), people(100))
+                    .page_size(100)
+                    .virtualized(20.0, 100.0, scroll);
+                data_grid(r, props)
+            },
+            RecordingRenderer::new(),
+        );
+        let table = m.renderer.borrow().children(m.root)[0];
+        assert_eq!(
+            m.renderer.borrow().attr(table, "aria-rowcount"),
+            Some("101"),
+            "the table reports every row, not only the rendered ones"
+        );
+        assert_eq!(rendered_rows(&m).len(), 8);
+        let first = rendered_rows(&m)[0];
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(first_row_of(&m, first), "aria-rowindex"),
+            Some("2")
+        );
+
+        scroll.set(1000.0);
+        assert_eq!(rendered_rows(&m).len(), 11);
+        let first = rendered_rows(&m)[0];
+        assert_eq!(
+            m.renderer
+                .borrow()
+                .attr(first_row_of(&m, first), "aria-rowindex"),
+            Some("49"),
+            "row 47 of the page is the first one rendered after the scroll"
+        );
+    }
+
+    /// The `tr` that holds the cell `cell`.
+    fn first_row_of(m: &Mounted<R>, cell: RecordedNode) -> RecordedNode {
+        let nodes = descendants(m, m.root);
+        let r = m.renderer.borrow();
+        *nodes
+            .iter()
+            .find(|n| r.tag(**n) == Some("tr") && r.children(**n).contains(&cell))
+            .expect("the row that holds this cell")
     }
 }
