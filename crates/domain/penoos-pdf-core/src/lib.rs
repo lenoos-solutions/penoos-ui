@@ -17,6 +17,7 @@
 use std::fmt;
 
 mod content;
+mod crypto;
 mod display;
 mod document;
 mod filter;
@@ -29,6 +30,7 @@ mod lexer;
 mod object;
 mod outline;
 mod parse;
+mod security;
 mod text;
 mod xref;
 
@@ -96,6 +98,9 @@ pub enum PdfError {
     Invalid(String),
     /// One of `Limits` was exceeded.
     Limit(String),
+    /// The file is encrypted, and neither the empty password nor the supplied one opens it. Ask the
+    /// user for a password and call [`Document::open_with_password`].
+    PasswordRequired,
 }
 
 impl fmt::Display for PdfError {
@@ -103,6 +108,7 @@ impl fmt::Display for PdfError {
         match self {
             Self::Invalid(m) => write!(f, "invalid PDF: {m}"),
             Self::Limit(m) => write!(f, "PDF resource limit: {m}"),
+            Self::PasswordRequired => write!(f, "PDF is encrypted and needs a password"),
         }
     }
 }
@@ -206,6 +212,14 @@ impl PdfDocument {
             return Err(PdfError::Invalid(
                 "file is shorter than a PDF header".to_owned(),
             ));
+        }
+        // This path reads raw bytes and cannot decrypt, so an encrypted file must fail here rather
+        // than yield an empty or wrong text layer.
+        if matches!(
+            Document::open(bytes, limits),
+            Err(PdfError::PasswordRequired)
+        ) {
+            return Err(PdfError::PasswordRequired);
         }
         let prefix = &bytes[..bytes.len().min(1024)];
         let text = std::str::from_utf8(prefix).unwrap_or("");

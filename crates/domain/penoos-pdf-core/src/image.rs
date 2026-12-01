@@ -166,9 +166,6 @@ fn run_filters<'a>(
     dict: &Dict,
     limits: &Limits,
 ) -> Result<Source<'a>, PdfError> {
-    if doc.is_encrypted() {
-        return Err(invalid("encrypted documents are not supported"));
-    }
     let names = doc.filter_names(entry(dict, "Filter", "F"))?;
     if names.len() > MAX_FILTERS {
         return Err(PdfError::Limit("too many stream filters".to_owned()));
@@ -177,6 +174,9 @@ fn run_filters<'a>(
     let mut current: Option<Vec<u8>> = None;
     let mut jpeg_out = None;
     for (i, name) in names.iter().enumerate() {
+        if name.as_slice() == b"Crypt" {
+            continue;
+        }
         let parm = parms.get(i).and_then(Option::as_ref);
         let source: &[u8] = current.as_deref().unwrap_or(input);
         match name.as_slice() {

@@ -61,6 +61,11 @@ impl Dict {
         self.entries.iter().map(|(k, v)| (k.as_slice(), v))
     }
 
+    /// Values in file order, for rewriting in place.
+    pub(crate) fn values_mut(&mut self) -> impl Iterator<Item = &mut Object> {
+        self.entries.iter_mut().map(|(_, v)| v)
+    }
+
     /// Whether `key` is a name equal to `value`, such as `/Type /Page`.
     pub fn name_is(&self, key: &str, value: &str) -> bool {
         self.get(key).and_then(Object::as_name) == Some(value.as_bytes())

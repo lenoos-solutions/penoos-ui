@@ -630,7 +630,7 @@ fn decode_images(
                 canvas.set_image(*data, image);
             }
             Err(PdfError::Limit(message)) => return Err(PdfError::Limit(message)),
-            Err(PdfError::Invalid(_)) => {}
+            Err(PdfError::Invalid(_) | PdfError::PasswordRequired) => {}
         }
     }
     Ok(())

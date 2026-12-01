@@ -7,8 +7,8 @@
 //! `PdfError` instead of recursing or allocating without bound.
 //!
 //! Generation numbers are not checked: the newest definition of an object number wins.
-//! Encrypted files open, and `is_encrypted` reports them, but decryption is not implemented, so
-//! `stream_data` refuses them.
+//! Encrypted files are decrypted with the standard security handler (see [`crate::security`]).
+//! [`Document::open`] tries the empty password. [`Document::open_with_password`] tries a given one.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -18,6 +18,7 @@ use crate::filter;
 use crate::lexer::is_ws;
 use crate::object::{Dict, ObjRef, Object, Stream};
 use crate::parse;
+use crate::security::{Method, SecurityHandler};
 use crate::xref::Entry;
 use crate::{Limits, PdfError};
 
@@ -66,6 +67,10 @@ pub struct Document<'a> {
     stream_bytes: Cell<usize>,
     pub(crate) scan: OnceCell<HashMap<u32, usize>>,
     repaired: bool,
+    /// The standard security handler, once a password has opened the file.
+    security: Option<SecurityHandler>,
+    /// Object number of the `/Encrypt` dictionary, which is never decrypted.
+    encrypt_num: Option<u32>,
 }
 
 /// State for one walk of the page tree.
@@ -85,9 +90,25 @@ struct Inherited {
 }
 
 impl<'a> Document<'a> {
-    /// Opens a PDF file. Parsing is lazy, so this reads only the cross-reference data and the
-    /// catalog, or scans the whole file in repair mode.
+    /// Opens a PDF file with the empty password. Parsing is lazy, so this reads only the
+    /// cross-reference data and the catalog, or scans the whole file in repair mode.
+    ///
+    /// An encrypted file that the empty password does not open fails with
+    /// `PdfError::PasswordRequired`. Use [`Document::open_with_password`] for it.
     pub fn open(data: &'a [u8], limits: Limits) -> Result<Self, PdfError> {
+        Self::open_with_password(data, limits, b"")
+    }
+
+    /// Opens a PDF file. `password` is tried as the user password and then as the owner password.
+    /// It is ignored for a file that is not encrypted.
+    ///
+    /// Fails with `PdfError::PasswordRequired` when the file is encrypted and neither password
+    /// opens it.
+    pub fn open_with_password(
+        data: &'a [u8],
+        limits: Limits,
+        password: &[u8],
+    ) -> Result<Self, PdfError> {
         if data.len() > limits.max_bytes {
             return Err(PdfError::Limit(format!(
                 "file is {} bytes, limit is {}",
@@ -97,12 +118,12 @@ impl<'a> Document<'a> {
         }
         let version = header_version(data)?;
         let mut doc = Self::new(data, limits, version);
-        if doc.load_normal().is_ok() {
-            return Ok(doc);
+        if doc.load_normal().is_err() {
+            doc = Self::new(data, limits, version);
+            doc.repair()?;
+            doc.repaired = true;
         }
-        let mut doc = Self::new(data, limits, version);
-        doc.repair()?;
-        doc.repaired = true;
+        doc.unlock(password)?;
         Ok(doc)
     }
 
@@ -120,6 +141,55 @@ impl<'a> Document<'a> {
             stream_bytes: Cell::new(0),
             scan: OnceCell::new(),
             repaired: false,
+            security: None,
+            encrypt_num: None,
+        }
+    }
+
+    /// Derives the file key from `password` when the trailer has `/Encrypt`. Objects read before
+    /// this point were read without decryption, so the caches are cleared.
+    fn unlock(&mut self, password: &[u8]) -> Result<(), PdfError> {
+        let Some(encrypt) = self.trailer.get("Encrypt").cloned() else {
+            return Ok(());
+        };
+        let (dict, num) = match encrypt {
+            Object::Ref(r) => {
+                let object = self.object(r)?;
+                let dict = object
+                    .as_dict()
+                    .cloned()
+                    .ok_or_else(|| invalid("/Encrypt is not a dictionary"))?;
+                (dict, Some(r.num))
+            }
+            Object::Dict(dict) => (dict, None),
+            _ => return Err(invalid("/Encrypt is not a dictionary")),
+        };
+        let id0 = self.first_id()?;
+        let handler = SecurityHandler::open(&dict, &id0, password)?;
+        self.cache.borrow_mut().clear();
+        self.loading.borrow_mut().clear();
+        self.objstm_done.borrow_mut().clear();
+        self.loaded.set(0);
+        self.stream_bytes.set(0);
+        self.security = Some(handler);
+        self.encrypt_num = num;
+        Ok(())
+    }
+
+    /// The first string of the trailer's `/ID` array, or empty when there is none.
+    fn first_id(&self) -> Result<Vec<u8>, PdfError> {
+        let Some(id) = self.trailer.get("ID") else {
+            return Ok(Vec::new());
+        };
+        let Object::Array(items) = self.resolve_value(id)? else {
+            return Ok(Vec::new());
+        };
+        match items.first() {
+            Some(first) => match self.resolve_value(first)? {
+                Object::Str(s) => Ok(s),
+                _ => Ok(Vec::new()),
+            },
+            None => Ok(Vec::new()),
         }
     }
 
@@ -133,7 +203,8 @@ impl<'a> Document<'a> {
         self.repaired
     }
 
-    /// Whether the trailer has an `/Encrypt` entry. Such a file is not decrypted.
+    /// Whether the trailer has an `/Encrypt` entry. An encrypted file opened with the right
+    /// password is decrypted.
     pub fn is_encrypted(&self) -> bool {
         self.trailer.get("Encrypt").is_some()
     }
@@ -178,17 +249,13 @@ impl<'a> Document<'a> {
             .ok_or_else(|| PdfError::Invalid(format!("page {index} does not exist")))
     }
 
-    /// Decodes a stream by applying its `/Filter` chain with `/DecodeParms`.
+    /// Decodes a stream by applying its `/Filter` chain with `/DecodeParms`. Encrypted streams are
+    /// decrypted when they are read, so this sees plain bytes. A `/Crypt` filter is a no-op here.
     ///
     /// Supports FlateDecode (with PNG predictors 10 to 15), ASCIIHexDecode, ASCII85Decode and
     /// RunLengthDecode. Any other filter, such as LZW or DCT, is an error. Output is limited to
     /// `Limits::max_stream_bytes`.
     pub fn stream_data(&self, stream: &Stream) -> Result<Vec<u8>, PdfError> {
-        if self.is_encrypted() {
-            return Err(PdfError::Invalid(
-                "encrypted documents are not supported".to_owned(),
-            ));
-        }
         let max_out = self.limits.max_stream_bytes;
         let names = self.filter_names(stream.dict.get("Filter"))?;
         if names.len() > MAX_FILTERS {
@@ -197,6 +264,9 @@ impl<'a> Document<'a> {
         let parms = self.decode_parms(stream.dict.get("DecodeParms"))?;
         let mut current: Option<Vec<u8>> = None;
         for (i, name) in names.iter().enumerate() {
+            if name.as_slice() == b"Crypt" {
+                continue;
+            }
             let next = {
                 let input: &[u8] = current.as_deref().unwrap_or(stream.data.as_slice());
                 let p = parms.get(i).and_then(Option::as_ref);
@@ -299,7 +369,9 @@ impl<'a> Document<'a> {
         }
     }
 
-    /// Reads the indirect object at `offset`, including its stream body when it has one.
+    /// Reads the indirect object at `offset`, including its stream body when it has one. With a
+    /// security handler, strings and stream data are decrypted with this object's number and
+    /// generation. The `/Encrypt` dictionary is left as it is.
     pub(crate) fn read_at(&self, offset: usize, expected: Option<u32>) -> Result<Object, PdfError> {
         let ind = parse::parse_indirect(self.data, offset, self.limits.max_depth)?;
         if expected.is_some_and(|n| n != ind.id.num) {
@@ -307,14 +379,23 @@ impl<'a> Document<'a> {
                 "object header does not match its cross-reference entry".to_owned(),
             ));
         }
+        let (num, gen) = (ind.id.num, ind.id.gen);
+        let security = self
+            .security
+            .as_ref()
+            .filter(|_| self.encrypt_num != Some(num));
         let Some(start) = ind.stream_start else {
-            return Ok(ind.value);
+            let mut value = ind.value;
+            if let Some(sec) = security {
+                sec.decrypt_strings(&mut value, num, gen);
+            }
+            return Ok(value);
         };
-        let Object::Dict(dict) = ind.value else {
+        let Object::Dict(mut dict) = ind.value else {
             return Err(PdfError::Invalid("stream has no dictionary".to_owned()));
         };
         let length = self.stream_length(&dict)?;
-        let data = stream_body(self.data, start, length, self.limits.max_stream_bytes)?;
+        let mut data = stream_body(self.data, start, length, self.limits.max_stream_bytes)?;
         let total = self.stream_bytes.get() + data.len();
         if total > self.limits.max_bytes {
             return Err(PdfError::Limit(format!(
@@ -323,6 +404,13 @@ impl<'a> Document<'a> {
             )));
         }
         self.stream_bytes.set(total);
+        if let Some(sec) = security {
+            sec.decrypt_dict(&mut dict, num, gen);
+            let method = sec.stream_method(&dict)?;
+            if method != Method::Identity {
+                data = sec.decrypt_stream(method, &data, num, gen)?;
+            }
+        }
         Ok(Object::Stream(Stream { dict, data }))
     }
 
