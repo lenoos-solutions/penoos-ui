@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 penoos-pdf-core = { path = "../penoos-pdf-core", version = "0.1.0" }
+penoos-pdf-render = { path = "../penoos-pdf-render", version = "0.1.24" }
 
 [lints]
 workspace = true

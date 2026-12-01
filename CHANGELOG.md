@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-viewer`: `render_visible` rasterizes the visible pages at zoom, a continuous layout with `visible_range` for page virtualization, and `open_streamed` for range-based loading from a `PageSource` (re-parse based; streamed viewers have page geometry only). `open_bytes` makes whole-file viewers renderable.
 - `penoos-pdf-render`: native CPU rasterizer (`RasterCanvas`, `render_page`) with anti-aliased nonzero and even-odd fills, strokes with joins, caps and dashes, clipping, and rotation. Text and images are not drawn yet.
 - `penoos-pdf-render`: new crate. Maps a display list to draw commands, replays them on a `Canvas2d` trait (with a recording test double), and provides a feature-gated (`web`) binding over `web-sys`. Glyph outlines, image decoding, and a native CPU rasterizer are not yet supported.
 - `penoos-pdf-core`: display lists and text. `display_list` interprets page content (paths, clipping, colors, text, images, form XObjects, inline images) under operator, item, and nesting limits. Fonts give glyph widths from `/Widths`, the standard-14 AFM tables, and Type0 `/W`. `page_text` extracts text with positions and searches it across kerning. Shading, patterns, transparency, and glyph outlines are not yet supported.
