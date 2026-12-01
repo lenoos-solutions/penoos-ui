@@ -10,6 +10,10 @@
 
 use std::fmt;
 
+mod flate;
+
+pub use flate::flate_decode;
+
 /// A PDF parser limit set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {

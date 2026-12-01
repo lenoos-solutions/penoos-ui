@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: `flate_decode(data, max_out)` decodes FlateDecode (zlib and DEFLATE, all three
+  block types) with a hard output limit and a checked Adler-32. It never panics on bad input.
 - `penoos-view`: `Renderer::active_element`, `focusable_within`, and `same_node`, with free helpers. Each has a default, so existing renderers keep compiling. The web and test renderers implement them.
 - `penoos-ui-components`: dialogs and sheets keep Tab inside while focus is inside them, and return focus to the trigger when they close.
 - `penoos-ui-components`: `badge_removable(r, text, variant, on_remove)` adds a close button.
