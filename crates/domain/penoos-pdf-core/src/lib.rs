@@ -21,19 +21,27 @@ mod content;
 mod crypto;
 mod display;
 mod doc_annots;
+mod doc_attachments;
 mod doc_destination;
+mod doc_form_write;
 mod doc_forms;
+mod doc_layers;
 mod doc_links;
 mod doc_outline;
+mod doc_signatures;
 mod document;
 mod filter;
 mod flate;
 mod font;
+mod gif;
+mod gif_lzw;
 mod graphics;
 mod image;
+mod incremental;
 mod jpeg;
 mod lexer;
 mod object;
+mod object_text;
 mod outline;
 mod parse;
 mod saslprep;
@@ -46,17 +54,23 @@ mod test_support;
 
 pub use annot_write::{create_annotation_dict, AnnotationSpec};
 pub use display::{
-    display_list, DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Paint, PathSegment, Point,
+    display_list, display_list_with_layers, DisplayItem, DisplayList, FillRule, Glyph, ImageSource,
+    Paint, PathSegment, Point,
 };
 pub use doc_annots::{PageAnnotation, ShapeKind};
+pub use doc_attachments::Attachment;
 pub use doc_destination::Destination;
 pub use doc_forms::{FieldKind, FormField};
+pub use doc_layers::Layer;
 pub use doc_links::{classify_uri, LinkDest, LinkTarget};
 pub use doc_outline::OutlineItem;
+pub use doc_signatures::{SignatureStatus, Unverified};
 pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
+pub use gif::{decode_gif, GifFrame, MAX_GIF_FRAMES};
 pub use graphics::{LineStyle, Matrix, Rgb};
 pub use image::{decode_image, decode_source, DecodedImage, ImageBytes, MAX_IMAGE_BYTES};
+pub use incremental::{write_incremental_update, ObjectUpdate};
 pub use object::{Dict, ObjRef, Object, Stream};
 pub use outline::Outline;
 pub use text::{page_text, Match, PageText, Rect, TextRun};
@@ -70,6 +84,9 @@ pub struct Limits {
     pub max_objects: usize,
     /// Maximum stream bytes kept or examined, and the decoded output limit of a filter chain.
     pub max_stream_bytes: usize,
+    /// Maximum size of one embedded file returned by [`Document::attachment_bytes`], raw and
+    /// decoded.
+    pub max_attachment_bytes: usize,
     /// Maximum page count.
     pub max_pages: usize,
     /// Maximum nesting of arrays, dictionaries, page-tree levels and reference chains. Also the
@@ -85,6 +102,9 @@ pub struct Limits {
     pub max_gstate_depth: usize,
     /// Maximum pixels of one image (width times height), checked before its samples are decoded.
     pub max_image_pixels: usize,
+    /// Whether optional content (layers) hides content while a page is interpreted. When false,
+    /// every layer is drawn.
+    pub honor_optional_content: bool,
 }
 
 impl Default for Limits {
@@ -93,6 +113,7 @@ impl Default for Limits {
             max_bytes: 64 * 1024 * 1024,
             max_objects: 100_000,
             max_stream_bytes: 16 * 1024 * 1024,
+            max_attachment_bytes: 64 * 1024 * 1024,
             max_pages: 100_000,
             max_depth: 64,
             max_ops_per_page: 1_000_000,
@@ -100,6 +121,7 @@ impl Default for Limits {
             max_form_depth: 16,
             max_gstate_depth: 256,
             max_image_pixels: 200_000_000,
+            honor_optional_content: true,
         }
     }
 }
@@ -170,15 +192,6 @@ pub struct Annotation {
     pub subtype: String,
     /// Text of the annotation, if extractable.
     pub text: String,
-}
-
-/// An embedded file or attachment.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Attachment {
-    /// Attachment name.
-    pub name: String,
-    /// MIME type, if present.
-    pub mime: Option<String>,
 }
 
 /// A digital signature field.
@@ -557,6 +570,8 @@ fn attachments(text: &str) -> Vec<Attachment> {
         let name = extracted_name(tail, "/F").unwrap_or_else(|| "attachment".to_owned());
         out.push(Attachment {
             name,
+            description: None,
+            size: None,
             mime: extracted_name(tail, "/Subtype"),
         });
         pos = at + 13;

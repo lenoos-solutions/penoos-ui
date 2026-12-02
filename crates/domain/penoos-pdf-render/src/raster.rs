@@ -17,8 +17,8 @@ use std::f64::consts::PI;
 use std::sync::Arc;
 
 use penoos_pdf_core::{
-    decode_source, display_list, DecodedImage, DisplayList, Document, FillRule, Limits, Matrix,
-    PdfError, Point, Rgb, MAX_IMAGE_BYTES,
+    decode_source, display_list_with_layers, DecodedImage, DisplayList, Document, FillRule, Limits,
+    Matrix, PdfError, Point, Rgb, MAX_IMAGE_BYTES,
 };
 
 use crate::{commands, replay, Canvas2d, DrawCommand, ImageRef};
@@ -559,6 +559,19 @@ pub fn render_page(
     scale: f64,
     limits: &Limits,
 ) -> Result<RasterImage, PdfError> {
+    render_page_with_layers(doc, page, scale, limits, &[])
+}
+
+/// [`render_page`] with the layer visibility `layer_visible`, in the order of
+/// [`Document::layers`]. Layers past the end of the slice keep their default visibility. See
+/// `penoos_pdf_core::display_list_with_layers`.
+pub fn render_page_with_layers(
+    doc: &Document<'_>,
+    page: usize,
+    scale: f64,
+    limits: &Limits,
+    layer_visible: &[bool],
+) -> Result<RasterImage, PdfError> {
     if !(scale.is_finite() && scale > 0.0) {
         return Err(PdfError::Invalid(format!(
             "render scale {scale} is not a positive number"
@@ -594,7 +607,7 @@ pub fn render_page(
     };
     let base = unrotated.then(turn);
 
-    let list = display_list(doc, page, limits)?;
+    let list = display_list_with_layers(doc, page, limits, layer_visible)?;
     let draw = commands(&list, limits)?;
     let mut canvas = RasterCanvas::new(width as u32, height as u32, base)?;
     canvas.clear(WHITE);

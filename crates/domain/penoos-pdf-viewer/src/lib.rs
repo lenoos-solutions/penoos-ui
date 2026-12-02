@@ -9,13 +9,17 @@
 //! [`PdfViewer::open_streamed`] (a [`PageSource`] read by range).
 
 use std::cell::{OnceCell, RefCell};
+use std::collections::BTreeMap;
 use std::ops::Range;
 
-use penoos_pdf_core::{Document, Limits, Page, PdfDocument, PdfError, SearchHit};
-use penoos_pdf_render::{render_page, RasterImage};
+use penoos_pdf_core::{
+    page_text, write_incremental_update, Document, Limits, Page, PdfDocument, PdfError, SearchHit,
+};
+use penoos_pdf_render::{render_page, render_page_with_layers, RasterImage};
 
 mod annot;
 mod flip;
+mod notebook;
 mod stream;
 mod transition;
 mod watermark;
@@ -25,9 +29,10 @@ pub use flip::{
     dual_geometry, flip_frames, sheet_geometry, DualPose, FlipDirection, FlipState, Leaf,
     SheetPose, Side, MAX_FLIP_FRAMES,
 };
+pub use notebook::{notebook_layout, NoteColumn, NoteRegion};
 pub use penoos_pdf_core::{
-    classify_uri, AnnotationSpec, Destination, FieldKind, FormField, LinkDest, LinkTarget,
-    OutlineItem, PageAnnotation, Rgb, ShapeKind,
+    classify_uri, AnnotationSpec, Attachment, Destination, FieldKind, FormField, Layer, LinkDest,
+    LinkTarget, OutlineItem, PageAnnotation, Rgb, ShapeKind, SignatureStatus, Unverified,
 };
 pub use stream::PageSource;
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
@@ -205,6 +210,8 @@ pub struct PdfViewer {
     popup: Option<PopupState>,
     highlights: Vec<HighlightStroke>,
     watermark: Option<Watermark>,
+    /// Layer visibility set by [`PdfViewer::set_layer_visible`], keyed by layer index.
+    layer_overrides: BTreeMap<usize, bool>,
 }
 
 /// The axis that pages are stacked along.
@@ -334,6 +341,7 @@ impl PdfViewer {
             popup: None,
             highlights: Vec::new(),
             watermark: None,
+            layer_overrides: BTreeMap::new(),
         }
     }
 
@@ -537,6 +545,86 @@ impl PdfViewer {
     pub fn page_annotations(&self, page: usize) -> Vec<penoos_pdf_core::PageAnnotation> {
         self.with_document(|doc| doc.page_annotations(page))
             .unwrap_or_default()
+    }
+
+    /// The layers of the file, with the visibility the viewer uses: the default from `/D`, or the
+    /// value set by [`PdfViewer::set_layer_visible`]. Empty when the viewer has no file bytes.
+    pub fn layers(&self) -> Vec<Layer> {
+        self.with_document(|doc| self.apply_layer_state(doc.layers()))
+            .unwrap_or_default()
+    }
+
+    /// Shows or hides layer `index`, in the order of [`PdfViewer::layers`]. The viewer keeps the
+    /// state and [`PdfViewer::render_visible`] applies it. The file is not changed.
+    ///
+    /// Fails with `PdfError::Invalid` for an index past the last layer, and with the file's errors.
+    pub fn set_layer_visible(&mut self, index: usize, visible: bool) -> Result<(), PdfError> {
+        let count = self.with_document(|doc| doc.layers().len())?;
+        if index >= count {
+            return Err(PdfError::Invalid(format!("layer {index} does not exist")));
+        }
+        self.layer_overrides.insert(index, visible);
+        Ok(())
+    }
+
+    /// The layers with the viewer's visibility state applied.
+    fn apply_layer_state(&self, mut layers: Vec<Layer>) -> Vec<Layer> {
+        for (index, layer) in layers.iter_mut().enumerate() {
+            if let Some(&visible) = self.layer_overrides.get(&index) {
+                layer.visible = visible;
+            }
+        }
+        layers
+    }
+
+    /// The embedded files, in the order that [`PdfViewer::attachment_bytes`] indexes them. Empty
+    /// when the viewer has no file bytes.
+    pub fn attachments(&self) -> Vec<Attachment> {
+        self.with_document(|doc| doc.attachments())
+            .unwrap_or_default()
+    }
+
+    /// The decoded bytes of attachment `index`. The viewer never opens or saves the file: the caller
+    /// hands the bytes to the platform's file or download API.
+    ///
+    /// Fails with `PdfError::Invalid` for an index that does not exist or a viewer without bytes,
+    /// and with `PdfError::Limit` for a file over `Limits::max_attachment_bytes`.
+    pub fn attachment_bytes(&self, index: usize) -> Result<Vec<u8>, PdfError> {
+        self.with_document(|doc| doc.attachment_bytes(index))?
+    }
+
+    /// The signatures of the file with their structural status. Validity is never claimed: each
+    /// status lists the checks that were not run (see [`SignatureStatus::unverified`]).
+    pub fn signatures(&self) -> Vec<SignatureStatus> {
+        self.with_document(|doc| doc.signatures())
+            .unwrap_or_default()
+    }
+
+    /// Sets the value of a form field and returns the whole file, with the change appended as an
+    /// incremental update. The viewer's bytes and field values do not change: save the returned
+    /// bytes, or open them to read the new value.
+    ///
+    /// Fails for an unknown, read-only or non-text field, an encrypted or repaired file, and a
+    /// viewer without bytes (see `penoos_pdf_core::Document::set_field_value`).
+    pub fn set_field_value(&self, name: &str, value: &str) -> Result<Vec<u8>, PdfError> {
+        let bytes = self.file_bytes()?;
+        let update = Document::open(bytes, self.limits)?.set_field_value(name, value)?;
+        write_incremental_update(bytes, &[update])
+    }
+
+    /// The notebook layout of `page`: its text lines, and its notes beside them. See
+    /// [`notebook_layout`]. Empty when the page cannot be read.
+    pub fn notebook_pages(&self, page: usize) -> Vec<NoteRegion> {
+        self.with_document(|doc| {
+            let Ok(info) = doc.page(page) else {
+                return Vec::new();
+            };
+            let Ok(text) = page_text(doc, page, &self.limits) else {
+                return Vec::new();
+            };
+            notebook_layout(&text.runs, &doc.page_annotations(page), info.width())
+        })
+        .unwrap_or_default()
     }
 
     /// Moves to `page`, clamped to the document.
@@ -785,10 +873,18 @@ impl PdfViewer {
         }
         let bytes = self.file_bytes()?;
         let doc = Document::open(bytes, *limits)?;
+        let layer_visible: Vec<bool> = self
+            .apply_layer_state(doc.layers())
+            .iter()
+            .map(|layer| layer.visible)
+            .collect();
         let scale = self.page_scale();
         indices
             .into_iter()
-            .map(|index| render_page(&doc, index, scale, limits).map(|image| (index, image)))
+            .map(|index| {
+                render_page_with_layers(&doc, index, scale, limits, &layer_visible)
+                    .map(|image| (index, image))
+            })
             .collect()
     }
 

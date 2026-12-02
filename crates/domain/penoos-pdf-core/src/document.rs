@@ -256,7 +256,15 @@ impl<'a> Document<'a> {
     /// RunLengthDecode. Any other filter, such as LZW or DCT, is an error. Output is limited to
     /// `Limits::max_stream_bytes`.
     pub fn stream_data(&self, stream: &Stream) -> Result<Vec<u8>, PdfError> {
-        let max_out = self.limits.max_stream_bytes;
+        self.decode_stream(stream, self.limits.max_stream_bytes)
+    }
+
+    /// Decodes `stream` as [`Document::stream_data`] does, with the output limited to `max_out`.
+    pub(crate) fn decode_stream(
+        &self,
+        stream: &Stream,
+        max_out: usize,
+    ) -> Result<Vec<u8>, PdfError> {
         let names = self.filter_names(stream.dict.get("Filter"))?;
         if names.len() > MAX_FILTERS {
             return Err(PdfError::Limit("too many stream filters".to_owned()));
@@ -359,13 +367,52 @@ impl<'a> Document<'a> {
     /// Reads an object at `offset`. If that offset is wrong, retries at the offset a repair scan
     /// found for the same number.
     fn load_offset(&self, num: u32, offset: usize) -> Result<Object, PdfError> {
-        match self.read_at(offset, Some(num)) {
+        self.load_offset_with(num, offset, self.limits.max_stream_bytes)
+    }
+
+    /// [`Document::load_offset`] with a stream size limit of `max_stream` bytes.
+    fn load_offset_with(
+        &self,
+        num: u32,
+        offset: usize,
+        max_stream: usize,
+    ) -> Result<Object, PdfError> {
+        match self.read_at_with(offset, Some(num), max_stream) {
             Ok(object) => Ok(object),
             Err(e @ PdfError::Limit(_)) => Err(e),
             Err(e) => match self.scan_map().get(&num) {
-                Some(&alt) if alt != offset => self.read_at(alt, Some(num)),
+                Some(&alt) if alt != offset => self.read_at_with(alt, Some(num), max_stream),
                 _ => Err(e),
             },
+        }
+    }
+
+    /// Reads the stream object `r` with a size limit of `max` bytes. The body is read from the
+    /// file and not cached, so a stream may be larger than `Limits::max_stream_bytes` when `max`
+    /// allows it.
+    pub(crate) fn stream_at(&self, r: ObjRef, max: usize) -> Result<Stream, PdfError> {
+        let Some(Entry::Offset(offset)) = self.xref.get(&r.num).copied() else {
+            return Err(invalid("stream object is not a plain object in the file"));
+        };
+        match self.load_offset_with(r.num, offset, max)? {
+            Object::Stream(stream) => Ok(stream),
+            _ => Err(invalid("object is not a stream")),
+        }
+    }
+
+    /// The dictionary that `value` holds or refers to, or `None` when it is not one.
+    pub(crate) fn dict_of(&self, value: Option<&Object>) -> Option<Dict> {
+        match self.resolve_value(value?).ok()? {
+            Object::Dict(dict) => Some(dict),
+            _ => None,
+        }
+    }
+
+    /// The items of the array that `value` holds or refers to. Empty when it is not an array.
+    pub(crate) fn array_of(&self, value: Option<&Object>) -> Vec<Object> {
+        match value.map(|v| self.resolve_value(v)) {
+            Some(Ok(Object::Array(items))) => items,
+            _ => Vec::new(),
         }
     }
 
@@ -373,6 +420,16 @@ impl<'a> Document<'a> {
     /// security handler, strings and stream data are decrypted with this object's number and
     /// generation. The `/Encrypt` dictionary is left as it is.
     pub(crate) fn read_at(&self, offset: usize, expected: Option<u32>) -> Result<Object, PdfError> {
+        self.read_at_with(offset, expected, self.limits.max_stream_bytes)
+    }
+
+    /// [`Document::read_at`] with a stream size limit of `max_stream` bytes.
+    pub(crate) fn read_at_with(
+        &self,
+        offset: usize,
+        expected: Option<u32>,
+        max_stream: usize,
+    ) -> Result<Object, PdfError> {
         let ind = parse::parse_indirect(self.data, offset, self.limits.max_depth)?;
         if expected.is_some_and(|n| n != ind.id.num) {
             return Err(PdfError::Invalid(
@@ -395,7 +452,7 @@ impl<'a> Document<'a> {
             return Err(PdfError::Invalid("stream has no dictionary".to_owned()));
         };
         let length = self.stream_length(&dict)?;
-        let mut data = stream_body(self.data, start, length, self.limits.max_stream_bytes)?;
+        let mut data = stream_body(self.data, start, length, max_stream)?;
         let total = self.stream_bytes.get() + data.len();
         if total > self.limits.max_bytes {
             return Err(PdfError::Limit(format!(

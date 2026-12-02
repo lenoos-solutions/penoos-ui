@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: optional content layers (visibility applied when drawing), embedded files and file attachments with a size limit, signature fields (byte ranges and SHA-256 digest, always reporting that the certificate chain and signature are not verified), incremental-update form writing, and GIF decoding.
+- `penoos-pdf-viewer`: layers, attachments, and a notebook layout helper.
 - `penoos-pdf-viewer`: `flip_frame` picks the frame a painter draws for a turn from the flip effect, page mode, and reduced motion.
 - `penoos-pdf-viewer`: page-turn flip state (`begin_flip`, `set_flip_progress`, `finish_flip`, `cancel_flip`), with sheet and dual poses, slide and card offsets, easing, and reduced motion that commits turns at once. Pop-ups (`open_popup`, `close_popup`), highlight collection (`add_highlight`), and watermark layout.
 - `penoos-pdf-core`: annotation reading (highlight, shapes, ink, notes) and an annotation object writer. Writing an incremental update file is not included yet.

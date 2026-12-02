@@ -18,5 +18,5 @@ pub mod web;
 
 pub use canvas::{replay, Canvas2d};
 pub use command::{commands, DrawCommand, ImageRef};
-pub use raster::{render_page, RasterCanvas, RasterImage};
+pub use raster::{render_page, render_page_with_layers, RasterCanvas, RasterImage};
 pub use recording::RecordingCanvas;

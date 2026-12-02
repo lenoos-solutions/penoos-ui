@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::doc_outline::text_string;
-use crate::object::{Dict, Object};
+use crate::object::{Dict, ObjRef, Object};
 use crate::Document;
 
 /// Deepest nesting of the field tree that is walked.
@@ -51,6 +51,25 @@ pub struct FormField {
     pub page: Option<usize>,
 }
 
+/// A terminal node of the field tree (a field, or a field with its widgets), with the attributes
+/// it inherits from its ancestors.
+pub(crate) struct TerminalField {
+    /// Full dotted name.
+    pub(crate) name: String,
+    /// The node's own object reference, when it is indirect.
+    pub(crate) reference: Option<ObjRef>,
+    /// The node's dictionary.
+    pub(crate) dict: Dict,
+    /// The node's kids, which are its widgets.
+    widgets: Vec<Object>,
+    /// `/FT`, from the node or an ancestor.
+    pub(crate) ft: Option<Vec<u8>>,
+    /// `/Ff`, from the node or an ancestor; 0 when absent.
+    pub(crate) ff: i64,
+    /// `/V`, from the node or an ancestor.
+    pub(crate) value: Option<Object>,
+}
+
 /// Field attributes that a child inherits from its ancestors.
 #[derive(Clone, Default)]
 struct Inherited {
@@ -63,26 +82,28 @@ impl<'a> Document<'a> {
     /// The fields of the AcroForm, in tree order. Empty when the file has no form or the tree
     /// cannot be read.
     pub fn form_fields(&self) -> Vec<FormField> {
+        let fields = self.terminal_fields();
+        if fields.is_empty() {
+            return Vec::new();
+        }
+        let pages = self.page_index_map();
+        fields
+            .into_iter()
+            .map(|field| self.form_field(field, &pages))
+            .collect()
+    }
+
+    /// The terminal nodes of the AcroForm field tree, in tree order, bounded by depth and count.
+    pub(crate) fn terminal_fields(&self) -> Vec<TerminalField> {
         let mut out = Vec::new();
         let Ok(catalog) = self.catalog() else {
             return out;
         };
-        let Some(form) = catalog
-            .get("AcroForm")
-            .and_then(|f| self.resolve_value(f).ok())
-        else {
+        let Some(form) = self.dict_of(catalog.get("AcroForm")) else {
             return out;
         };
-        let Some(fields) = form
-            .as_dict()
-            .and_then(|d| d.get("Fields"))
-            .and_then(|f| self.resolve_value(f).ok())
-        else {
-            return out;
-        };
-        let pages = self.page_index_map();
-        for field in fields.as_array().unwrap_or(&[]) {
-            self.field_node(field, "", &Inherited::default(), 0, &pages, &mut out);
+        for field in self.array_of(form.get("Fields")) {
+            self.field_node(&field, "", &Inherited::default(), 0, &mut out);
         }
         out
     }
@@ -95,16 +116,12 @@ impl<'a> Document<'a> {
         parent: &str,
         inherited: &Inherited,
         depth: usize,
-        pages: &HashMap<u32, usize>,
-        out: &mut Vec<FormField>,
+        out: &mut Vec<TerminalField>,
     ) {
         if depth > MAX_FIELD_DEPTH || out.len() >= MAX_FIELDS {
             return;
         }
-        let Ok(node) = self.resolve_value(item) else {
-            return;
-        };
-        let Some(dict) = node.as_dict() else {
+        let Some(dict) = self.dict_of(Some(item)) else {
             return;
         };
         let name = match self.text_value(dict.get("T")) {
@@ -126,59 +143,63 @@ impl<'a> Document<'a> {
             value: dict.get("V").cloned().or_else(|| inherited.value.clone()),
         };
 
-        let kids: Vec<Object> = dict
-            .get("Kids")
-            .and_then(|k| self.resolve_value(k).ok())
-            .and_then(|k| k.as_array().map(<[Object]>::to_vec))
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|kid| self.resolve_value(kid).ok())
+        let raw_kids = self.array_of(dict.get("Kids"));
+        let kids: Vec<(Object, Object)> = raw_kids
+            .into_iter()
+            .filter_map(|raw| {
+                let resolved = self.resolve_value(&raw).ok()?;
+                Some((raw, resolved))
+            })
             .collect();
-        let named_kids: Vec<&Object> = kids
+        let named_kids: Vec<Object> = kids
             .iter()
-            .filter(|kid| kid.as_dict().is_some_and(|d| d.get("T").is_some()))
+            .filter(|(_, resolved)| resolved.as_dict().is_some_and(|d| d.get("T").is_some()))
+            .map(|(raw, _)| raw.clone())
             .collect();
         if !named_kids.is_empty() {
-            for kid in named_kids {
-                self.field_node(kid, &name, &own, depth + 1, pages, out);
+            for kid in &named_kids {
+                self.field_node(kid, &name, &own, depth + 1, out);
             }
             return;
         }
-        out.push(self.terminal_field(dict, &kids, name, &own, pages));
+        if out.len() < MAX_FIELDS {
+            out.push(TerminalField {
+                name,
+                reference: item.as_ref(),
+                dict,
+                widgets: kids.into_iter().map(|(_, resolved)| resolved).collect(),
+                ft: own.ft,
+                ff: own.ff.unwrap_or(0),
+                value: own.value,
+            });
+        }
     }
 
-    fn terminal_field(
-        &self,
-        dict: &Dict,
-        widgets: &[Object],
-        name: String,
-        own: &Inherited,
-        pages: &HashMap<u32, usize>,
-    ) -> FormField {
-        let page_ref = dict
+    fn form_field(&self, field: TerminalField, pages: &HashMap<u32, usize>) -> FormField {
+        let page_ref = field
+            .dict
             .get("P")
-            .or_else(|| widgets.iter().find_map(|w| w.as_dict()?.get("P")));
+            .or_else(|| field.widgets.iter().find_map(|w| w.as_dict()?.get("P")));
         let page = match page_ref {
             Some(Object::Ref(r)) => pages.get(&r.num).copied(),
             _ => None,
         };
-        let flags = own.ff.unwrap_or(0);
-        let kind = field_kind(own.ft.as_deref(), flags);
-        let value = match (&own.value, kind) {
+        let kind = field_kind(field.ft.as_deref(), field.ff);
+        let value = match (&field.value, kind) {
             (_, FieldKind::Signature) | (None, _) => String::new(),
             (Some(value), _) => self.value_text(value),
         };
         FormField {
-            name,
+            name: field.name,
             kind,
             value,
-            read_only: flags & 1 != 0,
+            read_only: field.ff & 1 != 0,
             page,
         }
     }
 
     /// The text of an optional string-valued entry, resolving a reference first.
-    fn text_value(&self, value: Option<&Object>) -> Option<String> {
+    pub(crate) fn text_value(&self, value: Option<&Object>) -> Option<String> {
         match self.resolve_value(value?).ok()? {
             Object::Str(raw) => Some(text_string(&raw)),
             _ => None,
@@ -209,7 +230,7 @@ impl<'a> Document<'a> {
 
 /// The kind of a field from its `/FT` name and its `/Ff` flags. Bit 16 marks a radio button and
 /// bit 17 a push button.
-fn field_kind(ft: Option<&[u8]>, flags: i64) -> FieldKind {
+pub(crate) fn field_kind(ft: Option<&[u8]>, flags: i64) -> FieldKind {
     match ft {
         Some(b"Tx") => FieldKind::Text,
         Some(b"Ch") => FieldKind::Choice,

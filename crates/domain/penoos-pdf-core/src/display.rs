@@ -10,12 +10,16 @@
 //! state depth and marked-content depth fail the page with `PdfError::Limit`. A Form XObject that
 //! draws itself is refused (counted in [`DisplayList::refused_forms`]), and an unknown operator
 //! or a malformed operand list is skipped (counted), so neither fails the page.
+//!
+//! Optional content (layers) is applied while the page is interpreted: painting inside a hidden
+//! `/OC` block is not recorded (see [`display_list_with_layers`]).
 
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::content::{ContentLexer, Item, Operation};
+use crate::doc_layers::OptionalContent;
 use crate::font::Font;
 use crate::graphics::{ColorSpace, ColorState, GState, LineStyle, Matrix, Rgb};
 use crate::object::{Dict, ObjRef, Object, Stream};
@@ -171,6 +175,17 @@ pub enum DisplayItem {
     },
 }
 
+impl DisplayItem {
+    /// Whether the item draws pixels or glyphs. Clips and state changes are kept even inside hidden
+    /// optional content, because they apply after the block ends.
+    fn paints(&self) -> bool {
+        matches!(
+            self,
+            Self::Path { .. } | Self::Text { .. } | Self::Image { .. }
+        )
+    }
+}
+
 /// The display list of one page, with counts of what was skipped.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DisplayList {
@@ -200,7 +215,8 @@ fn limit(what: &str, max: usize) -> PdfError {
     PdfError::Limit(format!("{what} exceeds the limit of {max}"))
 }
 
-/// Builds the display list of page `page` (zero-based).
+/// Builds the display list of page `page` (zero-based), with each layer at its default visibility
+/// from `/D`.
 ///
 /// Fails with `PdfError::Limit` when the page exceeds `limits.max_ops_per_page`,
 /// `limits.max_display_items`, `limits.max_form_depth`, `limits.max_gstate_depth`, or the
@@ -210,6 +226,24 @@ pub fn display_list(
     page: usize,
     limits: &Limits,
 ) -> Result<DisplayList, PdfError> {
+    display_list_with_layers(doc, page, limits, &[])
+}
+
+/// Builds the display list of page `page` with the layer visibility `layer_visible`.
+///
+/// `layer_visible[i]` is the visibility of layer `i` in the order of [`Document::layers`]. Layers
+/// past the end of the slice keep their default from `/D`. Marked content in `/OC` blocks and
+/// Form XObjects with an `/OC` entry are not drawn while their group is off, and their text is not
+/// extracted. Their state changes still apply. The layers are ignored when
+/// `Limits::honor_optional_content` is false.
+///
+/// Fails as [`display_list`] does.
+pub fn display_list_with_layers(
+    doc: &Document<'_>,
+    page: usize,
+    limits: &Limits,
+    layer_visible: &[bool],
+) -> Result<DisplayList, PdfError> {
     let info = doc.page(page)?;
     let resources = info
         .resources
@@ -217,7 +251,8 @@ pub fn display_list(
         .and_then(|r| resolve(doc, r))
         .unwrap_or_else(|| Rc::new(Object::Dict(Dict::new())));
     let content = page_content(doc, &info.dict, limits.max_stream_bytes)?;
-    let mut builder = Builder::new(doc, *limits);
+    let oc = OptionalContent::new(doc, limits, layer_visible);
+    let mut builder = Builder::new(doc, *limits, oc);
     builder.run(&content, &resources, 0)?;
     builder.close_saves()?;
     Ok(DisplayList {
@@ -283,7 +318,10 @@ struct Builder<'d, 'a> {
     pending_clip: Option<FillRule>,
     tm: Matrix,
     tlm: Matrix,
-    marked: usize,
+    marked: Vec<bool>,
+    /// Number of open marked-content blocks that hide their content.
+    hidden: usize,
+    oc: OptionalContent,
     fonts: HashMap<u32, Rc<Font>>,
     fallback: Rc<Font>,
     forms: Vec<u32>,
@@ -294,7 +332,7 @@ struct Builder<'d, 'a> {
 }
 
 impl<'d, 'a> Builder<'d, 'a> {
-    fn new(doc: &'d Document<'a>, limits: Limits) -> Self {
+    fn new(doc: &'d Document<'a>, limits: Limits, oc: OptionalContent) -> Self {
         Self {
             doc,
             limits,
@@ -308,7 +346,9 @@ impl<'d, 'a> Builder<'d, 'a> {
             pending_clip: None,
             tm: Matrix::IDENTITY,
             tlm: Matrix::IDENTITY,
-            marked: 0,
+            marked: Vec::new(),
+            hidden: 0,
+            oc,
             fonts: HashMap::new(),
             fallback: Rc::new(Font::standard("Helvetica")),
             forms: Vec::new(),
@@ -344,6 +384,9 @@ impl<'d, 'a> Builder<'d, 'a> {
     }
 
     fn push_item(&mut self, item: DisplayItem) -> Result<(), PdfError> {
+        if self.hidden > 0 && item.paints() {
+            return Ok(());
+        }
         if self.items.len() >= self.limits.max_display_items {
             return Err(limit("display items", self.limits.max_display_items));
         }
@@ -555,16 +598,51 @@ impl<'d, 'a> Builder<'d, 'a> {
                 Some(name) if ops.len() == 1 => self.do_xobject(name, res, depth)?,
                 _ => self.skip(),
             },
-            b"BMC" | b"BDC" => {
-                if self.marked >= self.limits.max_depth {
-                    return Err(limit("marked-content nesting", self.limits.max_depth));
-                }
-                self.marked += 1;
+            b"BMC" => self.begin_marked(false)?,
+            b"BDC" => {
+                let hides = ops
+                    .first()
+                    .and_then(Object::as_name)
+                    .is_some_and(|tag| tag == b"OC")
+                    && self.hides_property(ops.get(1), res);
+                self.begin_marked(hides)?;
             }
-            b"EMC" => self.marked = self.marked.saturating_sub(1),
+            b"EMC" => self.end_marked(),
             _ => self.unknown_operators += 1,
         }
         Ok(())
+    }
+
+    /// Opens a marked-content block. A block that hides its content counts towards `hidden`.
+    fn begin_marked(&mut self, hides: bool) -> Result<(), PdfError> {
+        if self.marked.len() >= self.limits.max_depth {
+            return Err(limit("marked-content nesting", self.limits.max_depth));
+        }
+        self.marked.push(hides);
+        if hides {
+            self.hidden += 1;
+        }
+        Ok(())
+    }
+
+    fn end_marked(&mut self) {
+        if self.marked.pop() == Some(true) {
+            self.hidden -= 1;
+        }
+    }
+
+    /// Whether the `/OC` operand of a `BDC` hides its content. The operand is a name in the
+    /// `/Properties` resources, or a dictionary.
+    fn hides_property(&self, target: Option<&Object>, res: &Rc<Object>) -> bool {
+        match target {
+            Some(Object::Name(name)) => match self.named(res, "Properties", name) {
+                Some((Some(r), _)) => self.oc.hides(self.doc, &Object::Ref(r)),
+                Some((None, value)) => self.oc.hides(self.doc, &value),
+                None => false,
+            },
+            Some(direct @ Object::Dict(_)) => self.oc.hides(self.doc, direct),
+            _ => false,
+        }
     }
 
     fn save(&mut self) -> Result<(), PdfError> {
@@ -826,6 +904,13 @@ impl<'d, 'a> Builder<'d, 'a> {
             self.skip();
             return Ok(());
         };
+        if stream
+            .dict
+            .get("OC")
+            .is_some_and(|oc| self.oc.hides(self.doc, oc))
+        {
+            return Ok(());
+        }
         match stream.dict.get("Subtype").and_then(Object::as_name) {
             Some(b"Image") => {
                 let source = ImageSource::XObject {
