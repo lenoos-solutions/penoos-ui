@@ -21,5 +21,11 @@ The owning draft is [doc 14](../../../../docs/architecture/drafts/14-model-3d-re
 | KL-3D-06 | P2 | Animation and loaders | There is no skinning, and there are no OBJ or STL loaders. | Add them ([doc 14](../../../../docs/architecture/drafts/14-model-3d-renderer.md), Phase 13, step 3). |
 | KL-3D-07 | P2 | Textures and effects | There are no KTX2 textures and no post-processing. | Add them ([doc 14](../../../../docs/architecture/drafts/14-model-3d-renderer.md) §8.1, Phase 13, step 4). |
 | KL-3D-08 | P2 | Native backend | There is no native GPU backend for desktop 3D. | Add it ([doc 14](../../../../docs/architecture/drafts/14-model-3d-renderer.md) §14, Phase 14, step 3). |
+| KL-3D-09 | P0 | Input | There is no device-neutral input or action map. The scene cannot be operated from mouse, touch, pen, or keyboard. The owner is the planned `penoos-3d-input` crate. | Create it in stage A ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.8, F3D-INP-01 to 04 and 11). |
+| KL-3D-10 | P0 | Debug | There is no logging, stats overlay, or debug helpers. The owner is the planned `penoos-3d-debug` crate. | Create it in stage A ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.16, F3D-DBG-01, 02, 04, 05, 12, and 16). |
+| KL-3D-11 | P1 | Physics | There is no physics, no collision events, and no scene queries. The owner is the planned `penoos-3d-physics` crate, a Rapier adapter (OQ-3D-03). | Create it in stage C ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.10). |
+| KL-3D-12 | P1 | Audio | There is no spatial audio. The owner is the planned `penoos-3d-audio` crate. | Create it in stage C ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.11, OQ-3D-05). |
+| KL-3D-13 | P1 | XR | There are no WebXR sessions and no XR input. Native XR is post-1.0. The owner is the planned `penoos-3d-xr` crate. | Create it in stage D for web and stage E for native ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.15). |
+| KL-3D-14 | P1 | Scene extras | Missing in this crate: LOD, instanced and batched meshes, clipping groups, interleaved buffers, scene JSON serialization, and the orbit and fly controls. | Add them in stages B to D ([doc 30](../../../../docs/architecture/drafts/30-3d-feature-plan.md) §4.2, §4.3, §4.7). |
 
 Last reviewed: 2026-12-02.

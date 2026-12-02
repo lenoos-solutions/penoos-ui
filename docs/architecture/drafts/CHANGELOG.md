@@ -3,6 +3,20 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.85.0] - 2026-12-02
+
+### Added
+
+- Doc 30 (0.1.0): 3D feature plan. Feature catalog with stable IDs (F3D-*), crate plan for 17 domain crates, stages A to E with exit gates, three example crates, effort estimate (about 63,500 LOC and 78 person-weeks), and the 3D risk and test plan.
+- ADR-005 (Proposed): 3D GPU device layer, with `wgpu` as the recommended option and the conditions for acceptance.
+- Doc 20 (0.17.0): OQ-3D-02 to OQ-3D-10 added to Epic 9. Nothing is accepted yet.
+
+### Changed
+
+- Doc 14 (0.2.0): physics, XR, audio, input, and debugging are in scope. The crate split and stages are aligned with doc 30. Physics is a first-party adapter, not out of scope.
+- Doc 16 (0.10.0): section 5 follows doc 30. WebXR is P1 on web. Physics, spatial audio, input, logging, and trace export are rows.
+- Doc 10 (0.71.0): the out-of-scope list and the feature train notes refer to doc 30. Native AR or VR stays post-1.0.
+
 ## [0.84.0] - 2026-12-02
 
 ### Added

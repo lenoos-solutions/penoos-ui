@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.16.0     |
+| Version      | 0.17.0     |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -178,6 +178,15 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
 | OQ-3D-01 | glTF | Scope of glTF extensions in 1.0 beyond the list in §5 | Keep the §5 list; add on demand | [14](./14-model-3d-renderer.md) §15 | Phase 8 |
+| OQ-3D-02 | GPU device layer | `wgpu` or own WebGL2 and WebGPU bindings | `wgpu`, after a bundle-size spike; record as ADR-005 | [30](./30-3d-feature-plan.md) §5.1, §8.3, §12 | Phase 12 (stage A) |
+| OQ-3D-03 | Physics | Physics engine | `rapier3d` behind `penoos-3d-physics` with a license check | [30](./30-3d-feature-plan.md) §4.10, §12 | Phase 13 (stage C) |
+| OQ-3D-04 | glTF | Parser: `gltf` crate or our own parser | `gltf` crate for parsing, with our own validation and limits | [30](./30-3d-feature-plan.md) §12 | Phase 12 (stage B) |
+| OQ-3D-05 | Audio | Audio backend on web and native | Web Audio through `penoos-web-api`; `cpal` for native output (stage E) | [30](./30-3d-feature-plan.md) §4.11, §12 | Phase 13 (stage C) |
+| OQ-3D-06 | XR | Native XR scope | Defer to stage E: OpenXR first, then ARKit and ARCore | [30](./30-3d-feature-plan.md) §4.15, §12 | Phase 14 |
+| OQ-3D-07 | Text geometry | Font parser for text geometry | Extract a shared `penoos-font` crate from `penoos-pdf-core` | [30](./30-3d-feature-plan.md) §4.3, §12 | Phase 14 |
+| OQ-3D-08 | Roadmap | Fit of the 3D stages into phases 12 to 14 | Add a 3D track and revise the phase lengths | [30](./30-3d-feature-plan.md) §7, §8, §12; [10](./10-roadmap.md) | Before stage B |
+| OQ-3D-09 | Logging | Event API and sinks for 3D | `tracing` in pure crates; sinks in `penoos-3d-debug` | [30](./30-3d-feature-plan.md) §4.16, §12 | Phase 12 (stage A) |
+| OQ-3D-10 | Scope | Meaning of "speculation" in the feature request | Read as specular and reflection features; confirm with the owner | [30](./30-3d-feature-plan.md) §12 | Before stage C |
 
 ### Epic 10 — Local AI, speech, and extended web APIs
 
@@ -207,15 +216,16 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 | 6 Tooling and devtools | R8, R11 | 0 |
 | 7 Extensibility, testing, docs | R5, R12 | 0 |
 | 8 PDF subsystem | R14 | 0 |
-| 9 3D renderer | — | 0 |
+| 9 3D renderer | — | 9 |
 | 10 Local AI, speech, web APIs | R13 | 0 |
 | 11 Quality, security, a11y, energy | R6, R9, R15 | 0 |
 | Process | D1, R3, R7 | — |
 
-Total: 4 decisions, 15 recommendations, 77 open questions registered, all 77 accepted, 0 still open. The owner accepted all four decisions D1 to D4 on 2026-11-29.
+Total: 4 decisions, 15 recommendations, 86 open questions registered, 77 accepted, 9 still open (OQ-3D-02 to OQ-3D-10, see [30](./30-3d-feature-plan.md) §12). The owner accepted all four decisions D1 to D4 on 2026-11-29.
 
 ## 5. Change log for this document
 
+- 0.17.0 (2026-12-02): OQ-3D-02 to OQ-3D-10 added to Epic 9 for the 3D feature plan ([30](./30-3d-feature-plan.md)): GPU device layer, physics engine, glTF parser, audio backend, native XR, text font parser, roadmap fit, logging, and the reading of "speculation". Each has a recommended default. Nothing is accepted yet.
 - 0.15.0 (2026-11-29): OQ-TOOL-01 (module-swap hot reload) closed by the phase 2 spike in `examples/module-swap-spike`. Feasible for logic modules whose state lives at host-owned addresses; full reload stays the fallback. Doc 08 is v0.4.0 and doc 10 is v0.18.0.
 - 0.14.0 (2026-11-29): ADR-001 to ADR-004 added under [adr/](./adr/) for D1 to D4. Each D-row now links its ADR. Status is Accepted.
 - 0.13.0 (2026-11-29): The owner accepted D1 (fine-grained signals, Option A), D3 (mixed dependency policy, Option C), and D4 (tokens with pure CSS and Tailwind paths, copy-in components, Option C). All four decisions are now Accepted. Doc 11 is v0.4.0.

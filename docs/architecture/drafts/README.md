@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.84.0     |
+| Version      | 0.85.0     |
 | Last updated | 2026-12-02                |
 | Owner        | Architecture working group |
 
@@ -46,6 +46,7 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 27 | [UI directives and composables](./27-ui-directives-and-composables.md) | Gesture directives (ripple, touch pan, swipe, hold, repeat, scroll fire) and composables (timers, events, media query, transport, meta, drop zone) |
 | 28 | [Rich editor and onscreen keyboard](./28-rich-editor-and-onscreen-keyboard.md) | Pluggable WYSIWYG rich editor and multi-language onscreen keyboard with accessibility and security rules |
 | 29 | [Project structure plan](./29-project-structure-plan.md) | Agent-readable repository tree, layer rules, where to find tests and docs, and the migration from placeholder folders |
+| 30 | [3D feature plan](./30-3d-feature-plan.md)                           | Three.js-equivalent feature catalog, 3D crate plan, stages, example crates, effort and LOC estimate |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 
@@ -58,7 +59,7 @@ Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 - Every change to any document adds an entry to [CHANGELOG.md](./CHANGELOG.md).
 - When a proposal in [11-recommendations-and-decisions.md](./11-recommendations-and-decisions.md) is decided,
   its status changes to `Accepted`, the affected documents move to the next MAJOR version, and the decision
-  is copied into an ADR under [adr/](./adr/) (ADR-001 to ADR-004 exist; the next number is ADR-005).
+  is copied into an ADR under [adr/](./adr/) (ADR-001 to ADR-005 exist; the next number is ADR-006).
 
 ## Conventions
 

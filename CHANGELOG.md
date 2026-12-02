@@ -9,6 +9,13 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- Architecture: 3D feature plan ([doc 30](docs/architecture/drafts/30-3d-feature-plan.md)) with a feature catalog, a 17-crate plan, stages A to E, three example crates, and an estimate of about 63,500 lines and 78 person-weeks. ADR-005 (Proposed) covers the GPU device layer.
+- `penoos-3d-core`: known limits KL-3D-09 to KL-3D-14 record the planned input, debug, physics, audio, XR, and scene gaps.
+
+### Changed
+
+- Architecture: physics, WebXR, spatial audio, and device input are in the 1.x scope (docs 14 and 16). Native AR and VR stay post-1.0.
+
 - `penoos-pdf-services`: Web Worker binding on wasm32 (`WorkerServices`, `pdf_worker_main`, `web/worker.js`). Jobs and events cross `postMessage`; file bytes are transferred once per worker. Browser tests pass in headless Chrome.
 
 ### Changed

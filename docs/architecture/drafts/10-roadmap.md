@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.70.0      |
+| Version      | 0.71.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-30 |
 
@@ -42,7 +42,7 @@ gantt
 
 The web product (P3 to P7) can run in parallel with early native spikes (P8) once the platform traits are stable.
 
-Phases 11 to 16 are the 1.x feature train. They start after the 1.0 release candidate and do not block 1.0, except where a feature is listed as P0 in [01](./01-vision-and-scope.md). Durations are estimates. Phase 14 covers native 3D on desktop, and WebXR and AR or VR remain post-1.0 (see [14](./14-model-3d-renderer.md) §14). Phase 15 completes the rendering, display, and theming test suite (see [18](./18-rendering-and-displays.md) §10 and [19](./19-theming-and-configuration.md)). Phase 16 adds the rich editor, onscreen keyboard, gesture directives, composables, and the P1 and P2 items from [25](./25-ui-components-catalog.md) and [26](./26-web-platform-api-catalog.md). The P0 responsive primitive is in phase 5, so the 1.0 path does not wait for phase 16.
+Phases 11 to 16 are the 1.x feature train. They start after the 1.0 release candidate and do not block 1.0, except where a feature is listed as P0 in [01](./01-vision-and-scope.md). Durations are estimates. Phase 14 covers native 3D on desktop. WebXR (VR and AR) is in the 1.x 3D track, stage D, and native AR and VR remain post-1.0 (see [14](./14-model-3d-renderer.md) §14 and [30](./30-3d-feature-plan.md) §7). Phase 15 completes the rendering, display, and theming test suite (see [18](./18-rendering-and-displays.md) §10 and [19](./19-theming-and-configuration.md)). Phase 16 adds the rich editor, onscreen keyboard, gesture directives, composables, and the P1 and P2 items from [25](./25-ui-components-catalog.md) and [26](./26-web-platform-api-catalog.md). The P0 responsive primitive is in phase 5, so the 1.0 path does not wait for phase 16.
 
 ## 2. Phases
 
@@ -337,7 +337,7 @@ Exit gate: every component in this phase passes the accessibility checks in [15]
 | Local AI model size, licence, and energy cost    | High       | Medium | Model budgets and consent (see [15](./15-quality-security-accessibility.md) §4.1 and §6.1); runtime chosen by spike (R13) |
 | Incorrect digital signature handling             | Medium     | High   | Audited crates only, signing test vectors, security review; no legal-validity claims |
 | Accessibility effort for viewer and 3D content   | High       | High   | Per-component accessibility contract (see [17](./17-component-behavior.md)); a11y tests gate each phase |
-| Feature train grows faster than the team         | High       | High   | Priorities P0 to P2 per feature; phase gates; WebXR and AR or VR stay post-1.0 |
+| Feature train grows faster than the team         | High       | High   | Priorities P0 to P2 per feature; phase gates; native AR or VR stays post-1.0; the 3D track is planned in [30](./30-3d-feature-plan.md) |
 | Frame drops and key-frame stalls on low-end hardware | High   | High   | Frame budgets per backend; tile and mesh work off the UI thread; CPU fallback (see [18](./18-rendering-and-displays.md) §5, §6) |
 | Backend parity drift (Canvas 2D, WebGL2, WebGPU, native) | High | Medium | Reference-image tests in phase 15; a documented fallback order with feature gaps listed (see [18](./18-rendering-and-displays.md) §3) |
 | Screen capture and sharing privacy misuse         | Medium     | High   | User gesture and consent on every capture; visible capture indicator; no silent capture (see [18](./18-rendering-and-displays.md) §8) |

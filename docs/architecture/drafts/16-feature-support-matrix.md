@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.9.0      |
+| Version      | 0.10.0     |
 | Status       | Draft      |
-| Last updated | 2026-11-29 |
+| Last updated | 2026-12-02 |
 
 This matrix lists every feature in the draft set with its priority, target roadmap phase (see [10](./10-roadmap.md)), target platforms, and the document that owns the design. It is the single place to check what is planned for 1.0, what is later, and what is out of scope.
 
@@ -155,8 +155,12 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Progressive loading and streaming updates | P1       | 13    | W              | 14        | Planned |
 | KTX2 textures and post-processing         | P1       | 13    | W, D           | 14        | Planned |
 | Native GPU backend (Vulkan, Metal, GL)    | P2       | 14    | D, A, I        | 14        | Planned |
-| WebXR and native AR and VR                | P2       | Post-1.0 | W, A, I     | 14        | Spike   |
-| Physics                                   | n/a      | Post-1.0 (plugin) | n/a | 14    | Out of scope in core |
+| WebXR (web, stage D) and native AR and VR (stage E) | P1 web, P2 native | Phase 13 to 14; native post-1.0 | W, A, I     | 14, 30    | Planned |
+| Physics (Rapier adapter)                  | P1       | 13    | W, D           | 30        | Planned |
+| Spatial audio (positional, distance models) | P0     | 13    | W, D           | 30        | Planned |
+| Device-neutral input (mouse, touch, pen, keyboard, gamepad) | P0 | 12 | W, D, A, I | 30 | Planned |
+| Logging, stats overlay, and inspector     | P0       | 12    | W, D           | 30        | Planned |
+| Trace export and input replay             | P1       | 13    | W, D           | 30        | Planned |
 
 ## 6. Quality, security, and sustainability
 
@@ -222,8 +226,8 @@ This matrix lists every feature in the draft set with its priority, target roadm
 
 - JavaScript execution inside PDF and 3D content.
 - XFA form rendering (read-only fallback considered for 1.x).
-- Physics engine in core.
-- WebXR and native AR or VR (research spike after 1.0).
+- Physics engine in core (1.x adds physics as a first-party adapter, see [30](./30-3d-feature-plan.md)).
+- Native AR or VR (research spike after 1.0; WebXR is in 1.x, see [30](./30-3d-feature-plan.md) §4.15).
 - Speech recognition engines not provided by the platform (no bundled cloud engine).
 - Bundled AI model weights.
 
@@ -243,6 +247,7 @@ Open questions for these areas are in the single register, [20](./20-decisions-a
 
 ## 10. Change log for this document
 
+- 0.10.0 (2026-12-02): section 5 follows the 3D feature plan ([30](./30-3d-feature-plan.md)). Physics, spatial audio, device-neutral input, logging, and trace export are in scope. WebXR is P1 on web (stage D). Native XR stays post-1.0.
 - 0.9.0 (2026-11-29): Phase 16 split in the roadmap. Editor and keyboard rows are Phase 16a. Gesture, composable, and browser API rows are Phase 16b (see [10](./10-roadmap.md)). Register 20 is v0.8.0.
 - 0.8.0 (2026-11-29): rows added to section 3 for the browser APIs in [26](./26-web-platform-api-catalog.md) (input, selection, animation, observers, display, media, audio, networking, workers, PWA, storage, files, streams, and accessibility ARIA). Rows added to section 7 for the gesture directives, behavior composables, rich editor, onscreen keyboard, and new catalog components (owner docs 25, 27, 28). Phase values follow the roadmap (10, Phase 16) and the decision deadlines in 27 OQ-UIX and 28 OQ-EDT and OQ-KBD; component phases point to the catalog.
 - 0.7.0 (2026-11-28): rows added to section 6 for the template formatter, the template and component lint, and the lint language server (owner doc 08).

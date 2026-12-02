@@ -2,11 +2,11 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-12-02 |
 
-This document designs `penoos-3d`, a scene graph and renderer for 3D objects and models, comparable in purpose to three.js. It covers scene, cameras, model loading, materials and lights, animation, picking, and integration with camera, location, storage, file, and streaming APIs. It is an optional subsystem behind the `3d` feature flag.
+This document designs `penoos-3d`, a scene graph and renderer for 3D objects and models, comparable in purpose to three.js. It covers scene, cameras, model loading, materials and lights, animation, physics, audio, XR, picking, and integration with camera, location, storage, file, and streaming APIs. It is an optional subsystem behind the `3d` feature flag. The feature list, crate plan, stages, and estimates are in [30](./30-3d-feature-plan.md).
 
 ## 1. Scope
 
@@ -21,8 +21,12 @@ This document designs `penoos-3d`, a scene graph and renderer for 3D objects and
 | Animation         | Keyframe clips, skeletal skinning, morph target weights, blending, and timelines                     | P1       |
 | Picking           | Ray picking from pointer or touch, returning node and hit point                                       | P0       |
 | Post-processing   | Tone mapping, anti-aliasing (MSAA or FXAA), optional bloom                                           | P1       |
-| XR (AR and VR)    | WebXR on web; ARKit and ARCore on native (later)                                                     | P2       |
-| Physics           | Not in 1.0. Physics is a plugin point (see §11).                                                     | Out of scope |
+| 3D model and scene | Scope in 1.x | Priority |
+|--------------------|--------------|----------|
+| XR (AR and VR)    | WebXR on web in stage D; native OpenXR and ARKit and ARCore in stage E | P1 web, P2 native |
+| Physics           | Rapier behind a `penoos-3d-physics` adapter (stage C); see [30](./30-3d-feature-plan.md) | P1 |
+| Audio             | Spatial audio with Web Audio on web (stage C); see [30](./30-3d-feature-plan.md) §4.11 | P0 |
+| Input and debug   | Device-neutral input and logging (stage A); see [30](./30-3d-feature-plan.md) §4.8 and §4.16 | P0 |
 | Scripting         | No user scripts inside model files                                                                   | Out of scope |
 
 ## 2. Architecture
@@ -65,13 +69,21 @@ flowchart TB
 
 ### 2.1 Crate split
 
+Feature-level scope, the crate split, stages, and effort are in [30](./30-3d-feature-plan.md). The table below is the summary of this document's architecture.
+
 | Crate               | Contents                                                              | Depends on                         |
 |---------------------|-----------------------------------------------------------------------|------------------------------------|
 | `penoos-3d-math`    | Vectors, matrices, quaternions, transforms, AABB, ray and frustum tests | none                             |
-| `penoos-3d-scene`   | Scene graph, cameras, materials (data), animation, picking, asset registry | `penoos-3d-math`               |
-| `penoos-3d-loaders` | glTF, OBJ, STL parsers; texture decoding through optional codecs     | `penoos-3d-scene`, parser code (no heavy deps) |
-| `penoos-3d-gfx`     | Render graph, shaders, WebGPU, WebGL2, and native GPU backends        | `penoos-3d-scene`, `penoos-web-api` (web) |
-| `penoos-3d-view`    | Framework component (`ModelViewer`, `SceneView`), reactive bindings   | framework crates, `penoos-3d-gfx`  |
+| `penoos-3d-core`    | Scene graph, transforms, layers, events, clock                        | `penoos-3d-math`                   |
+| `penoos-3d-geometry`, `penoos-3d-material`, `penoos-3d-light`, `penoos-3d-camera` | Scene data: primitives and buffers; material and texture models; lights and shadow settings; cameras | `penoos-3d-core` |
+| `penoos-3d-controls`, `penoos-3d-input` | Controllers, and device-neutral input and action maps                   | `penoos-3d-core`, platform ports   |
+| `penoos-3d-animation`, `penoos-3d-physics`, `penoos-3d-audio` | Motion, simulation, and sound; physics wraps `rapier3d` and audio wraps Web Audio or native output | `penoos-3d-core`, `penoos-web-api` (audio) |
+| `penoos-3d-loader`  | glTF, OBJ, STL, PLY, KTX2, Draco; asset registry and limits           | geometry, material, core, animation |
+| `penoos-3d-gfx`     | Device layer: WebGL2, WebGPU, and native GPU (`wgpu` recommended, OQ-3D-02) | `penoos-3d-core`, `penoos-3d-material` |
+| `penoos-3d-pipeline` | Render graph, shading, shadows, post-processing, culling, frame loop | `penoos-3d-gfx` and the scene crates |
+| `penoos-3d-xr`      | WebXR, and native OpenXR and ARKit and ARCore later                    | `penoos-3d-camera`, `penoos-3d-input`, `penoos-3d-gfx` |
+| `penoos-3d-debug`   | Logging, stats, inspector, helpers, trace export                      | `penoos-3d-core` (observes others)  |
+| `penoos-3d-view`    | Framework components: `SceneView`, `ModelViewer`, `XrButton`          | pipeline, controls, input, debug, loader, xr |
 
 The math and scene crates have no GPU and no DOM dependency, so they run in tests and in SSR for bounding box and thumbnail work.
 
@@ -178,7 +190,7 @@ view! {
 - Loader plugins for new formats (for example, USD or FBX).
 - Material plugins (custom WGSL with declared inputs).
 - Post-processing passes.
-- Physics adapters (for example, a Rapier-based plugin) that write to node transforms through a documented interface. Physics is not in the core.
+- **Physics adapters** (for example, a Rapier-based plugin) are a first-party crate, `penoos-3d-physics`, in 1.x (stage C). It writes to node transforms through a documented interface, and the scene does not depend on the engine. See [30](./30-3d-feature-plan.md) §4.10 and OQ-3D-03.
 
 ## 12. Security
 
@@ -198,13 +210,15 @@ view! {
 
 ## 14. Phasing
 
+Stage names are the same as in [30](./30-3d-feature-plan.md) §7, which has the exit gates and the roadmap phases.
+
 | Stage | Scope                                                                                          | Roadmap phase |
 |-------|------------------------------------------------------------------------------------------------|---------------|
-| A     | Math, scene graph, primitives, PBR material, perspective camera, orbit controls, WebGL2 backend | 12            |
-| B     | glTF loader (`.glb`), picking, asset registry, WebGPU backend, shadows                         | 12            |
-| C     | Animation (clips, skinning), timeline, OBJ and STL, progressive loading                        | 13            |
-| D     | Streaming updates, KTX2, post-processing, native GPU backend on desktop                        | 13 to 14      |
-| E     | WebXR and native AR and VR (research spike first)                                              | Post-1.0      |
+| A     | Math, scene graph, primitives, PBR material, perspective camera, orbit controls, WebGL2 backend, input, logging | 12            |
+| B     | glTF loader (`.glb`), picking, asset registry, WebGPU backend, shadows, `ModelViewer`          | 12            |
+| C     | Animation (clips, skinning), physics, spatial audio, timeline, OBJ and STL, progressive loading | 13            |
+| D     | WebXR (VR and AR), streaming updates, KTX2, post-processing, native GPU backend on desktop     | 13 to 14      |
+| E     | Native XR (OpenXR, ARKit, ARCore), FBX and Collada, compute (research spike first)             | Post-1.0      |
 
 ## 15. Open questions
 
@@ -213,7 +227,9 @@ Tracked in the single register, [20](./20-decisions-and-open-questions.md), and 
 - Software rasterizer in 1.0 for SSR thumbnails (shared with the PDF CPU rasterizer, see [13](./13-pdf-subsystem.md) §13): OQ-RND-02.
 - WGSL to GLSL translation built in or external: OQ-RND-05.
 - Scope of glTF extensions in 1.0 beyond the list in §5: OQ-3D-01.
+- Physics engine, audio backend, native XR, logging, GPU device layer, and roadmap fit: OQ-3D-02 to OQ-3D-10 (see [30](./30-3d-feature-plan.md) §12).
 
 ## 16. Change log for this document
 
+- 0.2.0 (2026-12-02): physics, XR, audio, input, and debugging moved in scope (see [30](./30-3d-feature-plan.md)). Crate split replaced by the plan's split. Stage table aligned with doc 30 §7. Physics row in §1 and §11 changed from out of scope to a first-party adapter.
 - 0.1.1 (2026-11-28): open questions linked to the register (20). Document dates corrected.
