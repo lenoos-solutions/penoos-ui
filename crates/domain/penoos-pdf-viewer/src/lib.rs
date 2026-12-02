@@ -238,8 +238,8 @@ impl Default for PrefetchWindow {
 enum Backing {
     /// Opened from a parsed `PdfDocument`, so there are no bytes to render.
     None,
-    /// The whole file.
-    Bytes(Vec<u8>),
+    /// The whole file, shared with the caller.
+    Bytes(Arc<[u8]>),
     /// A streamed file. Renders read the byte ranges they need into `sparse`. `bytes` holds the
     /// whole file, and is filled only when a call needs every byte (see `PdfViewer::file_bytes`).
     Source {
@@ -309,8 +309,15 @@ impl PdfViewer {
         Self::from_parts(doc, Vec::new(), Backing::None, fields, Limits::default())
     }
 
-    /// Parses a whole file in memory and opens it at page 0. Rendering works.
+    /// Parses a whole file in memory and opens it at page 0. Rendering works. The bytes are moved
+    /// into a shared buffer; use [`PdfViewer::open_shared`] to keep one copy across viewers.
     pub fn open_bytes(bytes: Vec<u8>, limits: Limits) -> Result<Self, PdfError> {
+        Self::open_shared(Arc::from(bytes), limits)
+    }
+
+    /// Like [`PdfViewer::open_bytes`], but the viewer shares `bytes` instead of copying them. Each
+    /// clone of the `Arc` is one reference, so many viewers over one file hold one allocation.
+    pub fn open_shared(bytes: Arc<[u8]>, limits: Limits) -> Result<Self, PdfError> {
         let doc = PdfDocument::parse(&bytes, limits)?;
         let rotations = read_geometry(&bytes, limits)
             .map(|geometry| geometry.pages.iter().map(|page| page.rotate).collect())
@@ -1156,8 +1163,7 @@ impl PdfViewer {
     /// The pages that intersect the window of the view from `scroll_top` down `viewport_height`,
     /// in device units on screen (see [`PdfViewer::layout`]). The window starts at the top of the
     /// view or below it, so a negative `scroll_top` counts as 0. Pages outside the window need no
-    /// canvas, so the viewer can skip them. An empty viewport gives an empty range. The window is
-    /// vertical: horizontal layouts use [`PdfViewer::layout`] and render every page.
+    /// canvas, so the viewer can skip them. An empty viewport gives an empty range.
     pub fn visible_range(&self, scroll_top: f64, viewport_height: f64) -> Range<usize> {
         if viewport_height.is_nan() || viewport_height <= 0.0 {
             return 0..0;
@@ -1167,6 +1173,23 @@ impl PdfViewer {
         let slots = self.layout();
         let start = slots.partition_point(|slot| slot.top + slot.height <= top);
         let end = slots.partition_point(|slot| slot.top < bottom).max(start);
+        start..end
+    }
+
+    /// The horizontal counterpart of [`PdfViewer::visible_range`]: the pages that intersect the
+    /// window of the view from `scroll_left` across `viewport_width`, in device units on screen
+    /// (see [`PdfViewer::layout`]). A negative `scroll_left` counts as 0. Used by Continuous
+    /// horizontal, where pages sit in a row, so the window follows the x pan the way the vertical
+    /// window follows the y pan.
+    pub fn visible_range_x(&self, scroll_left: f64, viewport_width: f64) -> Range<usize> {
+        if viewport_width.is_nan() || viewport_width <= 0.0 {
+            return 0..0;
+        }
+        let left = scroll_left.max(0.0);
+        let right = left + viewport_width;
+        let slots = self.layout();
+        let start = slots.partition_point(|slot| slot.left + slot.width <= left);
+        let end = slots.partition_point(|slot| slot.left < right).max(start);
         start..end
     }
 
@@ -1182,10 +1205,23 @@ impl PdfViewer {
         }
     }
 
+    /// Scrolls the content so that `scroll_left` of it is at the left of the view, and sets the view
+    /// width. This sets the horizontal pan to `-scroll_left`, clamped to the content. Continuous
+    /// horizontal renders the pages of the view (see [`PdfViewer::render_visible`]). Non-finite
+    /// values are ignored.
+    pub fn scroll_to_x(&mut self, scroll_left: f64, viewport_width: f64) {
+        if scroll_left.is_finite() && viewport_width.is_finite() {
+            self.viewport_width = viewport_width.max(0.0);
+            self.viewport.pan_x = -scroll_left.max(0.0);
+            self.settle();
+        }
+    }
+
     /// Rasterizes the pages in view at the current zoom, one pixel per point at 100%.
     ///
-    /// Continuous modes render the pages of `visible_range(0, viewport height)`, which are the pages
-    /// that show on screen with the pan applied. Other modes render the pages of
+    /// Continuous vertical renders the pages of `visible_range(0, viewport height)`, and Continuous
+    /// horizontal the pages of `visible_range_x(0, viewport width)`. These are the pages that show
+    /// on screen with the pan applied. Other modes render the pages of
     /// [`PdfViewer::visible`]. Returns `(page index, image)` pairs in page order. Place each image
     /// at [`PdfViewer::screen_origin_of`]. Images come from the page cache (see
     /// [`PdfViewer::render_page_cached`]), so a repeated call renders nothing.
@@ -1195,6 +1231,8 @@ impl PdfViewer {
     pub fn render_visible(&self, limits: &Limits) -> Result<Vec<(usize, RasterImage)>, PdfError> {
         let indices: Vec<usize> = if self.is_vertical_continuous() {
             self.visible_range(0.0, self.viewport_height).collect()
+        } else if self.mode == PageMode::ContinuousHorizontal {
+            self.visible_range_x(0.0, self.viewport_width).collect()
         } else {
             self.visible().iter().map(|page| page.page).collect()
         };
@@ -1336,8 +1374,9 @@ impl PdfViewer {
     /// `before` and `after` more on either side. Dual and Book count spreads, so the view is the
     /// spread of the current page. Continuous vertical counts the pages of the scroll window
     /// ([`PdfViewer::visible_range`] at scroll 0), or the current page when no height is set.
-    /// Continuous horizontal renders every page, so its window is every page (KL-PDF-35). Empty
-    /// when there are no pages.
+    /// Continuous horizontal counts the pages of the horizontal scroll window
+    /// ([`PdfViewer::visible_range_x`] at scroll 0), or the current page when no width is set.
+    /// Empty when there are no pages.
     pub fn window_pages(&self) -> Range<usize> {
         let count = self.doc.pages.len();
         if count == 0 {
@@ -1357,9 +1396,17 @@ impl PdfViewer {
                 let last = (at + after).min(spreads.len() - 1);
                 spreads[first][0]..spreads[last][spreads[last].len() - 1] + 1
             }
-            PageMode::ContinuousHorizontal => 0..count,
+            PageMode::ContinuousHorizontal => {
+                let view = self.visible_range_x(0.0, self.viewport_width);
+                if view.is_empty() {
+                    expand(self.current..self.current + 1)
+                } else {
+                    expand(view)
+                }
+            }
             PageMode::ContinuousVertical | PageMode::Continuous => {
                 let view = self.visible_range(0.0, self.viewport_height);
+
                 if view.is_empty() {
                     expand(self.current..self.current + 1)
                 } else {
@@ -1502,7 +1549,7 @@ impl PdfViewer {
             Backing::None => Err(PdfError::Invalid(
                 "viewer has no file bytes; open it with open_bytes or open_streamed".to_owned(),
             )),
-            Backing::Bytes(bytes) => Ok(bytes.as_slice()),
+            Backing::Bytes(bytes) => Ok(&bytes[..]),
             Backing::Source {
                 source,
                 size,

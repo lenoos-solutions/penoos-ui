@@ -15,7 +15,6 @@ The consolidated register, with every crate, is [doc 13 §14](../../../../docs/a
 |----|----------|------|-------|-----------|
 | KL-PDF-32 | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Read objects lazily through the chunked buffer. |
 | KL-PDF-34 | P1 | HiDPI | The device pixel ratio is ignored; the scale is zoom only. | Scale by the device pixel ratio (doc 13 §2.3.1). |
-| KL-PDF-35 | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout the way continuous mode does. |
 | KL-PDF-36 | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through the incremental-update writer (KL-PDF-20). |
 | KL-PDF-37 | P1 | Export | Export is page images only. There is no flattened PDF and no watermark export. | Flattened PDF export (doc 13 §1.2). |
 | KL-PDF-38 | P2 | Modes | Dual mode has no cover-offset option. | Add the option. |

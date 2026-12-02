@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.10.0     |
+| Version      | 0.11.0     |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -320,7 +320,6 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-30 | render | P2 | Target | No GPU target (optional in §2.1). | Decide with KL-PDF-25. |
 | KL-PDF-32 | viewer | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Lazy object reads through the chunked buffer. |
 | KL-PDF-34 | viewer | P1 | HiDPI | The device pixel ratio is ignored (§2.3.1). | Scale by the device pixel ratio. |
-| KL-PDF-35 | viewer | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout. |
 | KL-PDF-36 | viewer | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through KL-PDF-20. |
 | KL-PDF-37 | viewer | P1 | Export | Export is page images only; no flattened PDF and no watermark export (§1.2). | Flattened PDF export. |
 | KL-PDF-38 | viewer | P2 | Modes | Dual mode has no cover-offset option. | Add the option. |
@@ -335,10 +334,7 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-47 | services | P1 | Threads | Inline mode opens the viewer again for each whole-file job (thumbnail, navigate, form set), so a thumbnail grid re-parses the file for every cell. | Keep one viewer per inline service, once `PageSource` is `Send` or the viewer can own an `Arc<[u8]>`. |
 | KL-PDF-48 | services | P1 | Cancellation | Cancellation is checked between pages and before each result. A single core parse or page interpretation cannot be stopped, and a text search within one page is one core call. | Check inside the page interpreter and the text search, per operator budget. |
 | KL-PDF-49 | services | P2 | Scheduling | Two FIFO queues and no aging: a long run of high jobs (for example a find over a large file) delays thumbnails indefinitely. There is no priority by viewport. | Aging for low jobs; viewport-based priority for thumbnails and prefetch. |
-| KL-PDF-50 | services | P1 | Memory | Each worker holds its own copy of the file bytes (`PdfViewer` owns a `Vec`), plus its viewer caches. The thumbnail cache keeps 32 images of up to 2048 px a side. These are not counted in the event budget. | A viewer constructor that takes `Arc<[u8]>`; count the viewer caches against a budget. |
-| KL-PDF-51 | services | P1 | Memory | A render is rasterized before the event budget is checked, so an over-budget result costs its full render time and memory. | Estimate the output size from the page box, and refuse before rendering. |
-| KL-PDF-52 | services | P1 | Prefetch | A prefetched page that fails to render is skipped without a report. | Emit a per-page `Failed` progress event and keep going. |
-| KL-PDF-53 | services | P1 | Find | One page whose text cannot be read fails the whole find. | Report the page as a failure event and continue to the next page. |
+| KL-PDF-50 | services | P1 | Memory | The viewer caches are not counted against the event budget. | Count viewer caches against the budget. |
 | KL-PDF-54 | services | P2 | Performance | Each find, render and prefetch job opens the document again (cross-reference table and page tree), and nothing is shared between jobs. `Services::open` does not validate the file, so a bad file is reported by each job. | Parse once per worker and reuse the page tree; validate in `open`. |
 | KL-PDF-55 | services | P2 | Render | `rotation` turns the bitmap after rasterizing, which costs a copy. Scale is capped at 8. | Rotate the page transform before rasterizing; make the cap configurable if a host needs more. |
 
@@ -348,6 +344,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.11.0 (2026-12-02): KL-PDF-35 closed (horizontal lazy window). KL-PDF-51 to 53 closed (render budget before rasterizing, prefetch and find failures reported per page). KL-PDF-50 narrowed to the viewer caches.
 - 0.10.0 (2026-12-02): KL-PDF-33 closed. Streamed renders read only the ranges they need (9.4% of a 2.1 MB padded file in the acceptance test) and fail on any missing range. KL-PDF-56 recorded for large classic xref tables.
 - 0.9.0 (2026-12-02): KL-PDF-45 closed. Divider pages are blank in the view and in their render.
 - 0.8.0 (2026-12-02): KL-PDF-46 to 55 recorded in §14 from the services crate.

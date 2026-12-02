@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.83.0] - 2026-12-02
+
+### Changed
+
+- Doc 13 (0.11.0): KL-PDF-35 closed; KL-PDF-51 to 53 closed; KL-PDF-50 narrowed to the viewer caches.
+
 ## [0.82.0] - 2026-12-02
 
 ### Changed

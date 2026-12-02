@@ -9,7 +9,7 @@ use crate::event::Event;
 use crate::job::{Job, JobId};
 use crate::ops;
 use crate::rotate::quarter_turns;
-use crate::store::Store;
+use crate::store::{Reservation, Store};
 
 /// Why a job stopped before its `Finished` event.
 pub(crate) enum Stop {
@@ -51,6 +51,25 @@ impl Ctx<'_> {
     pub(crate) fn emit_payload(&self, event: Event) -> Result<(), Stop> {
         self.check()?;
         self.store.push_payload(event).map_err(Stop::Failed)
+    }
+
+    /// Holds `bytes` of the event budget for a result about to be made. Nothing is rasterized
+    /// unless the bytes fit.
+    pub(crate) fn reserve(&self, bytes: usize) -> Result<Reservation<'_>, Stop> {
+        self.store.reserve(bytes).map_err(Stop::Failed)
+    }
+
+    /// Emits the result made under `reservation`. A cancelled job releases the reservation and
+    /// emits nothing.
+    pub(crate) fn emit_reserved(
+        &self,
+        event: Event,
+        reservation: Reservation<'_>,
+    ) -> Result<(), Stop> {
+        self.check()?;
+        self.store
+            .push_reserved(event, reservation)
+            .map_err(Stop::Failed)
     }
 }
 
@@ -140,10 +159,13 @@ impl Worker {
         }
     }
 
-    /// The viewer for whole-file jobs. It is opened from a copy of the bytes the first time.
+    /// The viewer for whole-file jobs. It shares the worker's bytes, so no copy is made.
     fn viewer(&mut self) -> Result<&PdfViewer, Stop> {
         if self.viewer.is_none() {
-            self.viewer = Some(PdfViewer::open_bytes(self.bytes.to_vec(), self.limits)?);
+            self.viewer = Some(PdfViewer::open_shared(
+                Arc::clone(&self.bytes),
+                self.limits,
+            )?);
         }
         self.viewer
             .as_ref()

@@ -72,7 +72,11 @@ fn document(catalog_extra: &str, texts: &[&str], extra: Vec<Vec<u8>>) -> Vec<u8>
 }
 
 fn services(bytes: Vec<u8>, workers: usize) -> Services {
-    Services::open(Arc::from(bytes), Limits::default(), workers).expect("workers start")
+    services_over(Arc::from(bytes), workers)
+}
+
+fn services_over(bytes: Arc<[u8]>, workers: usize) -> Services {
+    Services::open(bytes, Limits::default(), workers).expect("workers start")
 }
 
 fn is_terminal(event: &Event) -> bool {
@@ -401,4 +405,139 @@ fn dropping_the_services_joins_its_workers() {
     joined
         .recv_timeout(WAIT)
         .expect("dropping the services joined its workers");
+}
+
+#[test]
+fn workers_share_one_allocation_of_the_file_bytes() {
+    let bytes: Arc<[u8]> = Arc::from(document("", &["alpha"], vec![]));
+    let services = services_over(Arc::clone(&bytes), 3);
+    assert_eq!(
+        Arc::strong_count(&bytes),
+        4,
+        "one reference for the test and one per worker"
+    );
+    drop(services);
+    assert_eq!(
+        Arc::strong_count(&bytes),
+        1,
+        "dropping releases every worker"
+    );
+}
+
+#[test]
+fn a_viewer_opened_by_a_thumbnail_job_shares_the_bytes_too() {
+    let bytes: Arc<[u8]> = Arc::from(document("", &["alpha"], vec![]));
+    let services = services_over(Arc::clone(&bytes), 1);
+    run(
+        &services,
+        Job::Thumbnail {
+            page: 0,
+            max_side: 50,
+        },
+    );
+    assert_eq!(
+        Arc::strong_count(&bytes),
+        3,
+        "the test, the worker and its viewer"
+    );
+}
+
+#[test]
+fn a_render_over_the_event_budget_is_refused_by_its_pixel_size() {
+    let services = services(document("", &["alpha"], vec![]), 1);
+    services.set_event_budget(1000);
+    let events = run(&services, render_job(0));
+    assert!(
+        matches!(
+            &events[..],
+            [Event::Failed { error, .. }] if error.contains("event budget") && error.contains("320000 bytes")
+        ),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn a_render_fits_a_budget_of_exactly_its_pixel_bytes() {
+    // The page is 400 by 200 pixels at scale 2, four bytes each.
+    let exact = 400 * 200 * 4;
+    let services = services(document("", &["alpha"], vec![]), 1);
+    services.set_event_budget(exact - 1);
+    assert!(matches!(
+        &run(&services, render_job(0))[..],
+        [Event::Failed { .. }]
+    ));
+    services.set_event_budget(exact);
+    assert!(matches!(
+        &run(&services, render_job(0))[..],
+        [Event::Rendered { .. }, Event::Finished { .. }]
+    ));
+}
+
+#[test]
+fn a_prefetched_page_that_fails_is_reported_and_the_others_still_render() {
+    let services = services(document("", &["alpha", "beta"], vec![]), 1);
+    let events = run(
+        &services,
+        Job::Prefetch {
+            pages: vec![9, 1],
+            scale: 1.0,
+        },
+    );
+    assert!(
+        matches!(&events[0], Event::PageFailed { page: 9, error, .. } if error.contains("does not exist")),
+        "{events:?}"
+    );
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, Event::Rendered { page: 1, .. })));
+    assert!(!events.iter().any(|e| matches!(e, Event::Failed { .. })));
+    assert!(matches!(events.last(), Some(Event::Finished { .. })));
+}
+
+/// Two pages. Page 0 shows "alpha". Page 1's content stream uses a filter the reader does not
+/// support, so its text cannot be read.
+fn document_with_unreadable_page() -> Vec<u8> {
+    let page = |contents: usize| {
+        obj(&format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] \
+             /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> \
+             /Contents {contents} 0 R >>"
+        ))
+    };
+    let unsupported = b"<< /Length 3 /Filter /LZWDecode >>\nstream\nabc\nendstream".to_vec();
+    pdf(&[
+        obj("<< /Type /Catalog /Pages 2 0 R >>"),
+        obj("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>"),
+        page(5),
+        page(6),
+        stream("BT /F1 12 Tf 10 50 Td (alpha) Tj ET"),
+        unsupported,
+    ])
+}
+
+#[test]
+fn a_page_whose_text_cannot_be_read_is_reported_and_the_find_goes_on() {
+    let services = services(document_with_unreadable_page(), 1);
+    let events = run(
+        &services,
+        Job::Find {
+            query: "alpha".to_owned(),
+            case_sensitive: false,
+            first_page: 0,
+            page_count: None,
+        },
+    );
+    assert!(
+        matches!(&events[0], Event::Found { matches, .. } if matches[0].page == 0),
+        "{events:?}"
+    );
+    assert!(
+        matches!(&events[2], Event::PageFailed { page: 1, .. }),
+        "{events:?}"
+    );
+    assert!(
+        matches!(events.last(), Some(Event::Finished { .. })),
+        "{events:?}"
+    );
+    assert!(!events.iter().any(|e| matches!(e, Event::Failed { .. })));
 }

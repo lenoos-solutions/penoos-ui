@@ -13,7 +13,8 @@ Work runs on a `std::thread` pool, or inline on wasm32 until the Web Worker bind
 | Form text field write, returned as the whole file with an incremental update | Supported; encrypted files fail |
 | Prefetch of rendered pages at low priority | Supported |
 | Two priority queues, cancel before run, cancel between pages | Supported |
-| Event byte budget (256 MiB by default) | Supported |
+| Event byte budget (256 MiB by default); a render reserves its pixel bytes before it rasterizes | Supported |
+| Per-page failures: `PageFailed` for an unreadable find page or an unrenderable prefetch page, and the job goes on | Supported |
 | Inline mode for wasm32 (jobs run inside `submit`) | Supported; blocks the caller |
 | Web Workers on wasm32 | Not yet (KL-PDF-46) |
 

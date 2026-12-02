@@ -6,7 +6,7 @@ use penoos_pdf_render::RasterImage;
 use crate::job::JobId;
 
 /// A result or progress report for one job. Every job ends with exactly one of `Finished`,
-/// `Cancelled` or `Failed`.
+/// `Cancelled` or `Failed`. `PageFailed` reports one page and does not end the job.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// `done` of `total` pages are handled.
@@ -57,6 +57,17 @@ pub enum Event {
         /// The updated file.
         bytes: Vec<u8>,
     },
+    /// A page of a `Find` or `Prefetch` job could not be read or rendered. The job goes on with
+    /// its other pages, and it still ends with `Finished` (or `Cancelled`). Find emits it when the
+    /// page's text cannot be read, and prefetch when the page cannot be rendered.
+    PageFailed {
+        /// The job.
+        id: JobId,
+        /// The zero-based page.
+        page: usize,
+        /// Why the page failed.
+        error: String,
+    },
     /// The job failed. No `Finished` event follows.
     Failed {
         /// The job.
@@ -86,6 +97,7 @@ impl Event {
             | Event::Thumbnail { id, .. }
             | Event::Navigated { id, .. }
             | Event::FormWritten { id, .. }
+            | Event::PageFailed { id, .. }
             | Event::Failed { id, .. }
             | Event::Cancelled { id }
             | Event::Finished { id } => *id,

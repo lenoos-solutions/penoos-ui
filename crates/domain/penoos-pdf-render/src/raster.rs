@@ -573,44 +573,10 @@ pub fn render_page_with_layers(
     limits: &Limits,
     layer_visible: &[bool],
 ) -> Result<RasterImage, PdfError> {
-    if !(scale.is_finite() && scale > 0.0) {
-        return Err(PdfError::Invalid(format!(
-            "render scale {scale} is not a positive number"
-        )));
-    }
-    let info = doc.page(page)?;
-    let [x0, y0, x1, y1] = info.media_box;
-    let (pw, ph) = (x1 - x0, y1 - y0);
-    if !(pw > 0.0 && ph > 0.0 && pw.is_finite() && ph.is_finite()) {
-        return Err(PdfError::Invalid(format!(
-            "page {page} has an empty media box"
-        )));
-    }
-    let (uw, uh) = (pw * scale, ph * scale);
-    // Quarter turns clockwise, from `/Rotate` rounded to the nearest 90 degrees.
-    let quarter = ((info.rotate.rem_euclid(360) + 45) / 90) % 4;
-    let (width, height) = if quarter % 2 == 0 { (uw, uh) } else { (uh, uw) };
-    let width = width.round().max(1.0);
-    let height = height.round().max(1.0);
-    if width * height > MAX_PIXELS as f64 {
-        return Err(PdfError::Limit(format!(
-            "page {page} renders to {width} x {height} pixels, over the limit of {MAX_PIXELS}"
-        )));
-    }
-
-    // Flip the y axis onto the top of the unrotated page, then turn it.
-    let unrotated = Matrix::new(scale, 0.0, 0.0, -scale, -x0 * scale, y1 * scale);
-    let turn = match quarter {
-        1 => Matrix::new(0.0, 1.0, -1.0, 0.0, uh, 0.0),
-        2 => Matrix::new(-1.0, 0.0, 0.0, -1.0, uw, uh),
-        3 => Matrix::new(0.0, -1.0, 1.0, 0.0, 0.0, uw),
-        _ => Matrix::IDENTITY,
-    };
-    let base = unrotated.then(turn);
-
+    let frame = PageFrame::new(doc, page, scale)?;
     let list = display_list_with_layers(doc, page, limits, layer_visible)?;
     let draw = commands(&list, limits)?;
-    let mut canvas = RasterCanvas::new(width as u32, height as u32, base)?;
+    let mut canvas = RasterCanvas::new(frame.width, frame.height, frame.base)?;
     canvas.clear(WHITE);
     decode_images(doc, &list, &draw, limits, &mut canvas)?;
     replay(&draw, &mut canvas);
@@ -623,6 +589,68 @@ pub fn render_page_with_layers(
         )));
     }
     Ok(canvas.into_image())
+}
+
+/// The size in pixels of `page` at `scale`, exactly as [`render_page`] would produce it. Nothing is
+/// drawn, so a caller can check a memory budget before it rasterizes. Fails as `render_page` does
+/// for a bad scale, an empty media box, or a page over the pixel limit.
+pub fn page_pixel_size(
+    doc: &Document<'_>,
+    page: usize,
+    scale: f64,
+) -> Result<(u32, u32), PdfError> {
+    let frame = PageFrame::new(doc, page, scale)?;
+    Ok((frame.width, frame.height))
+}
+
+/// The output size of one page at a scale, and the transform from page space to output pixels.
+struct PageFrame {
+    width: u32,
+    height: u32,
+    base: Matrix,
+}
+
+impl PageFrame {
+    fn new(doc: &Document<'_>, page: usize, scale: f64) -> Result<Self, PdfError> {
+        if !(scale.is_finite() && scale > 0.0) {
+            return Err(PdfError::Invalid(format!(
+                "render scale {scale} is not a positive number"
+            )));
+        }
+        let info = doc.page(page)?;
+        let [x0, y0, x1, y1] = info.media_box;
+        let (pw, ph) = (x1 - x0, y1 - y0);
+        if !(pw > 0.0 && ph > 0.0 && pw.is_finite() && ph.is_finite()) {
+            return Err(PdfError::Invalid(format!(
+                "page {page} has an empty media box"
+            )));
+        }
+        let (uw, uh) = (pw * scale, ph * scale);
+        // Quarter turns clockwise, from `/Rotate` rounded to the nearest 90 degrees.
+        let quarter = ((info.rotate.rem_euclid(360) + 45) / 90) % 4;
+        let (width, height) = if quarter % 2 == 0 { (uw, uh) } else { (uh, uw) };
+        let width = width.round().max(1.0);
+        let height = height.round().max(1.0);
+        if width * height > MAX_PIXELS as f64 {
+            return Err(PdfError::Limit(format!(
+                "page {page} renders to {width} x {height} pixels, over the limit of {MAX_PIXELS}"
+            )));
+        }
+
+        // Flip the y axis onto the top of the unrotated page, then turn it.
+        let unrotated = Matrix::new(scale, 0.0, 0.0, -scale, -x0 * scale, y1 * scale);
+        let turn = match quarter {
+            1 => Matrix::new(0.0, 1.0, -1.0, 0.0, uh, 0.0),
+            2 => Matrix::new(-1.0, 0.0, 0.0, -1.0, uw, uh),
+            3 => Matrix::new(0.0, -1.0, 1.0, 0.0, 0.0, uw),
+            _ => Matrix::IDENTITY,
+        };
+        Ok(Self {
+            width: width as u32,
+            height: height as u32,
+            base: unrotated.then(turn),
+        })
+    }
 }
 
 /// Decodes the image of each `DrawImage` command and registers it with `canvas`.

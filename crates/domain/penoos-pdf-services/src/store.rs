@@ -17,6 +17,20 @@ pub(crate) struct Store {
 struct Lane {
     events: VecDeque<Event>,
     payload_bytes: usize,
+    reserved: usize,
+}
+
+/// Budget bytes held for a result that is still being made. It counts against the budget for every
+/// other payload, so two jobs cannot both pass the check. Dropping it releases the bytes.
+pub(crate) struct Reservation<'a> {
+    store: &'a Store,
+    bytes: usize,
+}
+
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        self.store.lock().reserved -= self.bytes;
+    }
 }
 
 impl Store {
@@ -44,12 +58,35 @@ impl Store {
     pub(crate) fn push_payload(&self, event: Event) -> Result<(), String> {
         let budget = self.budget.load(Ordering::Relaxed);
         let mut lane = self.lock();
-        if lane.payload_bytes.saturating_add(event.payload_bytes()) > budget {
-            return Err(format!(
-                "queued results would exceed the event budget of {budget} bytes; poll for \
-                 the results you have before asking for more"
-            ));
-        }
+        Self::check_room(&lane, event.payload_bytes(), budget)?;
+        Self::enqueue(&mut lane, event);
+        self.ready.notify_all();
+        Ok(())
+    }
+
+    /// Holds `bytes` of the budget for a result about to be rasterized. Fails, without holding
+    /// anything, when the bytes would exceed the budget.
+    pub(crate) fn reserve(&self, bytes: usize) -> Result<Reservation<'_>, String> {
+        let budget = self.budget.load(Ordering::Relaxed);
+        let mut lane = self.lock();
+        Self::check_room(&lane, bytes, budget)?;
+        lane.reserved += bytes;
+        Ok(Reservation { store: self, bytes })
+    }
+
+    /// Queues the result made under `reservation` and releases its bytes.
+    pub(crate) fn push_reserved(
+        &self,
+        event: Event,
+        reservation: Reservation<'_>,
+    ) -> Result<(), String> {
+        let budget = self.budget.load(Ordering::Relaxed);
+        let bytes = reservation.bytes;
+        // The bytes are released here, under the lock, so Drop must not release them again.
+        std::mem::forget(reservation);
+        let mut lane = self.lock();
+        lane.reserved -= bytes;
+        Self::check_room(&lane, event.payload_bytes(), budget)?;
         Self::enqueue(&mut lane, event);
         self.ready.notify_all();
         Ok(())
@@ -89,6 +126,19 @@ impl Store {
     fn enqueue(lane: &mut Lane, event: Event) {
         lane.payload_bytes += event.payload_bytes();
         lane.events.push_back(event);
+    }
+
+    /// Fails when `bytes` more would exceed `budget`, counting queued and reserved bytes.
+    fn check_room(lane: &Lane, bytes: usize, budget: usize) -> Result<(), String> {
+        let used = lane.payload_bytes.saturating_add(lane.reserved);
+        if used.saturating_add(bytes) > budget {
+            return Err(format!(
+                "a result of {bytes} bytes would exceed the event budget of {budget} bytes \
+                 ({used} bytes are queued or in progress); poll for the results you have \
+                 before asking for more"
+            ));
+        }
+        Ok(())
     }
 
     fn lock(&self) -> MutexGuard<'_, Lane> {

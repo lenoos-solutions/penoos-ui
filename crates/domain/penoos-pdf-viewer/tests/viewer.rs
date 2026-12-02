@@ -1404,3 +1404,61 @@ fn a_divider_page_is_blank_in_the_view_and_in_its_render() {
         "the content page keeps its blue rectangle"
     );
 }
+
+#[test]
+fn horizontal_visible_range_is_a_window_along_x() {
+    let bytes = build_pdf(&[(100, 100, 0); 50], 0);
+    let mut viewer = PdfViewer::open_bytes(bytes, Limits::default()).unwrap();
+    viewer.set_mode(PageMode::ContinuousHorizontal);
+    viewer.scroll_to_x(0.0, 300.0);
+    assert_eq!(
+        viewer.visible_range_x(0.0, 300.0),
+        0..3,
+        "pages 0 to 2 cross the 300 wide view, and the other 47 are skipped"
+    );
+    assert_eq!(viewer.visible_range_x(-50.0, 100.0), 0..1);
+    assert_eq!(viewer.visible_range_x(0.0, 0.0), 0..0);
+    assert_eq!(viewer.visible_range_x(0.0, f64::NAN), 0..0);
+    let mut fresh =
+        PdfViewer::open_bytes(build_pdf(&[(100, 100, 0); 50], 0), Limits::default()).unwrap();
+    fresh.set_mode(PageMode::ContinuousHorizontal);
+    assert_eq!(fresh.visible_range_x(1000.0, 300.0), 10..13);
+
+    viewer.scroll_to_x(1000.0, 300.0);
+    assert_eq!(
+        viewer.visible_range_x(0.0, 300.0),
+        10..13,
+        "after the scroll, pages 10 to 12 are under the view"
+    );
+    viewer.scroll_to_x(f64::NAN, 300.0);
+    assert_eq!(viewer.visible_range_x(0.0, 300.0), 10..13, "NaN is ignored");
+}
+
+#[test]
+fn horizontal_render_and_window_follow_the_scroll_range() {
+    let limits = Limits::default();
+    let bytes = build_pdf(&[(100, 100, 0); 50], 0);
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::ContinuousHorizontal);
+    viewer.set_prefetch_window(PrefetchWindow {
+        before: 1,
+        after: 2,
+    });
+    viewer.scroll_to_x(0.0, 300.0);
+    assert_eq!(viewer.window_pages(), 0..5, "view 0..3 plus 2 pages after");
+
+    let images = viewer.render_visible(&limits).unwrap();
+    let pages: Vec<usize> = images.iter().map(|(page, _)| *page).collect();
+    assert_eq!(pages, [0, 1, 2], "only the pages in view are rasterized");
+
+    viewer.scroll_to_x(1000.0, 300.0);
+    assert_eq!(
+        viewer.window_pages(),
+        9..15,
+        "view 10..13 plus 1 before and 2 after"
+    );
+    let images = viewer.render_visible(&limits).unwrap();
+    let pages: Vec<usize> = images.iter().map(|(page, _)| *page).collect();
+    assert_eq!(pages, [10, 11, 12]);
+    assert!(viewer.window_pages().len() < 50, "the window stays bounded");
+}

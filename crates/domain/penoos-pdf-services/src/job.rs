@@ -15,7 +15,8 @@ impl JobId {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Job {
     /// Searches pages from `first_page`, for `page_count` pages or to the end. Emits a `Found`
-    /// event for each page with matches, and a `Progress` event for each page searched.
+    /// event for each page with matches, and a `Progress` event for each page searched. A page
+    /// whose text cannot be read emits `PageFailed`, and the search goes on.
     Find {
         /// Text to search for. Must not be empty.
         query: String,
@@ -58,7 +59,7 @@ pub enum Job {
         value: String,
     },
     /// Renders `pages` at `scale` at low priority, one `Rendered` event per page. A page that
-    /// cannot be rendered is skipped, and the job still finishes.
+    /// cannot be rendered emits `PageFailed`, and the job still finishes.
     Prefetch {
         /// Pages to render, in order.
         pages: Vec<usize>,

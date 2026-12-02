@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Changed
 
+- `penoos-pdf-services`: the file bytes are one shared allocation across workers. A render is refused by its pixel size before rasterizing when it exceeds the event budget. Prefetch and find report a failing page and continue (`PageFailed` event).
+- `penoos-pdf-viewer`: `ContinuousHorizontal` renders and caches only the pages in its x window (`visible_range_x`, `scroll_to_x`).
 - `penoos-pdf-core`: sparse documents (`Document::open_sparse`) read only loaded byte ranges and fail on any read outside them, so a missing range is an error, not a blank page.
 - `penoos-pdf-viewer`: streamed renders load only the ranges a page needs. A 2.1 MB padded file renders one page after reading 9.4% of its bytes (KL-PDF-33 closed).
 - `penoos-pdf-viewer`: divider pages are blank. `CanvasPage::blank` is set, their text is empty, and their render is white without rasterizing the content.

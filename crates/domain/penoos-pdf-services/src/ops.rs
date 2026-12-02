@@ -1,5 +1,5 @@
 use penoos_pdf_core::{page_text, Document, Limits, Match};
-use penoos_pdf_render::{render_page_with_layers, RasterImage};
+use penoos_pdf_render::{page_pixel_size, render_page_with_layers, RasterImage};
 
 use crate::event::Event;
 use crate::rotate::turn_clockwise;
@@ -32,14 +32,22 @@ pub(crate) fn find(
     let total = end - first_page;
     for (done, page) in (first_page..end).enumerate() {
         ctx.check()?;
-        let text = page_text(doc, page, limits)?;
-        let matches: Vec<Match> = text.search(query, case_sensitive);
-        ctx.check()?;
-        if !matches.is_empty() {
-            ctx.emit_payload(Event::Found {
+        match page_text(doc, page, limits) {
+            Ok(text) => {
+                let matches: Vec<Match> = text.search(query, case_sensitive);
+                ctx.check()?;
+                if !matches.is_empty() {
+                    ctx.emit_payload(Event::Found {
+                        id: ctx.id,
+                        matches,
+                    })?;
+                }
+            }
+            Err(error) => ctx.emit(Event::PageFailed {
                 id: ctx.id,
-                matches,
-            })?;
+                page,
+                error: error.to_string(),
+            }),
         }
         ctx.emit(Event::Progress {
             id: ctx.id,
@@ -50,7 +58,8 @@ pub(crate) fn find(
     Ok(())
 }
 
-/// Renders one page, turns it by `quarters`, and emits `Rendered`.
+/// Renders one page, turns it by `quarters`, and emits `Rendered`. The page's pixel bytes are
+/// reserved from the event budget before it is rasterized.
 pub(crate) fn render(
     doc: &Document<'_>,
     limits: &Limits,
@@ -61,15 +70,20 @@ pub(crate) fn render(
 ) -> Result<(), Stop> {
     check_scale(scale)?;
     check_page(doc.page_count()?, page)?;
+    let reservation = ctx.reserve(image_bytes(doc, page, scale)?)?;
     let image = rendered(doc, limits, page, scale, quarters)?;
-    ctx.emit_payload(Event::Rendered {
-        id: ctx.id,
-        page,
-        image,
-    })
+    ctx.emit_reserved(
+        Event::Rendered {
+            id: ctx.id,
+            page,
+            image,
+        },
+        reservation,
+    )
 }
 
-/// Renders each page in `pages`, emitting `Rendered` for those that succeed.
+/// Renders each page in `pages`, emitting `Rendered` for those that succeed. A page that cannot
+/// be rendered emits `PageFailed`, and the other pages are still rendered.
 pub(crate) fn prefetch(
     doc: &Document<'_>,
     limits: &Limits,
@@ -80,12 +94,14 @@ pub(crate) fn prefetch(
     check_scale(scale)?;
     for (done, &page) in pages.iter().enumerate() {
         ctx.check()?;
-        if let Ok(image) = rendered(doc, limits, page, scale, 0) {
-            ctx.emit_payload(Event::Rendered {
+        match prefetch_page(doc, limits, ctx, page, scale) {
+            Ok(()) => {}
+            Err(Stop::Cancelled) => return Err(Stop::Cancelled),
+            Err(Stop::Failed(error)) => ctx.emit(Event::PageFailed {
                 id: ctx.id,
                 page,
-                image,
-            })?;
+                error,
+            }),
         }
         ctx.emit(Event::Progress {
             id: ctx.id,
@@ -94,6 +110,31 @@ pub(crate) fn prefetch(
         });
     }
     Ok(())
+}
+
+fn prefetch_page(
+    doc: &Document<'_>,
+    limits: &Limits,
+    ctx: &Ctx<'_>,
+    page: usize,
+    scale: f64,
+) -> Result<(), Stop> {
+    let reservation = ctx.reserve(image_bytes(doc, page, scale)?)?;
+    let image = rendered(doc, limits, page, scale, 0)?;
+    ctx.emit_reserved(
+        Event::Rendered {
+            id: ctx.id,
+            page,
+            image,
+        },
+        reservation,
+    )
+}
+
+/// The bytes of the RGBA image of `page` at `scale`, from the page's layout. Nothing is drawn.
+fn image_bytes(doc: &Document<'_>, page: usize, scale: f64) -> Result<usize, Stop> {
+    let (width, height) = page_pixel_size(doc, page, scale)?;
+    Ok(width as usize * height as usize * 4)
 }
 
 fn rendered(
