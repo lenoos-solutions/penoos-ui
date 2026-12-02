@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.6.0      |
+| Version      | 0.7.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -128,7 +128,8 @@ flowchart TB
 | `penoos-pdf-render`   | Render targets (Canvas 2D, CPU raster, GPU optional)                 | `penoos-pdf-core`, `penoos-web-api` (web) |
 | `penoos-pdf-annot`    | Annotation read and write, forms, watermark and highlight objects    | `penoos-pdf-core`                |
 | `penoos-pdf-sign`     | Signature verification and signing trait                             | `penoos-pdf-core`, pluggable crypto |
-| `penoos-pdf-viewer`   | Components, layouts, flip engine, tools, search UI                   | framework crates, `penoos-pdf-render` |
+| `penoos-pdf-viewer`   | Renderer-neutral viewer state: layouts, viewport, cache, page turns, tools | `penoos-pdf-core`, `penoos-pdf-render` |
+| `penoos-pdf-services` | Cancelable background jobs (find, render, thumbnails, forms, navigation) on worker threads, inline on wasm | `penoos-pdf-core`, `penoos-pdf-render`, `penoos-pdf-viewer` |
 | `penoos-pdf-media`    | GIF decoding, media annotation player bridge                         | `penoos-pdf-core`, `penoos-web-api` (web) |
 
 ### 2.2 Parsing and safety
@@ -338,6 +339,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.7.0 (2026-12-02): `penoos-pdf-services` crate added to the crate split (§2.1): background jobs for find, render, thumbnails, forms, and navigation, cancelable and polled. Limits KL-PDF-46 to 55 are in its docs; they are not yet in §14.
 - 0.6.0 (2026-12-02): page turns (KL-PDF-43 to 45 recorded in §14); divider pages are a P1 gap.
 - 0.5.0 (2026-12-02): KL-PDF-33 narrowed. The first render of a streamed file still reads the whole file, because core has no read tracking. Opening, the page cache, and the prefetch window are in place; the limit's next step is named in §14.
 - 0.4.0 (2026-12-02): KL-PDF-31 closed. Fit-width, fit-page, pinch, pan, and double-tap work in every page mode through the viewport model (§1.2 zoom row).

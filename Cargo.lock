@@ -540,15 +540,15 @@ dependencies = [
 
 [[package]]
 name = "penoos-3d-core"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-a11y-check"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-acl"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-macros",
  "penoos-platform",
@@ -560,7 +560,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-backend-android"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-desktop",
  "penoos-backend-gtk",
@@ -569,7 +569,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-backend-desktop"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-gtk",
  "penoos-view",
@@ -577,7 +577,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-backend-gtk"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "gtk4",
  "penoos-reactive",
@@ -586,7 +586,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-backend-ios"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-desktop",
  "penoos-backend-gtk",
@@ -595,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-backend-web"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "js-sys",
  "penoos-json",
@@ -612,11 +612,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-bench"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-blog-ssg"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-router",
  "penoos-ssg",
@@ -626,7 +626,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-cli"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-i18n",
  "penoos-registry",
@@ -636,7 +636,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-counter-csr"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-web",
  "penoos-macros",
@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-desktop-hello"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-desktop",
  "penoos-view",
@@ -657,18 +657,18 @@ dependencies = [
 
 [[package]]
 name = "penoos-devserver"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-hot-reload",
 ]
 
 [[package]]
 name = "penoos-hot-reload"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-i18n"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-providers",
  "penoos-reactive",
@@ -677,15 +677,15 @@ dependencies = [
 
 [[package]]
 name = "penoos-json"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-local-ai"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-macros"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-reactive",
  "penoos-view",
@@ -697,11 +697,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-module-swap-spike"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-native-gtk-hello"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-gtk",
  "penoos-reactive",
@@ -710,7 +710,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-native-mobile-hello"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-android",
  "penoos-backend-gtk",
@@ -720,15 +720,15 @@ dependencies = [
 
 [[package]]
 name = "penoos-onscreen-keyboard"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-pdf-core"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-pdf-render"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "js-sys",
  "penoos-pdf-core",
@@ -736,8 +736,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "penoos-pdf-services"
+version = "0.1.38"
+dependencies = [
+ "penoos-pdf-core",
+ "penoos-pdf-render",
+ "penoos-pdf-viewer",
+]
+
+[[package]]
 name = "penoos-pdf-viewer"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-pdf-core",
  "penoos-pdf-render",
@@ -745,14 +754,14 @@ dependencies = [
 
 [[package]]
 name = "penoos-platform"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-runtime",
 ]
 
 [[package]]
 name = "penoos-platform-sample"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "js-sys",
  "penoos-platform",
@@ -765,11 +774,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-plugin-api"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-providers"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-reactive",
  "penoos-router",
@@ -778,14 +787,14 @@ dependencies = [
 
 [[package]]
 name = "penoos-pwa"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-json",
 ]
 
 [[package]]
 name = "penoos-pwa-offline"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-pwa",
  "penoos-server-fn",
@@ -794,11 +803,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-reactive"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-registry"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-json",
  "penoos-toml",
@@ -807,7 +816,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-responsive-dashboard"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-i18n",
  "penoos-providers",
@@ -820,11 +829,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-rich-editor"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-router"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-reactive",
  "penoos-view",
@@ -832,15 +841,15 @@ dependencies = [
 
 [[package]]
 name = "penoos-runtime"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-security-tests"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-server-fn"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-acl",
  "penoos-json",
@@ -850,11 +859,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-speech-api"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-ssg"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-router",
  "penoos-ssr",
@@ -863,7 +872,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-ssr"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-json",
  "penoos-macros",
@@ -874,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-state"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-json",
  "penoos-platform",
@@ -884,7 +893,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-todo-ssr-hydrate"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-web",
  "penoos-json",
@@ -901,11 +910,11 @@ dependencies = [
 
 [[package]]
 name = "penoos-toml"
-version = "0.1.37"
+version = "0.1.38"
 
 [[package]]
 name = "penoos-ui-components"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-backend-web",
  "penoos-json",
@@ -923,28 +932,28 @@ dependencies = [
 
 [[package]]
 name = "penoos-ui-tokens"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-toml",
 ]
 
 [[package]]
 name = "penoos-validate"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-json",
 ]
 
 [[package]]
 name = "penoos-view"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-reactive",
 ]
 
 [[package]]
 name = "penoos-web-api"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "js-sys",
  "penoos-platform",
@@ -956,7 +965,7 @@ dependencies = [
 
 [[package]]
 name = "penoos-webgl-api"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "penoos-3d-core",
 ]

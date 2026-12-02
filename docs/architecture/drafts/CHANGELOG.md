@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.79.0] - 2026-12-02
+
+### Added
+
+- Doc 13 (0.7.0): `penoos-pdf-services` in the crate split (§2.1).
+
 ## [0.78.0] - 2026-12-02
 
 ### Added

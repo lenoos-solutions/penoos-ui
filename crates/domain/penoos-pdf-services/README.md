@@ -1,0 +1,37 @@
+# penoos-pdf-services
+
+Cancelable PDF jobs on background workers: find, render, thumbnails, link navigation, and form
+writes. The UI thread submits a job and polls for its events, so it never parses or rasterizes.
+Work runs on a `std::thread` pool, or inline on wasm32 until the Web Worker binding lands.
+
+| Feature | Status |
+|---------|--------|
+| Find over a page range, streamed one `Found` event per matching page | Supported; case-sensitive or not |
+| Render a page at a scale, with an extra quarter-turn rotation | Supported |
+| Thumbnails, served from the worker's viewer cache | Supported |
+| Navigate: `#<page>`, named destinations, URIs (not opened) | Supported |
+| Form text field write, returned as the whole file with an incremental update | Supported; encrypted files fail |
+| Prefetch of rendered pages at low priority | Supported |
+| Two priority queues, cancel before run, cancel between pages | Supported |
+| Event byte budget (256 MiB by default) | Supported |
+| Inline mode for wasm32 (jobs run inside `submit`) | Supported; blocks the caller |
+| Web Workers on wasm32 | Not yet (KL-PDF-46) |
+
+```rust
+use std::sync::Arc;
+use penoos_pdf_services::{Event, Job, Limits, Services, DEFAULT_WORKERS};
+
+let bytes: Arc<[u8]> = Arc::from(std::fs::read("manual.pdf")?);
+let services = Services::open(bytes, Limits::default(), DEFAULT_WORKERS)?;
+let job = services.submit(Job::Render { page: 0, scale: 1.5, rotation: None });
+
+// On each UI tick, without blocking:
+for event in services.poll() {
+    if let Event::Rendered { id, image, .. } = event {
+        // paint `image` for job `id`
+    }
+}
+job.cancel(); // stops the job at its next check
+```
+
+Limits and open items are in [docs/known-limits.md](docs/known-limits.md).
