@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.8.0      |
+| Version      | 0.9.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -331,7 +331,6 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-42 | viewer | P2 | Links | `follow_link` returns `bool`; external targets go through `link_target`. | Typed result. |
 | KL-PDF-43 | viewer | P2 | Page turns | The soft curl is a two-piece fold, not a bent surface. | Mesh pose in `FlipFrame`. |
 | KL-PDF-44 | viewer | P2 | Page turns | Continuous vertical has no page-turn drag. | Decide whether a drag is wanted there. |
-| KL-PDF-45 | viewer | P1 | Page turns | A divider page is blank only in turn faces; `visible()` still lists its content. | Blank divider pages in `visible()` and the render paths. |
 | KL-PDF-46 | services | P1 | Web | No Web Worker binding. On wasm32 every job runs inside `submit` on the calling (UI) thread, so a long find or render blocks it. | Web Worker pool with `postMessage`; send the bytes as a transferred buffer. |
 | KL-PDF-47 | services | P1 | Threads | Inline mode opens the viewer again for each whole-file job (thumbnail, navigate, form set), so a thumbnail grid re-parses the file for every cell. | Keep one viewer per inline service, once `PageSource` is `Send` or the viewer can own an `Arc<[u8]>`. |
 | KL-PDF-48 | services | P1 | Cancellation | Cancellation is checked between pages and before each result. A single core parse or page interpretation cannot be stopped, and a text search within one page is one core call. | Check inside the page interpreter and the text search, per operator budget. |
@@ -349,6 +348,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.9.0 (2026-12-02): KL-PDF-45 closed. Divider pages are blank in the view and in their render.
 - 0.8.0 (2026-12-02): KL-PDF-46 to 55 recorded in §14 from the services crate.
 - 0.7.0 (2026-12-02): `penoos-pdf-services` crate added to the crate split (§2.1): background jobs for find, render, thumbnails, forms, and navigation, cancelable and polled. Limits KL-PDF-46 to 55 are recorded in §14.
 - 0.6.0 (2026-12-02): page turns (KL-PDF-43 to 45 recorded in §14); divider pages are a P1 gap.

@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.81.0] - 2026-12-02
+
+### Changed
+
+- Doc 13 (0.9.0): KL-PDF-45 closed; divider pages are blank in the view and in their render.
+
 ## [0.80.0] - 2026-12-02
 
 ### Added

@@ -7,6 +7,10 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ## [Unreleased]
 
+### Changed
+
+- `penoos-pdf-viewer`: divider pages are blank. `CanvasPage::blank` is set, their text is empty, and their render is white without rasterizing the content.
+
 ### Added
 
 - `docs/planning.md`: PDF subsystem plan with the verified status of zoom, range loading, page turns, and async services, and the next steps in priority order.

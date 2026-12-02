@@ -164,8 +164,10 @@ pub struct CanvasPage {
     pub height: f64,
     /// Scale from points to output pixels.
     pub scale: f64,
-    /// Text of the text layer.
+    /// Text of the text layer. Empty for a blank page.
     pub text: String,
+    /// Whether the page is a divider, which shows no content. Its render is plain white.
+    pub blank: bool,
 }
 
 /// A bookmark entry.
@@ -931,12 +933,20 @@ impl PdfViewer {
         indices
             .into_iter()
             .filter_map(|index| self.doc.pages.get(index).map(|page| (index, page)))
-            .map(|(index, page)| CanvasPage {
-                page: index,
-                width: page.width,
-                height: page.height,
-                scale,
-                text: page.text.clone(),
+            .map(|(index, page)| {
+                let blank = self.page_kind(index) == PageKind::Divider;
+                CanvasPage {
+                    page: index,
+                    width: page.width,
+                    height: page.height,
+                    scale,
+                    text: if blank {
+                        String::new()
+                    } else {
+                        page.text.clone()
+                    },
+                    blank,
+                }
             })
             .collect()
     }
@@ -1295,6 +1305,10 @@ impl PdfViewer {
         targets
             .iter()
             .map(|&(index, scale)| {
+                if self.page_kind(index) == PageKind::Divider {
+                    let page = &self.doc.pages[index];
+                    return Ok((index, blank_page(page.width, page.height, scale)));
+                }
                 render_page_with_layers(&doc, index, scale, limits, &layer_visible)
                     .map(|image| (index, image))
             })
@@ -1642,4 +1656,15 @@ fn legacy_fields(doc: &PdfDocument) -> Vec<FormField> {
 /// Whether a mode fits its page to the view until the user zooms.
 fn fits_by_default(mode: PageMode) -> bool {
     matches!(mode, PageMode::Presentation | PageMode::Notebook)
+}
+
+/// A white page of the size `width` by `height` points at `scale`, for a divider page.
+fn blank_page(width: f64, height: f64, scale: f64) -> RasterImage {
+    let w = (width * scale).round().max(1.0) as u32;
+    let h = (height * scale).round().max(1.0) as u32;
+    RasterImage {
+        width: w,
+        height: h,
+        pixels: vec![255; w as usize * h as usize * 4],
+    }
 }

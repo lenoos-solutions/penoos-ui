@@ -1355,3 +1355,48 @@ fn a_notebook_drag_slides_the_pages_by_the_same_distance_and_tiles_them() {
     assert!(viewer.advance_turn(3000.0));
     assert_eq!(viewer.current(), 1);
 }
+
+#[test]
+fn a_divider_page_is_blank_in_the_view_and_in_its_render() {
+    use penoos_pdf_viewer::PageKind;
+    let mut viewer = PdfViewer::open_bytes(
+        build_pdf(&[(100, 100, 0), (100, 100, 0)], 0),
+        Limits::default(),
+    )
+    .unwrap();
+    assert!(viewer.set_page_kind(1, PageKind::Divider));
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.go(1);
+    assert!(
+        viewer.visible().iter().all(|page| page.blank),
+        "a divider page is blank in the view"
+    );
+    let divider = viewer.render_visible(&Limits::default()).unwrap();
+    let (_, image) = &divider[0];
+    assert!(
+        image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|px| *px == [255, 255, 255, 255]),
+        "the divider renders white"
+    );
+
+    viewer.go(0);
+    assert!(
+        viewer.visible().iter().all(|page| !page.blank),
+        "content pages are not blank"
+    );
+    let content = viewer.render_visible(&Limits::default()).unwrap();
+    let (_, image) = &content[0];
+    assert!(
+        image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|px| px[2] > 200 && px[0] < 50),
+        "the content page keeps its blue rectangle"
+    );
+}
