@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.80.0] - 2026-12-02
+
+### Added
+
+- Doc 13 (0.8.0): KL-PDF-46 to 55 from the services crate recorded in §14.
+
 ## [0.79.0] - 2026-12-02
 
 ### Added

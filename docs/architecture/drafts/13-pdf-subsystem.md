@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.7.0      |
+| Version      | 0.8.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -332,6 +332,16 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-43 | viewer | P2 | Page turns | The soft curl is a two-piece fold, not a bent surface. | Mesh pose in `FlipFrame`. |
 | KL-PDF-44 | viewer | P2 | Page turns | Continuous vertical has no page-turn drag. | Decide whether a drag is wanted there. |
 | KL-PDF-45 | viewer | P1 | Page turns | A divider page is blank only in turn faces; `visible()` still lists its content. | Blank divider pages in `visible()` and the render paths. |
+| KL-PDF-46 | services | P1 | Web | No Web Worker binding. On wasm32 every job runs inside `submit` on the calling (UI) thread, so a long find or render blocks it. | Web Worker pool with `postMessage`; send the bytes as a transferred buffer. |
+| KL-PDF-47 | services | P1 | Threads | Inline mode opens the viewer again for each whole-file job (thumbnail, navigate, form set), so a thumbnail grid re-parses the file for every cell. | Keep one viewer per inline service, once `PageSource` is `Send` or the viewer can own an `Arc<[u8]>`. |
+| KL-PDF-48 | services | P1 | Cancellation | Cancellation is checked between pages and before each result. A single core parse or page interpretation cannot be stopped, and a text search within one page is one core call. | Check inside the page interpreter and the text search, per operator budget. |
+| KL-PDF-49 | services | P2 | Scheduling | Two FIFO queues and no aging: a long run of high jobs (for example a find over a large file) delays thumbnails indefinitely. There is no priority by viewport. | Aging for low jobs; viewport-based priority for thumbnails and prefetch. |
+| KL-PDF-50 | services | P1 | Memory | Each worker holds its own copy of the file bytes (`PdfViewer` owns a `Vec`), plus its viewer caches. The thumbnail cache keeps 32 images of up to 2048 px a side. These are not counted in the event budget. | A viewer constructor that takes `Arc<[u8]>`; count the viewer caches against a budget. |
+| KL-PDF-51 | services | P1 | Memory | A render is rasterized before the event budget is checked, so an over-budget result costs its full render time and memory. | Estimate the output size from the page box, and refuse before rendering. |
+| KL-PDF-52 | services | P1 | Prefetch | A prefetched page that fails to render is skipped without a report. | Emit a per-page `Failed` progress event and keep going. |
+| KL-PDF-53 | services | P1 | Find | One page whose text cannot be read fails the whole find. | Report the page as a failure event and continue to the next page. |
+| KL-PDF-54 | services | P2 | Performance | Each find, render and prefetch job opens the document again (cross-reference table and page tree), and nothing is shared between jobs. `Services::open` does not validate the file, so a bad file is reported by each job. | Parse once per worker and reuse the page tree; validate in `open`. |
+| KL-PDF-55 | services | P2 | Render | `rotation` turns the bitmap after rasterizing, which costs a copy. Scale is capped at 8. | Rotate the page transform before rasterizing; make the cap configurable if a host needs more. |
 
 Stage status, for orientation: stages A to E are implemented to the extent listed above, and the
 open items are the limits in this table. Printing is left to the platform dialog and is not a
@@ -339,7 +349,8 @@ limit.
 
 ## 15. Change log for this document
 
-- 0.7.0 (2026-12-02): `penoos-pdf-services` crate added to the crate split (§2.1): background jobs for find, render, thumbnails, forms, and navigation, cancelable and polled. Limits KL-PDF-46 to 55 are in its docs; they are not yet in §14.
+- 0.8.0 (2026-12-02): KL-PDF-46 to 55 recorded in §14 from the services crate.
+- 0.7.0 (2026-12-02): `penoos-pdf-services` crate added to the crate split (§2.1): background jobs for find, render, thumbnails, forms, and navigation, cancelable and polled. Limits KL-PDF-46 to 55 are recorded in §14.
 - 0.6.0 (2026-12-02): page turns (KL-PDF-43 to 45 recorded in §14); divider pages are a P1 gap.
 - 0.5.0 (2026-12-02): KL-PDF-33 narrowed. The first render of a streamed file still reads the whole file, because core has no read tracking. Opening, the page cache, and the prefetch window are in place; the limit's next step is named in §14.
 - 0.4.0 (2026-12-02): KL-PDF-31 closed. Fit-width, fit-page, pinch, pan, and double-tap work in every page mode through the viewport model (§1.2 zoom row).

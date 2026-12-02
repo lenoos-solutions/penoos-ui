@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `docs/planning.md`: PDF subsystem plan with the verified status of zoom, range loading, page turns, and async services, and the next steps in priority order.
 - `penoos-pdf-services`: new crate. Cancelable background jobs for find, render, thumbnails, navigation, form writes, and prefetch. Native uses a worker pool with two priority queues and a byte budget for results. wasm runs jobs inline; Web Workers are not yet implemented.
 - `penoos-pdf-viewer`: page-turn drag for the flipbook (soft, hard, and divider pages; corner and edge grabs; release by position or flick) and vertical page drag for notebook. Geometry only; the app paints the frames.
 

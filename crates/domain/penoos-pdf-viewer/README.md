@@ -16,6 +16,7 @@ watermarks. It does not paint. Pixels come from `penoos-pdf-render`, and the app
 | Streamed loading from a `PageSource` | Supported; the first render reads the whole file (KL-PDF-33) |
 | Page cache and prefetch window | Supported: `render_page_cached`, `prefetch_plan`, `prefetch_step` (run on a worker by the caller) |
 | Export | Page images only |
+| Background jobs (find, render, thumbnails, forms, navigation) | Not in this crate; use `penoos-pdf-services` |
 
 ## Example
 
@@ -49,3 +50,4 @@ if viewer.turn_pointer(Pointer::Down { id, x, y }, now_ms) == TurnEvent::NotHand
 
 Open limits, with priorities and next steps, are in [docs/known-limits.md](./docs/known-limits.md).
 The consolidated register is in [doc 13 §14](../../../docs/architecture/drafts/13-pdf-subsystem.md).
+The plan for the PDF subsystem is in [docs/planning.md](../../../docs/planning.md).

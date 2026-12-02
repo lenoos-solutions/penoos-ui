@@ -32,3 +32,4 @@ Encrypted files that need a password fail with `PdfError::PasswordRequired`. Ope
 
 Open limits, with priorities and next steps, are in [docs/known-limits.md](./docs/known-limits.md).
 The consolidated register is in [doc 13 §14](../../../docs/architecture/drafts/13-pdf-subsystem.md).
+The plan for the PDF subsystem is in [docs/planning.md](../../../docs/planning.md).
