@@ -114,20 +114,26 @@ mod tests {
     fn opacity_is_clamped_and_not_a_number_is_invisible() {
         let mut watermark = Watermark::new("X");
         watermark.opacity = 3.0;
-        assert!(watermark
-            .layout((10.0, 10.0))
-            .iter()
-            .all(|p| p.opacity == 1.0));
+        assert!(
+            watermark
+                .layout((10.0, 10.0))
+                .iter()
+                .all(|p| p.opacity == 1.0)
+        );
         watermark.opacity = -0.5;
-        assert!(watermark
-            .layout((10.0, 10.0))
-            .iter()
-            .all(|p| p.opacity == 0.0));
+        assert!(
+            watermark
+                .layout((10.0, 10.0))
+                .iter()
+                .all(|p| p.opacity == 0.0)
+        );
         watermark.opacity = f64::NAN;
-        assert!(watermark
-            .layout((10.0, 10.0))
-            .iter()
-            .all(|p| p.opacity == 0.0));
+        assert!(
+            watermark
+                .layout((10.0, 10.0))
+                .iter()
+                .all(|p| p.opacity == 0.0)
+        );
     }
 
     #[test]

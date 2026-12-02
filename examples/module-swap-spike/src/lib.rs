@@ -21,7 +21,7 @@ const STEP: u32 = 10;
 const STEP: u32 = 1;
 
 /// Returns the logic version of this module.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn version() -> u32 {
     VERSION
 }
@@ -32,9 +32,11 @@ pub extern "C" fn version() -> u32 {
 ///
 /// `state` must point to a 4-byte, aligned location in the shared memory
 /// that the host reserved for this state.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn step(state: *mut u32) -> u32 {
-    let next = (*state).wrapping_add(STEP);
-    state.write(next);
-    next
+    unsafe {
+        let next = (*state).wrapping_add(STEP);
+        state.write(next);
+        next
+    }
 }

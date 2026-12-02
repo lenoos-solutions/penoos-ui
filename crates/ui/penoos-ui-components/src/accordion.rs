@@ -30,7 +30,7 @@
 use std::rc::Rc;
 
 use penoos_reactive::Signal;
-use penoos_view::{add_key_listener, append_child, focus, KeyEvent, Model, Renderer, Shared, Slot};
+use penoos_view::{KeyEvent, Model, Renderer, Shared, Slot, add_key_listener, append_child, focus};
 
 use crate::collapsible::section;
 use crate::util::el;
@@ -177,7 +177,7 @@ mod tests {
     use crate::util::has_class_attr;
     use penoos_view::create_text;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

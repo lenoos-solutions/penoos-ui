@@ -6,9 +6,9 @@
 //! the result to a node as `data-theme` and `color-scheme`, which the token CSS reads (doc 19).
 
 use penoos_reactive::Signal;
-use penoos_view::{set_attribute, set_style, Renderer, Shared};
+use penoos_view::{Renderer, Shared, set_attribute, set_style};
 
-use crate::provider::{install, nearest, Provider};
+use crate::provider::{Provider, install, nearest};
 
 /// What the user or the app chose.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

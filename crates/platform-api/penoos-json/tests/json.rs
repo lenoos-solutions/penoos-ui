@@ -1,8 +1,8 @@
 //! Parser limits, writer output, and path-aware decoding for penoos-json.
 
 use penoos_json::{
-    encode_json, parse, parse_with, to_json_string, Decode, DecodeError, EncodeError,
-    ParseErrorKind, ParseOptions, Value,
+    Decode, DecodeError, EncodeError, ParseErrorKind, ParseOptions, Value, encode_json, parse,
+    parse_with, to_json_string,
 };
 
 #[derive(Debug, PartialEq)]

@@ -1,11 +1,11 @@
 //! Error boundaries: [`boundary`] renders a fallback when a subtree fails to build.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use penoos_reactive::{untrack, Scope};
+use penoos_reactive::{Scope, untrack};
 
 use crate::mount::BuildGuard;
-use crate::{append_child, create_text, insert_before, Renderer, Shared};
+use crate::{Renderer, Shared, append_child, create_text, insert_before};
 
 /// Builds `build` inside its own scope. If it panics, the scope is disposed and `fallback`
 /// renders instead, receiving the panic message.

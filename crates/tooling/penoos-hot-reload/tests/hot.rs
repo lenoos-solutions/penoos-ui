@@ -1,6 +1,6 @@
 //! Hot patch snapshot and diff tests.
 
-use penoos_hot_reload::{diff, ChangeKind, Debouncer, Patch, Snapshot, StaticValue, TemplateId};
+use penoos_hot_reload::{ChangeKind, Debouncer, Patch, Snapshot, StaticValue, TemplateId, diff};
 
 #[test]
 fn value_changes_become_patches() {

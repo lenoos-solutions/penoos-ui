@@ -3,10 +3,10 @@
 //! Stream bodies are not read here. The parser reports where the body starts, and the document
 //! decides the body length, because `/Length` may be an indirect reference.
 
+use crate::PdfError;
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, ObjRef, Object};
 use crate::ranges::View;
-use crate::PdfError;
 
 /// An indirect object header and its value, before any stream body is read.
 pub(crate) struct Indirect {
@@ -37,7 +37,7 @@ pub(crate) fn parse_indirect(
         }
         _ => return Err(invalid("expected an object number")),
     };
-    let gen = match lex.next_token()? {
+    let r#gen = match lex.next_token()? {
         Some(Token::Int(g)) => u16::try_from(g).map_err(|_| invalid("generation out of range"))?,
         _ => return Err(invalid("expected a generation number")),
     };
@@ -48,13 +48,13 @@ pub(crate) fn parse_indirect(
     let value = parse_value(&mut lex, 0, max_depth)?;
     let mut stream_start = None;
     let mut after = lex;
-    if let Some(Token::Keyword(k)) = after.next_token()? {
-        if k == b"stream" {
-            stream_start = Some(stream_body_start(data, after.pos()));
-        }
+    if let Some(Token::Keyword(k)) = after.next_token()?
+        && k == b"stream"
+    {
+        stream_start = Some(stream_body_start(data, after.pos()));
     }
     Ok(Indirect {
-        id: ObjRef { num, gen },
+        id: ObjRef { num, r#gen },
         value,
         stream_start,
     })
@@ -152,18 +152,18 @@ fn parse_dict(lex: &mut Lexer<'_>, depth: usize, max_depth: usize) -> Result<Dic
 /// If `first` is followed by `gen R`, returns the reference and consumes those tokens.
 fn reference_ahead(lex: &mut Lexer<'_>, first: i64) -> Result<Option<ObjRef>, PdfError> {
     let mut ahead = *lex;
-    let gen = ahead.next_token().ok().flatten();
+    let r#gen = ahead.next_token().ok().flatten();
     let marker = ahead.next_token().ok().flatten();
-    let (Some(Token::Int(gen)), Some(Token::Keyword(k))) = (gen, marker) else {
+    let (Some(Token::Int(r#gen)), Some(Token::Keyword(k))) = (r#gen, marker) else {
         return Ok(None);
     };
     if k != b"R" {
         return Ok(None);
     }
     let num = u32::try_from(first).map_err(|_| invalid("reference number out of range"))?;
-    let gen = u16::try_from(gen).map_err(|_| invalid("reference generation out of range"))?;
+    let r#gen = u16::try_from(r#gen).map_err(|_| invalid("reference generation out of range"))?;
     *lex = ahead;
-    Ok(Some(ObjRef { num, gen }))
+    Ok(Some(ObjRef { num, r#gen }))
 }
 
 #[cfg(test)]
@@ -174,11 +174,11 @@ mod tests {
     fn parses_nested_values_and_references() {
         let data = b"1 0 obj << /A [1 2 0 R .5 (x)] /B << /C true /D null >> /E 3 0 R >> endobj";
         let ind = parse_indirect(View::full(data), 0, 64).unwrap();
-        assert_eq!(ind.id, ObjRef { num: 1, gen: 0 });
+        assert_eq!(ind.id, ObjRef { num: 1, r#gen: 0 });
         assert_eq!(ind.stream_start, None);
         let a = ind.value.get("A").unwrap().as_array().unwrap();
         assert_eq!(a[0], Object::Int(1));
-        assert_eq!(a[1], Object::Ref(ObjRef { num: 2, gen: 0 }));
+        assert_eq!(a[1], Object::Ref(ObjRef { num: 2, r#gen: 0 }));
         assert_eq!(a[2], Object::Real(0.5));
         assert_eq!(
             ind.value.get("B").unwrap().get("C"),
@@ -186,7 +186,7 @@ mod tests {
         );
         assert_eq!(
             ind.value.get("E"),
-            Some(&Object::Ref(ObjRef { num: 3, gen: 0 }))
+            Some(&Object::Ref(ObjRef { num: 3, r#gen: 0 }))
         );
     }
 

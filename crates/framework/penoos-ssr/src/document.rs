@@ -5,7 +5,7 @@
 //! escaped, URLs with a script scheme are refused, and data is embedded as JSON that cannot
 //! close its `<script>` element.
 
-use penoos_json::{to_json_string, EncodeError, Value};
+use penoos_json::{EncodeError, Value, to_json_string};
 
 use crate::escape::{escape_attr, escape_json_for_script, escape_text, is_dangerous_url};
 

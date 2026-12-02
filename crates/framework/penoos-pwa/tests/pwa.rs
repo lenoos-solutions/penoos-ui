@@ -153,11 +153,13 @@ fn bad_configurations_are_refused_with_every_reason() {
     ] {
         assert!(error.contains(needle), "missing `{needle}` in {error}");
     }
-    assert!(ServiceWorker::new("x")
-        .to_js()
-        .unwrap_err()
-        .to_string()
-        .contains("nothing is precached"));
+    assert!(
+        ServiceWorker::new("x")
+            .to_js()
+            .unwrap_err()
+            .to_string()
+            .contains("nothing is precached")
+    );
 }
 
 #[test]

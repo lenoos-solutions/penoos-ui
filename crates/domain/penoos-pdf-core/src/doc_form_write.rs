@@ -1,7 +1,7 @@
 //! Setting a form field's value. This builds the replacement object only; the file is changed by
 //! [`crate::write_incremental_update`].
 
-use crate::doc_forms::{field_kind, FieldKind};
+use crate::doc_forms::{FieldKind, field_kind};
 use crate::object::{Dict, Object};
 use crate::object_text::{text_string_bytes, write_dict};
 use crate::{Document, ObjectUpdate, PdfError};
@@ -39,7 +39,7 @@ impl<'a> Document<'a> {
             _ => {
                 return Err(PdfError::Invalid(format!(
                     "field {field_name} cannot take a value"
-                )))
+                )));
             }
         };
         let reference = field
@@ -51,7 +51,7 @@ impl<'a> Document<'a> {
         write_dict(&mut body, &dict)?;
         Ok(ObjectUpdate {
             num: reference.num,
-            gen: reference.gen,
+            r#gen: reference.r#gen,
             body,
         })
     }

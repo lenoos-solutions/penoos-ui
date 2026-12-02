@@ -10,7 +10,7 @@ pub struct ObjRef {
     /// Object number.
     pub num: u32,
     /// Generation number.
-    pub gen: u16,
+    pub r#gen: u16,
 }
 
 /// A dictionary: name keys in file order. Duplicate keys keep the last value.

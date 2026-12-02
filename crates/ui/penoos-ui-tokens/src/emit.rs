@@ -5,7 +5,7 @@
 //! `--penoos-color-text-primary`. Every value was checked with `is_safe_css_value` when the theme
 //! was read, and the writers check again, so a theme built in code cannot inject CSS either.
 
-use crate::theme::{is_safe_css_value, Layer, Mode, Theme};
+use crate::theme::{Layer, Mode, Theme, is_safe_css_value};
 
 /// The custom property for a token path: `color.text.primary` is `--penoos-color-text-primary`.
 pub fn css_var(token: &str) -> String {

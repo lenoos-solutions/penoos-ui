@@ -55,31 +55,31 @@ mod xref;
 #[cfg(test)]
 mod test_support;
 
-pub use annot_write::{create_annotation_dict, AnnotationSpec};
+pub use annot_write::{AnnotationSpec, create_annotation_dict};
 pub use display::{
-    display_list, display_list_with_layers, DisplayItem, DisplayList, FillRule, Glyph, ImageSource,
-    Paint, PathSegment, Point,
+    DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Paint, PathSegment, Point,
+    display_list, display_list_with_layers,
 };
 pub use doc_annots::{PageAnnotation, ShapeKind};
 pub use doc_attachments::Attachment;
 pub use doc_destination::Destination;
 pub use doc_forms::{FieldKind, FormField};
 pub use doc_layers::Layer;
-pub use doc_links::{classify_uri, LinkDest, LinkTarget};
+pub use doc_links::{LinkDest, LinkTarget, classify_uri};
 pub use doc_outline::OutlineItem;
 pub use doc_signatures::{SignatureStatus, Unverified};
 pub use document::{Document, PageInfo};
-pub use encrypt_write::{encrypt_document, EncryptOptions, RandomSource};
+pub use encrypt_write::{EncryptOptions, RandomSource, encrypt_document};
 pub use flate::flate_decode;
-pub use gif::{decode_gif, GifFrame, MAX_GIF_FRAMES};
+pub use gif::{GifFrame, MAX_GIF_FRAMES, decode_gif};
 pub use graphics::{LineStyle, Matrix, Rgb};
-pub use image::{decode_image, decode_source, DecodedImage, ImageBytes, MAX_IMAGE_BYTES};
-pub use incremental::{write_incremental_update, ObjectUpdate};
+pub use image::{DecodedImage, ImageBytes, MAX_IMAGE_BYTES, decode_image, decode_source};
+pub use incremental::{ObjectUpdate, write_incremental_update};
 pub use object::{Dict, ObjRef, Object, Stream};
 pub use outline::Outline;
 pub use ranges::LoadedRanges;
-pub use signing::{sign_document, Pkcs11Signer, Signer, SigningPlan, SigningRequest};
-pub use text::{page_text, Match, PageText, Rect, TextRun};
+pub use signing::{Pkcs11Signer, Signer, SigningPlan, SigningRequest, sign_document};
+pub use text::{Match, PageText, Rect, TextRun, page_text};
 
 /// A PDF parser limit set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -378,8 +378,8 @@ fn indirect_objects(text: &str, limits: Limits) -> Result<Vec<(usize, usize)>, P
         let line = text[line_start..at].trim();
         let mut parts = line.split_whitespace();
         let obj = parts.next().and_then(|n| n.parse::<usize>().ok());
-        let gen = parts.next().and_then(|n| n.parse::<usize>().ok());
-        if let (Some(obj), Some(gen)) = (obj, gen) {
+        let r#gen = parts.next().and_then(|n| n.parse::<usize>().ok());
+        if let (Some(obj), Some(r#gen)) = (obj, r#gen) {
             let body = at + 4;
             let end = text[body..]
                 .find("endobj")
@@ -391,7 +391,7 @@ fn indirect_objects(text: &str, limits: Limits) -> Result<Vec<(usize, usize)>, P
                     limits.max_stream_bytes
                 )));
             }
-            out.push((obj, gen));
+            out.push((obj, r#gen));
             if out.len() > limits.max_objects {
                 return Err(PdfError::Limit(format!(
                     "{} objects, limit is {}",
@@ -508,11 +508,7 @@ fn extract_text(block: &str) -> Option<String> {
         }
         pos = at + i + 2;
     }
-    if out.is_empty() {
-        None
-    } else {
-        Some(out)
-    }
+    if out.is_empty() { None } else { Some(out) }
 }
 
 fn extracted_name(block: &str, key: &str) -> Option<String> {

@@ -7,7 +7,7 @@
 //! data for the indices 2 2 2 2 (`94 55`). Both LZW streams use codes of 3 bits and then 4 bits
 //! once the table reaches 8 entries.
 
-use penoos_pdf_core::{decode_gif, Limits, PdfError};
+use penoos_pdf_core::{Limits, PdfError, decode_gif};
 
 const GIF: &[u8] = &[
     // "GIF89a", a 2 x 2 screen, and a 4-colour global palette.

@@ -8,7 +8,7 @@
 
 use std::f64::consts::PI;
 
-use crate::flip::{sheet_geometry, Side};
+use crate::flip::{Side, sheet_geometry};
 
 /// Distance below which the pointer counts as sitting on the anchor, in device units.
 const ANCHOR_EPSILON: f64 = 1e-9;

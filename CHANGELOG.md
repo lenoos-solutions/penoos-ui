@@ -14,8 +14,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Changed
 
+- Workspace: Rust edition 2024 (was 2021). `penoos new` scaffolds use edition 2024. Clippy's `collapsible_if` fixes use let-chains; the drop-order changes of the 2024 edition were reviewed and are benign.
 - Architecture: physics, WebXR, spatial audio, and device input are in the 1.x scope (docs 14 and 16). Native AR and VR stay post-1.0.
-
 - `penoos-pdf-services`: Web Worker binding on wasm32 (`WorkerServices`, `pdf_worker_main`, `web/worker.js`). Jobs and events cross `postMessage`; file bytes are transferred once per worker. Browser tests pass in headless Chrome.
 
 ### Changed

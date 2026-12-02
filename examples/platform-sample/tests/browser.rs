@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use penoos_platform::KeyValueStore;
-use penoos_platform_sample::{load_profile, log_socket_event, Source, PROFILE_KEY, SOCKET_LOG_KEY};
+use penoos_platform_sample::{PROFILE_KEY, SOCKET_LOG_KEY, Source, load_profile, log_socket_event};
 use penoos_web_api::{FetchNetwork, ReconnectPolicy, ReconnectingSocket, SocketEvent, WebStorage};
 use wasm_bindgen_test::*;
 

@@ -23,8 +23,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    active_element, add_key_listener, add_listener, append_child, create_text, focus, same_node,
-    set_attribute, set_text, KeyEvent, Model, Prop, Renderer, Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, active_element, add_key_listener, add_listener,
+    append_child, create_text, focus, same_node, set_attribute, set_text,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -200,7 +200,7 @@ mod tests {
     use super::*;
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{focus, mount, Mounted};
+    use penoos_view::{Mounted, focus, mount};
 
     type R = RecordingRenderer;
 

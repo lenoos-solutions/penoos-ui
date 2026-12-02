@@ -1,6 +1,6 @@
 //! Conversion from the JSON value model into Rust types, with paths in errors.
 
-use crate::value::{lookup, Value};
+use crate::value::{Value, lookup};
 use std::fmt;
 
 /// Largest integer that an `f64` holds exactly (2^53 - 1).

@@ -41,9 +41,11 @@ impl Speech for TestSpeech {
 fn tts_is_bounded_and_stops_by_id() {
     let mut speech = TestSpeech;
     assert_eq!(speech.speak("hello", &TtsOptions::default()).unwrap(), 7);
-    assert!(speech
-        .speak(&"x".repeat(4097), &TtsOptions::default())
-        .is_err());
+    assert!(
+        speech
+            .speak(&"x".repeat(4097), &TtsOptions::default())
+            .is_err()
+    );
     assert!(speech.stop(7).is_ok());
 }
 

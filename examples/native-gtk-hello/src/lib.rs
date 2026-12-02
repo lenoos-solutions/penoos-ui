@@ -1,7 +1,7 @@
 //! A small GTK hello app.
 
 use penoos_backend_gtk::GtkRenderer;
-use penoos_view::{append_child, create_element, create_text, mount, Mounted};
+use penoos_view::{Mounted, append_child, create_element, create_text, mount};
 
 /// Builds the native tree.
 pub fn build() -> Mounted<GtkRenderer> {

@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::{on_cleanup, ReactiveError, Scope, Signal};
+use penoos_reactive::{ReactiveError, Scope, Signal, on_cleanup};
 
 fn log() -> Rc<RefCell<Vec<&'static str>>> {
     Rc::new(RefCell::new(Vec::new()))

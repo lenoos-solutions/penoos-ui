@@ -1,7 +1,7 @@
 //! Native GTK backend behavior, independent of a display.
 
 use penoos_backend_gtk::GtkRenderer;
-use penoos_view::{add_listener, append_child, create_element, create_text, mount, Renderer};
+use penoos_view::{Renderer, add_listener, append_child, create_element, create_text, mount};
 
 #[test]
 fn builds_a_widget_tree_and_updates_only_its_target() {

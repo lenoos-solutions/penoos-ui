@@ -23,12 +23,12 @@ use std::rc::Rc;
 use penoos_platform::Pointer;
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_attribute, Prop, Renderer, Shared, Slot,
+    Prop, Renderer, Shared, Slot, add_key_listener, add_listener, append_child, set_attribute,
 };
 
 use crate::dialog::{
-    close_on_outside_focus, close_on_outside_press, focus_when_opened, keep_focus_inside,
-    return_focus_on_close, trap_tab, SharedClose,
+    SharedClose, close_on_outside_focus, close_on_outside_press, focus_when_opened,
+    keep_focus_inside, return_focus_on_close, trap_tab,
 };
 use crate::util::{bind_attr, el, html_bool};
 
@@ -127,7 +127,7 @@ fn popover_parts<R: Renderer>(
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount, Mounted};
+    use penoos_view::{Mounted, create_text, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)

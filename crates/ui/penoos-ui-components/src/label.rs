@@ -10,7 +10,7 @@
 //! controls. [`control_id`] derives the id of a control from a base id, so the label and the
 //! control stay in step.
 
-use penoos_view::{append_child, Renderer, Shared};
+use penoos_view::{Renderer, Shared, append_child};
 
 use crate::util::{el, text_in};
 

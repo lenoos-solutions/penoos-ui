@@ -1,6 +1,6 @@
 //! Dev server change classifier tests.
 
-use penoos_devserver::{classify, DevServer, FileChange};
+use penoos_devserver::{DevServer, FileChange, classify};
 use penoos_hot_reload::ChangeKind;
 
 #[test]

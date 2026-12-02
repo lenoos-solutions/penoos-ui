@@ -3,7 +3,7 @@
 //! Truncation and fuzzing must never panic: a page may fail with a `PdfError`, or it may build a
 //! display list with skipped operators, but it must never abort the process.
 
-use penoos_pdf_core::{display_list, page_text, DisplayItem, Document, ImageSource, Limits};
+use penoos_pdf_core::{DisplayItem, Document, ImageSource, Limits, display_list, page_text};
 
 const RESOURCES: &str = "<< /Font << /F1 5 0 R >> /XObject << /Fm 6 0 R /Im 7 0 R >> \
                          /ExtGState << /GS 8 0 R >> >>";

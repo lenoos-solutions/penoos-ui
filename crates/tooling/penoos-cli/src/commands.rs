@@ -5,10 +5,10 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use penoos_i18n::check::{check, Issue};
 use penoos_i18n::Catalog;
-use penoos_registry::{sha256_hex, Index};
-use penoos_ui_tokens::{to_css, to_rust_constants, to_tailwind_preset, Theme, ThemeError};
+use penoos_i18n::check::{Issue, check};
+use penoos_registry::{Index, sha256_hex};
+use penoos_ui_tokens::{Theme, ThemeError, to_css, to_rust_constants, to_tailwind_preset};
 
 use crate::args::{Args, Spec};
 
@@ -429,14 +429,14 @@ fn source_keys(dir: &Path, keys: &BTreeSet<String>) -> BTreeSet<String> {
             let p = entry.path();
             if p.is_dir() {
                 stack.push(p);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                if let Ok(text) = fs::read_to_string(&p) {
-                    used.extend(
-                        keys.iter()
-                            .filter(|k| text.contains(&format!("\"{k}\"")))
-                            .cloned(),
-                    );
-                }
+            } else if p.extension().is_some_and(|x| x == "rs")
+                && let Ok(text) = fs::read_to_string(&p)
+            {
+                used.extend(
+                    keys.iter()
+                        .filter(|k| text.contains(&format!("\"{k}\"")))
+                        .cloned(),
+                );
             }
         }
     }
@@ -487,18 +487,42 @@ fn i18n_check(args: &Args, env: &mut Env<'_>) -> i32 {
 
     for issue in &report.issues {
         let (level, text) = match issue {
-            Issue::MissingKey { locale, key } => ("error", format!("{locale}: missing key `{key}`")),
-            Issue::ExtraKey { locale, key } => ("error", format!("{locale}: `{key}` is not in the default locale")),
-            Issue::PlaceholderMismatch { locale, key, expected, found } => (
+            Issue::MissingKey { locale, key } => {
+                ("error", format!("{locale}: missing key `{key}`"))
+            }
+            Issue::ExtraKey { locale, key } => (
                 "error",
-                format!("{locale}: `{key}` has placeholders {found:?}, the default has {expected:?}"),
+                format!("{locale}: `{key}` is not in the default locale"),
             ),
-            Issue::InvalidPluralCategory { locale, key, category } => {
-                ("error", format!("{locale}: `{key}` uses plural category `{category}`, which this language does not have"))
-            }
-            Issue::MissingPluralCategory { locale, key, category } => {
-                ("warning", format!("{locale}: `{key}` has no `{category}` case"))
-            }
+            Issue::PlaceholderMismatch {
+                locale,
+                key,
+                expected,
+                found,
+            } => (
+                "error",
+                format!(
+                    "{locale}: `{key}` has placeholders {found:?}, the default has {expected:?}"
+                ),
+            ),
+            Issue::InvalidPluralCategory {
+                locale,
+                key,
+                category,
+            } => (
+                "error",
+                format!(
+                    "{locale}: `{key}` uses plural category `{category}`, which this language does not have"
+                ),
+            ),
+            Issue::MissingPluralCategory {
+                locale,
+                key,
+                category,
+            } => (
+                "warning",
+                format!("{locale}: `{key}` has no `{category}` case"),
+            ),
             Issue::UnusedKey { key } => ("warning", format!("`{key}` is not used in the source")),
         };
         say(env, &format!("{level}: {text}"));
@@ -632,10 +656,10 @@ fn add(args: &Args, env: &mut Env<'_>) -> i32 {
             };
             if status.starts_with("modified") {
                 skipped += 1;
-            } else if status != "unchanged" {
-                if let Err(e) = fs::write(&to, &bytes) {
-                    return fail(env, &format!("cannot write `{}`: {e}", to.display()));
-                }
+            } else if status != "unchanged"
+                && let Err(e) = fs::write(&to, &bytes)
+            {
+                return fail(env, &format!("cannot write `{}`: {e}", to.display()));
             }
             if !status.starts_with("modified") {
                 lock.insert(key.clone(), file.sha256.clone());
@@ -674,7 +698,12 @@ fn new_project(args: &Args, env: &mut Env<'_>) -> i32 {
         return fail(env, "usage: penoos new <name> [--template csr]");
     };
     if !is_project_name(name) {
-        return fail(env, &format!("`{name}` is not a valid project name: use lower-case letters, digits, `-`, and `_`"));
+        return fail(
+            env,
+            &format!(
+                "`{name}` is not a valid project name: use lower-case letters, digits, `-`, and `_`"
+            ),
+        );
     }
     let template = args.value("template").unwrap_or("csr");
     if template != "csr" {
@@ -704,10 +733,10 @@ fn new_project(args: &Args, env: &mut Env<'_>) -> i32 {
     ];
     for (path, content) in files {
         let target = dir.join(path);
-        if let Some(parent) = target.parent() {
-            if let Err(e) = fs::create_dir_all(parent) {
-                return fail(env, &format!("cannot create `{}`: {e}", parent.display()));
-            }
+        if let Some(parent) = target.parent()
+            && let Err(e) = fs::create_dir_all(parent)
+        {
+            return fail(env, &format!("cannot create `{}`: {e}", parent.display()));
         }
         if let Err(e) = fs::write(&target, content) {
             return fail(env, &format!("cannot write `{}`: {e}", target.display()));

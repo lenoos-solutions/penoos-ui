@@ -1,6 +1,6 @@
 //! Builds one-page PDF files in memory for the render tests.
 
-use penoos_pdf_core::{display_list, DisplayList, Document, Limits};
+use penoos_pdf_core::{DisplayList, Document, Limits, display_list};
 
 /// A stream object body: its dictionary entries, `/Length`, and the data.
 fn stream_body(entries: &str, data: &[u8]) -> Vec<u8> {

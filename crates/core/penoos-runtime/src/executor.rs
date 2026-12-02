@@ -26,10 +26,10 @@ impl Wake for TaskWaker {
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
-        if let Ok(mut queue) = self.ready.lock() {
-            if !queue.contains(&self.index) {
-                queue.push_back(self.index);
-            }
+        if let Ok(mut queue) = self.ready.lock()
+            && !queue.contains(&self.index)
+        {
+            queue.push_back(self.index);
         }
     }
 }

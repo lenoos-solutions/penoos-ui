@@ -108,7 +108,7 @@ struct CounterProps {
 
 #[test]
 fn prop_and_model_fields_track_the_parent_signal() {
-    use penoos_reactive::{effect, Signal};
+    use penoos_reactive::{Signal, effect};
     use std::cell::RefCell;
     use std::rc::Rc;
 

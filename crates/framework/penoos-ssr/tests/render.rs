@@ -6,8 +6,8 @@ use std::rc::Rc;
 use penoos_macros::view;
 use penoos_reactive::Signal;
 use penoos_router::{MemoryHistory, Outlet, RouteSpec, RouteTable, Router};
-use penoos_ssr::{render_to_string, SsrRenderer};
-use penoos_view::{append_child, create_element, create_text, on_mount, Renderer};
+use penoos_ssr::{SsrRenderer, render_to_string};
+use penoos_view::{Renderer, append_child, create_element, create_text, on_mount};
 
 fn html(build: impl FnOnce(&penoos_view::Shared<SsrRenderer>) -> penoos_ssr::SsrNode) -> String {
     render_to_string(build).html
@@ -280,7 +280,7 @@ fn renderer_reads_back_written_values() {
 
 #[test]
 fn the_server_skips_directives_that_need_a_browser() {
-    use penoos_view::{use_directive, Capability, Directive};
+    use penoos_view::{Capability, Directive, use_directive};
 
     struct Tooltip(Rc<Cell<bool>>);
     impl Directive<SsrRenderer> for Tooltip {

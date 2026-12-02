@@ -1,6 +1,6 @@
 //! WCAG 2.2 checks.
 
-use penoos_a11y_check::{check, contrast, Element, Wcag};
+use penoos_a11y_check::{Element, Wcag, check, contrast};
 
 #[test]
 fn an_unnamed_small_unfocused_control_fails() {

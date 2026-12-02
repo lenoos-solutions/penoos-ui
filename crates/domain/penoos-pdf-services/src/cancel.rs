@@ -1,5 +1,5 @@
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A cancellation flag shared by a job and its host. Clones share the flag.
 #[derive(Clone, Debug, Default)]

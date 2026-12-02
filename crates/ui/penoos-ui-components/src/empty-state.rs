@@ -12,8 +12,8 @@
 //! Accessibility: the wrapper has `role="status"`, so assistive technology announces the message
 //! when it appears. The heading is a real heading at the configured level.
 
-use penoos_reactive::{effect, Signal};
-use penoos_view::{append_child, create_text, set_text, Renderer, Shared, Slot};
+use penoos_reactive::{Signal, effect};
+use penoos_view::{Renderer, Shared, Slot, append_child, create_text, set_text};
 
 use crate::util::{el, text_in};
 
@@ -117,16 +117,16 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
         "div",
         &[("role", "status"), ("class", "penoos-empty-state")],
     );
-    if let Some(icon) = icon {
-        if let Some(node) = icon.render(r) {
-            let wrapper = el(
-                r,
-                "span",
-                &[("class", "penoos-empty-icon"), ("aria-hidden", "true")],
-            );
-            append_child(r, &wrapper, &node);
-            append_child(r, &root, &wrapper);
-        }
+    if let Some(icon) = icon
+        && let Some(node) = icon.render(r)
+    {
+        let wrapper = el(
+            r,
+            "span",
+            &[("class", "penoos-empty-icon"), ("aria-hidden", "true")],
+        );
+        append_child(r, &wrapper, &node);
+        append_child(r, &root, &wrapper);
     }
     let title_node = el(r, heading.tag(), &[("class", "penoos-empty-title")]);
     text_in(r, &title_node, &title);
@@ -136,10 +136,10 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
     text_in(r, &text, &description);
     append_child(r, &root, &text);
 
-    if let Some(action) = action {
-        if let Some(node) = action.render(r) {
-            append_child(r, &root, &node);
-        }
+    if let Some(action) = action
+        && let Some(node) = action.render(r)
+    {
+        append_child(r, &root, &node);
     }
     if let Some(live) = live {
         let region = el(
@@ -173,7 +173,7 @@ mod tests {
     use super::*;
     use crate::util::has_class_attr;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount, Mounted};
+    use penoos_view::{Mounted, create_text, mount};
 
     fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
         let mut out = String::new();

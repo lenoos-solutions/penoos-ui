@@ -6,9 +6,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::Document;
 use crate::doc_destination::Destination;
 use crate::object::{Dict, Object};
-use crate::Document;
 
 /// Deepest nesting of outline items that is returned.
 const MAX_OUTLINE_DEPTH: usize = 32;

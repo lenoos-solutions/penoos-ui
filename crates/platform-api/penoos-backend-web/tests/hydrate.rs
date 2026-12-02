@@ -1,10 +1,10 @@
 //! Hydration in a real browser: server HTML in, interactive view out.
 #![cfg(target_arch = "wasm32")]
 
-use penoos_backend_web::{hydrate, read_data, Mode, View};
+use penoos_backend_web::{Mode, View, hydrate, read_data};
 use penoos_macros::view;
 use penoos_reactive::Signal;
-use penoos_ssr::{render_to_string, Document};
+use penoos_ssr::{Document, render_to_string};
 use penoos_view::{Renderer, Shared};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;

@@ -13,7 +13,7 @@
 //! the loading state on the container with `aria-busy` instead. The shimmer animation is turned
 //! off by the stylesheet under `prefers-reduced-motion`.
 
-use penoos_view::{append_child, set_style, Renderer, Shared};
+use penoos_view::{Renderer, Shared, append_child, set_style};
 
 use crate::util::{classes, el, text_line_widths};
 
@@ -84,7 +84,7 @@ pub fn shimmer_text_lines<R: Renderer>(r: &Shared<R>, lines: usize, last_width: 
 #[cfg(test)]
 mod tests {
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
     use crate::util::has_class_attr;

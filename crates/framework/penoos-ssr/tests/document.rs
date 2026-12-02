@@ -1,8 +1,8 @@
 //! The document shell and the safe embedding of loader data.
 
-use penoos_json::{parse, Value};
+use penoos_json::{Value, parse};
 use penoos_ssr::escape::{escape_attr, escape_json_for_script, escape_text, is_dangerous_url};
-use penoos_ssr::{Document, DocumentError, DATA_ID};
+use penoos_ssr::{DATA_ID, Document, DocumentError};
 
 #[test]
 fn a_document_wraps_the_app_with_head_data_and_scripts() {

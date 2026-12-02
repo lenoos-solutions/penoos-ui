@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use penoos_toml::{parse, Value};
+use penoos_toml::{Value, parse};
 
 use crate::message::{Message, MessageError};
 

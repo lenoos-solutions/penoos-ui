@@ -2,8 +2,8 @@
 //! page reload.
 
 use penoos_view::{
-    add_listener_with, append_child, create_element, create_text, set_attribute, set_class, switch,
-    Branch, ListenerOptions, Renderer, Shared,
+    Branch, ListenerOptions, Renderer, Shared, add_listener_with, append_child, create_element,
+    create_text, set_attribute, set_class, switch,
 };
 
 use crate::router::Router;

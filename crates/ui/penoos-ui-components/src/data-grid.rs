@@ -21,10 +21,10 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use penoos_platform::{Drag, Pointer, PointerListenerId, PointerPress};
-use penoos_reactive::{effect, on_cleanup, untrack, Signal};
+use penoos_reactive::{Signal, effect, on_cleanup, untrack};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, create_text, focus, remove_attribute,
-    remove_child, set_attribute, set_class, set_style, set_text, KeyEvent, Model, Renderer, Shared,
+    KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, create_text,
+    focus, remove_attribute, remove_child, set_attribute, set_class, set_style, set_text,
 };
 
 /// Marks a leading column that stays in view while the grid scrolls sideways.
@@ -36,9 +36,9 @@ const RESIZE_STEP: f64 = 8.0;
 /// The narrowest a resized column can be, in pixels.
 const RESIZE_MIN: f64 = 40.0;
 
-use crate::data_table::{aria_sort, next_sort, DataColumn, Sort, SortDirection};
-use crate::field::{text_field, InputKind, TextFieldProps};
-use crate::select::{select, SelectOption, SelectProps};
+use crate::data_table::{DataColumn, Sort, SortDirection, aria_sort, next_sort};
+use crate::field::{InputKind, TextFieldProps, text_field};
+use crate::select::{SelectOption, SelectProps, select};
 use crate::util::{el, text_in};
 
 /// The props of [`data_grid`].
@@ -1249,11 +1249,7 @@ fn set_disabled<R: Renderer>(r: &Shared<R>, button: &R::Node, disabled: bool) {
 
 /// The `aria-checked` value for a selection checkbox.
 fn checked_word(on: bool) -> &'static str {
-    if on {
-        "true"
-    } else {
-        "false"
-    }
+    if on { "true" } else { "false" }
 }
 
 /// Selects the row at `index` if it is not selected, and deselects it if it is.
@@ -1289,7 +1285,7 @@ mod tests {
     use super::*;
     use penoos_platform::fake::FakePointer;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 
@@ -2208,15 +2204,17 @@ mod tests {
     fn checked_notes(edits: Rc<RefCell<Vec<(usize, usize, String)>>>) -> Mounted<R> {
         mount(
             move |r| {
-                let columns = vec![DataColumn::new("Text", |n: &Note| n.text.clone())
-                    .editable(|n: &mut Note, v: &str| n.text = v.to_owned())
-                    .validated(|v: &str| {
-                        if v.trim().is_empty() {
-                            Err("Enter some text".to_owned())
-                        } else {
-                            Ok(())
-                        }
-                    })];
+                let columns = vec![
+                    DataColumn::new("Text", |n: &Note| n.text.clone())
+                        .editable(|n: &mut Note, v: &str| n.text = v.to_owned())
+                        .validated(|v: &str| {
+                            if v.trim().is_empty() {
+                                Err("Enter some text".to_owned())
+                            } else {
+                                Ok(())
+                            }
+                        }),
+                ];
                 let notes = vec![Note {
                     text: "first".to_owned(),
                     pinned: false,

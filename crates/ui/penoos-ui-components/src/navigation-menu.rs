@@ -21,7 +21,7 @@ use std::rc::Rc;
 
 use penoos_platform::Pointer;
 use penoos_reactive::Signal;
-use penoos_view::{add_key_listener, add_listener, append_child, Renderer, Shared};
+use penoos_view::{Renderer, Shared, add_key_listener, add_listener, append_child};
 
 use crate::dialog::close_when_outside;
 use crate::util::{bind_attr, el, html_bool, text_in};
@@ -146,12 +146,12 @@ pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps<R:
 
     let top_for_escape = Rc::clone(&top);
     add_key_listener(r, &nav, move |event| {
-        if event.key == "Escape" {
-            if let Some(index) = open.get() {
-                open.set(None);
-                if let Some(focus) = top_for_escape.borrow().get(index).cloned() {
-                    focus();
-                }
+        if event.key == "Escape"
+            && let Some(index) = open.get()
+        {
+            open.set(None);
+            if let Some(focus) = top_for_escape.borrow().get(index).cloned() {
+                focus();
             }
         }
     });
@@ -319,7 +319,7 @@ fn link_node<R: Renderer>(
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Mounted};
+    use penoos_view::{KeyEvent, Mounted, mount};
 
     fn fire(m: &Mounted<RecordingRenderer>, node: RecordedNode, event: &str) {
         RecordingRenderer::fire(&m.renderer, node, event);

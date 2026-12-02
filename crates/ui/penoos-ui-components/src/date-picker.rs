@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_listener, append_child, create_text, set_attribute, set_text, Model, Prop, Renderer, Shared,
+    Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute, set_text,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
@@ -114,15 +114,15 @@ impl Bounds {
         if !is_iso_date(value) {
             return Some("Enter a date as yyyy-mm-dd.".to_owned());
         }
-        if let Some(min) = &self.min {
-            if value < min.as_str() {
-                return Some(format!("Choose a date on or after {min}."));
-            }
+        if let Some(min) = &self.min
+            && value < min.as_str()
+        {
+            return Some(format!("Choose a date on or after {min}."));
         }
-        if let Some(max) = &self.max {
-            if value > max.as_str() {
-                return Some(format!("Choose a date on or before {max}."));
-            }
+        if let Some(max) = &self.max
+            && value > max.as_str()
+        {
+            return Some(format!("Choose a date on or before {max}."));
         }
         if self
             .disabled_when
@@ -288,7 +288,7 @@ pub fn date_picker<R: Renderer>(r: &Shared<R>, props: DatePickerProps) -> R::Nod
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn bounds(min: Option<&str>, max: Option<&str>) -> Bounds {
         Bounds {

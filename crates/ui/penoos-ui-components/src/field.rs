@@ -17,7 +17,7 @@
 //! appears without moving focus.
 
 use penoos_reactive::Signal;
-use penoos_view::{bind_model, set_attribute, Model, Prop, Renderer, Shared};
+use penoos_view::{Model, Prop, Renderer, Shared, bind_model, set_attribute};
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
 
@@ -297,9 +297,9 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{mount, Model};
+    use penoos_view::{Model, mount};
 
-    use super::{text_field, TextFieldProps};
+    use super::{TextFieldProps, text_field};
 
     #[test]
     fn disabled_follows_its_signal() {

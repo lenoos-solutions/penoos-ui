@@ -1,7 +1,7 @@
 //! Error boundary for work that can fail with a `Result` or panic.
 
 use std::fmt;
-use std::panic::{catch_unwind, UnwindSafe};
+use std::panic::{UnwindSafe, catch_unwind};
 
 /// Why a guarded call did not produce a value.
 #[derive(Debug, Clone, PartialEq, Eq)]

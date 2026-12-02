@@ -7,7 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_reactive::{batch, untrack, Signal};
+use penoos_reactive::{Signal, batch, untrack};
 
 use crate::guard::{Guard, Redirect, RouteContext};
 use crate::history::History;

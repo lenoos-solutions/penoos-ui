@@ -52,6 +52,6 @@ pub use event::Event;
 pub use job::{Job, JobHandle, JobId};
 pub use penoos_pdf_core::{Limits, LinkDest, Match, PdfError};
 pub use penoos_pdf_render::RasterImage;
-pub use services::{Services, DEFAULT_EVENT_BUDGET, DEFAULT_WORKERS};
+pub use services::{DEFAULT_EVENT_BUDGET, DEFAULT_WORKERS, Services};
 #[cfg(target_arch = "wasm32")]
-pub use web_worker::{pdf_worker_main, WorkerServices};
+pub use web_worker::{WorkerServices, pdf_worker_main};

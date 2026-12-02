@@ -5,8 +5,8 @@ mod common;
 
 use common::{obj, one_page, stream};
 use penoos_pdf_core::{
-    display_list, display_list_with_layers, page_text, DisplayItem, DisplayList, Document, Layer,
-    Limits,
+    DisplayItem, DisplayList, Document, Layer, Limits, display_list, display_list_with_layers,
+    page_text,
 };
 
 /// One page with two layers. `Notes` is off by default. The page draws a blue rectangle in

@@ -4,12 +4,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_providers::{
-    layout_switch, use_media_query, FakeMedia, FormFactor, LayoutProvider, MediaSource, Resolved,
-    Responsive, ThemeMode, ThemeProvider, MIN_EXPANDED, MIN_MEDIUM, PREFERS_DARK,
+    FakeMedia, FormFactor, LayoutProvider, MIN_EXPANDED, MIN_MEDIUM, MediaSource, PREFERS_DARK,
+    Resolved, Responsive, ThemeMode, ThemeProvider, layout_switch, use_media_query,
 };
-use penoos_reactive::{effect, Scope};
+use penoos_reactive::{Scope, effect};
 use penoos_view::testing::RecordingRenderer;
-use penoos_view::{create_element, create_text, mount, Branch, Mounted, Shared};
+use penoos_view::{Branch, Mounted, Shared, create_element, create_text, mount};
 
 type R = RecordingRenderer;
 

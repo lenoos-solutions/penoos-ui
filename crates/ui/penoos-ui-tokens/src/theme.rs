@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::contrast::{contrast_ratio, parse_hex};
-use penoos_toml::{parse as parse_toml, TomlError, Value};
+use penoos_toml::{TomlError, Value, parse as parse_toml};
 
 /// One token layer: path to value, such as `color.accent` to `#2563eb`.
 pub type Layer = BTreeMap<String, String>;
@@ -216,7 +216,7 @@ impl Theme {
                 ("theme.name", Value::String(name)) => theme.name.clone_from(name),
                 ("theme.extends", Value::String(base)) if base == "penoos-default" => {}
                 ("theme.extends", Value::String(base)) => {
-                    return Err(ThemeError::UnknownBase(base.clone()))
+                    return Err(ThemeError::UnknownBase(base.clone()));
                 }
                 _ => {}
             }
@@ -344,7 +344,7 @@ fn check_token(known: &Theme, token: &str, value: &Value) -> Result<(), ThemeErr
                 return Err(ThemeError::BadColor {
                     token: token.to_owned(),
                     value: text,
-                })
+                });
             }
         }
     }

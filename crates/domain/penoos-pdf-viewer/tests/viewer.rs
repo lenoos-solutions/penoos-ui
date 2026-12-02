@@ -244,10 +244,12 @@ fn export_page_images_follow_the_requested_order_and_match_the_visible_pixels() 
     assert_eq!(exported[1], visible[0].1);
 
     assert!(viewer.export_page_images(&[99], 1.0, &limits).is_err());
-    assert!(viewer
-        .export_page_images(&[], 1.0, &limits)
-        .unwrap()
-        .is_empty());
+    assert!(
+        viewer
+            .export_page_images(&[], 1.0, &limits)
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -1053,27 +1055,33 @@ fn hit_testing_follows_the_grab_zone_and_its_fraction() {
             .is_none(),
         "130 units is outside the default zone"
     );
-    assert!(book_viewer()
-        .begin_drag(Grab::Edge(PageEdge::Right), 1220.0, 400.0, 0.0)
-        .is_some());
+    assert!(
+        book_viewer()
+            .begin_drag(Grab::Edge(PageEdge::Right), 1220.0, 400.0, 0.0)
+            .is_some()
+    );
     assert!(
         book_viewer()
             .begin_drag(Grab::Edge(PageEdge::Right), 1220.0, 790.0, 0.0)
             .is_none(),
         "the bottom corner is not the edge"
     );
-    assert!(book_viewer()
-        .begin_drag(Grab::Corner(Direction::Down), 900.0, 780.0, 0.0)
-        .is_none());
+    assert!(
+        book_viewer()
+            .begin_drag(Grab::Corner(Direction::Down), 900.0, 780.0, 0.0)
+            .is_none()
+    );
 
     let mut viewer = book_viewer();
     assert!(!viewer.set_grab_fraction(0.0));
     assert!(!viewer.set_grab_fraction(0.6));
     assert_eq!(viewer.grab_fraction(), 0.12);
     assert!(viewer.set_grab_fraction(0.2));
-    assert!(viewer
-        .begin_drag(Grab::Corner(Direction::Down), 1224.0 - 150.0, 780.0, 0.0)
-        .is_some());
+    assert!(
+        viewer
+            .begin_drag(Grab::Corner(Direction::Down), 1224.0 - 150.0, 780.0, 0.0)
+            .is_some()
+    );
 }
 
 #[test]
@@ -1248,14 +1256,16 @@ fn a_pointer_turn_needs_book_flip_and_a_book_layout() {
     );
     viewer.set_flip(FlipEffect::Book);
     viewer.set_mode(PageMode::Continuous);
-    assert!(viewer
-        .begin_drag(
-            Grab::Corner(Direction::Down),
-            RIGHT_BOTTOM.0,
-            RIGHT_BOTTOM.1,
-            0.0
-        )
-        .is_none());
+    assert!(
+        viewer
+            .begin_drag(
+                Grab::Corner(Direction::Down),
+                RIGHT_BOTTOM.0,
+                RIGHT_BOTTOM.1,
+                0.0
+            )
+            .is_none()
+    );
 }
 
 #[test]

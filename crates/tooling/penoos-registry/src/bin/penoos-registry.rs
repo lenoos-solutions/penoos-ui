@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use penoos_registry::{build_index, Index};
+use penoos_registry::{Index, build_index};
 
 fn main() -> ExitCode {
     let command = std::env::args().nth(1).unwrap_or_default();

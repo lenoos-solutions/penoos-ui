@@ -41,7 +41,7 @@ pub use backoff::ReconnectPolicy;
 #[cfg(target_arch = "wasm32")]
 pub use clock::WebClock;
 #[cfg(target_arch = "wasm32")]
-pub use dom::{body, document, query, Element};
+pub use dom::{Element, body, document, query};
 #[cfg(target_arch = "wasm32")]
 pub use error::WebError;
 #[cfg(target_arch = "wasm32")]

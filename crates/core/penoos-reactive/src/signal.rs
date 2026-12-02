@@ -4,7 +4,7 @@ use std::any::Any;
 use std::marker::PhantomData;
 
 use crate::runtime::{
-    create_node, notify, read_memo, track, with_value, Compute, Kind, NodeId, State,
+    Compute, Kind, NodeId, State, create_node, notify, read_memo, track, with_value,
 };
 
 /// Marker that keeps a handle `!Send` (the runtime is thread-local) and invariant in `T`.

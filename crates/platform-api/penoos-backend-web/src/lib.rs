@@ -15,8 +15,8 @@ mod history;
 mod hydrate;
 mod media;
 
-pub use history::{follow_popstate, BrowserHistory, PopListener};
-pub use hydrate::{hydrate, read_data, Hydrated, Mismatch, Mode, View};
+pub use history::{BrowserHistory, PopListener, follow_popstate};
+pub use hydrate::{Hydrated, Mismatch, Mode, View, hydrate, read_data};
 pub use media::WebMedia;
 
 use js_sys::{Function, Reflect};

@@ -1,6 +1,6 @@
 //! The TOML subset reader.
 
-use penoos_toml::{parse, Value};
+use penoos_toml::{Value, parse};
 
 #[test]
 fn toml_reads_tables_keys_and_every_scalar() {

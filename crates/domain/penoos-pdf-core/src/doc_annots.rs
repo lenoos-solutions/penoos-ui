@@ -5,10 +5,10 @@
 //! run, and a colour in a space other than gray or RGB is dropped. Every count is bounded: an
 //! annotation with more items than the limit is skipped, not truncated.
 
+use crate::Document;
 use crate::doc_outline::text_string;
 use crate::graphics::Rgb;
 use crate::object::{Dict, Object};
-use crate::Document;
 
 /// Most annotations read from one page.
 const MAX_PAGE_ANNOTATIONS: usize = 10_000;

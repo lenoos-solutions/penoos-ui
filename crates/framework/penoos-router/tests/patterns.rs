@@ -1,6 +1,6 @@
 //! URL parsing and pattern matching.
 
-use penoos_router::{decode, encode, Location, Matched, ParamType, Pattern};
+use penoos_router::{Location, Matched, ParamType, Pattern, decode, encode};
 
 fn segs(path: &str) -> Vec<String> {
     Location::parse(path).segments()

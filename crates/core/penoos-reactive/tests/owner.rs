@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Owner, Scope, Signal};
+use penoos_reactive::{Owner, Scope, Signal, effect};
 
 #[test]
 fn there_is_no_current_owner_outside_a_scope() {

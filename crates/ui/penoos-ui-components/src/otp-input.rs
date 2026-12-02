@@ -20,8 +20,8 @@
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, set_attribute, KeyEvent, Model, Prop,
-    Renderer, Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
+    set_attribute,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool};
@@ -175,10 +175,10 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
                         digit => {
                             value.set(with_digit(&value.get(), index, digit));
                             // A digit moves the cursor on; the last slot keeps focus.
-                            if digit.is_some() {
-                                if let Some(next) = siblings.get(index + 1) {
-                                    focus(&listener_r, next);
-                                }
+                            if digit.is_some()
+                                && let Some(next) = siblings.get(index + 1)
+                            {
+                                focus(&listener_r, next);
                             }
                         }
                     }
@@ -211,7 +211,7 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn slots(m: &Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         m.renderer.borrow().children(m.root).to_vec()
@@ -403,13 +403,17 @@ mod tests {
             },
             RecordingRenderer::new(),
         );
-        assert!(slots(&m)
-            .iter()
-            .all(|s| m.renderer.borrow().attr(*s, "disabled") == Some("")));
+        assert!(
+            slots(&m)
+                .iter()
+                .all(|s| m.renderer.borrow().attr(*s, "disabled") == Some(""))
+        );
         disabled.set(false);
-        assert!(slots(&m)
-            .iter()
-            .all(|s| m.renderer.borrow().attr(*s, "disabled").is_none()));
+        assert!(
+            slots(&m)
+                .iter()
+                .all(|s| m.renderer.borrow().attr(*s, "disabled").is_none())
+        );
     }
 
     #[test]
@@ -465,8 +469,10 @@ mod tests {
             |r| otp_input(r, OtpInputProps::new(2, Model::new(code)).mask(true)),
             RecordingRenderer::new(),
         );
-        assert!(slots(&m)
-            .iter()
-            .all(|s| m.renderer.borrow().attr(*s, "type") == Some("password")));
+        assert!(
+            slots(&m)
+                .iter()
+                .all(|s| m.renderer.borrow().attr(*s, "type") == Some("password"))
+        );
     }
 }

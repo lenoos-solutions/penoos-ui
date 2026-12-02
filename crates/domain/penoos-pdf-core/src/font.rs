@@ -20,11 +20,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::Document;
 use crate::display::resolve;
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, Object};
 use crate::outline::{Outline, Program};
-use crate::Document;
 
 /// Entries kept from one ToUnicode CMap, and the largest `bfrange` expanded.
 const MAX_CMAP_ENTRIES: usize = 1 << 20;
@@ -130,12 +130,12 @@ impl Font {
         };
         let program = font_program(doc, dict);
         let mut names = encoding_names(doc, dict, default);
-        if dict.get("Encoding").is_none() {
-            if let Some(table) = program.as_ref().and_then(|p| p.builtin_encoding()) {
-                for (name, builtin) in names.iter_mut().zip(table) {
-                    if let Some(builtin) = builtin {
-                        *name = builtin.clone();
-                    }
+        if dict.get("Encoding").is_none()
+            && let Some(table) = program.as_ref().and_then(|p| p.builtin_encoding())
+        {
+            for (name, builtin) in names.iter_mut().zip(table) {
+                if let Some(builtin) = builtin {
+                    *name = builtin.clone();
                 }
             }
         }
@@ -151,10 +151,10 @@ impl Font {
                 let mut widths = vec![missing; 256];
                 for (i, item) in array.as_array().unwrap_or(&[]).iter().enumerate() {
                     let code = first.saturating_add(i as i64);
-                    if let (Ok(code), Some(w)) = (usize::try_from(code), item.as_number()) {
-                        if let Some(slot) = widths.get_mut(code) {
-                            *slot = w * scale;
-                        }
+                    if let (Ok(code), Some(w)) = (usize::try_from(code), item.as_number())
+                        && let Some(slot) = widths.get_mut(code)
+                    {
+                        *slot = w * scale;
                     }
                 }
                 widths
@@ -227,10 +227,10 @@ impl Font {
             return program.gid_for_name(name);
         }
         let mut chars = self.fallback.get(code as usize)?.chars();
-        if let (Some(c), None) = (chars.next(), chars.next()) {
-            if let Some(gid) = program.cmap(3, 1, u32::from(c)) {
-                return Some(gid);
-            }
+        if let (Some(c), None) = (chars.next(), chars.next())
+            && let Some(gid) = program.cmap(3, 1, u32::from(c))
+        {
+            return Some(gid);
         }
         if program.has_cmap(3, 0) {
             for candidate in [code, 0xF000 | code, 0xF100 | code, 0xF200 | code] {
@@ -510,18 +510,17 @@ fn glyph_to_string(name: &str) -> String {
     if name.is_empty() {
         return String::new();
     }
-    if let Some(hex) = name.strip_prefix("uni").filter(|h| h.len() == 4) {
-        if let Some(c) = hex_char(hex) {
-            return c.to_string();
-        }
+    if let Some(hex) = name.strip_prefix("uni").filter(|h| h.len() == 4)
+        && let Some(c) = hex_char(hex)
+    {
+        return c.to_string();
     }
     if let Some(hex) = name
         .strip_prefix('u')
         .filter(|h| (4..=6).contains(&h.len()))
+        && let Some(c) = hex_char(hex)
     {
-        if let Some(c) = hex_char(hex) {
-            return c.to_string();
-        }
+        return c.to_string();
     }
     if let Ok(i) = names::GLYPH_UNICODE.binary_search_by(|entry| entry.0.cmp(name)) {
         return char::from_u32(names::GLYPH_UNICODE[i].1)
@@ -610,12 +609,13 @@ fn read_bfrange(lex: &mut Lexer<'_>, map: &mut HashMap<u32, String>) {
         };
         match next_token(lex) {
             Some(Token::Str(dst)) => {
-                if let (Some(lo), Some(hi)) = (be_code(&lo), be_code(&hi)) {
-                    if hi >= lo && hi - lo <= MAX_RANGE {
-                        for offset in 0..=(hi - lo) {
-                            let text = utf16_string(&add_to_last(&dst, offset));
-                            map.insert(lo + offset, text);
-                        }
+                if let (Some(lo), Some(hi)) = (be_code(&lo), be_code(&hi))
+                    && hi >= lo
+                    && hi - lo <= MAX_RANGE
+                {
+                    for offset in 0..=(hi - lo) {
+                        let text = utf16_string(&add_to_last(&dst, offset));
+                        map.insert(lo + offset, text);
                     }
                 }
             }
@@ -684,7 +684,7 @@ fn utf16_string(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::outline::fixtures::{t1_num, t2_num, truetype, TtGlyph};
+    use crate::outline::fixtures::{TtGlyph, t1_num, t2_num, truetype};
     use crate::test_support::{page_pdf, stream_body};
     use crate::{Limits, ObjRef};
 
@@ -726,7 +726,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert_eq!(font.unicode(0x41), "€");
         assert_eq!(font.unicode(0x42), "B");
@@ -747,7 +747,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert_eq!(font.codes(&[0x00, 0x02, 0x41]), vec![(2, 2), (0x41, 1)]);
         assert_eq!(font.width(1), 300.0);
@@ -785,7 +785,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         let outline = font.glyph_outline(0x41).expect("A has an outline");
         assert_eq!(outline.units_per_em, 1000.0);
@@ -810,7 +810,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert_eq!(font.glyph_outline(0x41).unwrap().segments.len(), 4);
         assert!(font.glyph_outline(0x42).is_none());
@@ -838,7 +838,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert!(
             font.glyph_outline(0x41).is_some(),
@@ -865,7 +865,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert!(font.glyph_outline(1).is_some(), "CID 1 maps to glyph 1");
         assert!(font.glyph_outline(0).is_none(), "CID 0 maps to .notdef");
@@ -899,7 +899,7 @@ mod tests {
             ],
         );
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         let font = Font::load(&doc, obj.as_dict().unwrap());
         assert!(
             font.glyph_outline(0x41).is_some(),

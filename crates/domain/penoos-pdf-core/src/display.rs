@@ -1399,10 +1399,11 @@ mod tests {
             })
             .expect("form path");
         assert_eq!(path, Matrix::new(2.0, 0.0, 0.0, 2.0, 105.0, 5.0));
-        assert!(out
-            .items
-            .iter()
-            .any(|i| matches!(i, DisplayItem::Clip { .. })));
+        assert!(
+            out.items
+                .iter()
+                .any(|i| matches!(i, DisplayItem::Clip { .. }))
+        );
         let saves = out
             .items
             .iter()
@@ -1424,10 +1425,11 @@ mod tests {
         );
         let out = list(b"/Fm Do", "<< /XObject << /Fm 5 0 R >> >>", &[form]).unwrap();
         assert_eq!(out.refused_forms, 1);
-        assert!(out
-            .items
-            .iter()
-            .any(|i| matches!(i, DisplayItem::Path { .. })));
+        assert!(
+            out.items
+                .iter()
+                .any(|i| matches!(i, DisplayItem::Path { .. }))
+        );
     }
 
     #[test]
@@ -1466,10 +1468,11 @@ mod tests {
         assert_eq!(out.skipped_operations, 0);
         let out = list(b"1 0 0 rg 0.5 cm 0 0 m 5 5 l S", "<< >>", &[]).unwrap();
         assert_eq!(out.skipped_operations, 1);
-        assert!(out
-            .items
-            .iter()
-            .any(|i| matches!(i, DisplayItem::Path { .. })));
+        assert!(
+            out.items
+                .iter()
+                .any(|i| matches!(i, DisplayItem::Path { .. }))
+        );
     }
 
     #[test]

@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_listener, append_child, create_text, set_attribute, set_text, Prop, Renderer, Shared,
+    Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute, set_text,
 };
 
 use crate::util::{bind, bind_attr, classes, el, text_in};
@@ -225,7 +225,7 @@ fn bound_text<R: Renderer>(r: &Shared<R>, parent: &R::Node, text: impl Fn() -> S
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

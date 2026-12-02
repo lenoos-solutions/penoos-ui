@@ -19,9 +19,9 @@ pub mod props;
 pub mod slot;
 pub mod testing;
 
-pub use block::{for_each, show, switch, Branch};
+pub use block::{Branch, for_each, show, switch};
 pub use boundary::boundary;
-pub use directive::{use_directive, Directive, NodeRef, UnsupportedCapability};
+pub use directive::{Directive, NodeRef, UnsupportedCapability, use_directive};
 pub use mount::on_mount;
 pub use prop::{Model, Prop};
 pub use props::PropsError;

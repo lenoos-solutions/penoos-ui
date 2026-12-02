@@ -29,8 +29,8 @@ mod store;
 
 pub use cleanup::on_cleanup;
 pub use context::{provide, use_context};
-pub use effect::{batch, effect, untrack, watch, WatchFlush, WatchOptions};
+pub use effect::{WatchFlush, WatchOptions, batch, effect, untrack, watch};
 pub use error::ReactiveError;
 pub use scope::{Owner, Scope};
 pub use signal::{Memo, Signal};
-pub use store::{define_store, Action, Store};
+pub use store::{Action, Store, define_store};

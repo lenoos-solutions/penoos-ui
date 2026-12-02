@@ -4,7 +4,7 @@
 //! scan: the operand list being built is dropped and counted in [`ContentLexer::skipped`], and the
 //! scan resumes at the next token. Inline images (`BI ... ID <data> EI`) come back as one item.
 
-use crate::lexer::{is_delim, is_ws, Lexer, Token};
+use crate::lexer::{Lexer, Token, is_delim, is_ws};
 use crate::object::{Dict, Object};
 
 /// Operands kept for one operator. Extra operands are dropped.

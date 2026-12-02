@@ -1,7 +1,7 @@
 //! FlateDecode tests: zlib vectors from the reference encoder for stored, fixed, and dynamic
 //! blocks, the output limit, checksum checks, and truncated input.
 
-use penoos_pdf_core::{flate_decode, PdfError};
+use penoos_pdf_core::{PdfError, flate_decode};
 
 /// `"hello hello hello hello"`, compressed with a fixed-Huffman block.
 const FIXED: &str = "78dacb48cdc9c957c8402701680308b1";

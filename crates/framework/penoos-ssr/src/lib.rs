@@ -27,11 +27,11 @@ mod document;
 pub mod escape;
 mod renderer;
 
-pub use document::{Document, DocumentError, APP_ID, DATA_ID};
+pub use document::{APP_ID, DATA_ID, Document, DocumentError};
 pub use renderer::{SsrNode, SsrRenderer};
 
 use penoos_reactive::Scope;
-use penoos_view::{mount, Shared};
+use penoos_view::{Shared, mount};
 
 /// The result of a server render.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -5,9 +5,9 @@ use crate::book::PageKind;
 use crate::flip::FlipDirection;
 use crate::transition::Transition;
 use crate::turn::{
-    completes_turn, grab_at, toward_velocity, Direction, Grab, NotebookDrag, PageEdge, PageRect,
-    Settle, TurnDrag, TurnEvent, TurnFaces, TurnLeaf, DRAG_SLOP_PX, MAX_GRAB_FRACTION,
-    VELOCITY_WINDOW_MS,
+    DRAG_SLOP_PX, Direction, Grab, MAX_GRAB_FRACTION, NotebookDrag, PageEdge, PageRect, Settle,
+    TurnDrag, TurnEvent, TurnFaces, TurnLeaf, VELOCITY_WINDOW_MS, completes_turn, grab_at,
+    toward_velocity,
 };
 use crate::{FlipEffect, FlipFrame, PageMode, PageSlot, PdfViewer, Pointer};
 
@@ -514,17 +514,17 @@ impl PdfViewer {
                 leaves.push(self.make_leaf(&slot, FlipDirection::Forward, raw, next[0]));
             }
         }
-        if let (Some(front), Some(prev)) = (left, k.checked_sub(1).map(|j| &spreads[j])) {
-            if let Some(slot) = slot_of(front) {
-                let (prev_left, prev_right) = self.spread_pages(prev);
-                let raw = TurnFaces {
-                    front: Some(front),
-                    back: prev_right,
-                    under_left: prev_left,
-                    under_right: right,
-                };
-                leaves.push(self.make_leaf(&slot, FlipDirection::Backward, raw, prev[0]));
-            }
+        if let (Some(front), Some(prev)) = (left, k.checked_sub(1).map(|j| &spreads[j]))
+            && let Some(slot) = slot_of(front)
+        {
+            let (prev_left, prev_right) = self.spread_pages(prev);
+            let raw = TurnFaces {
+                front: Some(front),
+                back: prev_right,
+                under_left: prev_left,
+                under_right: right,
+            };
+            leaves.push(self.make_leaf(&slot, FlipDirection::Backward, raw, prev[0]));
         }
         leaves
     }

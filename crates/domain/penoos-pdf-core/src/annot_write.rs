@@ -8,9 +8,9 @@
 
 use std::fmt::Write as _;
 
+use crate::PdfError;
 use crate::doc_annots::ShapeKind;
 use crate::graphics::Rgb;
-use crate::PdfError;
 
 /// Most quadrilaterals in one highlight.
 const MAX_QUADS: usize = 1_024;

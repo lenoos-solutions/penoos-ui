@@ -7,12 +7,12 @@ use std::rc::Rc;
 use penoos_reactive::Signal;
 use penoos_ssr::render_to_string;
 use penoos_ui_components::{
-    alert, badge, button, card, checkbox, progress, separator, skeleton, spinner, switch,
-    text_field, AlertVariant, BadgeVariant, ButtonKind, ButtonProps, ButtonSize, ButtonVariant,
-    CardProps, InputKind, Orientation, TextFieldProps, ToggleProps,
+    AlertVariant, BadgeVariant, ButtonKind, ButtonProps, ButtonSize, ButtonVariant, CardProps,
+    InputKind, Orientation, TextFieldProps, ToggleProps, alert, badge, button, card, checkbox,
+    progress, separator, skeleton, spinner, switch, text_field,
 };
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{create_text, mount, Model, Mounted, Shared, Slot};
+use penoos_view::{Model, Mounted, Shared, Slot, create_text, mount};
 
 type R = RecordingRenderer;
 
@@ -395,12 +395,13 @@ fn alerts_use_alert_for_problems_and_status_for_news() {
 #[test]
 fn badges_carry_their_variant_class() {
     let m = build(|r| badge(r, "New", BadgeVariant::Danger));
-    assert!(m
-        .renderer
-        .borrow()
-        .attr(m.root, "class")
-        .unwrap()
-        .contains("penoos-badge--danger"));
+    assert!(
+        m.renderer
+            .borrow()
+            .attr(m.root, "class")
+            .unwrap()
+            .contains("penoos-badge--danger")
+    );
     assert_eq!(text_of(&m, m.root), "New");
 }
 
@@ -495,7 +496,9 @@ fn components_render_on_the_server_with_the_same_markup() {
     ));
     assert!(page.html.contains("value=\"hi\""));
     assert!(page.html.contains("aria-describedby=\"name-description\""));
-    assert!(page
-        .html
-        .contains("<p class=\"penoos-error\" id=\"name-error\" aria-live=\"polite\"><!----></p>"));
+    assert!(
+        page.html.contains(
+            "<p class=\"penoos-error\" id=\"name-error\" aria-live=\"polite\"><!----></p>"
+        )
+    );
 }

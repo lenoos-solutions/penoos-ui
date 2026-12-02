@@ -19,7 +19,7 @@
 //! pause button is labelled "Pause" and reports `aria-pressed`.
 
 use penoos_reactive::Signal;
-use penoos_view::{add_listener, append_child, set_class, set_style, Renderer, Shared, Slot};
+use penoos_view::{Renderer, Shared, Slot, add_listener, append_child, set_class, set_style};
 
 /// Seconds for one pass when `speed` is not set.
 const DEFAULT_SECONDS: f64 = 12.0;
@@ -195,7 +195,7 @@ fn set_paused_on<R: Renderer>(r: &Shared<R>, node: &R::Node, event: &str, paused
 mod tests {
     use penoos_view::create_text;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
     use crate::util::has_class_attr;

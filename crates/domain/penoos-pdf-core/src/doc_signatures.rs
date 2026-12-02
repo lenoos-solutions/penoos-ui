@@ -5,9 +5,9 @@
 //! certificate chain is built, so a [`SignatureStatus`] never says that a signature is valid.
 //! [`SignatureStatus::unverified`] always names the two checks that were not run.
 
+use crate::Document;
 use crate::crypto::sha2::sha256;
 use crate::object::Dict;
-use crate::Document;
 
 /// A check that this crate does not run, so its outcome is unknown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

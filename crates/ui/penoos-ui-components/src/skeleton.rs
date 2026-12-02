@@ -15,7 +15,7 @@
 //! Accessibility: `aria-hidden="true"`. Announce the loading state with a spinner or a busy
 //! region, not with the skeleton itself.
 
-use penoos_view::{append_child, set_attribute, set_style, Renderer, Shared};
+use penoos_view::{Renderer, Shared, append_child, set_attribute, set_style};
 
 use crate::util::{classes, el, text_line_widths};
 
@@ -67,7 +67,7 @@ fn styled<R: Renderer>(r: &Shared<R>, class: &str, width: &str, height: &str) ->
 #[cfg(test)]
 mod tests {
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
     use crate::util::has_class_attr;

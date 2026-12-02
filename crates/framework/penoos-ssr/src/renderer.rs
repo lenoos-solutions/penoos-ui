@@ -16,8 +16,8 @@
 use penoos_view::{Capability, ListenerId, Renderer};
 
 use crate::escape::{
-    escape_attr, escape_text, is_dangerous_url, is_url_attr, is_valid_attr_name, is_valid_tag,
-    RAW_TEXT_ELEMENTS, VOID_ELEMENTS,
+    RAW_TEXT_ELEMENTS, VOID_ELEMENTS, escape_attr, escape_text, is_dangerous_url, is_url_attr,
+    is_valid_attr_name, is_valid_tag,
 };
 
 /// Handle to a node in an [`SsrRenderer`].

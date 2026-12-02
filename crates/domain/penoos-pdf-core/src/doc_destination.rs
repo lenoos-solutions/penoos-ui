@@ -8,8 +8,8 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::object::{Dict, Object};
 use crate::Document;
+use crate::object::{Dict, Object};
 
 /// Deepest page-tree or name-tree nesting that is searched.
 const MAX_TREE_DEPTH: usize = 32;

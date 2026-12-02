@@ -19,9 +19,9 @@
 //!
 //! Without an installed [`Acl`] every check denies.
 
-use penoos_view::{remove_attribute, set_attribute, set_style, Renderer, Shared};
+use penoos_view::{Renderer, Shared, remove_attribute, set_attribute, set_style};
 
-use crate::acl::{use_acl, Access, Acl};
+use crate::acl::{Access, Acl, use_acl};
 use crate::policy::{NoResource, Resource};
 
 /// How a denied or pending element is shown.

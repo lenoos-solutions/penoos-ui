@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use penoos_json::{parse, Decode, DecodeError, Encode, Value};
+use penoos_json::{Decode, DecodeError, Encode, Value, parse};
 use penoos_server_fn::{RegisterError, Request, ServerFnError, ServerFns};
 
 fn call(fns: &ServerFns, name: &str, body: &str) -> (u16, String) {

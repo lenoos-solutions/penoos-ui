@@ -25,10 +25,10 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_attribute, KeyEvent, Prop, Renderer, Shared,
+    KeyEvent, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, set_attribute,
 };
 
-use crate::tabs::{add_roving_keys, roving_stop, roving_tabindex, Axis};
+use crate::tabs::{Axis, add_roving_keys, roving_stop, roving_tabindex};
 use crate::util::{bind_attr, el, text_in};
 
 /// One button in a toolbar.
@@ -293,7 +293,7 @@ fn toolbar_item<R: Renderer>(
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Mounted};
+    use penoos_view::{KeyEvent, Mounted, mount};
 
     type R = RecordingRenderer;
 

@@ -4,7 +4,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use penoos_reactive::{batch, effect, Memo, Signal};
+use penoos_reactive::{Memo, Signal, batch, effect};
 
 fn time_per_op(label: &str, iterations: u32, mut op: impl FnMut()) {
     for _ in 0..iterations / 10 {

@@ -13,9 +13,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use penoos_platform::Timers;
-use penoos_view::{append_child, remove_attribute, Renderer, Shared};
+use penoos_view::{Renderer, Shared, append_child, remove_attribute};
 
-use crate::util::{classes, dismiss_after, el, text_in, Dismiss};
+use crate::util::{Dismiss, classes, dismiss_after, el, text_in};
 
 /// The size of a spinner built with [`spinner_with`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

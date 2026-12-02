@@ -1,6 +1,6 @@
 //! Messages and plural rules.
 
-use penoos_i18n::plural::{categories, category, Category};
+use penoos_i18n::plural::{Category, categories, category};
 use penoos_i18n::{Args, Chunk, FormatError, Message};
 
 fn fmt(source: &str, lang: &str, args: Args) -> String {
@@ -155,14 +155,18 @@ fn bad_messages_are_refused_with_a_position() {
 #[test]
 fn limits_stop_hostile_messages() {
     let deep = "{a, select, x {".repeat(20) + "z" + &"} other {}}".repeat(20);
-    assert!(Message::parse(&deep)
-        .unwrap_err()
-        .message
-        .contains("too deeply"));
-    assert!(Message::parse(&"x".repeat(5000))
-        .unwrap_err()
-        .message
-        .contains("too long"));
+    assert!(
+        Message::parse(&deep)
+            .unwrap_err()
+            .message
+            .contains("too deeply")
+    );
+    assert!(
+        Message::parse(&"x".repeat(5000))
+            .unwrap_err()
+            .message
+            .contains("too long")
+    );
 }
 
 #[test]

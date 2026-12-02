@@ -1,6 +1,6 @@
 //! The provider contract (doc 22 §2): install once, nearest wins, read through `use_*`.
 
-use penoos_reactive::{provide, use_context, ReactiveError};
+use penoos_reactive::{ReactiveError, provide, use_context};
 
 /// An app-wide service that a subtree reads through context.
 ///

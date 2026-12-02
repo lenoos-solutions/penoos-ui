@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use penoos_reactive::Signal;
-use penoos_view::{switch, Branch, Renderer, Shared};
+use penoos_view::{Branch, Renderer, Shared, switch};
 
 use crate::layout::{FormFactor, LayoutProvider};
 use crate::theme::ThemeProvider;

@@ -29,14 +29,14 @@ use std::rc::Rc;
 use penoos_reactive::Signal;
 use penoos_validate::{RuleKind, Schema, Segment, ValidationErrors};
 use penoos_view::{
-    add_listener, append_child, create_text, for_each, set_text, Model, Renderer, Shared,
+    Model, Renderer, Shared, add_listener, append_child, create_text, for_each, set_text,
 };
 
-use crate::field::{text_field, InputKind, TextFieldProps};
-use crate::radio_group::{radio_group, RadioOption, RadioProps};
-use crate::select::{select, SelectOption, SelectProps};
-use crate::textarea::{textarea, TextareaProps};
-use crate::toggle::{checkbox, ToggleProps};
+use crate::field::{InputKind, TextFieldProps, text_field};
+use crate::radio_group::{RadioOption, RadioProps, radio_group};
+use crate::select::{SelectOption, SelectProps, select};
+use crate::textarea::{TextareaProps, textarea};
+use crate::toggle::{ToggleProps, checkbox};
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
 
 /// Choices up to this count use radio buttons. More choices use a select.
@@ -540,11 +540,7 @@ fn section<R: Renderer>(
 }
 
 fn apply_read_only(props: TextFieldProps, read_only: bool) -> TextFieldProps {
-    if read_only {
-        props.read_only()
-    } else {
-        props
-    }
+    if read_only { props.read_only() } else { props }
 }
 
 fn text_props(
@@ -612,9 +608,9 @@ fn choice<R: Renderer>(
 mod tests {
     use super::*;
     use penoos_json::parse;
-    use penoos_validate::{array, string, Schema};
+    use penoos_validate::{Schema, array, string};
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

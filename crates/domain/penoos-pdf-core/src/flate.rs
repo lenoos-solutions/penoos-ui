@@ -46,10 +46,10 @@ pub fn flate_decode(data: &[u8], max_out: usize) -> Result<Vec<u8>, PdfError> {
         return Err(invalid("zlib preset dictionaries are not supported"));
     }
     let (out, used) = inflate(rest, max_out)?;
-    if let [a, b, c, d, ..] = &rest[used..] {
-        if u32::from_be_bytes([*a, *b, *c, *d]) != adler32(&out) {
-            return Err(invalid("zlib checksum mismatch"));
-        }
+    if let [a, b, c, d, ..] = &rest[used..]
+        && u32::from_be_bytes([*a, *b, *c, *d]) != adler32(&out)
+    {
+        return Err(invalid("zlib checksum mismatch"));
     }
     Ok(out)
 }

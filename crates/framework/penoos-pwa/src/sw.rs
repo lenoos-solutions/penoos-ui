@@ -20,7 +20,7 @@
 
 use std::fmt;
 
-use penoos_json::{to_json_string, Value};
+use penoos_json::{Value, to_json_string};
 
 /// How a request is answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -229,10 +229,10 @@ impl ServiceWorker {
             ("offline_page", &self.offline_page),
             ("app_shell", &self.app_shell),
         ] {
-            if let Some(url) = url {
-                if !self.precache.iter().any(|p| &p.url == url) {
-                    problems.push(format!("`{field}` `{url}` must be in the precache list"));
-                }
+            if let Some(url) = url
+                && !self.precache.iter().any(|p| &p.url == url)
+            {
+                problems.push(format!("`{field}` `{url}` must be in the precache list"));
             }
         }
         for rule in &self.rules {

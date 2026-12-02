@@ -1,6 +1,6 @@
 //! Typed context: values provided by a scope are visible to its descendants.
 
-use std::any::{type_name, TypeId};
+use std::any::{TypeId, type_name};
 use std::rc::Rc;
 
 use crate::error::ReactiveError;

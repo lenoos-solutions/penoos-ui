@@ -12,7 +12,7 @@
 //! `aria-current="page"`. Separators are hidden from assistive technology.
 
 use penoos_reactive::Signal;
-use penoos_view::{add_listener, append_child, set_attribute, Renderer, Shared};
+use penoos_view::{Renderer, Shared, add_listener, append_child, set_attribute};
 
 use crate::util::{bind_attr, el, html_bool, text_in};
 
@@ -197,7 +197,7 @@ pub fn breadcrumb_with<R: Renderer>(r: &Shared<R>, props: BreadcrumbProps) -> R:
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

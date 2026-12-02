@@ -8,7 +8,7 @@
 mod common;
 
 use penoos_pdf_core::{
-    encrypt_document, Document, EncryptOptions, Limits, Object, PdfDocument, PdfError, RandomSource,
+    Document, EncryptOptions, Limits, Object, PdfDocument, PdfError, RandomSource, encrypt_document,
 };
 
 const FIXTURES: [(&str, &[u8]); 6] = [

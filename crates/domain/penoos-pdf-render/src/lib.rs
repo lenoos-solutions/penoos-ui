@@ -17,10 +17,10 @@ mod recording;
 #[cfg(all(feature = "web", target_arch = "wasm32"))]
 pub mod web;
 
-pub use canvas::{replay, Canvas2d};
-pub use command::{commands, DrawCommand, ImageRef};
+pub use canvas::{Canvas2d, replay};
+pub use command::{DrawCommand, ImageRef, commands};
 pub use png::encode_png;
 pub use raster::{
-    page_pixel_size, render_page, render_page_with_layers, RasterCanvas, RasterImage,
+    RasterCanvas, RasterImage, page_pixel_size, render_page, render_page_with_layers,
 };
 pub use recording::RecordingCanvas;

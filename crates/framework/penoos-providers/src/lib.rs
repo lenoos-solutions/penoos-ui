@@ -17,10 +17,10 @@ mod media;
 mod provider;
 mod theme;
 
-pub use layout::{use_layout, FormFactor, LayoutProvider, SidebarMode, DEFAULT_SHELL};
+pub use layout::{DEFAULT_SHELL, FormFactor, LayoutProvider, SidebarMode, use_layout};
 pub use media::{
-    layout_switch, use_media_query, FakeMedia, MediaSource, Responsive, Unsubscribe, MIN_EXPANDED,
-    MIN_MEDIUM, PREFERS_DARK,
+    FakeMedia, MIN_EXPANDED, MIN_MEDIUM, MediaSource, PREFERS_DARK, Responsive, Unsubscribe,
+    layout_switch, use_media_query,
 };
-pub use provider::{install, nearest, Provider};
-pub use theme::{use_theme, Resolved, ThemeMode, ThemeProvider};
+pub use provider::{Provider, install, nearest};
+pub use theme::{Resolved, ThemeMode, ThemeProvider, use_theme};

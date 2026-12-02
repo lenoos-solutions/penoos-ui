@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::catalog::Catalog;
-use crate::plural::{categories, language, Category};
+use crate::plural::{Category, categories, language};
 
 /// One finding.
 #[derive(Clone, Debug, PartialEq, Eq)]

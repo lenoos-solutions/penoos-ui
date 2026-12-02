@@ -7,10 +7,10 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
-use penoos_reactive::{effect, untrack, Scope};
+use penoos_reactive::{Scope, effect, untrack};
 
 use crate::mount::BuildGuard;
-use crate::{append_child, create_text, insert_before, remove_child, Renderer, Shared};
+use crate::{Renderer, Shared, append_child, create_text, insert_before, remove_child};
 
 /// A function that builds one branch of a [`switch`].
 pub type Branch<R> = Box<dyn FnMut(&Shared<R>) -> <R as Renderer>::Node>;

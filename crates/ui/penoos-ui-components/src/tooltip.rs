@@ -17,9 +17,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use penoos_platform::{TimerId, Timers};
-use penoos_reactive::{on_cleanup, Signal};
+use penoos_reactive::{Signal, on_cleanup};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_attribute, Renderer, Shared, Slot,
+    Renderer, Shared, Slot, add_key_listener, add_listener, append_child, set_attribute,
 };
 
 use crate::util::{bind_attr, el, html_bool, text_in};
@@ -144,7 +144,7 @@ fn tooltip_id(text: &str) -> String {
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount, KeyEvent, Mounted};
+    use penoos_view::{KeyEvent, Mounted, create_text, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)

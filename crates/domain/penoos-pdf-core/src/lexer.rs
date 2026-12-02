@@ -3,8 +3,8 @@
 //! Every read is bounds-checked. Malformed tokens are a `PdfError`, never a panic. Keywords are
 //! returned as raw bytes so the parser decides which ones it accepts.
 
-use crate::ranges::View;
 use crate::PdfError;
+use crate::ranges::View;
 
 /// A PDF lexical token.
 #[derive(Clone, Debug, PartialEq)]

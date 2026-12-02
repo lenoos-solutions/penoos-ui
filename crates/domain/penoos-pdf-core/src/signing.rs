@@ -14,7 +14,7 @@
 use crate::crypto::sha2::sha256;
 use crate::object::{Dict, ObjRef, Object};
 use crate::object_text::{text_string_bytes, write_dict};
-use crate::{write_incremental_update, Document, Limits, ObjectUpdate, PdfError};
+use crate::{Document, Limits, ObjectUpdate, PdfError, write_incremental_update};
 
 /// The default size of the `/Contents` placeholder, in bytes of DER.
 pub const DEFAULT_PLACEHOLDER_BYTES: usize = 16 * 1024;
@@ -150,11 +150,11 @@ pub fn sign_document(
     let field_num = sig_num + 1;
     let sig_ref = ObjRef {
         num: sig_num,
-        gen: 0,
+        r#gen: 0,
     };
     let field_ref = ObjRef {
         num: field_num,
-        gen: 0,
+        r#gen: 0,
     };
     let hex_len = request.placeholder_bytes * 2;
 
@@ -167,7 +167,7 @@ pub fn sign_document(
     match form_ref {
         Some(r) => updates.push(ObjectUpdate {
             num: r.num,
-            gen: r.gen,
+            r#gen: r.r#gen,
             body: dict_text(&form)?,
         }),
         None => {
@@ -175,7 +175,7 @@ pub fn sign_document(
             catalog.insert(b"AcroForm".to_vec(), Object::Dict(form));
             updates.push(ObjectUpdate {
                 num: root.num,
-                gen: root.gen,
+                r#gen: root.r#gen,
                 body: dict_text(&catalog)?,
             });
         }
@@ -207,7 +207,7 @@ pub fn sign_document(
         .ok_or_else(|| invalid("unexpected dictionary text"))?;
     updates.push(ObjectUpdate {
         num: sig_num,
-        gen: 0,
+        r#gen: 0,
         body: format!(
             "{inner} /ByteRange [{BYTE_RANGE_PLACEHOLDER}] /Contents <{}> >>",
             "0".repeat(hex_len)
@@ -227,7 +227,7 @@ pub fn sign_document(
     field.insert(b"F".to_vec(), Object::Int(4));
     updates.push(ObjectUpdate {
         num: field_num,
-        gen: 0,
+        r#gen: 0,
         body: dict_text(&field)?,
     });
 

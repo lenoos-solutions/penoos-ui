@@ -1,7 +1,7 @@
 //! Conversion from Rust types into the JSON value model.
 
 use crate::value::Value;
-use crate::write::{to_json_string, EncodeError};
+use crate::write::{EncodeError, to_json_string};
 
 /// Converts a Rust value into a [`Value`].
 pub trait Encode {

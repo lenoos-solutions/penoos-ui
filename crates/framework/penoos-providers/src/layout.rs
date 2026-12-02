@@ -8,7 +8,7 @@
 use penoos_reactive::Signal;
 use penoos_router::{HookId, Resolution, Router};
 
-use crate::provider::{install, nearest, Provider};
+use crate::provider::{Provider, install, nearest};
 
 /// The shell used when a route names none.
 pub const DEFAULT_SHELL: &str = "blank";

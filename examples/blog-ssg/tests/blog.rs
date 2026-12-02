@@ -1,6 +1,6 @@
 //! The Phase 7 gate for static output: the blog ships no wasm, and its pages are safe.
 
-use penoos_blog_ssg::{build_site, POSTS};
+use penoos_blog_ssg::{POSTS, build_site};
 
 #[test]
 fn the_blog_ships_no_script_and_no_wasm() {
@@ -30,11 +30,12 @@ fn the_blog_ships_no_script_and_no_wasm() {
 #[test]
 fn pages_have_their_content_and_posts_are_escaped() {
     let site = build_site().unwrap();
-    assert!(site
-        .get("index.html")
-        .unwrap()
-        .content
-        .contains("<li>Hello, world</li>"));
+    assert!(
+        site.get("index.html")
+            .unwrap()
+            .content
+            .contains("<li>Hello, world</li>")
+    );
     let tips = &site
         .get("posts/tips-and-tricks/index.html")
         .unwrap()
@@ -45,11 +46,12 @@ fn pages_have_their_content_and_posts_are_escaped() {
     );
     assert!(tips.contains("<h1>Tips &amp; tricks &lt;for builders&gt;</h1>"));
     assert!(!tips.contains("<for builders>"));
-    assert!(site
-        .get("404.html")
-        .unwrap()
-        .content
-        .contains("Page not found"));
+    assert!(
+        site.get("404.html")
+            .unwrap()
+            .content
+            .contains("Page not found")
+    );
 }
 
 #[test]

@@ -5,9 +5,9 @@
 
 use penoos_backend_web::WebRenderer;
 use penoos_reactive::Signal;
-use penoos_ui_components::{button, switch, ButtonProps, ButtonVariant, ToggleProps, CSS};
-use penoos_ui_tokens::{to_css, Theme};
-use penoos_view::{mount, Model};
+use penoos_ui_components::{ButtonProps, ButtonVariant, CSS, ToggleProps, button, switch};
+use penoos_ui_tokens::{Theme, to_css};
+use penoos_view::{Model, mount};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{Element, HtmlElement};
@@ -200,7 +200,7 @@ fn the_switch_thumb_moves_toward_the_end_in_both_directions() {
 /// not panic, must shrink the list, and must move focus to the chip that takes its place.
 #[wasm_bindgen_test]
 fn backspace_removes_a_chip_in_a_real_dom_and_moves_focus() {
-    use penoos_ui_components::{chips, ChipsProps};
+    use penoos_ui_components::{ChipsProps, chips};
     let items = Signal::new(vec!["Rust".to_owned(), "UI".to_owned(), "Wasm".to_owned()]);
     let host = host("light", "ltr");
     let m = mount(
@@ -233,8 +233,8 @@ fn backspace_removes_a_chip_in_a_real_dom_and_moves_focus() {
 
 #[wasm_bindgen_test]
 fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
-    use penoos_ui_components::{dialog, DialogProps};
-    use penoos_view::{append_child, create_element, Slot};
+    use penoos_ui_components::{DialogProps, dialog};
+    use penoos_view::{Slot, append_child, create_element};
     let open = Signal::new(true);
     let host = host("light", "ltr");
     let body = Slot::new(|r| {
@@ -264,17 +264,19 @@ fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
     .unwrap();
     m.root.dispatch_event(&event).unwrap();
     assert!(event.default_prevented());
-    assert!(document()
-        .active_element()
-        .unwrap()
-        .is_same_node(Some(&first)));
+    assert!(
+        document()
+            .active_element()
+            .unwrap()
+            .is_same_node(Some(&first))
+    );
 }
 
 #[wasm_bindgen_test]
 fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
     use penoos_platform::Pointer;
-    use penoos_ui_components::{dialog, DialogProps};
-    use penoos_view::{create_text, Slot};
+    use penoos_ui_components::{DialogProps, dialog};
+    use penoos_view::{Slot, create_text};
     use penoos_web_api::WebPointer;
     use std::rc::Rc;
 
@@ -304,7 +306,7 @@ fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
 
 #[wasm_bindgen_test]
 fn arrow_down_past_the_rendered_rows_scrolls_and_focuses_the_next_row() {
-    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+    use penoos_ui_components::{DataColumn, DataGridProps, data_grid};
 
     let rows: Vec<String> = (0..100).map(|i| format!("Row {i}")).collect();
     let columns = vec![DataColumn::new("Name", |row: &String| row.clone())];
@@ -362,7 +364,7 @@ fn arrow_down_past_the_rendered_rows_scrolls_and_focuses_the_next_row() {
 
 #[wasm_bindgen_test]
 fn arrow_keys_move_real_focus_between_grid_cells() {
-    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+    use penoos_ui_components::{DataColumn, DataGridProps, data_grid};
 
     struct Row {
         name: &'static str,
@@ -407,15 +409,19 @@ fn arrow_keys_move_real_focus_between_grid_cells() {
         first.dispatch_event(&event).unwrap();
     };
     key("ArrowRight");
-    assert!(document()
-        .active_element()
-        .unwrap()
-        .is_same_node(Some(&body_cell(0, 1))));
+    assert!(
+        document()
+            .active_element()
+            .unwrap()
+            .is_same_node(Some(&body_cell(0, 1)))
+    );
     key("ArrowDown");
-    assert!(document()
-        .active_element()
-        .unwrap()
-        .is_same_node(Some(&body_cell(1, 1))));
+    assert!(
+        document()
+            .active_element()
+            .unwrap()
+            .is_same_node(Some(&body_cell(1, 1)))
+    );
     assert_eq!(
         body_cell(1, 1).get_attribute("tabindex").as_deref(),
         Some("0")
@@ -428,7 +434,7 @@ fn arrow_keys_move_real_focus_between_grid_cells() {
 
 #[wasm_bindgen_test]
 fn enter_in_a_grid_editor_commits_once_and_does_not_reopen_the_editor() {
-    use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
+    use penoos_ui_components::{DataColumn, DataGridProps, data_grid};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -437,8 +443,10 @@ fn enter_in_a_grid_editor_commits_once_and_does_not_reopen_the_editor() {
     }
     let edits = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&edits);
-    let columns = vec![DataColumn::new("Text", |n: &Note| n.text.clone())
-        .editable(|n: &mut Note, v: &str| n.text = v.to_owned())];
+    let columns = vec![
+        DataColumn::new("Text", |n: &Note| n.text.clone())
+            .editable(|n: &mut Note, v: &str| n.text = v.to_owned()),
+    ];
     let notes = vec![Note {
         text: "first".to_owned(),
     }];

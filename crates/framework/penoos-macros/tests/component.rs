@@ -1,8 +1,8 @@
 //! `#[component]` with props: a component takes props and returns a view built by `view!`.
 
-use penoos_macros::{component, view, Props};
+use penoos_macros::{Props, component, view};
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{mount, Shared};
+use penoos_view::{Shared, mount};
 
 #[derive(Props)]
 struct GreetingProps {

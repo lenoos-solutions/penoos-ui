@@ -3,7 +3,7 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::effect::{batch, watch, WatchOptions};
+use crate::effect::{WatchOptions, batch, watch};
 use crate::signal::{Memo, Signal};
 
 /// A store that owns one state value. Writes go through [`Store::patch`], [`Store::reset`], or

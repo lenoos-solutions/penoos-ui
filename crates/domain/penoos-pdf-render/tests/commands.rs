@@ -3,7 +3,7 @@
 mod support;
 
 use penoos_pdf_core::{DisplayItem, FillRule, Limits, Matrix, PdfError, Rgb};
-use penoos_pdf_render::{commands, DrawCommand, ImageRef};
+use penoos_pdf_render::{DrawCommand, ImageRef, commands};
 
 use support::display_list_of;
 

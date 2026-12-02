@@ -7,9 +7,9 @@
 
 use std::collections::HashMap;
 
+use crate::Document;
 use crate::doc_outline::text_string;
 use crate::object::{Dict, ObjRef, Object};
-use crate::Document;
 
 /// Deepest nesting of the field tree that is walked.
 const MAX_FIELD_DEPTH: usize = 32;

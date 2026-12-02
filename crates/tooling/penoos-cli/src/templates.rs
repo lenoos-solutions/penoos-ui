@@ -3,7 +3,7 @@
 /// `Cargo.toml` of a new project.
 pub fn cargo_toml(name: &str) -> String {
     format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\nrust-version = \"1.100\"\n\n\
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\nrust-version = \"1.100\"\n\n\
          [lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n\n\
          [dependencies]\n\
          penoos-reactive = {{ git = \"https://github.com/lenoos-solutions/penoos-ui\", branch = \"develop\" }}\n\

@@ -17,7 +17,7 @@
 use proc_macro2::Span;
 use syn::ext::IdentExt;
 use syn::parse::{Parse, ParseStream};
-use syn::{braced, Error, Expr, ExprPath, Ident, LitStr, Result, Token};
+use syn::{Error, Expr, ExprPath, Ident, LitStr, Result, Token, braced};
 
 /// A parsed `view!` body: exactly one root node.
 pub struct Template {
@@ -234,7 +234,7 @@ fn parse_modifiers(input: ParseStream, directive: &str, span: Span) -> Result<Ve
                 return Err(Error::new(
                     modifier_span,
                     format!("`{directive}:` does not take modifiers"),
-                ))
+                ));
             }
         };
         if directive == "can" && !allowed.contains(&modifier.as_str()) {
@@ -326,7 +326,7 @@ fn parse_attr(input: ParseStream) -> Result<Attr> {
                         "unknown directive `{name}:`; expected `on:`, `class:`, `model:`, \
                          `style:`, `can:` or `use:`"
                     ),
-                ))
+                ));
             }
         };
         return Ok(Attr { kind });

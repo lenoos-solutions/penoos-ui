@@ -105,11 +105,11 @@ impl Store {
         let deadline = Instant::now() + timeout;
         let mut lane = self.lock();
         loop {
-            if let Some(at) = lane.events.iter().position(|event| event.id() == id) {
-                if let Some(event) = lane.events.remove(at) {
-                    lane.payload_bytes = lane.payload_bytes.saturating_sub(event.payload_bytes());
-                    return Some(event);
-                }
+            if let Some(at) = lane.events.iter().position(|event| event.id() == id)
+                && let Some(event) = lane.events.remove(at)
+            {
+                lane.payload_bytes = lane.payload_bytes.saturating_sub(event.payload_bytes());
+                return Some(event);
             }
             let now = Instant::now();
             if now >= deadline {

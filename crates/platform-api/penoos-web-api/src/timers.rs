@@ -1,7 +1,7 @@
 //! `setTimeout` and `setInterval` handles that cancel when dropped.
 
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 use crate::error::WebError;
 

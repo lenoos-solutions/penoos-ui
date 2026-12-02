@@ -17,14 +17,14 @@
 //! not validated on blur, so a required rule belongs to the form.
 
 use penoos_reactive::Signal;
-use penoos_view::{add_listener, append_child, set_attribute, Model, Prop, Renderer, Shared};
+use penoos_view::{Model, Prop, Renderer, Shared, add_listener, append_child, set_attribute};
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
 
 #[path = "phone-countries.rs"]
 mod countries;
 
-use countries::{find, Country, COUNTRIES};
+use countries::{COUNTRIES, Country, find};
 
 /// The mask used when the country is unknown: any number of digits, with no separators.
 const UNMASKED: &str = "################";
@@ -315,7 +315,7 @@ pub fn phone_input<R: Renderer>(r: &Shared<R>, props: PhoneInputProps) -> R::Nod
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn input_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
         let r = m.renderer.borrow();

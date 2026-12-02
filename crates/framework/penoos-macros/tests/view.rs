@@ -2,9 +2,9 @@
 
 use penoos_macros::view;
 use penoos_reactive::Signal;
+use penoos_view::Renderer;
 use penoos_view::mount;
 use penoos_view::testing::RecordingRenderer;
-use penoos_view::Renderer;
 
 #[test]
 fn builds_static_structure_once() {

@@ -320,7 +320,7 @@ fn one_thousand_rows_build_and_clear_within_budget() {
 
 #[wasm_bindgen_test]
 fn browser_history_pushes_replaces_and_follows_popstate() {
-    use penoos_backend_web::{follow_popstate, BrowserHistory};
+    use penoos_backend_web::{BrowserHistory, follow_popstate};
     use penoos_router::{Outcome, RouteSpec, RouteTable, Router};
 
     let window = web_sys::window().unwrap();
@@ -356,7 +356,7 @@ fn browser_history_pushes_replaces_and_follows_popstate() {
 #[wasm_bindgen_test]
 fn media_queries_become_signals_and_clean_up() {
     use penoos_backend_web::WebMedia;
-    use penoos_providers::{use_media_query, MediaSource};
+    use penoos_providers::{MediaSource, use_media_query};
     use std::rc::Rc;
 
     let media: Rc<dyn MediaSource> = Rc::new(WebMedia);

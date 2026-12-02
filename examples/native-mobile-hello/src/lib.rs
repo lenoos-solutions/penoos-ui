@@ -2,7 +2,7 @@
 
 use penoos_backend_android::AndroidRenderer;
 use penoos_backend_ios::IosRenderer;
-use penoos_view::{append_child, create_element, create_text, mount, Mounted};
+use penoos_view::{Mounted, append_child, create_element, create_text, mount};
 
 /// Builds the Android native tree.
 pub fn android() -> Mounted<AndroidRenderer> {

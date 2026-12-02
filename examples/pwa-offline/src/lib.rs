@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use penoos_pwa::{register_js, Icon, Manifest, Match, ServiceWorker, Strategy};
+use penoos_pwa::{Icon, Manifest, Match, ServiceWorker, Strategy, register_js};
 use penoos_server_fn::{Request, Response};
 use penoos_ssg::hashed_name;
 

@@ -1,8 +1,8 @@
 //! 3D scene graph, camera and frame budget tests.
 
 use penoos_3d_core::{
-    validate, FrameBudget, FrameStats, Geometry, Node, RendererMode, Scene, SceneError, Transform,
-    Vec3,
+    FrameBudget, FrameStats, Geometry, Node, RendererMode, Scene, SceneError, Transform, Vec3,
+    validate,
 };
 
 #[test]
@@ -56,30 +56,38 @@ fn frame_stats_enforce_ms_draw_calls_and_triangles() {
         draw_calls: 100,
         triangles: 1_000,
     };
-    assert!(FrameStats {
-        ms: 16.0,
-        draw_calls: 50,
-        triangles: 900
-    }
-    .within(budget));
-    assert!(!FrameStats {
-        ms: 17.0,
-        draw_calls: 50,
-        triangles: 900
-    }
-    .within(budget));
-    assert!(!FrameStats {
-        ms: 16.0,
-        draw_calls: 101,
-        triangles: 900
-    }
-    .within(budget));
-    assert!(!FrameStats {
-        ms: 16.0,
-        draw_calls: 50,
-        triangles: 1001
-    }
-    .within(budget));
+    assert!(
+        FrameStats {
+            ms: 16.0,
+            draw_calls: 50,
+            triangles: 900
+        }
+        .within(budget)
+    );
+    assert!(
+        !FrameStats {
+            ms: 17.0,
+            draw_calls: 50,
+            triangles: 900
+        }
+        .within(budget)
+    );
+    assert!(
+        !FrameStats {
+            ms: 16.0,
+            draw_calls: 101,
+            triangles: 900
+        }
+        .within(budget)
+    );
+    assert!(
+        !FrameStats {
+            ms: 16.0,
+            draw_calls: 50,
+            triangles: 1001
+        }
+        .within(budget)
+    );
 }
 
 #[test]

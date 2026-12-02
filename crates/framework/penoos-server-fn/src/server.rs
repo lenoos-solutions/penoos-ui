@@ -8,13 +8,13 @@
 
 use std::io::{self, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use crate::http::{read_request, Limits, Request, Response};
+use crate::http::{Limits, Request, Response, read_request};
 
 /// A request handler.
 pub type Handler = Arc<dyn Fn(&Request) -> Response + Send + Sync>;

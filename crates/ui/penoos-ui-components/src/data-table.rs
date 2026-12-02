@@ -22,10 +22,10 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Signal};
+use penoos_reactive::{Signal, effect};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, create_text, remove_child, set_text, KeyEvent,
-    Model, Renderer, Shared,
+    KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, create_text,
+    remove_child, set_text,
 };
 
 use crate::util::{bind, bind_attr, el, text_in};
@@ -337,16 +337,16 @@ fn arrow_glyph(direction: Option<SortDirection>) -> &'static str {
 /// sorted.
 fn sorted_order<T>(rows: &[T], compares: &[Option<Compare<T>>], sort: Option<Sort>) -> Vec<usize> {
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    if let Some(Sort { column, direction }) = sort {
-        if let Some(Some(compare)) = compares.get(column) {
-            order.sort_by(|&a, &b| {
-                let ordering = compare(&rows[a], &rows[b]);
-                match direction {
-                    SortDirection::Ascending => ordering,
-                    SortDirection::Descending => ordering.reverse(),
-                }
-            });
-        }
+    if let Some(Sort { column, direction }) = sort
+        && let Some(Some(compare)) = compares.get(column)
+    {
+        order.sort_by(|&a, &b| {
+            let ordering = compare(&rows[a], &rows[b]);
+            match direction {
+                SortDirection::Ascending => ordering,
+                SortDirection::Descending => ordering.reverse(),
+            }
+        });
     }
     order
 }

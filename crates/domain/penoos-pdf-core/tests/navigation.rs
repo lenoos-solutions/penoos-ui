@@ -35,50 +35,134 @@ fn file<S: AsRef<str>>(objects: &[(u32, S)]) -> Vec<u8> {
 
 fn fixture() -> Vec<u8> {
     file(&[
-        (1, "<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /Names 20 0 R /Dests 25 0 R /AcroForm 30 0 R >>"),
+        (
+            1,
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /Names 20 0 R /Dests 25 0 R /AcroForm 30 0 R >>",
+        ),
         (2, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>"),
-        (3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [40 0 R 41 0 R 42 0 R 43 0 R 44 0 R 45 0 R] >>"),
-        (4, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Annots [46 0 R 47 0 R 48 0 R 49 0 R 50 0 R 51 0 R] >>"),
-        (5, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 200] /Rotate 90 >>"),
+        (
+            3,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [40 0 R 41 0 R 42 0 R 43 0 R 44 0 R 45 0 R] >>",
+        ),
+        (
+            4,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Annots [46 0 R 47 0 R 48 0 R 49 0 R 50 0 R 51 0 R] >>",
+        ),
+        (
+            5,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 200] /Rotate 90 >>",
+        ),
         // Outline: Intro (open, with Detail), a closed Chapter with Deep.
-        (10, "<< /Type /Outlines /First 11 0 R /Last 12 0 R /Count 3 >>"),
-        (11, "<< /Title (Intro) /Parent 10 0 R /Next 12 0 R /First 13 0 R /Last 13 0 R /Count 1 /Dest [3 0 R /XYZ 0 700 0] >>"),
-        (12, "<< /Title <FEFF0043006800610070007400650072> /Parent 10 0 R /Dest /chapter2 /Count -1 /First 14 0 R >>"),
-        (13, "<< /Title (Detail) /Parent 11 0 R /Dest [4 0 R /Fit] /Count 0 >>"),
-        (14, "<< /Title (Deep) /Parent 12 0 R /Dest [5 0 R /FitH 100] >>"),
+        (
+            10,
+            "<< /Type /Outlines /First 11 0 R /Last 12 0 R /Count 3 >>",
+        ),
+        (
+            11,
+            "<< /Title (Intro) /Parent 10 0 R /Next 12 0 R /First 13 0 R /Last 13 0 R /Count 1 /Dest [3 0 R /XYZ 0 700 0] >>",
+        ),
+        (
+            12,
+            "<< /Title <FEFF0043006800610070007400650072> /Parent 10 0 R /Dest /chapter2 /Count -1 /First 14 0 R >>",
+        ),
+        (
+            13,
+            "<< /Title (Detail) /Parent 11 0 R /Dest [4 0 R /Fit] /Count 0 >>",
+        ),
+        (
+            14,
+            "<< /Title (Deep) /Parent 12 0 R /Dest [5 0 R /FitH 100] >>",
+        ),
         // Named destinations: a name tree with kids, and the PDF 1.1 dictionary.
         (20, "<< /Dests 21 0 R >>"),
         (21, "<< /Kids [23 0 R 24 0 R] >>"),
         (22, "<< /D [4 0 R /XYZ null 500 0] >>"),
-        (23, "<< /Names [(chapter2) [5 0 R /XYZ 10 300 0] (appendix) 22 0 R] >>"),
+        (
+            23,
+            "<< /Names [(chapter2) [5 0 R /XYZ 10 300 0] (appendix) 22 0 R] >>",
+        ),
         (24, "<< /Names [(zeta) [4 0 R /FitR 0 0 0 250]] >>"),
         (25, "<< /legacy [4 0 R /Fit] >>"),
         // Links on page 0: internal, URI, javascript, GoTo by name, text note (skipped), Launch.
-        (40, "<< /Type /Annot /Subtype /Link /Rect [200 150 100 100] /Dest [4 0 R /XYZ 0 400 0] >>"),
-        (41, "<< /Type /Annot /Subtype /Link /Rect [10 700 50 720] /A << /S /URI /URI (https://example.com/a) >> >>"),
-        (42, "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /A << /S /URI /URI (javascript:alert(1)) >> >>"),
-        (43, "<< /Type /Annot /Subtype /Link /Rect [20 20 30 30] /A << /S /GoTo /D /chapter2 >> >>"),
-        (44, "<< /Type /Annot /Subtype /Text /Rect [0 0 5 5] /Contents (note) >>"),
-        (45, "<< /Type /Annot /Subtype /Link /Rect [1 1 2 2] /A << /S /Launch /F (x.exe) >> >>"),
+        (
+            40,
+            "<< /Type /Annot /Subtype /Link /Rect [200 150 100 100] /Dest [4 0 R /XYZ 0 400 0] >>",
+        ),
+        (
+            41,
+            "<< /Type /Annot /Subtype /Link /Rect [10 700 50 720] /A << /S /URI /URI (https://example.com/a) >> >>",
+        ),
+        (
+            42,
+            "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /A << /S /URI /URI (javascript:alert(1)) >> >>",
+        ),
+        (
+            43,
+            "<< /Type /Annot /Subtype /Link /Rect [20 20 30 30] /A << /S /GoTo /D /chapter2 >> >>",
+        ),
+        (
+            44,
+            "<< /Type /Annot /Subtype /Text /Rect [0 0 5 5] /Contents (note) >>",
+        ),
+        (
+            45,
+            "<< /Type /Annot /Subtype /Link /Rect [1 1 2 2] /A << /S /Launch /F (x.exe) >> >>",
+        ),
         // URI schemes on page 1.
-        (46, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (mailto:someone@example.com) >> >>"),
-        (47, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (HTTP://EXAMPLE.org/x) >> >>"),
-        (48, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (ftp://example.com) >> >>"),
-        (49, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (/relative/path) >> >>"),
-        (50, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (vbscript:msgbox) >> >>"),
-        (51, "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (   https://x.test/  ) >> >>"),
+        (
+            46,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (mailto:someone@example.com) >> >>",
+        ),
+        (
+            47,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (HTTP://EXAMPLE.org/x) >> >>",
+        ),
+        (
+            48,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (ftp://example.com) >> >>",
+        ),
+        (
+            49,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (/relative/path) >> >>",
+        ),
+        (
+            50,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (vbscript:msgbox) >> >>",
+        ),
+        (
+            51,
+            "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (   https://x.test/  ) >> >>",
+        ),
         // AcroForm: a text field, a group with a choice, a check box, a radio group, a signature,
         // a field that inherits /FT, /V and read-only from its parent, and a push button.
-        (30, "<< /Fields [31 0 R 32 0 R 34 0 R 35 0 R 38 0 R 39 0 R 61 0 R] >>"),
-        (31, "<< /FT /Tx /T (name) /V (Ada Lovelace) /Ff 1 /P 3 0 R >>"),
+        (
+            30,
+            "<< /Fields [31 0 R 32 0 R 34 0 R 35 0 R 38 0 R 39 0 R 61 0 R] >>",
+        ),
+        (
+            31,
+            "<< /FT /Tx /T (name) /V (Ada Lovelace) /Ff 1 /P 3 0 R >>",
+        ),
         (32, "<< /T (person) /Kids [33 0 R] >>"),
         (33, "<< /T (city) /FT /Ch /V [(Paris) (Oslo)] /P 4 0 R >>"),
         (34, "<< /FT /Btn /T (agree) /V /Yes /P 3 0 R >>"),
-        (35, "<< /FT /Btn /Ff 32768 /T (choice) /V /A /Kids [36 0 R 37 0 R] >>"),
-        (36, "<< /Type /Annot /Subtype /Widget /Parent 35 0 R /AS /A /P 3 0 R /Rect [0 0 1 1] >>"),
-        (37, "<< /Type /Annot /Subtype /Widget /Parent 35 0 R /AS /Off /Rect [2 2 3 3] >>"),
+        (
+            35,
+            "<< /FT /Btn /Ff 32768 /T (choice) /V /A /Kids [36 0 R 37 0 R] >>",
+        ),
+        (
+            36,
+            "<< /Type /Annot /Subtype /Widget /Parent 35 0 R /AS /A /P 3 0 R /Rect [0 0 1 1] >>",
+        ),
+        (
+            37,
+            "<< /Type /Annot /Subtype /Widget /Parent 35 0 R /AS /Off /Rect [2 2 3 3] >>",
+        ),
         (38, "<< /FT /Sig /T (sig) /V 70 0 R >>"),
-        (39, "<< /T (grp) /FT /Tx /V (inherited) /Ff 1 /Kids [60 0 R] >>"),
+        (
+            39,
+            "<< /T (grp) /FT /Tx /V (inherited) /Ff 1 /Kids [60 0 R] >>",
+        ),
         (60, "<< /T (leaf) /P 3 0 R >>"),
         (61, "<< /FT /Btn /Ff 65536 /T (go) >>"),
         (70, "<< /Type /Sig >>"),
@@ -90,7 +174,7 @@ fn open(bytes: &[u8]) -> Document<'_> {
 }
 
 fn reference(num: u32) -> Object {
-    Object::Ref(ObjRef { num, gen: 0 })
+    Object::Ref(ObjRef { num, r#gen: 0 })
 }
 
 fn name(text: &str) -> Object {

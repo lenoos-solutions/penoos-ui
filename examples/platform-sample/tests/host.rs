@@ -3,7 +3,7 @@
 use penoos_platform::fake::{FakeNetwork, MemoryStore};
 use penoos_platform::{KeyValueStore, NetError, Response, StorageError};
 use penoos_platform_sample::{
-    load_profile, log_socket_event, LoadError, Source, PROFILE_KEY, SOCKET_LOG_KEY,
+    LoadError, PROFILE_KEY, SOCKET_LOG_KEY, Source, load_profile, log_socket_event,
 };
 use penoos_runtime::block_on;
 

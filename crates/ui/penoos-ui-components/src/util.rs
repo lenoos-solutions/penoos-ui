@@ -7,8 +7,8 @@ use std::time::Duration;
 use penoos_platform::{TimerId, Timers};
 use penoos_reactive::{effect, on_cleanup};
 use penoos_view::{
-    append_child, create_element, create_text, remove_attribute, set_attribute, Prop, Renderer,
-    Shared,
+    Prop, Renderer, Shared, append_child, create_element, create_text, remove_attribute,
+    set_attribute,
 };
 
 /// A callback that a timer or a button can run.

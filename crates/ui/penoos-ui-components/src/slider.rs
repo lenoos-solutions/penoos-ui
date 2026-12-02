@@ -22,10 +22,10 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Signal};
+use penoos_reactive::{Signal, effect};
 use penoos_view::{
-    add_listener, append_child, create_text, set_attribute, set_style, set_text, Model, Prop,
-    Renderer, Shared,
+    Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute,
+    set_style, set_text,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -398,9 +398,9 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, set_attribute, Model};
+    use penoos_view::{Model, mount, set_attribute};
 
-    use super::{range_slider, slider, SliderProps};
+    use super::{SliderProps, range_slider, slider};
 
     fn find(r: &RecordingRenderer, node: RecordedNode, tag: &str) -> Option<RecordedNode> {
         if r.tag(node) == Some(tag) {

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use penoos_macros::view;
 use penoos_reactive::{Scope, Signal};
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{mount, Directive, NodeRef, Shared};
+use penoos_view::{Directive, NodeRef, Shared, mount};
 
 #[test]
 fn style_binding_follows_its_signal() {
@@ -149,7 +149,7 @@ impl Directive<RecordingRenderer> for NeedsLayers {
 
 #[test]
 fn a_directive_runs_only_where_its_capabilities_exist() {
-    use penoos_view::{use_directive, Capability, UnsupportedCapability};
+    use penoos_view::{Capability, UnsupportedCapability, use_directive};
     let log: Log = Rc::default();
 
     let with = mount(

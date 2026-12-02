@@ -4,8 +4,8 @@
 #[allow(dead_code)] // Each test binary uses a different subset of the shared helpers.
 mod support;
 
-use penoos_pdf_core::{display_list, Document, Limits, PathSegment};
-use penoos_pdf_render::{commands, render_page, DrawCommand, RasterImage};
+use penoos_pdf_core::{Document, Limits, PathSegment, display_list};
+use penoos_pdf_render::{DrawCommand, RasterImage, commands, render_page};
 use support::one_page_pdf_with_font;
 
 const EMBEDDED: &str = "<< /Type /Font /Subtype /TrueType /BaseFont /Square /FirstChar 65 \
@@ -136,9 +136,11 @@ fn an_embedded_glyph_is_a_path_fill_in_the_commands() {
     let doc = Document::open(&bytes, limits).expect("test PDF opens");
     let list = display_list(&doc, 0, &limits).expect("display list");
     let draw = commands(&list, &limits).expect("commands");
-    assert!(!draw
-        .iter()
-        .any(|c| matches!(c, DrawCommand::FillText { .. })));
+    assert!(
+        !draw
+            .iter()
+            .any(|c| matches!(c, DrawCommand::FillText { .. }))
+    );
     let glyph = draw
         .iter()
         .find_map(|c| match c {

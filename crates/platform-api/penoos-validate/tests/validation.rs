@@ -1,7 +1,7 @@
 //! Behaviour of penoos-validate: complete error collection, paths, rules, and the error tree.
 
-use penoos_json::{parse, to_json_string, Segment, Value};
-use penoos_validate::{array, boolean, custom, integer, string, Issue, Rule, Schema};
+use penoos_json::{Segment, Value, parse, to_json_string};
+use penoos_validate::{Issue, Rule, Schema, array, boolean, custom, integer, string};
 
 fn field(name: &str) -> Segment {
     Segment::Field(name.to_owned())

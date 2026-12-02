@@ -13,7 +13,7 @@ pub fn access_guard<M>(
     acl: &Acl,
     action: &str,
     fallback: &str,
-) -> impl Fn(&RouteContext<'_, M>) -> Result<(), Redirect> + 'static {
+) -> impl Fn(&RouteContext<'_, M>) -> Result<(), Redirect> + 'static + use<M> {
     let (acl, action, fallback) = (acl.clone(), action.to_owned(), fallback.to_owned());
     move |_| match acl.check(&action, None) {
         Access::Allow => Ok(()),

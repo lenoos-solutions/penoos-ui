@@ -12,7 +12,7 @@
 //! `data_table` instead.
 
 use crate::util::{bind_attr, el, text_in};
-use penoos_view::{add_listener, append_child, set_attribute, Model, Renderer, Shared};
+use penoos_view::{Model, Renderer, Shared, add_listener, append_child, set_attribute};
 
 /// One cell of a table: its text and how many columns and rows it spans.
 #[derive(Clone, Debug, PartialEq, Eq)]

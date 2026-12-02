@@ -3,7 +3,7 @@
 use std::fs;
 
 use penoos_router::{Location, Resolution, RouteSpec, RouteTable};
-use penoos_ssg::{hashed_name, output_path, xml_escape, Output, Page, Site, SsgError};
+use penoos_ssg::{Output, Page, Site, SsgError, hashed_name, output_path, xml_escape};
 use penoos_ssr::render_to_string;
 use penoos_view::{append_child, create_element, create_text};
 
@@ -82,11 +82,13 @@ fn the_build_writes_one_index_per_page_plus_404_and_a_sitemap() {
     let hello = &output.get("blog/hello/index.html").unwrap().content;
     assert!(hello.starts_with("<!DOCTYPE html>") && hello.contains("<title>hello</title>"));
     assert!(hello.contains("<div id=\"app\"><h1>hello</h1></div>"));
-    assert!(output
-        .get("404.html")
-        .unwrap()
-        .content
-        .contains("<h1>404</h1>"));
+    assert!(
+        output
+            .get("404.html")
+            .unwrap()
+            .content
+            .contains("<h1>404</h1>")
+    );
 }
 
 #[test]
@@ -106,10 +108,12 @@ fn pages_without_hydration_ship_no_script_so_the_site_has_no_wasm() {
         );
         assert!(file.content.contains("href=\"/style.css\""));
     }
-    assert!(output
-        .files
-        .iter()
-        .all(|f| !f.path.ends_with(".wasm") && !f.path.ends_with(".js")));
+    assert!(
+        output
+            .files
+            .iter()
+            .all(|f| !f.path.ends_with(".wasm") && !f.path.ends_with(".js"))
+    );
 }
 
 #[test]
@@ -129,16 +133,20 @@ fn a_page_can_opt_in_to_hydration_and_out_of_the_sitemap() {
             not_found,
         )
         .unwrap();
-    assert!(output
-        .get("about/index.html")
-        .unwrap()
-        .content
-        .contains("<script type=\"module\" src=\"/app.js\"></script>"));
-    assert!(!output
-        .get("index.html")
-        .unwrap()
-        .content
-        .contains("<script"));
+    assert!(
+        output
+            .get("about/index.html")
+            .unwrap()
+            .content
+            .contains("<script type=\"module\" src=\"/app.js\"></script>")
+    );
+    assert!(
+        !output
+            .get("index.html")
+            .unwrap()
+            .content
+            .contains("<script")
+    );
     let sitemap = &output.get("sitemap.xml").unwrap().content;
     assert!(sitemap.contains("<loc>https://example.com/about</loc>"));
     assert!(
@@ -268,9 +276,11 @@ fn files_are_written_under_the_output_folder_only() {
     let root = std::env::temp_dir().join(format!("penoos-ssg-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     assert_eq!(output.write_to(&root).unwrap(), 6);
-    assert!(fs::read_to_string(root.join("blog/hello/index.html"))
-        .unwrap()
-        .contains("<h1>hello</h1>"));
+    assert!(
+        fs::read_to_string(root.join("blog/hello/index.html"))
+            .unwrap()
+            .contains("<h1>hello</h1>")
+    );
     assert!(root.join("sitemap.xml").exists());
 
     let evil = Output {

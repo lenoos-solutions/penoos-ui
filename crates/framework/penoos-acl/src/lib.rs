@@ -31,9 +31,9 @@ mod guard;
 mod policy;
 
 #[cfg(feature = "ui")]
-pub use acl::{provide_acl, use_acl, Access, Acl, Spawner};
+pub use acl::{Access, Acl, Spawner, provide_acl, use_acl};
 #[cfg(feature = "ui")]
-pub use can::{can, CanMode};
+pub use can::{CanMode, can};
 #[cfg(feature = "ui")]
 pub use guard::access_guard;
 pub use policy::{Decision, Denied, NoResource, Policy, Reason, Resource, Subject, Verdict};

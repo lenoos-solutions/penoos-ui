@@ -17,8 +17,8 @@
 //! otherwise the root is the `<img>` itself.
 
 use penoos_view::{
-    add_listener, append_child, remove_attribute, remove_child, set_attribute, set_class,
-    set_style, Renderer, Shared,
+    Renderer, Shared, add_listener, append_child, remove_attribute, remove_child, set_attribute,
+    set_class, set_style,
 };
 
 use crate::util::{el, text_in};
@@ -184,7 +184,7 @@ pub fn image_blur<R: Renderer>(r: &Shared<R>, props: ImageProps) -> R::Node {
 #[cfg(test)]
 mod tests {
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
 

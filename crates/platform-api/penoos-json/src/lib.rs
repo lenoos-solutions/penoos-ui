@@ -20,7 +20,7 @@ mod value;
 mod write;
 
 pub use decode::{Decode, DecodeError, Segment};
-pub use encode::{encode_json, Encode};
-pub use parse::{parse, parse_with, ParseError, ParseErrorKind, ParseOptions};
+pub use encode::{Encode, encode_json};
+pub use parse::{ParseError, ParseErrorKind, ParseOptions, parse, parse_with};
 pub use value::Value;
-pub use write::{to_json_string, EncodeError};
+pub use write::{EncodeError, to_json_string};

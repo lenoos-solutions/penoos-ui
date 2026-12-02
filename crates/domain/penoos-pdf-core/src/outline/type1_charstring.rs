@@ -5,7 +5,7 @@
 //! pass their operands through the PostScript stack the way `pop` expects. Stem hints are
 //! ignored. `seac` is reported for the caller to resolve.
 
-use super::{i32_at, invalid, u8_at, CharGlyph, Path, Seac, MAX_CHARSTRING_OPS, MAX_SUBR_DEPTH};
+use super::{CharGlyph, MAX_CHARSTRING_OPS, MAX_SUBR_DEPTH, Path, Seac, i32_at, invalid, u8_at};
 use crate::{PathSegment, PdfError};
 
 /// The operand stack limit. The format allows 24.

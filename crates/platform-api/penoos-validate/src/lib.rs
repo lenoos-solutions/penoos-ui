@@ -23,7 +23,7 @@ mod schema;
 pub use errors::{FieldError, ValidationErrors};
 pub use penoos_json::Segment;
 pub use rule::{
-    array, boolean, custom, integer, string, ArrayRule, BooleanRule, CustomRule, IntegerRule,
-    Issue, Rule, RuleKind, StringRule,
+    ArrayRule, BooleanRule, CustomRule, IntegerRule, Issue, Rule, RuleKind, StringRule, array,
+    boolean, custom, integer, string,
 };
 pub use schema::{FieldSpec, Schema};

@@ -25,8 +25,8 @@
 use std::rc::Rc;
 
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, set_attribute, KeyEvent, Model, Renderer,
-    Shared, Slot,
+    KeyEvent, Model, Renderer, Shared, Slot, add_key_listener, add_listener, append_child, focus,
+    set_attribute,
 };
 
 use crate::util::{bind_attr, el, html_bool, text_in};
@@ -322,14 +322,17 @@ fn add_tab_keys<R: Renderer>(
         let enabled = Rc::clone(enabled);
         let on_reorder = on_reorder.clone();
         add_key_listener(r, &node, move |key: &KeyEvent| {
-            if key.shift && !key.ctrl && !key.alt && !key.meta {
-                if let Some(reorder) = &on_reorder {
-                    if let Some(to) = shifted_target(key, index, count, axis) {
-                        key.prevent_default();
-                        reorder(index, to);
-                    }
-                    return;
+            if key.shift
+                && !key.ctrl
+                && !key.alt
+                && !key.meta
+                && let Some(reorder) = &on_reorder
+            {
+                if let Some(to) = shifted_target(key, index, count, axis) {
+                    key.prevent_default();
+                    reorder(index, to);
                 }
+                return;
             }
             let Some(next) = roving_target_on(key, index, count, |i| enabled[i], axis) else {
                 return;
@@ -443,7 +446,7 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_view::create_text;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

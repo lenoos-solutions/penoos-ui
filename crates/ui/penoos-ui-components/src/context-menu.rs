@@ -27,14 +27,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use penoos_platform::{Pointer, PointerPress};
-use penoos_reactive::{on_cleanup, Signal};
+use penoos_reactive::{Signal, on_cleanup};
 use penoos_view::{
-    add_key_listener, add_listener_with, append_child, set_style, KeyEvent, ListenerOptions, Model,
-    Renderer, Shared, Slot,
+    KeyEvent, ListenerOptions, Model, Renderer, Shared, Slot, add_key_listener, add_listener_with,
+    append_child, set_style,
 };
 
-use crate::dialog::{close_on_outside_press, SharedClose};
-use crate::dropdown_menu::{menu_panel, MenuEntry, MenuState, Open};
+use crate::dialog::{SharedClose, close_on_outside_press};
+use crate::dropdown_menu::{MenuEntry, MenuState, Open, menu_panel};
 use crate::util::el;
 
 /// The props of [`context_menu`]. `N` is the backend's node handle, which the pointer port needs.
@@ -177,7 +177,7 @@ mod tests {
     use super::*;
     use crate::dropdown_menu::MenuItem;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn key(m: &Mounted<RecordingRenderer>, node: RecordedNode, key: &str) {
         RecordingRenderer::fire_key(&m.renderer, node, key);

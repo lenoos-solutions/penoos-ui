@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use penoos_reactive::{
-    batch, effect, untrack, watch, Memo, Scope, Signal, WatchFlush, WatchOptions,
+    Memo, Scope, Signal, WatchFlush, WatchOptions, batch, effect, untrack, watch,
 };
 
 #[test]

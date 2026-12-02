@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_router::{link, MemoryHistory, Outlet, RouteSpec, RouteTable, Router};
+use penoos_router::{MemoryHistory, Outlet, RouteSpec, RouteTable, Router, link};
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{append_child, create_element, create_text, mount, Mounted, Shared};
+use penoos_view::{Mounted, Shared, append_child, create_element, create_text, mount};
 
 type R = RecordingRenderer;
 

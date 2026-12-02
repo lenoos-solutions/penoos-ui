@@ -9,12 +9,12 @@ use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 use penoos_acl::{
-    access_guard, provide_acl, Access, Acl, Decision, NoResource, Policy, Resource, Spawner,
-    Subject,
+    Access, Acl, Decision, NoResource, Policy, Resource, Spawner, Subject, access_guard,
+    provide_acl,
 };
 use penoos_macros::view;
 use penoos_platform::fake::FakeClock;
-use penoos_reactive::{effect, Scope, Signal};
+use penoos_reactive::{Scope, Signal, effect};
 use penoos_router::{MemoryHistory, Outcome, RouteSpec, RouteTable, Router};
 use penoos_runtime::Executor;
 use penoos_view::mount;
@@ -59,7 +59,7 @@ impl Gate {
         }
     }
 
-    fn wait(&self) -> impl Future<Output = Decision> + 'static {
+    fn wait(&self) -> impl Future<Output = Decision> + 'static + use<> {
         struct Wait(Gate);
         impl Future for Wait {
             type Output = Decision;

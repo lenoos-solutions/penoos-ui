@@ -19,8 +19,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, create_text, focus, for_each, set_text, KeyEvent,
-    Model, Prop, Renderer, Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
+    create_text, focus, for_each, set_text,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -312,7 +312,7 @@ fn chip<R: Renderer>(r: &Shared<R>, item: &(usize, String), owner: &Rc<ChipList<
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn chip_nodes(m: &Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         let r = m.renderer.borrow();

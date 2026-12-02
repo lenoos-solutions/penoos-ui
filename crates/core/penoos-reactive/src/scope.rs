@@ -3,7 +3,7 @@
 use std::marker::PhantomData;
 
 use crate::runtime::{
-    create_scope, current_owner, dispose_scope, scope_is_disposed, with_owner, ScopeId,
+    ScopeId, create_scope, current_owner, dispose_scope, scope_is_disposed, with_owner,
 };
 
 /// Owns the reactive nodes created while it runs. Dropping a `Scope` does not dispose it;

@@ -41,7 +41,7 @@ fn a_listener_outside_a_scope_stays() {
 
 #[test]
 fn platform_neutral_gestures_register_named_events() {
-    use penoos_view::{add_gesture, create_element, Gesture};
+    use penoos_view::{Gesture, add_gesture, create_element};
     let m = penoos_view::mount(
         |r| {
             let node = create_element(r, "button");

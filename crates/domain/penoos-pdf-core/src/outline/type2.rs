@@ -6,7 +6,7 @@
 //! the caller resolves it.
 
 use super::cff::Index;
-use super::{bytes, invalid, u8_at, CharGlyph, Path, Seac, MAX_CHARSTRING_OPS, MAX_SUBR_DEPTH};
+use super::{CharGlyph, MAX_CHARSTRING_OPS, MAX_SUBR_DEPTH, Path, Seac, bytes, invalid, u8_at};
 use crate::{PathSegment, PdfError};
 
 /// The operand stack limit. The format allows 48; the extra room only tolerates slack.
@@ -205,16 +205,15 @@ impl Interp<'_> {
             }
             14 => {
                 let args = self.take(|n| n == 1 || n == 5);
-                if let [adx, ady, bchar, achar] = args[..] {
-                    if let (Some(base), Some(accent)) = (standard_code(bchar), standard_code(achar))
-                    {
-                        self.seac = Some(Seac {
-                            dx: adx,
-                            dy: ady,
-                            base,
-                            accent,
-                        });
-                    }
+                if let [adx, ady, bchar, achar] = args[..]
+                    && let (Some(base), Some(accent)) = (standard_code(bchar), standard_code(achar))
+                {
+                    self.seac = Some(Seac {
+                        dx: adx,
+                        dy: ady,
+                        base,
+                        accent,
+                    });
                 }
                 self.close()?;
                 return Ok(Flow::End);

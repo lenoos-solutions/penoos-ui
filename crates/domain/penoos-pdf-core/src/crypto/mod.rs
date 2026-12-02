@@ -37,7 +37,7 @@ pub(crate) fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{ct_eq, Digest};
+    use super::{Digest, ct_eq};
 
     #[test]
     fn digest_hashes_the_concatenation() {

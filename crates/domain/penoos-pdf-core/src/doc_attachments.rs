@@ -74,7 +74,7 @@ impl<'a> Document<'a> {
         }
         for num in self.page_object_numbers() {
             let Some(page) = self
-                .object(ObjRef { num, gen: 0 })
+                .object(ObjRef { num, r#gen: 0 })
                 .ok()
                 .and_then(|p| p.as_dict().cloned())
             else {
@@ -112,10 +112,10 @@ impl<'a> Document<'a> {
         if out.len() >= MAX_ATTACHMENTS {
             return;
         }
-        if let Some(r) = value.as_ref() {
-            if !seen.insert(r.num) {
-                return;
-            }
+        if let Some(r) = value.as_ref()
+            && !seen.insert(r.num)
+        {
+            return;
         }
         if let Some(entry) = self.filespec(value, key, contents) {
             out.push(entry);

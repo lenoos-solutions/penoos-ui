@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, provide, use_context, Scope, Signal};
+use penoos_reactive::{Scope, Signal, effect, provide, use_context};
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{create_element, create_text, ScopedSlot, Shared, Slot};
+use penoos_view::{ScopedSlot, Shared, Slot, create_element, create_text};
 
 type R = RecordingRenderer;
 

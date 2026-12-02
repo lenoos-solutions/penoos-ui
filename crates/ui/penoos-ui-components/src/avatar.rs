@@ -18,7 +18,7 @@
 //!
 //! [`avatar_group`] lays out several avatars that overlap, with a "+N" count for those past `max`.
 
-use penoos_view::{add_listener, append_child, remove_child, set_class, Renderer, Shared};
+use penoos_view::{Renderer, Shared, add_listener, append_child, remove_child, set_class};
 
 use crate::util::{classes, el, text_in};
 
@@ -239,7 +239,7 @@ fn initials(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
     use crate::util::has_class_attr;

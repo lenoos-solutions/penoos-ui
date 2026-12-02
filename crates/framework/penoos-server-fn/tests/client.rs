@@ -6,11 +6,11 @@ use std::net::TcpStream;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use penoos_json::{parse, Value};
+use penoos_json::{Value, parse};
 use penoos_platform::fake::FakeNetwork;
 use penoos_platform::{NetError, Network, Request as NetRequest, Response as NetResponse};
 use penoos_runtime::block_on;
-use penoos_server_fn::{call, CallError, Request, ServeOptions, Server, ServerFnError, ServerFns};
+use penoos_server_fn::{CallError, Request, ServeOptions, Server, ServerFnError, ServerFns, call};
 
 #[test]
 fn a_successful_call_returns_the_ok_value_and_sends_json() {
@@ -31,9 +31,10 @@ fn a_successful_call_returns_the_ok_value_and_sends_json() {
     let sent = &net.sent()[0];
     assert_eq!(sent.url, "/_fn/add");
     assert_eq!(sent.body.as_deref(), Some(r#"{"title":"x"}"#));
-    assert!(sent
-        .headers
-        .contains(&("content-type".to_owned(), "application/json".to_owned())));
+    assert!(
+        sent.headers
+            .contains(&("content-type".to_owned(), "application/json".to_owned()))
+    );
 }
 
 #[test]

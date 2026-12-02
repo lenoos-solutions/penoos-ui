@@ -22,8 +22,8 @@ use penoos_reactive::Scope;
 use penoos_router::{HookId, Location, Router};
 
 pub use persistence::{
-    backup_key, clear_persisted, journal_key, snapshot_key, Migration, PersistError, PersistStatus,
-    Persisted, Recoverable, RecoveryReport,
+    Migration, PersistError, PersistStatus, Persisted, Recoverable, RecoveryReport, backup_key,
+    clear_persisted, journal_key, snapshot_key,
 };
 
 /// Why a module could not be registered.

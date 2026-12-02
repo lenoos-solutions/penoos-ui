@@ -87,10 +87,12 @@ fn deny_overrides_allow_whatever_the_order() {
         assert_eq!(verdict.reason, Reason::DeniedByRule);
     }
     let fine = Subject::new("2").role("admin");
-    assert!(Policy::new()
-        .rule("x", allow)
-        .rule("x", deny)
-        .check(&fine, "x", None));
+    assert!(
+        Policy::new()
+            .rule("x", allow)
+            .rule("x", deny)
+            .check(&fine, "x", None)
+    );
 }
 
 #[test]

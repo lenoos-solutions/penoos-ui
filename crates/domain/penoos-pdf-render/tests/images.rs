@@ -4,7 +4,7 @@
 mod support;
 
 use penoos_pdf_core::{Document, Limits};
-use penoos_pdf_render::{render_page, RasterImage};
+use penoos_pdf_render::{RasterImage, render_page};
 use support::{one_page_pdf, one_page_pdf_with_image};
 
 const WHITE: [u8; 4] = [255, 255, 255, 255];

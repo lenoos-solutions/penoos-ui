@@ -22,7 +22,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use crate::plural::{category, Category};
+use crate::plural::{Category, category};
 
 const MAX_LEN: usize = 4096;
 const MAX_DEPTH: usize = 8;

@@ -1,9 +1,9 @@
 //! Stream filters: FlateDecode with PNG predictors, ASCIIHexDecode, ASCII85Decode and
 //! RunLengthDecode. Every filter stops at `max_out` bytes. Unknown filters are an error.
 
+use crate::PdfError;
 use crate::flate::flate_decode;
 use crate::object::Dict;
-use crate::PdfError;
 
 fn invalid(message: &str) -> PdfError {
     PdfError::Invalid(message.to_owned())

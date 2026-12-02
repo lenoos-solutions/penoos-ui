@@ -32,13 +32,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_platform::{KeyPress, Keyboard, Pointer};
-use penoos_reactive::{effect, on_cleanup, Signal};
+use penoos_reactive::{Signal, effect, on_cleanup};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, bind_model, focus, set_attribute, set_class,
-    KeyEvent, Model, Renderer, Shared,
+    KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, bind_model,
+    focus, set_attribute, set_class,
 };
 
-use crate::dialog::{close_on_outside_press, SharedClose};
+use crate::dialog::{SharedClose, close_on_outside_press};
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
 
 /// One command in a palette.
@@ -423,7 +423,7 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     struct Palette3 {
         m: Mounted<RecordingRenderer>,
@@ -598,8 +598,8 @@ mod tests {
 
     #[test]
     fn ctrl_or_command_k_opens_the_palette_and_other_keys_do_not() {
-        use penoos_platform::fake::FakeKeyboard;
         use penoos_platform::KeyPress;
+        use penoos_platform::fake::FakeKeyboard;
         use penoos_view::Model;
 
         let open = Signal::new(false);
@@ -683,9 +683,11 @@ mod tests {
         let picked = Signal::new(0);
         let open = Signal::new(true);
         let m = mount_items(
-            vec![CommandItem::new("Cut")
-                .disabled()
-                .on_select(move || picked.set(1))],
+            vec![
+                CommandItem::new("Cut")
+                    .disabled()
+                    .on_select(move || picked.set(1)),
+            ],
             Model::new(open),
         );
         let option = list_of(&m);

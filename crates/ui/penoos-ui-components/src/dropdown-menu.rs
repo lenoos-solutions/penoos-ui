@@ -28,10 +28,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_platform::Pointer;
-use penoos_reactive::{on_cleanup, Signal};
+use penoos_reactive::{Signal, on_cleanup};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_class, KeyEvent, Model, Prop, Renderer,
-    Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
+    set_class,
 };
 
 use crate::button::{ButtonSize, ButtonVariant};
@@ -206,11 +206,11 @@ pub(crate) struct MenuState {
 impl MenuState {
     pub(crate) fn new(open: Open, mut entries: Vec<MenuEntry>) -> Self {
         for entry in &mut entries {
-            if let MenuEntry::Item(item) = entry {
-                if let Some(nested) = item.submenu.take() {
-                    let open = Open::from_signal(Signal::new(false));
-                    item.sub = Some(MenuState::new(open, nested));
-                }
+            if let MenuEntry::Item(item) = entry
+                && let Some(nested) = item.submenu.take()
+            {
+                let open = Open::from_signal(Signal::new(false));
+                item.sub = Some(MenuState::new(open, nested));
             }
         }
         Self {
@@ -836,7 +836,7 @@ fn close_on_outside<N: Clone + 'static>(
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn fire(m: &Mounted<RecordingRenderer>, node: RecordedNode, event: &str) {
         RecordingRenderer::fire(&m.renderer, node, event);

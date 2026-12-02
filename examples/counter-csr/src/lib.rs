@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use penoos_backend_web::WebRenderer;
 use penoos_macros::view;
 use penoos_reactive::Signal;
-use penoos_view::{mount, Mounted};
+use penoos_view::{Mounted, mount};
 use wasm_bindgen::prelude::*;
 use web_sys::Element;
 

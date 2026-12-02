@@ -4,10 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use penoos_providers::{
-    install, nearest, use_layout, use_theme, FormFactor, LayoutProvider, Provider, Resolved,
-    SidebarMode, ThemeMode, ThemeProvider, DEFAULT_SHELL,
+    DEFAULT_SHELL, FormFactor, LayoutProvider, Provider, Resolved, SidebarMode, ThemeMode,
+    ThemeProvider, install, nearest, use_layout, use_theme,
 };
-use penoos_reactive::{effect, Scope};
+use penoos_reactive::{Scope, effect};
 use penoos_router::{MemoryHistory, RouteSpec, RouteTable, Router};
 use penoos_view::testing::RecordingRenderer;
 use penoos_view::{create_element, mount};

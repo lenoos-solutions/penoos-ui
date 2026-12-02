@@ -23,8 +23,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_listener, append_child, on_mount, scroll_metrics, set_attribute, set_scroll_top, set_style,
-    Renderer, ScrollMetrics, Shared, Slot,
+    Renderer, ScrollMetrics, Shared, Slot, add_listener, append_child, on_mount, scroll_metrics,
+    set_attribute, set_scroll_top, set_style,
 };
 
 use crate::util::{bind_attr, classes, el, html_bool, text_in};
@@ -192,10 +192,10 @@ pub fn scroll_area<R: Renderer>(r: &Shared<R>, props: ScrollAreaProps, body: &Sl
                 if let Some(measure) = &measure_on_scroll {
                     measure();
                 }
-                if let Some(handler) = &reach_end {
-                    if at_end(scroll_metrics(&r_scroll, &node_scroll)) {
-                        (handler.borrow_mut())();
-                    }
+                if let Some(handler) = &reach_end
+                    && at_end(scroll_metrics(&r_scroll, &node_scroll))
+                {
+                    (handler.borrow_mut())();
                 }
             }),
         );
@@ -238,7 +238,7 @@ mod tests {
     use std::cell::Cell;
 
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{create_text, mount, Mounted};
+    use penoos_view::{Mounted, create_text, mount};
 
     use super::*;
 

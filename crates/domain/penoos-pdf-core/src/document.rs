@@ -563,7 +563,7 @@ impl<'a> Document<'a> {
                 "object header does not match its cross-reference entry".to_owned(),
             ));
         }
-        let (num, gen) = (ind.id.num, ind.id.gen);
+        let (num, r#gen) = (ind.id.num, ind.id.r#gen);
         let security = self
             .security
             .as_ref()
@@ -571,7 +571,7 @@ impl<'a> Document<'a> {
         let Some(start) = ind.stream_start else {
             let mut value = ind.value;
             if let Some(sec) = security {
-                sec.decrypt_strings(&mut value, num, gen);
+                sec.decrypt_strings(&mut value, num, r#gen);
             }
             return Ok(value);
         };
@@ -589,10 +589,10 @@ impl<'a> Document<'a> {
         }
         self.stream_bytes.set(total);
         if let Some(sec) = security {
-            sec.decrypt_dict(&mut dict, num, gen);
+            sec.decrypt_dict(&mut dict, num, r#gen);
             let method = sec.stream_method(&dict)?;
             if method != Method::Identity {
-                data = sec.decrypt_stream(method, &data, num, gen)?;
+                data = sec.decrypt_stream(method, &data, num, r#gen)?;
             }
         }
         Ok(Object::Stream(Stream { dict, data }))
@@ -700,7 +700,7 @@ impl<'a> Document<'a> {
             _ => {
                 return Err(PdfError::Invalid(
                     "page tree node is not a dictionary".to_owned(),
-                ))
+                ));
             }
         };
 
@@ -916,15 +916,16 @@ mod tests {
         loaded.insert(end as u64, (bytes.len() - end) as u64);
         let doc = Document::open_sparse(&bytes, &loaded, Limits::default()).unwrap();
         assert!(doc.page(0).is_ok(), "the page is loaded");
-        assert!(doc.object(ObjRef { num: 5, gen: 0 }).is_err());
-        assert!(doc
-            .missing_ranges()
-            .iter()
-            .any(|r| r.contains(&(start as u64))));
+        assert!(doc.object(ObjRef { num: 5, r#gen: 0 }).is_err());
+        assert!(
+            doc.missing_ranges()
+                .iter()
+                .any(|r| r.contains(&(start as u64)))
+        );
 
         loaded.insert(start as u64, (end - start) as u64);
         let doc = Document::open_sparse(&bytes, &loaded, Limits::default()).unwrap();
-        let content = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        let content = doc.object(ObjRef { num: 5, r#gen: 0 }).unwrap();
         assert!(content.as_stream().is_some());
         assert!(doc.missing_ranges().is_empty());
     }

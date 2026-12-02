@@ -2,8 +2,8 @@
 
 use js_sys::Function;
 use penoos_providers::{MediaSource, Unsubscribe};
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use web_sys::{EventTarget, MediaQueryList};
 
 /// A [`MediaSource`] backed by the browser's `matchMedia`.

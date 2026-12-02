@@ -6,7 +6,7 @@ use std::cell::RefCell;
 
 use common::{obj, pdf};
 use penoos_pdf_core::{
-    sign_document, Document, Limits, PdfError, Pkcs11Signer, Signer, SigningRequest, Unverified,
+    Document, Limits, PdfError, Pkcs11Signer, Signer, SigningRequest, Unverified, sign_document,
 };
 
 /// SHA-256 of the signed bytes of [`signed_pdf`] (the file without its trailing bytes, minus the

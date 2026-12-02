@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Scope};
+use penoos_reactive::{Scope, effect};
 use penoos_router::{MemoryHistory, Outcome, Redirect, Resolution, RouteSpec, RouteTable, Router};
 
 type Spec = RouteSpec<Meta>;

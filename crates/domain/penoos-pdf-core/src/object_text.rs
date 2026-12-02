@@ -3,8 +3,8 @@
 //! Names are escaped and strings are written as hexadecimal, so the output is plain ASCII whatever
 //! the value holds. Streams are refused: an update replaces dictionaries only.
 
-use crate::object::{Dict, Object};
 use crate::PdfError;
+use crate::object::{Dict, Object};
 
 /// Appends the PDF text of `object` to `out`. Fails for a stream, a non-finite real, or a
 /// reference or number that cannot be written.
@@ -35,9 +35,9 @@ pub(crate) fn write_object(out: &mut String, object: &Object) -> Result<(), PdfE
         Object::Stream(_) => {
             return Err(PdfError::Invalid(
                 "streams cannot be written in an object update".to_owned(),
-            ))
+            ));
         }
-        Object::Ref(r) => out.push_str(&format!("{} {} R", r.num, r.gen)),
+        Object::Ref(r) => out.push_str(&format!("{} {} R", r.num, r.r#gen)),
     }
     Ok(())
 }

@@ -7,7 +7,7 @@
 
 use std::fmt;
 
-use penoos_json::{to_json_string, Value};
+use penoos_json::{Value, to_json_string};
 
 /// How the installed app is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

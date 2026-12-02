@@ -30,17 +30,17 @@ mod message;
 pub mod plural;
 mod provider;
 
-pub use catalog::{typed_keys, Catalog, CatalogError};
+pub use catalog::{Catalog, CatalogError, typed_keys};
 pub use locale::{Direction, Sources};
 pub use message::{Arg, Args, Chunk, FormatError, Message, MessageError, Node};
-pub use provider::{use_i18n, LocaleError, LocaleProvider, Report};
+pub use provider::{LocaleError, LocaleProvider, Report, use_i18n};
 
 /// Looks up a message and formats it: `t!(i18n, "posts.count", count = n)`.
 ///
 /// Argument values are anything that converts to [`Arg`]: strings and numbers.
 #[macro_export]
 macro_rules! t {
-    ($i18n:expr, $key:expr $(, $name:ident = $value:expr)* $(,)?) => {
+    ($i18n:expr_2021, $key:expr_2021 $(, $name:ident = $value:expr_2021)* $(,)?) => {
         $i18n.t($key, &$crate::Args::new()$(.with(stringify!($name), $value))*)
     };
 }

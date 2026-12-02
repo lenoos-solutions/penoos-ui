@@ -191,14 +191,14 @@ impl Acl {
 
         let key = key(action, resource);
         let now = inner.clock.now_ms();
-        if let Some(entry) = inner.cache.borrow().get(&key) {
-            if now - entry.at_ms <= inner.ttl_ms.get() {
-                return if entry.allowed {
-                    Access::Allow
-                } else {
-                    Access::Deny
-                };
-            }
+        if let Some(entry) = inner.cache.borrow().get(&key)
+            && now - entry.at_ms <= inner.ttl_ms.get()
+        {
+            return if entry.allowed {
+                Access::Allow
+            } else {
+                Access::Deny
+            };
         }
         if inner.inflight.borrow().contains_key(&key) {
             return Access::Pending;

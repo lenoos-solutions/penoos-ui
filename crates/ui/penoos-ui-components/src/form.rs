@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_listener_with, append_child, for_each, ListenerOptions, Renderer, Shared, Slot,
+    ListenerOptions, Renderer, Shared, Slot, add_listener_with, append_child, for_each,
 };
 
 use crate::util::{bind_attr, el, html_bool, text_in};
@@ -164,11 +164,11 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{create_text, mount, Slot};
+    use penoos_view::{Slot, create_text, mount};
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use super::{form, form_with, FormProps};
+    use super::{FormProps, form, form_with};
 
     #[test]
     fn the_form_wraps_its_body() {

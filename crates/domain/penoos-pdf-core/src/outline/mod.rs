@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn load_detects_each_program_format() {
-        use crate::outline::fixtures::{cff, sfnt, t1_num, truetype, type1, TtGlyph};
+        use crate::outline::fixtures::{TtGlyph, cff, sfnt, t1_num, truetype, type1};
         let square = [
             t1_num(0),
             t1_num(500),

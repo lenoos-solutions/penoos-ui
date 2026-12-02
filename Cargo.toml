@@ -57,8 +57,8 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.43"
-edition = "2021"
+version = "0.1.44"
+edition = "2024"
 rust-version = "1.100"
 license = "MIT"
 repository = "https://github.com/lenoos-solutions/penoos-ui"

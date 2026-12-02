@@ -2,8 +2,8 @@
 
 use penoos_ui_tokens::contrast::{contrast_ratio, parse_hex};
 use penoos_ui_tokens::{
-    const_name, css_var, is_safe_css_value, to_css, to_rust_constants, to_tailwind_preset, Mode,
-    Theme, ThemeError,
+    Mode, Theme, ThemeError, const_name, css_var, is_safe_css_value, to_css, to_rust_constants,
+    to_tailwind_preset,
 };
 
 // ---- themes ----
@@ -125,12 +125,16 @@ fn contrast_failures_list_every_pair_and_context() {
     let ThemeError::Contrast(issues) = theme.check_contrast().unwrap_err() else {
         panic!("expected contrast failures");
     };
-    assert!(issues
-        .iter()
-        .any(|i| i.foreground == "color.text.primary" && i.context == "light"));
-    assert!(issues
-        .iter()
-        .any(|i| i.foreground == "color.focus-ring" && i.required == 3.0));
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.foreground == "color.text.primary" && i.context == "light")
+    );
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.foreground == "color.focus-ring" && i.required == 3.0)
+    );
     assert!(issues.iter().all(|i| i.ratio < i.required));
     let text = ThemeError::Contrast(issues).to_string();
     assert!(text.contains("color.text.primary on color.surface"));

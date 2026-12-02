@@ -49,10 +49,10 @@ where
                 if options.immediate {
                     run_untracked(|| callback(&next, None));
                 }
-            } else if let Some(prev) = previous.take() {
-                if prev != next {
-                    run_untracked(|| callback(&next, Some(&prev)));
-                }
+            } else if let Some(prev) = previous.take()
+                && prev != next
+            {
+                run_untracked(|| callback(&next, Some(&prev)));
             }
             previous = Some(next);
         }),

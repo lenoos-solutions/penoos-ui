@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 
 use penoos_json::Value;
 use penoos_server_fn::{Handler, Request, Response, ServerFnError, ServerFns};
-use penoos_ssr::{render_to_string, Document};
+use penoos_ssr::{Document, render_to_string};
 
-use crate::{app, todos_to_value, AddAction, Todo, MAX_TITLE_CHARS};
+use crate::{AddAction, MAX_TITLE_CHARS, Todo, app, todos_to_value};
 
 /// The todos, shared by every request.
 #[derive(Default)]

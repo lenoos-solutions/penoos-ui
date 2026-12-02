@@ -1,6 +1,6 @@
 //! Context lookup through the owner tree: nearest provider wins, and errors are values.
 
-use penoos_reactive::{provide, use_context, ReactiveError, Scope};
+use penoos_reactive::{ReactiveError, Scope, provide, use_context};
 
 #[derive(Debug, PartialEq)]
 struct Theme(&'static str);

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use penoos_server_fn::{
-    read_request, Limits, ParseError, Request, Response, ServeOptions, Server, ServerFns,
+    Limits, ParseError, Request, Response, ServeOptions, Server, ServerFns, read_request,
 };
 
 fn parse(raw: &str) -> Result<Request, ParseError> {

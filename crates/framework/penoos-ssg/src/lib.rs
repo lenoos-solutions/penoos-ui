@@ -274,10 +274,10 @@ impl<'a, M: Clone> Site<'a, M> {
         for href in &self.stylesheets {
             document = document.stylesheet(href);
         }
-        if page.hydrate {
-            if let Some(src) = &self.script {
-                document = document.module_script(src);
-            }
+        if page.hydrate
+            && let Some(src) = &self.script
+        {
+            document = document.module_script(src);
         }
         document
             .render(&page.html)

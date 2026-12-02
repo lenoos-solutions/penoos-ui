@@ -15,9 +15,9 @@ use std::time::Duration;
 
 use penoos_platform::Timers;
 use penoos_reactive::Signal;
-use penoos_view::{add_listener, append_child, Prop, Renderer, Shared};
+use penoos_view::{Prop, Renderer, Shared, add_listener, append_child};
 
-use crate::util::{classes, dismiss_after, el, text_in, Dismiss};
+use crate::util::{Dismiss, classes, dismiss_after, el, text_in};
 
 /// The kind of an alert.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -124,7 +124,7 @@ pub fn alert_dismissible<R: Renderer>(
 mod tests {
     use penoos_ssr::render_to_string;
 
-    use super::{alert, alert_auto_dismiss, alert_dismissible, AlertVariant};
+    use super::{AlertVariant, alert, alert_auto_dismiss, alert_dismissible};
 
     #[test]
     fn each_variant_sets_its_tone_and_keeps_title_before_message() {
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn dismiss_button_runs_the_handler_after_the_message() {
         use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{mount, Mounted};
+        use penoos_view::{Mounted, mount};
         use std::cell::Cell;
         use std::rc::Rc;
 

@@ -22,10 +22,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, untrack, Signal};
+use penoos_reactive::{Signal, effect, untrack};
 use penoos_view::{
-    add_key_listener, add_listener, add_listener_with, append_child, create_text, for_each,
-    set_class, set_text, FileInfo, KeyEvent, ListenerOptions, Prop, Renderer, Shared,
+    FileInfo, KeyEvent, ListenerOptions, Prop, Renderer, Shared, add_key_listener, add_listener,
+    add_listener_with, append_child, create_text, for_each, set_class, set_text,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
@@ -72,10 +72,10 @@ struct Rules {
 
 impl Rules {
     fn check(&self, file: &FileCandidate) -> Result<(), String> {
-        if let Some(max) = self.max_bytes {
-            if file.size > max {
-                return Err(format!("{} is larger than {max} bytes", file.name));
-            }
+        if let Some(max) = self.max_bytes
+            && file.size > max
+        {
+            return Err(format!("{} is larger than {max} bytes", file.name));
         }
         if !self.allowed.is_empty() && !self.allowed.iter().any(|t| matches_type(t, file)) {
             return Err(format!("{} is not an accepted type", file.name));
@@ -333,10 +333,10 @@ pub fn dropzone<R: Renderer>(r: &Shared<R>, props: DropzoneProps) -> R::Node {
                 }
             }
             errors.set(rejected.iter().map(|r| r.message.clone()).collect());
-            if !rejected.is_empty() {
-                if let Some(handler) = &handler {
-                    (handler.borrow_mut())(&rejected);
-                }
+            if !rejected.is_empty()
+                && let Some(handler) = &handler
+            {
+                (handler.borrow_mut())(&rejected);
             }
         });
     }

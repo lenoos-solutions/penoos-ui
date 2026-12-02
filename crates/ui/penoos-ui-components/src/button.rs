@@ -15,10 +15,10 @@
 //! code. A loading button stays focusable and announces its busy state instead of vanishing from
 //! the tab order.
 
-use penoos_reactive::{untrack, Signal};
-use penoos_view::{add_listener, append_child, set_style, Prop, Renderer, Shared, Slot};
+use penoos_reactive::{Signal, untrack};
+use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, set_style};
 
-use crate::dropdown_menu::{dropdown_menu, DropdownMenuProps, MenuEntry};
+use crate::dropdown_menu::{DropdownMenuProps, MenuEntry, dropdown_menu};
 use crate::util::{aria_bool, bind, bind_attr, classes, el, html_bool, text_in};
 
 /// The look of a button.
@@ -310,9 +310,9 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount, Mounted, Slot};
+    use penoos_view::{Mounted, Slot, create_text, mount};
 
-    use super::{button, icon_button, ButtonProps};
+    use super::{ButtonProps, button, icon_button};
     use crate::util::has_class_attr;
 
     fn announcement(m: &Mounted<RecordingRenderer>) -> RecordedNode {

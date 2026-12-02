@@ -23,11 +23,11 @@ use std::rc::Rc;
 
 use penoos_platform::Pointer;
 use penoos_reactive::Signal;
-use penoos_view::{add_key_listener, add_listener, append_child, KeyEvent, Renderer, Shared};
+use penoos_view::{KeyEvent, Renderer, Shared, add_key_listener, add_listener, append_child};
 
 use crate::button::{ButtonSize, ButtonVariant};
 use crate::dialog::close_when_outside;
-use crate::dropdown_menu::{menu_panel, MenuEntry, MenuState, Open};
+use crate::dropdown_menu::{MenuEntry, MenuState, Open, menu_panel};
 use crate::util::{bind_attr, classes, el, text_in};
 
 /// One top-level item of a menu bar, with the menu it opens.
@@ -219,7 +219,7 @@ mod tests {
     use super::*;
     use crate::dropdown_menu::MenuItem;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)

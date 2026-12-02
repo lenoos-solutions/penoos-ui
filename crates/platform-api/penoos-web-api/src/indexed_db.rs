@@ -9,7 +9,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Event, IdbDatabase, IdbObjectStore, IdbRequest, IdbTransaction, IdbTransactionMode};
 
-use crate::error::{describe, WebError};
+use crate::error::{WebError, describe};
 
 /// An open IndexedDB database with one object store of string keys and values.
 pub struct IndexedDb {

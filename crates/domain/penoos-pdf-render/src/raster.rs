@@ -17,11 +17,11 @@ use std::f64::consts::PI;
 use std::sync::Arc;
 
 use penoos_pdf_core::{
-    decode_source, display_list_with_layers, DecodedImage, DisplayList, Document, FillRule, Limits,
-    Matrix, PdfError, Point, Rgb, MAX_IMAGE_BYTES,
+    DecodedImage, DisplayList, Document, FillRule, Limits, MAX_IMAGE_BYTES, Matrix, PdfError,
+    Point, Rgb, decode_source, display_list_with_layers,
 };
 
-use crate::{commands, replay, Canvas2d, DrawCommand, ImageRef};
+use crate::{Canvas2d, DrawCommand, ImageRef, commands, replay};
 
 /// The largest pixel buffer, in pixels, that a canvas or a rendered page may allocate.
 const MAX_PIXELS: u64 = 64 * 1024 * 1024;

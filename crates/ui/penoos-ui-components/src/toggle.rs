@@ -25,13 +25,13 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use penoos_platform::Timers;
-use penoos_reactive::{effect, untrack, Signal};
+use penoos_reactive::{Signal, effect, untrack};
 use penoos_view::{
-    add_listener, append_child, create_text, set_attribute, set_class, set_text, Model, Prop,
-    Renderer, Shared,
+    Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute,
+    set_class, set_text,
 };
 
-use crate::util::{bind, bind_attr, dismiss_after, el, html_bool, text_in, Dismiss};
+use crate::util::{Dismiss, bind, bind_attr, dismiss_after, el, html_bool, text_in};
 
 /// How long "Saved" stays on screen when a timer port is given.
 const SAVED_FOR: Duration = Duration::from_secs(2);
@@ -314,10 +314,10 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Model, Mounted};
+    use penoos_view::{Model, Mounted, mount};
     use std::rc::Rc;
 
-    use super::{checkbox, checkbox_group, switch, ToggleProps};
+    use super::{ToggleProps, checkbox, checkbox_group, switch};
 
     #[test]
     fn the_control_is_a_native_button_so_space_and_enter_toggle_it() {

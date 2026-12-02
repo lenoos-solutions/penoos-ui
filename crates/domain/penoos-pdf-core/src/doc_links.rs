@@ -7,9 +7,9 @@
 
 use std::collections::HashMap;
 
+use crate::Document;
 use crate::doc_destination::Destination;
 use crate::object::{Dict, Object};
-use crate::Document;
 
 /// Most annotations read from one page.
 const MAX_PAGE_ANNOTATIONS: usize = 10_000;

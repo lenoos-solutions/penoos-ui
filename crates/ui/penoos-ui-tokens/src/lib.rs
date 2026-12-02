@@ -24,4 +24,4 @@ mod emit;
 mod theme;
 
 pub use emit::{const_name, css_var, to_css, to_rust_constants, to_tailwind_preset};
-pub use theme::{is_safe_css_value, ContrastIssue, Layer, Mode, Theme, ThemeError, CONTRAST_PAIRS};
+pub use theme::{CONTRAST_PAIRS, ContrastIssue, Layer, Mode, Theme, ThemeError, is_safe_css_value};

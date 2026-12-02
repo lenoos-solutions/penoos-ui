@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use penoos_cli::{parse_rust_version, run, Env, Probe, USAGE};
+use penoos_cli::{Env, Probe, USAGE, parse_rust_version, run};
 
 struct Fake(BTreeMap<String, String>);
 
@@ -202,16 +202,21 @@ fn tokens_writes_the_three_outputs_for_the_builtin_theme() {
     let dir = Scratch::new("tokens");
     let (code, out, err) = cli(&["tokens"], &dir.0, &Fake::all());
     assert_eq!(code, 0, "{err}");
-    assert!(out.contains("theme `penoos-default`: wrote tokens.css, tokens.rs, tailwind-preset.js"));
-    assert!(dir
-        .read("dist/tokens/tokens.css")
-        .contains("--penoos-color-accent: #2563eb;"));
-    assert!(dir
-        .read("dist/tokens/tokens.rs")
-        .contains("pub const COLOR_ACCENT"));
-    assert!(dir
-        .read("dist/tokens/tailwind-preset.js")
-        .contains("module.exports"));
+    assert!(
+        out.contains("theme `penoos-default`: wrote tokens.css, tokens.rs, tailwind-preset.js")
+    );
+    assert!(
+        dir.read("dist/tokens/tokens.css")
+            .contains("--penoos-color-accent: #2563eb;")
+    );
+    assert!(
+        dir.read("dist/tokens/tokens.rs")
+            .contains("pub const COLOR_ACCENT")
+    );
+    assert!(
+        dir.read("dist/tokens/tailwind-preset.js")
+            .contains("module.exports")
+    );
 }
 
 #[test]
@@ -228,9 +233,10 @@ fn tokens_reads_a_custom_theme_and_a_custom_output_folder() {
     );
     assert_eq!(code, 0);
     assert!(out.contains("theme `brand`"));
-    assert!(dir
-        .read("build/css/tokens.css")
-        .contains("--penoos-color-accent: #0b6e4f;"));
+    assert!(
+        dir.read("build/css/tokens.css")
+            .contains("--penoos-color-accent: #0b6e4f;")
+    );
 }
 
 #[test]
@@ -475,9 +481,11 @@ fn a_pristine_copy_is_updated_when_the_registry_changes() {
     );
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("updated    src/components/ui/button.rs"));
-    assert!(project
-        .read("src/components/ui/button.rs")
-        .ends_with("// release 2\n"));
+    assert!(
+        project
+            .read("src/components/ui/button.rs")
+            .ends_with("// release 2\n")
+    );
 }
 
 #[test]

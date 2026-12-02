@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::testing::RecordingRenderer;
-use penoos_view::{create_element, mount, on_mount, show, Shared};
+use penoos_view::{Shared, create_element, mount, on_mount, show};
 
 #[test]
 fn hooks_from_mount_wait_for_the_caller_to_attach_the_root() {

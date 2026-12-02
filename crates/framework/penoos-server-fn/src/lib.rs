@@ -31,7 +31,7 @@ mod fns;
 mod http;
 mod server;
 
-pub use client::{call, CallError};
+pub use client::{CallError, call};
 pub use fns::{Context, RegisterError, ServerFnError, ServerFns};
-pub use http::{read_request, reason, Limits, ParseError, Request, Response};
+pub use http::{Limits, ParseError, Request, Response, read_request, reason};
 pub use server::{Handler, ServeOptions, Server};

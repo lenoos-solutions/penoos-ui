@@ -5,7 +5,7 @@
 //! | `text` | required | The visible text. Its meaning must not depend on colour. |
 //! | `variant` | `Default` | `Default`, `Accent`, `Danger`. Each has a border, so colour is never the only cue. |
 
-use penoos_view::{add_listener, append_child, create_text, Prop, Renderer, Shared, Slot};
+use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, create_text};
 
 use crate::util::{bind, classes, el, text_in};
 
@@ -130,7 +130,7 @@ pub fn badge_removable<R: Renderer>(
 mod tests {
     use penoos_ssr::render_to_string;
 
-    use super::{badge, badge_count, badge_live, badge_removable, badge_with_icon, BadgeVariant};
+    use super::{BadgeVariant, badge, badge_count, badge_live, badge_removable, badge_with_icon};
 
     #[test]
     fn count_shows_the_number_up_to_the_cap() {
@@ -166,7 +166,7 @@ mod tests {
     #[test]
     fn removable_badge_names_its_close_button_and_runs_the_handler() {
         use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{mount, Mounted};
+        use penoos_view::{Mounted, mount};
         use std::cell::Cell;
         use std::rc::Rc;
 
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn leading_icon_is_hidden_from_assistive_technology_and_precedes_the_text() {
-        use penoos_view::{create_text, Slot};
+        use penoos_view::{Slot, create_text};
 
         let icon = Slot::new(|r: &penoos_view::Shared<_>| create_text(r, "✓"));
         let page = render_to_string(|r| badge_with_icon(r, &icon, "Paid", BadgeVariant::Accent));
@@ -209,7 +209,7 @@ mod tests {
     fn live_badge_is_a_status_region_that_follows_its_text() {
         use penoos_reactive::Signal;
         use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{mount, Mounted, Prop};
+        use penoos_view::{Mounted, Prop, mount};
 
         let count = Signal::new("2".to_owned());
         let m: Mounted<RecordingRenderer> = mount(

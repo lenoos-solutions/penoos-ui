@@ -105,7 +105,7 @@ fn stream_objects_decode_through_the_filter_chain() {
     let hex = "<< /Length 11 /Filter /ASCIIHexDecode >>\nstream\n48656C6C6F>\nendstream";
     let pdf = classic(&[CATALOG, PAGES, PAGE, hex], 1);
     let doc = Document::open(&pdf, Limits::default()).unwrap();
-    let obj = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+    let obj = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
     let Object::Stream(stream) = &*obj else {
         panic!("object 4 should be a stream");
     };
@@ -145,7 +145,7 @@ fn xref_stream_with_png_up_predictor_is_decoded() {
     assert!(!doc.was_repaired());
     assert_eq!(
         doc.trailer().get("Root"),
-        Some(&Object::Ref(ObjRef { num: 1, gen: 0 }))
+        Some(&Object::Ref(ObjRef { num: 1, r#gen: 0 }))
     );
     assert_eq!(doc.page(0).unwrap().media_box, [0.0, 0.0, 300.0, 400.0]);
 }
@@ -196,7 +196,7 @@ fn object_stream_objects_are_indexed_and_resolved() {
     assert_eq!(doc.page_count().unwrap(), 1);
     let page = doc.page(0).unwrap();
     assert_eq!(page.media_box, [0.0, 0.0, 595.0, 842.0]);
-    let compressed_page = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+    let compressed_page = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
     assert_eq!(type_of(&compressed_page), Some(&b"Page"[..]));
 }
 
@@ -243,7 +243,7 @@ fn prev_chain_lets_newer_sections_override_older_objects() {
     assert_eq!(doc.page(0).unwrap().media_box, [0.0, 0.0, 100.0, 50.0]);
     // Object 2 exists only in the older section, so it is reached through /Prev.
     assert_eq!(
-        type_of(&doc.object(ObjRef { num: 2, gen: 0 }).unwrap()),
+        type_of(&doc.object(ObjRef { num: 2, r#gen: 0 }).unwrap()),
         Some(&b"Pages"[..])
     );
 }
@@ -268,7 +268,7 @@ fn a_length_that_refers_to_its_own_object_is_a_cycle_not_a_recursion() {
     let looped = "<< /Length 4 0 R >>\nstream\nHELLO\nendstream";
     let pdf = classic(&[CATALOG, PAGES, PAGE, looped], 1);
     let doc = Document::open(&pdf, Limits::default()).unwrap();
-    let obj = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+    let obj = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
     assert_eq!(obj.as_stream().unwrap().data, b"HELLO");
 }
 
@@ -288,7 +288,7 @@ fn a_stream_with_a_wrong_length_is_found_by_scanning_for_endstream() {
         );
         let pdf = classic(&[CATALOG, PAGES, PAGE, &body], 1);
         let doc = Document::open(&pdf, Limits::default()).unwrap();
-        let obj = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+        let obj = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
         let stream = obj.as_stream().unwrap();
         assert_eq!(stream.data, b"48656C6C6F>", "length {length}");
         assert_eq!(doc.stream_data(stream).unwrap(), b"Hello");
@@ -300,7 +300,7 @@ fn unsupported_filters_and_limits_are_errors() {
     let lzw = "<< /Length 2 /Filter /LZWDecode >>\nstream\nab\nendstream";
     let pdf = classic(&[CATALOG, PAGES, PAGE, lzw], 1);
     let doc = Document::open(&pdf, Limits::default()).unwrap();
-    let obj = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+    let obj = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
     assert!(matches!(
         doc.stream_data(obj.as_stream().unwrap()),
         Err(PdfError::Invalid(_))
@@ -321,7 +321,7 @@ fn unsupported_filters_and_limits_are_errors() {
         ..Limits::default()
     };
     let doc = Document::open(&pdf, tight).unwrap();
-    let obj = doc.object(ObjRef { num: 4, gen: 0 }).unwrap();
+    let obj = doc.object(ObjRef { num: 4, r#gen: 0 }).unwrap();
     assert!(matches!(
         doc.stream_data(obj.as_stream().unwrap()),
         Err(PdfError::Limit(_))
@@ -342,10 +342,10 @@ fn exercise(bytes: &[u8]) {
             let _ = doc.page(i);
         }
         for num in 0..12 {
-            if let Ok(obj) = doc.object(ObjRef { num, gen: 0 }) {
-                if let Object::Stream(stream) = &*obj {
-                    let _ = doc.stream_data(stream);
-                }
+            if let Ok(obj) = doc.object(ObjRef { num, r#gen: 0 })
+                && let Object::Stream(stream) = &*obj
+            {
+                let _ = doc.stream_data(stream);
             }
         }
         let _ = doc.catalog();

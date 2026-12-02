@@ -39,14 +39,16 @@ fn links_annotations_attachments_signatures_and_outline_are_read() {
     assert_eq!(doc.links.len(), 1);
     assert_eq!(doc.links[0].target, "https://example.com");
     assert!(doc.annotations.iter().any(|a| a.subtype == "Text"));
-    assert!(doc
-        .attachments
-        .iter()
-        .any(|a| a.name == "attachment" || a.name == "Chapter One"));
-    assert!(doc
-        .signatures
-        .iter()
-        .any(|s| s.name == "Signer" && s.has_byte_range));
+    assert!(
+        doc.attachments
+            .iter()
+            .any(|a| a.name == "attachment" || a.name == "Chapter One")
+    );
+    assert!(
+        doc.signatures
+            .iter()
+            .any(|s| s.name == "Signer" && s.has_byte_range)
+    );
 }
 
 #[test]

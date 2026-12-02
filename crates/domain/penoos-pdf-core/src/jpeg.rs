@@ -93,7 +93,7 @@ pub(crate) fn decode(
             0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF => {
                 return Err(invalid(
                     "lossless and arithmetic-coded JPEG is not supported",
-                ))
+                ));
             }
             0xC4 => decoder.huffman_tables(seg)?,
             0xDB => decoder.quant_tables(seg)?,

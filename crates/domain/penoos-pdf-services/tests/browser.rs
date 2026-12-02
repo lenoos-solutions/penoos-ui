@@ -133,9 +133,11 @@ async fn find_job_reports_matches_from_a_worker() {
     assert_eq!(matches[0].page, 0);
     assert_eq!(matches[0].offset, 0);
     assert!(matches[0].rect.x1 > matches[0].rect.x0);
-    assert!(events
-        .iter()
-        .any(|event| matches!(event, Event::Finished { id } if *id == handle.id)));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Finished { id } if *id == handle.id))
+    );
 }
 
 #[wasm_bindgen_test]
@@ -161,7 +163,9 @@ async fn render_job_returns_its_pixels_from_a_worker() {
     assert_eq!(page, 0);
     assert_eq!((image.width, image.height), (200, 100));
     assert_eq!(image.pixels.len(), 200 * 100 * 4);
-    assert!(events
-        .iter()
-        .any(|event| matches!(event, Event::Finished { id } if *id == handle.id)));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Finished { id } if *id == handle.id))
+    );
 }

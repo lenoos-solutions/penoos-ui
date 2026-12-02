@@ -17,10 +17,10 @@
 //! to the logger and never to the client.
 
 use std::collections::HashMap;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use penoos_json::{parse, Decode, Encode, Value};
+use penoos_json::{Decode, Encode, Value, parse};
 
 use crate::http::{Request, Response};
 
@@ -268,10 +268,10 @@ fn error_response(status: u16, code: &str, message: &str) -> Response {
 
 /// Applies the same-origin rules from the module docs.
 fn is_same_origin(request: &Request) -> bool {
-    if let Some(site) = request.get("sec-fetch-site") {
-        if !matches!(site, "same-origin" | "none") {
-            return false;
-        }
+    if let Some(site) = request.get("sec-fetch-site")
+        && !matches!(site, "same-origin" | "none")
+    {
+        return false;
     }
     match request.get("origin") {
         None => true,

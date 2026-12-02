@@ -3,7 +3,7 @@
 mod support;
 
 use penoos_pdf_core::Limits;
-use penoos_pdf_render::{commands, replay, RecordingCanvas};
+use penoos_pdf_render::{RecordingCanvas, commands, replay};
 
 use support::display_list_of;
 

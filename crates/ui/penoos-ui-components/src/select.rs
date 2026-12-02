@@ -13,7 +13,7 @@
 //! mobile pickers without extra code.
 
 use penoos_reactive::Signal;
-use penoos_view::{append_child, bind_model, set_attribute, Model, Prop, Renderer, Shared};
+use penoos_view::{Model, Prop, Renderer, Shared, append_child, bind_model, set_attribute};
 
 use crate::util::{bind_attr, el, html_bool, text_in};
 
@@ -163,9 +163,9 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, set_attribute, Model};
+    use penoos_view::{Model, mount, set_attribute};
 
-    use super::{select, SelectOption, SelectProps};
+    use super::{SelectOption, SelectProps, select};
 
     fn find(r: &RecordingRenderer, node: RecordedNode, tag: &str) -> Option<RecordedNode> {
         if r.tag(node) == Some(tag) {

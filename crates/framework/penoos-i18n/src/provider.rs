@@ -10,11 +10,11 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use penoos_providers::{install, nearest, Provider};
+use penoos_providers::{Provider, install, nearest};
 use penoos_reactive::Signal;
 
 use crate::catalog::Catalog;
-use crate::locale::{direction, fallback_chain, normalize, Direction};
+use crate::locale::{Direction, direction, fallback_chain, normalize};
 use crate::message::Args;
 
 /// Why a locale could not be set.

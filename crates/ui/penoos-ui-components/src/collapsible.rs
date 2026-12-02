@@ -20,10 +20,10 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::{untrack, Signal};
+use penoos_reactive::{Signal, untrack};
 use penoos_view::{
-    add_listener, add_listener_with, append_child, set_class, set_style, ListenerOptions, Model,
-    Prop, Renderer, Shared, Slot,
+    ListenerOptions, Model, Prop, Renderer, Shared, Slot, add_listener, add_listener_with,
+    append_child, set_class, set_style,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
@@ -232,7 +232,7 @@ mod tests {
     use super::*;
     use penoos_view::create_text;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

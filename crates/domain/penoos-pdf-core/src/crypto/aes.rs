@@ -298,7 +298,7 @@ fn inv_mix_columns(s: &mut [u8; 16]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cbc_decrypt, cbc_decrypt_pkcs5, cbc_encrypt, cbc_encrypt_pkcs5, Aes};
+    use super::{Aes, cbc_decrypt, cbc_decrypt_pkcs5, cbc_encrypt, cbc_encrypt_pkcs5};
 
     fn unhex(s: &str) -> Vec<u8> {
         (0..s.len())

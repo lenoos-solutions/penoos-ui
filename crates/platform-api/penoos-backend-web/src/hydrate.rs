@@ -12,9 +12,9 @@
 //! contract simple (a view can create its nodes in any order). Because the trees are equal, the
 //! rebuild is invisible. Loader data that the server embedded is read with [`read_data`].
 
-use penoos_json::{parse, Value};
-use penoos_ssr::{render_to_string, DATA_ID};
-use penoos_view::{mount, Mounted, Renderer, Shared};
+use penoos_json::{Value, parse};
+use penoos_ssr::{DATA_ID, render_to_string};
+use penoos_view::{Mounted, Renderer, Shared, mount};
 use wasm_bindgen::JsValue;
 use web_sys::{Element, Node};
 

@@ -12,9 +12,9 @@ use crate::parse::{Attr, AttrKind, Element, Node, Tag, Template};
 
 /// Expands the template into `|__r| { ...; root }`.
 pub fn expand(template: &Template) -> Result<TokenStream> {
-    let mut gen = Gen::default();
-    let root = gen.node(&template.root)?;
-    let stmts = gen.stmts;
+    let mut r#gen = Gen::default();
+    let root = r#gen.node(&template.root)?;
+    let stmts = r#gen.stmts;
     Ok(quote! {
         move |__r| {
             #(#stmts)*
@@ -80,11 +80,11 @@ impl Gen {
             self.attr(&id, attr)?;
         }
         for child in &element.children {
-            if let Node::Element(control) = child {
-                if is_control(&control.tag) {
-                    self.control(&id, control)?;
-                    continue;
-                }
+            if let Node::Element(control) = child
+                && is_control(&control.tag)
+            {
+                self.control(&id, control)?;
+                continue;
             }
             let child_id = self.node(child)?;
             self.stmts
@@ -297,10 +297,9 @@ fn expr_attr<'a>(element: &'a Element, name: &str) -> Result<&'a Expr> {
             name: attr_name,
             value,
         } = &attr.kind
+            && attr_name == name
         {
-            if attr_name == name {
-                return Ok(value);
-            }
+            return Ok(value);
         }
     }
     Err(Error::new(
@@ -311,15 +310,15 @@ fn expr_attr<'a>(element: &'a Element, name: &str) -> Result<&'a Expr> {
 
 fn item_name(element: &Element) -> Result<Ident> {
     for attr in &element.attrs {
-        if let AttrKind::Static { name, value } = &attr.kind {
-            if name == "item" {
-                return syn::parse_str::<Ident>(value).map_err(|_| {
-                    Error::new(
-                        element.tag.span,
-                        format!("`item` must be a Rust identifier, not `{value}`"),
-                    )
-                });
-            }
+        if let AttrKind::Static { name, value } = &attr.kind
+            && name == "item"
+        {
+            return syn::parse_str::<Ident>(value).map_err(|_| {
+                Error::new(
+                    element.tag.span,
+                    format!("`item` must be a Rust identifier, not `{value}`"),
+                )
+            });
         }
     }
     Err(Error::new(

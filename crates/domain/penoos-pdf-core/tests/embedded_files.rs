@@ -18,7 +18,9 @@ fn attached_pdf() -> Vec<u8> {
                 "/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 11 >>",
                 b"hello world",
             ),
-            obj("<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 20 20] /FS 8 0 R /Contents (Pinned) >>"),
+            obj(
+                "<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 20 20] /FS 8 0 R /Contents (Pinned) >>",
+            ),
             obj("<< /Type /Filespec /F (data.hex) /EF << /F 9 0 R >> >>"),
             stream("/Filter /ASCIIHexDecode", b"4849>"),
         ],

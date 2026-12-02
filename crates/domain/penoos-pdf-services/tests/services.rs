@@ -1,6 +1,6 @@
 //! Jobs over small PDFs built in memory. Every wait has a timeout, so a bug cannot hang the suite.
 
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
@@ -382,9 +382,11 @@ fn wait_returns_none_when_no_event_arrives_in_time() {
     let services = services(document("", &["alpha"], vec![]), 1);
     let handle = services.submit(render_job(0));
     finish(&services, handle.id);
-    assert!(services
-        .wait(handle.id, Duration::from_millis(20))
-        .is_none());
+    assert!(
+        services
+            .wait(handle.id, Duration::from_millis(20))
+            .is_none()
+    );
 }
 
 #[test]
@@ -487,9 +489,11 @@ fn a_prefetched_page_that_fails_is_reported_and_the_others_still_render() {
         matches!(&events[0], Event::PageFailed { page: 9, error, .. } if error.contains("does not exist")),
         "{events:?}"
     );
-    assert!(events
-        .iter()
-        .any(|e| matches!(e, Event::Rendered { page: 1, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Rendered { page: 1, .. }))
+    );
     assert!(!events.iter().any(|e| matches!(e, Event::Failed { .. })));
     assert!(matches!(events.last(), Some(Event::Finished { .. })));
 }

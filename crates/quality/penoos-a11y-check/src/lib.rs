@@ -116,14 +116,14 @@ pub fn check(elements: &[Element]) -> Vec<Finding> {
                 });
             }
         }
-        if let Some(ratio) = element.contrast {
-            if ratio < 4.5 {
-                findings.push(Finding {
-                    rule: Wcag::Wcag143,
-                    at: tag.to_owned(),
-                    reason: format!("text contrast is {:.2}:1, needs 4.5:1", ratio),
-                });
-            }
+        if let Some(ratio) = element.contrast
+            && ratio < 4.5
+        {
+            findings.push(Finding {
+                rule: Wcag::Wcag143,
+                at: tag.to_owned(),
+                reason: format!("text contrast is {:.2}:1, needs 4.5:1", ratio),
+            });
         }
     }
     findings

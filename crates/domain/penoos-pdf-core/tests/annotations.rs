@@ -1,8 +1,8 @@
 //! Markup annotation reading and writing on inline-built PDF files.
 
 use penoos_pdf_core::{
-    create_annotation_dict, AnnotationSpec, Document, Limits, PageAnnotation, PdfError, Rgb,
-    ShapeKind,
+    AnnotationSpec, Document, Limits, PageAnnotation, PdfError, Rgb, ShapeKind,
+    create_annotation_dict,
 };
 
 /// A PDF from `(object number, body)` pairs, with an xref table and a trailer whose `/Root` is 1.
@@ -135,10 +135,12 @@ fn an_annotation_without_a_rect_or_with_unusable_geometry_is_skipped() {
         "<< /Subtype /Ink /Rect [0 0 1 1] /InkList [[1 (x)]] >>".to_owned(),
     ];
     assert!(annotations_of(&annots).is_empty());
-    assert!(Document::open(&page_with(&annots), Limits::default())
-        .unwrap()
-        .page_annotations(9)
-        .is_empty());
+    assert!(
+        Document::open(&page_with(&annots), Limits::default())
+            .unwrap()
+            .page_annotations(9)
+            .is_empty()
+    );
 }
 
 fn written(spec: AnnotationSpec) -> String {

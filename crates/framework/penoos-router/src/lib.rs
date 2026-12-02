@@ -42,5 +42,5 @@ pub use router::{Current, HookId, Outcome, Router};
 pub use table::{
     Match, Resolution, RouteError, RouteId, RouteInfo, RouteSpec, RouteTable, UrlError,
 };
-pub use url::{decode, encode, Location, Query};
-pub use view::{link, Outlet};
+pub use url::{Location, Query, decode, encode};
+pub use view::{Outlet, link};

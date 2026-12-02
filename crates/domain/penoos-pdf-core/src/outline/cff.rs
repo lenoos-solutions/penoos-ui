@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use super::cff_names::STANDARD_STRINGS;
 use super::type2::{self, Subrs};
 use super::{
-    bytes, invalid, offset_at, resolve_seac, units_per_em_from_matrix, CharGlyph, Outline,
-    MAX_GLYPHS,
+    CharGlyph, MAX_GLYPHS, Outline, bytes, invalid, offset_at, resolve_seac,
+    units_per_em_from_matrix,
 };
 use crate::{PathSegment, PdfError};
 

@@ -3,8 +3,8 @@
 //! glyphs are expanded with their component transforms.
 
 use super::{
-    bytes, i16_at, invalid, map_points, u16_at, u32_at, u8_at, Outline, Path, MAX_GLYPHS,
-    MAX_SUBR_DEPTH,
+    MAX_GLYPHS, MAX_SUBR_DEPTH, Outline, Path, bytes, i16_at, invalid, map_points, u8_at, u16_at,
+    u32_at,
 };
 use crate::{PathSegment, PdfError};
 
@@ -493,7 +493,7 @@ fn midpoint(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::outline::fixtures::{fuzz, truetype, TtGlyph};
+    use crate::outline::fixtures::{TtGlyph, fuzz, truetype};
 
     #[test]
     fn a_triangle_has_three_points_and_its_bounds() {

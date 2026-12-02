@@ -15,7 +15,7 @@
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    append_child, bind_model, create_text, set_attribute, set_text, Model, Prop, Renderer, Shared,
+    Model, Prop, Renderer, Shared, append_child, bind_model, create_text, set_attribute, set_text,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -189,7 +189,7 @@ pub fn textarea<R: Renderer>(r: &Shared<R>, props: TextareaProps) -> R::Node {
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     fn area_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
         m.renderer.borrow().children(m.root)[1]

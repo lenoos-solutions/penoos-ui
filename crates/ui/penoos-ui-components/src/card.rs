@@ -10,7 +10,7 @@
 //! | `href` | none | Makes the card one link around the media, title, description and content. |
 //! | [`card_with_slots`] | none | Adds a media slot above the title and a footer slot for actions. The footer stays outside the link. |
 
-use penoos_view::{append_child, set_attribute, Renderer, Shared, Slot};
+use penoos_view::{Renderer, Shared, Slot, append_child, set_attribute};
 
 use crate::util::{el, text_in};
 
@@ -133,7 +133,7 @@ mod tests {
     use penoos_ssr::render_to_string;
     use penoos_view::Slot;
 
-    use super::{card, card_with_slots, CardProps};
+    use super::{CardProps, card, card_with_slots};
     use crate::util::has_class_attr;
 
     #[test]

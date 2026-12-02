@@ -8,15 +8,15 @@
 //!
 //! The view is written once against `Renderer`, so it renders on the server and in the browser.
 
-use penoos_i18n::{t, Catalog, LocaleProvider};
-use penoos_providers::{layout_switch, LayoutProvider, ThemeProvider};
+use penoos_i18n::{Catalog, LocaleProvider, t};
+use penoos_providers::{LayoutProvider, ThemeProvider, layout_switch};
 use penoos_reactive::Signal;
 use penoos_ui_components::{
-    alert, badge, card, progress, separator, switch, AlertVariant, BadgeVariant, CardProps,
-    Orientation, ToggleProps,
+    AlertVariant, BadgeVariant, CardProps, Orientation, ToggleProps, alert, badge, card, progress,
+    separator, switch,
 };
 use penoos_view::{
-    append_child, create_element, create_text, set_attribute, Branch, Model, Renderer, Shared, Slot,
+    Branch, Model, Renderer, Shared, Slot, append_child, create_element, create_text, set_attribute,
 };
 
 /// English messages.

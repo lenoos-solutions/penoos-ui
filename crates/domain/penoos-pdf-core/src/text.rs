@@ -7,7 +7,7 @@
 //! [`PageText::text`]. A search query matches within a run only: the `\n` between runs does not
 //! match a space. Boxes of rotated or sheared text are axis-aligned bounds of the glyph quad.
 
-use crate::display::{display_list, DisplayItem, DisplayList, Glyph};
+use crate::display::{DisplayItem, DisplayList, Glyph, display_list};
 use crate::graphics::Matrix;
 use crate::{Document, Limits, PdfError};
 

@@ -25,9 +25,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use penoos_platform::{Drag, Pointer, PointerPress, TimerId, Timers};
-use penoos_reactive::{effect, on_cleanup, Signal};
+use penoos_reactive::{Signal, effect, on_cleanup};
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, KeyEvent, Model, Renderer, Shared,
+    KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
 };
 
 use crate::button::{ButtonSize, ButtonVariant};
@@ -430,7 +430,7 @@ fn step(current: usize, len: usize, forward: bool, wrap: bool) -> usize {
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Model, Mounted};
+    use penoos_view::{KeyEvent, Model, Mounted, mount};
 
     use super::*;
 

@@ -21,8 +21,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, set_attribute, KeyEvent, Model, Prop, Renderer,
-    Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
+    set_attribute,
 };
 
 use crate::radio_group::step;
@@ -235,9 +235,9 @@ pub(crate) fn toggled(mut values: Vec<String>, item: &str) -> Vec<String> {
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Model};
+    use penoos_view::{KeyEvent, Model, mount};
 
-    use super::{toggle_group, ToggleGroupProps};
+    use super::{ToggleGroupProps, toggle_group};
 
     fn items(m: &penoos_view::Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         m.renderer.borrow().children(m.root).to_vec()

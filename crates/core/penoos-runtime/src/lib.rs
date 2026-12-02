@@ -25,5 +25,5 @@
 mod boundary;
 mod executor;
 
-pub use boundary::{guard, BoundaryError};
-pub use executor::{block_on, Executor};
+pub use boundary::{BoundaryError, guard};
+pub use executor::{Executor, block_on};

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use super::type1_charstring;
 use super::{
-    bytes, invalid, resolve_seac, u8_at, units_per_em_from_matrix, CharGlyph, Outline, MAX_GLYPHS,
+    CharGlyph, MAX_GLYPHS, Outline, bytes, invalid, resolve_seac, u8_at, units_per_em_from_matrix,
 };
 use crate::{PathSegment, PdfError};
 
@@ -276,11 +276,11 @@ fn builtin_encoding(clear: &[u8]) -> Option<Vec<Option<String>>> {
         let (Some(code), Some(name)) = (s.int(), s.token()) else {
             break;
         };
-        if let (Ok(code), true) = (usize::try_from(code), name.first() == Some(&b'/')) {
-            if let Some(slot) = table.get_mut(code) {
-                *slot = Some(String::from_utf8_lossy(&name[1..]).into_owned());
-                found = true;
-            }
+        if let (Ok(code), true) = (usize::try_from(code), name.first() == Some(&b'/'))
+            && let Some(slot) = table.get_mut(code)
+        {
+            *slot = Some(String::from_utf8_lossy(&name[1..]).into_owned());
+            found = true;
         }
     }
     found.then_some(table)

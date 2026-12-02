@@ -1,5 +1,5 @@
-use penoos_pdf_core::{page_text, Document, Limits, Match};
-use penoos_pdf_render::{page_pixel_size, render_page_with_layers, RasterImage};
+use penoos_pdf_core::{Document, Limits, Match, page_text};
+use penoos_pdf_render::{RasterImage, page_pixel_size, render_page_with_layers};
 
 use crate::event::Event;
 use crate::rotate::turn_clockwise;

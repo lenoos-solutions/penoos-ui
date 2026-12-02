@@ -6,12 +6,12 @@ use std::collections::HashSet;
 
 use penoos_reactive::Signal;
 use penoos_ui_components::{
+    AlertVariant, BadgeVariant, ButtonProps, CardProps, Orientation, TextFieldProps, ToggleProps,
     alert, badge, button, card, checkbox, progress, separator, skeleton, spinner, switch,
-    text_field, AlertVariant, BadgeVariant, ButtonProps, CardProps, Orientation, TextFieldProps,
-    ToggleProps,
+    text_field,
 };
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{append_child, create_element, create_text, mount, Model, Shared, Slot};
+use penoos_view::{Model, Shared, Slot, append_child, create_element, create_text, mount};
 
 type R = RecordingRenderer;
 
@@ -25,10 +25,10 @@ fn walk(r: &R, node: RecordedNode, visit: &mut impl FnMut(RecordedNode)) {
 fn text(r: &R, node: RecordedNode) -> String {
     let mut out = String::new();
     walk(r, node, &mut |n| {
-        if r.attr(n, "aria-hidden") != Some("true") {
-            if let Some(t) = r.text(n) {
-                out.push_str(t);
-            }
+        if r.attr(n, "aria-hidden") != Some("true")
+            && let Some(t) = r.text(n)
+        {
+            out.push_str(t);
         }
     });
     out.trim().to_owned()

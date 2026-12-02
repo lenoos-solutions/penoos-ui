@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_reactive::{define_store, effect, Scope, Store};
+use penoos_reactive::{Scope, Store, define_store, effect};
 use penoos_router::{MemoryHistory, RouteSpec, RouteTable, Router};
-use penoos_state::{provide_stores, scope_to_route, use_stores, StateError, Stores};
+use penoos_state::{StateError, Stores, provide_stores, scope_to_route, use_stores};
 
 #[derive(Clone, Debug, PartialEq)]
 struct Cart {

@@ -27,8 +27,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use penoos_view::{
-    add_key_listener, add_listener, add_listener_with, append_child, create_text, focus, for_each,
-    set_attribute, set_text, KeyEvent, ListenerOptions, Model, Renderer, Shared,
+    KeyEvent, ListenerOptions, Model, Renderer, Shared, add_key_listener, add_listener,
+    add_listener_with, append_child, create_text, focus, for_each, set_attribute, set_text,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
@@ -395,10 +395,10 @@ fn size_select<R: Renderer>(r: &Shared<R>, sizes: &[usize], size: Model<usize>) 
         "change",
         Box::new(move || {
             let raw = shared.borrow().read_value(&node);
-            if let Ok(chosen) = raw.parse::<usize>() {
-                if chosen > 0 {
-                    size.set(chosen);
-                }
+            if let Ok(chosen) = raw.parse::<usize>()
+                && chosen > 0
+            {
+                size.set(chosen);
             }
         }),
     );
@@ -406,11 +406,7 @@ fn size_select<R: Renderer>(r: &Shared<R>, sizes: &[usize], size: Model<usize>) 
 }
 
 fn clamp_page(page: usize, total: usize) -> usize {
-    if total == 0 {
-        0
-    } else {
-        page.clamp(1, total)
-    }
+    if total == 0 { 0 } else { page.clamp(1, total) }
 }
 
 /// The page numbers to show for `current` (already clamped), with gaps between them.
@@ -440,7 +436,7 @@ mod tests {
     use super::*;
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

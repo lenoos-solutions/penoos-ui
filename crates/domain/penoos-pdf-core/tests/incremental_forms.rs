@@ -3,7 +3,7 @@
 mod common;
 
 use common::{obj, one_page};
-use penoos_pdf_core::{write_incremental_update, Document, Limits, ObjectUpdate, PdfError};
+use penoos_pdf_core::{Document, Limits, ObjectUpdate, PdfError, write_incremental_update};
 
 /// A one-page form with a text field `name` (value `old`) and a read-only field `locked`.
 fn form_pdf() -> Vec<u8> {
@@ -33,7 +33,7 @@ fn a_new_value_is_appended_and_the_original_bytes_are_kept() {
     let original = form_pdf();
     let doc = Document::open(&original, Limits::default()).unwrap();
     let update = doc.set_field_value("name", "Saeed").unwrap();
-    assert_eq!((update.num, update.gen), (5, 0));
+    assert_eq!((update.num, update.r#gen), (5, 0));
 
     let updated = write_incremental_update(&original, &[update]).unwrap();
     assert!(updated.starts_with(&original));
@@ -92,7 +92,7 @@ fn encrypted_files_and_empty_updates_are_refused() {
     let encrypted = include_bytes!("fixtures/enc_r4_aes128.pdf");
     let update = ObjectUpdate {
         num: 1,
-        gen: 0,
+        r#gen: 0,
         body: "<< >>".to_owned(),
     };
     assert!(write_incremental_update(encrypted, &[update]).is_err());

@@ -19,7 +19,7 @@
 use std::rc::Rc;
 
 use penoos_view::{
-    add_key_listener, add_listener, append_child, KeyEvent, Model, Renderer, Shared,
+    KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child,
 };
 
 use crate::tabs::{first_enabled, last_enabled, next_enabled};
@@ -178,9 +178,9 @@ pub(crate) fn step_enabled(
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Model};
+    use penoos_view::{KeyEvent, Model, mount};
 
-    use super::{radio_group, RadioOption, RadioProps};
+    use super::{RadioOption, RadioProps, radio_group};
 
     fn option(value: &str, label: &str) -> RadioOption {
         RadioOption {

@@ -28,8 +28,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, append_child, focus, for_each, set_class, KeyEvent, Model,
-    Prop, Renderer, Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
+    for_each, set_class,
 };
 
 use crate::toggle_group::toggled;
@@ -356,9 +356,9 @@ fn option_id(list_id: &str, index: usize) -> String {
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, KeyEvent, Model, Mounted};
+    use penoos_view::{KeyEvent, Model, Mounted, mount};
 
-    use super::{multi_select, MultiSelectProps};
+    use super::{MultiSelectProps, multi_select};
 
     type Harness = Mounted<RecordingRenderer>;
 

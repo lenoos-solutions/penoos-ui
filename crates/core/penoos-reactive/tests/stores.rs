@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_reactive::{define_store, effect, Store};
+use penoos_reactive::{Store, define_store, effect};
 
 #[derive(Clone, PartialEq, Debug)]
 struct Cart {

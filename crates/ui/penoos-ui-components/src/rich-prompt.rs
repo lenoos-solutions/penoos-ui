@@ -15,8 +15,8 @@
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, append_child, bind_model, create_text, set_attribute, set_text, KeyEvent,
-    Model, Prop, Renderer, Shared,
+    KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, append_child, bind_model,
+    create_text, set_attribute, set_text,
 };
 
 use crate::textarea::CountUnit;
@@ -132,11 +132,11 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
 mod tests {
     use super::*;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    fn submissions(log: &Rc<RefCell<Vec<String>>>) -> impl FnMut(&str) + 'static {
+    fn submissions(log: &Rc<RefCell<Vec<String>>>) -> impl FnMut(&str) + 'static + use<> {
         let log = Rc::clone(log);
         move |text: &str| log.borrow_mut().push(text.to_owned())
     }

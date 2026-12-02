@@ -17,10 +17,10 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use penoos_platform::Pointer;
-use penoos_reactive::{effect, on_cleanup, Signal};
+use penoos_reactive::{Signal, effect, on_cleanup};
 use penoos_view::{
-    active_element, add_key_listener, add_listener, append_child, focus, focusable_within,
-    same_node, KeyEvent, Prop, Renderer, Shared, Slot,
+    KeyEvent, Prop, Renderer, Shared, Slot, active_element, add_key_listener, add_listener,
+    append_child, focus, focusable_within, same_node,
 };
 
 use crate::util::{bind, bind_attr, el, html_bool, text_in};
@@ -71,7 +71,7 @@ impl DialogStack {
 
 /// Joins `stack` for as long as `open` is true, and leaves when the scope ends. The returned
 /// check tells whether this dialog is the innermost one open in the stack.
-fn join_stack(stack: &DialogStack, open: Signal<bool>) -> impl Fn() -> bool + 'static {
+fn join_stack(stack: &DialogStack, open: Signal<bool>) -> impl Fn() -> bool + 'static + use<> {
     let id = stack.register();
     let (track, leave) = (stack.clone(), stack.clone());
     effect(move || {

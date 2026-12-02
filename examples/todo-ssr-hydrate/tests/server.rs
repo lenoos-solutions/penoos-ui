@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use penoos_json::{parse, Value};
+use penoos_json::{Value, parse};
 use penoos_server_fn::Request;
-use penoos_todo_ssr_hydrate::server::{handler, page, static_file, State};
-use penoos_todo_ssr_hydrate::{todos_from_value, todos_to_value, Todo};
+use penoos_todo_ssr_hydrate::server::{State, handler, page, static_file};
+use penoos_todo_ssr_hydrate::{Todo, todos_from_value, todos_to_value};
 
 fn body(response: &penoos_server_fn::Response) -> String {
     String::from_utf8(response.body.clone()).unwrap()

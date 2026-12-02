@@ -1,6 +1,6 @@
 //! Rich editor sanitizer and document model tests.
 
-use penoos_rich_editor::{safe_link, sanitize_html, Document, Mark, Run};
+use penoos_rich_editor::{Document, Mark, Run, safe_link, sanitize_html};
 
 #[test]
 fn plain_documents_preserve_lines() {

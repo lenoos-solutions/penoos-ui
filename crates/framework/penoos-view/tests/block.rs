@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_reactive::{effect, Scope, Signal};
+use penoos_reactive::{Scope, Signal, effect};
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{create_element, create_text, for_each, mount, show, switch, Branch, Mounted};
+use penoos_view::{Branch, Mounted, create_element, create_text, for_each, mount, show, switch};
 
 /// Returns the visible text children of the root, skipping the empty marker node.
 fn texts(m: &Mounted<RecordingRenderer>) -> Vec<String> {

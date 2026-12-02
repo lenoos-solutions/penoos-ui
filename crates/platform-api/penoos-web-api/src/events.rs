@@ -1,7 +1,7 @@
 //! Event listeners that remove themselves when dropped.
 
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use web_sys::{Event, EventTarget};
 
 use crate::error::WebError;

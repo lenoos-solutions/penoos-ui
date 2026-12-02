@@ -5,13 +5,13 @@
 //! from the file key, the object number and the generation; AES-256 uses the file key directly.
 //! The public-key handler (`/Adobe.PubSec`) and encryption for writing are not supported.
 
+use crate::PdfError;
 use crate::crypto::aes;
 use crate::crypto::md5::md5;
 use crate::crypto::rc4::{rc4, rc4_in_place};
-use crate::crypto::{ct_eq, Digest};
+use crate::crypto::{Digest, ct_eq};
 use crate::object::{Dict, Object};
 use crate::saslprep::saslprep;
-use crate::PdfError;
 
 /// The 32-byte padding string of Algorithm 2.
 pub(crate) const PAD: [u8; 32] = [
@@ -165,59 +165,60 @@ impl SecurityHandler {
         method: Method,
         data: &[u8],
         num: u32,
-        gen: u16,
+        r#gen: u16,
     ) -> Result<Vec<u8>, PdfError> {
-        self.decrypt_bytes(method, data, num, gen)
+        self.decrypt_bytes(method, data, num, r#gen)
             .ok_or_else(|| invalid("encrypted stream is malformed"))
     }
 
     /// Decrypts every string in `obj`, including those inside dictionaries, arrays and streams.
     /// A string that cannot be decrypted is left as it is.
-    pub(crate) fn decrypt_strings(&self, obj: &mut Object, num: u32, gen: u16) {
+    pub(crate) fn decrypt_strings(&self, obj: &mut Object, num: u32, r#gen: u16) {
         match obj {
             Object::Str(bytes) => {
-                if let Some(plain) = self.decrypt_bytes(self.strings, bytes.as_slice(), num, gen) {
+                if let Some(plain) = self.decrypt_bytes(self.strings, bytes.as_slice(), num, r#gen)
+                {
                     *bytes = plain;
                 }
             }
             Object::Array(items) => {
                 for item in items {
-                    self.decrypt_strings(item, num, gen);
+                    self.decrypt_strings(item, num, r#gen);
                 }
             }
-            Object::Dict(dict) => self.decrypt_dict(dict, num, gen),
-            Object::Stream(stream) => self.decrypt_dict(&mut stream.dict, num, gen),
+            Object::Dict(dict) => self.decrypt_dict(dict, num, r#gen),
+            Object::Stream(stream) => self.decrypt_dict(&mut stream.dict, num, r#gen),
             _ => {}
         }
     }
 
     /// Decrypts the strings in a dictionary's values.
-    pub(crate) fn decrypt_dict(&self, dict: &mut Dict, num: u32, gen: u16) {
+    pub(crate) fn decrypt_dict(&self, dict: &mut Dict, num: u32, r#gen: u16) {
         for value in dict.values_mut() {
-            self.decrypt_strings(value, num, gen);
+            self.decrypt_strings(value, num, r#gen);
         }
     }
 
-    fn decrypt_bytes(&self, method: Method, data: &[u8], num: u32, gen: u16) -> Option<Vec<u8>> {
+    fn decrypt_bytes(&self, method: Method, data: &[u8], num: u32, r#gen: u16) -> Option<Vec<u8>> {
         match method {
             Method::Identity => Some(data.to_vec()),
-            Method::Rc4 => Some(rc4(&self.object_key(false, num, gen), data)),
-            Method::AesV2 => aes::cbc_decrypt_pkcs5(&self.object_key(true, num, gen), data),
+            Method::Rc4 => Some(rc4(&self.object_key(false, num, r#gen), data)),
+            Method::AesV2 => aes::cbc_decrypt_pkcs5(&self.object_key(true, num, r#gen), data),
             Method::AesV3 => aes::cbc_decrypt_pkcs5(&self.file_key, data),
         }
     }
 
-    fn object_key(&self, aes_key: bool, num: u32, gen: u16) -> Vec<u8> {
-        object_key(&self.file_key, aes_key, num, gen)
+    fn object_key(&self, aes_key: bool, num: u32, r#gen: u16) -> Vec<u8> {
+        object_key(&self.file_key, aes_key, num, r#gen)
     }
 }
 
 /// Algorithm 1: the file key, object number and generation, and for AES the salt "sAlT", are
 /// hashed with MD5. The result is truncated to the file key length plus five bytes, at most 16.
-pub(crate) fn object_key(file_key: &[u8], aes_key: bool, num: u32, gen: u16) -> Vec<u8> {
+pub(crate) fn object_key(file_key: &[u8], aes_key: bool, num: u32, r#gen: u16) -> Vec<u8> {
     let mut buf = file_key.to_vec();
     buf.extend_from_slice(&num.to_le_bytes()[..3]);
-    buf.extend_from_slice(&gen.to_le_bytes());
+    buf.extend_from_slice(&r#gen.to_le_bytes());
     if aes_key {
         buf.extend_from_slice(b"sAlT");
     }
@@ -583,7 +584,7 @@ mod tests {
     /// Encrypts `data` for object `num` generation `gen` as the handler would decrypt it: RC4 or
     /// AES-128 with the per-object key, or AES-256 with the file key. AES output is IV, then CBC
     /// with PKCS#5 padding.
-    fn encrypt_for(file_key: &[u8], method: Method, data: &[u8], num: u32, gen: u16) -> Vec<u8> {
+    fn encrypt_for(file_key: &[u8], method: Method, data: &[u8], num: u32, r#gen: u16) -> Vec<u8> {
         let handler = SecurityHandler {
             file_key: file_key.to_vec(),
             strings: method,
@@ -593,10 +594,10 @@ mod tests {
         };
         match method {
             Method::Identity => data.to_vec(),
-            Method::Rc4 => rc4(&handler.object_key(false, num, gen), data),
+            Method::Rc4 => rc4(&handler.object_key(false, num, r#gen), data),
             Method::AesV2 | Method::AesV3 => {
                 let key = if method == Method::AesV2 {
-                    handler.object_key(true, num, gen)
+                    handler.object_key(true, num, r#gen)
                 } else {
                     file_key.to_vec()
                 };
@@ -720,7 +721,9 @@ mod tests {
     }
 
     fn content_of(doc: &Document<'_>, num: u32) -> Vec<u8> {
-        let object = doc.object(ObjRef { num, gen: 0 }).expect("object resolves");
+        let object = doc
+            .object(ObjRef { num, r#gen: 0 })
+            .expect("object resolves");
         let stream = object.as_stream().expect("object is a stream");
         doc.stream_data(stream).expect("stream decodes")
     }

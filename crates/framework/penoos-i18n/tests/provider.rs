@@ -4,14 +4,14 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use penoos_i18n::check::{check, Issue};
+use penoos_i18n::check::{Issue, check};
 use penoos_i18n::locale::{
-    direction, fallback_chain, normalize, parse_accept_language, resolve, Direction, Sources,
+    Direction, Sources, direction, fallback_chain, normalize, parse_accept_language, resolve,
 };
 use penoos_i18n::{
-    t, typed_keys, use_i18n, Catalog, CatalogError, LocaleError, LocaleProvider, Report,
+    Catalog, CatalogError, LocaleError, LocaleProvider, Report, t, typed_keys, use_i18n,
 };
-use penoos_reactive::{effect, Scope};
+use penoos_reactive::{Scope, effect};
 
 fn catalog(toml: &str) -> Catalog {
     Catalog::from_toml(toml).unwrap()
@@ -148,7 +148,9 @@ fn the_first_source_with_a_supported_locale_wins() {
 
 #[test]
 fn catalogs_read_flat_and_table_keys() {
-    let c = catalog("\"posts.count\" = \"{n, plural, one {# post} other {# posts}}\"\n[account]\nwelcome = \"Hi {name}\"\n");
+    let c = catalog(
+        "\"posts.count\" = \"{n, plural, one {# post} other {# posts}}\"\n[account]\nwelcome = \"Hi {name}\"\n",
+    );
     assert_eq!(c.len(), 2);
     assert!(c.get("posts.count").is_some() && c.get("account.welcome").is_some());
     assert_eq!(

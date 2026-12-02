@@ -7,7 +7,7 @@ use std::rc::Rc;
 use penoos_json::{Decode, DecodeError, Encode, Value};
 use penoos_platform::{KeyValueStore, StorageError};
 use penoos_state::{
-    backup_key, clear_persisted, journal_key, snapshot_key, PersistStatus, Persisted, Recoverable,
+    PersistStatus, Persisted, Recoverable, backup_key, clear_persisted, journal_key, snapshot_key,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -107,7 +107,7 @@ fn a_migration_runs_in_order_and_writes_the_new_snapshot() {
             if payload.get("removed").is_none() {
                 return Err("v2 migration needs the added field".into());
             }
-            if let Value::Object(ref mut members) = payload {
+            if let Value::Object(members) = payload {
                 members.retain(|(k, _)| k != "removed");
             }
             Ok(())
@@ -115,10 +115,12 @@ fn a_migration_runs_in_order_and_writes_the_new_snapshot() {
 
     assert_eq!(store.hydrate().unwrap(), PersistStatus::Recovered);
     assert_eq!(store.get(), Counter { n: 6 });
-    assert!(storage
-        .get(&snapshot_key("cart"))
-        .unwrap()
-        .contains("\"version\":3"));
+    assert!(
+        storage
+            .get(&snapshot_key("cart"))
+            .unwrap()
+            .contains("\"version\":3")
+    );
 }
 
 #[test]
@@ -224,10 +226,12 @@ fn recoverable_actions_journal_before_apply_and_checkpoint_the_snapshot() {
         })
         .unwrap();
     assert_eq!(*seen.borrow(), [("add".into(), "3".into())]);
-    assert!(storage
-        .get(&snapshot_key("cart"))
-        .unwrap()
-        .contains("\"payload\""));
+    assert!(
+        storage
+            .get(&snapshot_key("cart"))
+            .unwrap()
+            .contains("\"payload\"")
+    );
     assert!(
         storage.get(&journal_key("cart")).is_none(),
         "a snapshot trims the journal"

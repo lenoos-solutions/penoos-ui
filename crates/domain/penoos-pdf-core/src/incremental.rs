@@ -16,7 +16,7 @@ pub struct ObjectUpdate {
     /// Object number.
     pub num: u32,
     /// Generation number.
-    pub gen: u16,
+    pub r#gen: u16,
     /// The object's PDF text.
     pub body: String,
 }
@@ -82,10 +82,10 @@ pub fn write_incremental_update(
     let mut entries: Vec<(u32, u16, usize)> = Vec::with_capacity(changes.len());
     for change in changes {
         let offset = out.len();
-        out.extend_from_slice(format!("{} {} obj\n", change.num, change.gen).as_bytes());
+        out.extend_from_slice(format!("{} {} obj\n", change.num, change.r#gen).as_bytes());
         out.extend_from_slice(change.body.as_bytes());
         out.extend_from_slice(b"\nendobj\n");
-        entries.push((change.num, change.gen, offset));
+        entries.push((change.num, change.r#gen, offset));
     }
     entries.sort_unstable_by_key(|entry| entry.0);
 
@@ -93,7 +93,7 @@ pub fn write_incremental_update(
     out.extend_from_slice(b"xref\n");
     for run in subsections(&entries) {
         out.extend_from_slice(format!("{} {}\n", run[0].0, run.len()).as_bytes());
-        for &(_, gen, offset) in run {
+        for &(_, r#gen, offset) in run {
             out.extend_from_slice(format!("{offset:010} {gen:05} n \n").as_bytes());
         }
     }

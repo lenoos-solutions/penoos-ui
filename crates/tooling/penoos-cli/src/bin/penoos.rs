@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-use penoos_cli::{run, Env, SystemProbe};
+use penoos_cli::{Env, SystemProbe, run};
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();

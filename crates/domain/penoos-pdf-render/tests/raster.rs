@@ -6,7 +6,7 @@ mod support;
 use std::f64::consts::PI;
 
 use penoos_pdf_core::{Document, FillRule, Limits, Matrix, PdfError, Point, Rgb};
-use penoos_pdf_render::{render_page, Canvas2d, RasterCanvas, RasterImage};
+use penoos_pdf_render::{Canvas2d, RasterCanvas, RasterImage, render_page};
 
 use support::one_page_pdf;
 

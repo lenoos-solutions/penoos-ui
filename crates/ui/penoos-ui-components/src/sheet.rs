@@ -19,14 +19,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use penoos_platform::{Drag, Pointer, PointerPress};
-use penoos_reactive::{on_cleanup, Signal};
+use penoos_reactive::{Signal, on_cleanup};
 use penoos_view::{
-    add_key_listener, append_child, set_style, KeyEvent, Prop, Renderer, Shared, Slot,
+    KeyEvent, Prop, Renderer, Shared, Slot, add_key_listener, append_child, set_style,
 };
 
 use crate::dialog::{
-    close_on_escape, close_on_outside_press, focus_when_opened, keep_focus_inside,
-    return_focus_on_close, trap_tab, with_backdrop, SharedClose,
+    SharedClose, close_on_escape, close_on_outside_press, focus_when_opened, keep_focus_inside,
+    return_focus_on_close, trap_tab, with_backdrop,
 };
 use crate::util::{bind, bind_attr, classes, el, html_bool, text_in};
 
@@ -279,7 +279,7 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
 mod tests {
     use super::*;
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{create_text, mount, KeyEvent};
+    use penoos_view::{KeyEvent, create_text, mount};
     use std::cell::Cell;
     use std::rc::Rc;
 

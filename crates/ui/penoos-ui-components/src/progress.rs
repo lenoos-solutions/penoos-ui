@@ -17,8 +17,8 @@ use std::cell::Cell;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    append_child, create_text, set_attribute, set_class, set_style, set_text, Prop, Renderer,
-    Shared,
+    Prop, Renderer, Shared, append_child, create_text, set_attribute, set_class, set_style,
+    set_text,
 };
 
 use crate::util::{bind, bind_attr, el};
@@ -206,9 +206,9 @@ mod tests {
     use penoos_reactive::Signal;
     use penoos_ssr::render_to_string;
     use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
-    use super::{progress, progress_with, ProgressProps};
+    use super::{ProgressProps, progress, progress_with};
     use crate::util::has_class_attr;
 
     #[test]

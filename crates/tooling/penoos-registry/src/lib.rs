@@ -18,8 +18,8 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Component as PathPart, Path};
 
-use penoos_json::{parse, to_json_string, Value};
-use penoos_toml::{parse as parse_toml, Value as Toml};
+use penoos_json::{Value, parse, to_json_string};
+use penoos_toml::{Value as Toml, parse as parse_toml};
 use penoos_ui_tokens::{Mode, Theme};
 
 pub use sha256::sha256_hex;

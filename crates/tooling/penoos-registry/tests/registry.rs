@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use penoos_registry::{build_index, sha256_hex, DriftKind, Index, RegistryError};
+use penoos_registry::{DriftKind, Index, RegistryError, build_index, sha256_hex};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -261,12 +261,16 @@ fn verify_finds_modified_and_missing_files() {
     std::fs::remove_file(s.0.join("src/b.rs")).unwrap();
     let drift = index.verify(&s.0);
     assert_eq!(drift.len(), 2);
-    assert!(drift
-        .iter()
-        .any(|d| d.path == "src/a.rs" && d.kind == DriftKind::Modified));
-    assert!(drift
-        .iter()
-        .any(|d| d.path == "src/b.rs" && d.kind == DriftKind::Missing));
+    assert!(
+        drift
+            .iter()
+            .any(|d| d.path == "src/a.rs" && d.kind == DriftKind::Modified)
+    );
+    assert!(
+        drift
+            .iter()
+            .any(|d| d.path == "src/b.rs" && d.kind == DriftKind::Missing)
+    );
 }
 
 #[test]

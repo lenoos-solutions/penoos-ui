@@ -27,10 +27,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use penoos_platform::{Drag, KeyPress, Keyboard, Pointer, PointerPress, Timers};
-use penoos_reactive::{on_cleanup, Signal};
-use penoos_view::{add_listener, append_child, focus, set_style, Prop, Renderer, Shared, Slot};
+use penoos_reactive::{Signal, on_cleanup};
+use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, focus, set_style};
 
-use crate::util::{bind_attr, classes, dismiss_after, el, html_bool, text_in, Dismiss};
+use crate::util::{Dismiss, bind_attr, classes, dismiss_after, el, html_bool, text_in};
 
 /// How far, in pixels, a drag must go across a toast to dismiss it.
 const SWIPE_DISMISS_PX: f64 = 80.0;
@@ -243,10 +243,10 @@ fn swipe_to_dismiss<R: Renderer>(
             Drag::End { x, .. } => {
                 drag_origin.set(None);
                 set_style(&drag_r, &drag_node, "transform", "");
-                if (x - start).abs() >= SWIPE_DISMISS_PX {
-                    if let Some(dismiss) = &dismiss {
-                        (dismiss.borrow_mut())();
-                    }
+                if (x - start).abs() >= SWIPE_DISMISS_PX
+                    && let Some(dismiss) = &dismiss
+                {
+                    (dismiss.borrow_mut())();
                 }
             }
         }
@@ -333,7 +333,7 @@ mod tests {
 
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, Mounted};
+    use penoos_view::{Mounted, mount};
 
     use super::*;
 
@@ -591,8 +591,8 @@ mod tests {
 
     #[test]
     fn the_shortcut_key_can_be_changed_and_modified_presses_are_ignored() {
-        use penoos_platform::fake::FakeKeyboard;
         use penoos_platform::KeyPress;
+        use penoos_platform::fake::FakeKeyboard;
         let keyboard = Rc::new(FakeKeyboard::new());
         let shared = Rc::clone(&keyboard);
         let m = mount(

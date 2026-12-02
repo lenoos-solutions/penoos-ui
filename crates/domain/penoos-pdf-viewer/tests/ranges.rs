@@ -204,10 +204,11 @@ fn a_render_without_its_content_stream_is_an_error_not_a_blank_page() {
         matches!(&err, PdfError::Invalid(m) if m.starts_with("range not loaded")),
         "{err:?}"
     );
-    assert!(doc
-        .missing_ranges()
-        .iter()
-        .any(|range| range.contains(&(start as u64))));
+    assert!(
+        doc.missing_ranges()
+            .iter()
+            .any(|range| range.contains(&(start as u64)))
+    );
 
     loaded.insert(start as u64, (end - start) as u64);
     let doc = Document::open_sparse(&bytes, &loaded, limits).unwrap();

@@ -16,7 +16,7 @@ use crate::crypto::md5::md5;
 use crate::crypto::rc4::rc4;
 use crate::object::{Dict, ObjRef, Object};
 use crate::object_text::{write_dict, write_object};
-use crate::security::{object_key, pad_password, PAD};
+use crate::security::{PAD, object_key, pad_password};
 use crate::xref::Entry;
 use crate::{Document, Limits, PdfError};
 
@@ -118,16 +118,16 @@ pub fn encrypt_document(bytes: &[u8], options: EncryptOptions<'_>) -> Result<Vec
     out.extend_from_slice(&[0xE2, 0xE3, 0xCF, 0xD3, b'\n']);
     let mut written: Vec<(u32, u16, usize)> = Vec::with_capacity(nums.len());
     for num in nums {
-        let gen = match doc.xref.get(&num) {
+        let r#gen = match doc.xref.get(&num) {
             Some(Entry::Offset(at)) => gen_at(bytes, *at),
             _ => 0,
         };
-        let mut object = (*doc.object(ObjRef { num, gen })?).clone();
+        let mut object = (*doc.object(ObjRef { num, r#gen })?).clone();
         if is_structure_stream(&object) {
             continue;
         }
-        encrypt_value(&mut object, &object_key(&key, true, num, gen), rng)?;
-        written.push((num, gen, out.len()));
+        encrypt_value(&mut object, &object_key(&key, true, num, r#gen), rng)?;
+        written.push((num, r#gen, out.len()));
         out.extend_from_slice(format!("{num} {gen} obj\n").as_bytes());
         match object {
             Object::Stream(stream) => {
@@ -154,15 +154,17 @@ pub fn encrypt_document(bytes: &[u8], options: EncryptOptions<'_>) -> Result<Vec
         .unwrap_or(1);
     let size_usize = usize::try_from(size).map_err(|_| invalid("object numbers are too large"))?;
     let mut table: Vec<Option<(u16, usize)>> = vec![None; size_usize];
-    for (num, gen, at) in &written {
-        table[*num as usize] = Some((*gen, *at));
+    for (num, r#gen, at) in &written {
+        table[*num as usize] = Some((*r#gen, *at));
     }
     let xref_at = out.len();
     out.extend_from_slice(format!("xref\n0 {size}\n").as_bytes());
     out.extend_from_slice(b"0000000000 65535 f \n");
     for entry in table.iter().skip(1) {
         match entry {
-            Some((gen, at)) => out.extend_from_slice(format!("{at:010} {gen:05} n \n").as_bytes()),
+            Some((r#gen, at)) => {
+                out.extend_from_slice(format!("{at:010} {gen:05} n \n").as_bytes())
+            }
             None => out.extend_from_slice(b"0000000000 00000 f \n"),
         }
     }

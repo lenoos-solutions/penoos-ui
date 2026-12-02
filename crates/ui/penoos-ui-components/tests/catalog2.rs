@@ -2,14 +2,14 @@
 
 use penoos_reactive::Signal;
 use penoos_ui_components::{
-    accordion, breadcrumb, carousel, chat_bubble, combobox, command_palette, dropzone, empty_state,
-    kbd, multi_select, otp_input, pagination, phone_input, slider, stepper, toggle_group,
     CarouselProps, ChatBubbleProps, ComboboxProps, CommandItem, CommandPaletteProps, DropzoneProps,
     EmptyStateProps, MultiSelectProps, OtpInputProps, PhoneInputProps, SliderProps,
-    ToggleGroupProps,
+    ToggleGroupProps, accordion, breadcrumb, carousel, chat_bubble, combobox, command_palette,
+    dropzone, empty_state, kbd, multi_select, otp_input, pagination, phone_input, slider, stepper,
+    toggle_group,
 };
 use penoos_view::testing::RecordingRenderer;
-use penoos_view::{mount, Slot};
+use penoos_view::{Slot, mount};
 
 fn text(r: &RecordingRenderer, n: penoos_view::testing::RecordedNode) -> String {
     let mut o = String::new();

@@ -24,7 +24,7 @@ use std::rc::Rc;
 
 use crate::display::ImageSource;
 use crate::filter;
-use crate::graphics::{cmyk_to_rgb, ColorSpace};
+use crate::graphics::{ColorSpace, cmyk_to_rgb};
 use crate::jpeg;
 use crate::object::{Dict, Object, Stream};
 use crate::{Document, Limits, PdfError};
@@ -198,14 +198,14 @@ fn run_filters<'a>(
             b"JPXDecode" => {
                 return Err(unsupported_filter(
                     "JPXDecode (JPEG 2000 is not supported yet)",
-                ))
+                ));
             }
             b"JBIG2Decode" => return Err(unsupported_filter("JBIG2Decode is not supported yet")),
             b"CCITTFaxDecode" | b"CCF" => {
-                return Err(unsupported_filter("CCITTFaxDecode is not supported yet"))
+                return Err(unsupported_filter("CCITTFaxDecode is not supported yet"));
             }
             b"LZWDecode" | b"LZW" => {
-                return Err(unsupported_filter("LZWDecode is not supported yet"))
+                return Err(unsupported_filter("LZWDecode is not supported yet"));
             }
             _ => {
                 let next = filter::apply(name, parm, source, MAX_IMAGE_BYTES)?;
@@ -649,11 +649,7 @@ fn assemble(samples: &[u8], plan: &Plan, out_comps: usize) -> DecodedImage {
                             .iter()
                             .enumerate()
                             .all(|(c, &(lo, hi))| (lo..=hi).contains(&raw(c)));
-                        if inside {
-                            0
-                        } else {
-                            255
-                        }
+                        if inside { 0 } else { 255 }
                     }
                     (None, None) => 255,
                 };

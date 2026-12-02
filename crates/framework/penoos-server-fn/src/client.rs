@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use penoos_json::{parse, to_json_string, EncodeError, Value};
+use penoos_json::{EncodeError, Value, parse, to_json_string};
 use penoos_platform::{Method, NetError, Network, Request};
 
 /// Why a server function call failed.

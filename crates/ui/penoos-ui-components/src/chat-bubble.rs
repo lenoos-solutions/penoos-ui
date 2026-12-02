@@ -19,7 +19,7 @@
 //! assistive technology can step through. The side is a visual cue only, so the author name
 //! carries the meaning.
 
-use penoos_view::{append_child, create_text, set_attribute, Renderer, Shared, Slot};
+use penoos_view::{Renderer, Shared, Slot, append_child, create_text, set_attribute};
 
 use crate::util::{classes, el, text_in};
 

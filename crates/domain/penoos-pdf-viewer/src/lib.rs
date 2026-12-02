@@ -18,9 +18,9 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use penoos_pdf_core::{
-    page_text, write_incremental_update, Document, Limits, Page, PdfDocument, PdfError, SearchHit,
+    Document, Limits, Page, PdfDocument, PdfError, SearchHit, page_text, write_incremental_update,
 };
-use penoos_pdf_render::{render_page, render_page_with_layers, RasterImage};
+use penoos_pdf_render::{RasterImage, render_page, render_page_with_layers};
 
 use cache::{PageCache, PageKey};
 use page_turn::{Contact, PointerTurn};
@@ -41,26 +41,26 @@ pub use annot::{HighlightStroke, PopupState};
 pub use book::{CurlPose, PageKind, RigidPose};
 pub use cache::CacheStats;
 pub use flip::{
-    dual_geometry, flip_frames, sheet_geometry, DualPose, FlipDirection, FlipState, Leaf,
-    SheetPose, Side, MAX_FLIP_FRAMES,
+    DualPose, FlipDirection, FlipState, Leaf, MAX_FLIP_FRAMES, SheetPose, Side, dual_geometry,
+    flip_frames, sheet_geometry,
 };
-pub use notebook::{notebook_layout, NoteColumn, NoteRegion};
+pub use notebook::{NoteColumn, NoteRegion, notebook_layout};
 pub use penoos_pdf_core::{
-    classify_uri, AnnotationSpec, Attachment, Destination, FieldKind, FormField, Layer, LinkDest,
-    LinkTarget, OutlineItem, PageAnnotation, Rgb, ShapeKind, SignatureStatus, Unverified,
+    AnnotationSpec, Attachment, Destination, FieldKind, FormField, Layer, LinkDest, LinkTarget,
+    OutlineItem, PageAnnotation, Rgb, ShapeKind, SignatureStatus, Unverified, classify_uri,
 };
-use stream::{load_geometry, read_geometry, settle, ChunkedBuffer};
+use stream::{ChunkedBuffer, load_geometry, read_geometry, settle};
 pub use stream::{PageSource, RangeStats};
-pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
+pub use transition::{CardPose, Easing, Transition, card_offsets, crossfade, slide_offsets};
 pub use turn::{
-    Direction, Grab, NotebookDrag, PageEdge, PageRect, TurnDrag, TurnEvent, TurnFaces,
-    DEFAULT_GRAB_FRACTION, MAX_GRAB_FRACTION,
+    DEFAULT_GRAB_FRACTION, Direction, Grab, MAX_GRAB_FRACTION, NotebookDrag, PageEdge, PageRect,
+    TurnDrag, TurnEvent, TurnFaces,
+};
+pub use viewport::{
+    DOUBLE_TAP_MS, DOUBLE_TAP_PX, Gesture, GestureState, MAX_ZOOM, MIN_ZOOM, Pointer, Viewport,
+    wheel_factor,
 };
 use viewport::{fit_page_zoom, fit_width_zoom};
-pub use viewport::{
-    wheel_factor, Gesture, GestureState, Pointer, Viewport, DOUBLE_TAP_MS, DOUBLE_TAP_PX, MAX_ZOOM,
-    MIN_ZOOM,
-};
 pub use watermark::{Watermark, WatermarkPlacement};
 
 /// Most quads in one highlight stroke the viewer collects.
@@ -1028,14 +1028,11 @@ impl PdfViewer {
             && fits_by_default(self.mode)
             && self.viewport_width > 0.0
             && self.viewport_height > 0.0
+            && let Some((width, height)) = self.oriented_points(page)
+            && let Some(zoom) =
+                fit_page_zoom(width, height, self.viewport_width, self.viewport_height)
         {
-            if let Some((width, height)) = self.oriented_points(page) {
-                if let Some(zoom) =
-                    fit_page_zoom(width, height, self.viewport_width, self.viewport_height)
-                {
-                    return zoom;
-                }
-            }
+            return zoom;
         }
         self.viewport.zoom
     }

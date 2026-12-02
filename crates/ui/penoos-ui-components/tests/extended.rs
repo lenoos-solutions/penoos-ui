@@ -2,12 +2,12 @@
 
 use penoos_reactive::Signal;
 use penoos_ui_components::{
-    avatar, dialog, popover, radio_group, select, sheet, table, tabs, textarea, toast, tooltip,
     AvatarProps, AvatarSize, DialogProps, RadioOption, RadioProps, SelectOption, SelectProps,
-    SheetProps, TableProps, TextareaProps, ToastProps, ToastTone,
+    SheetProps, TableProps, TextareaProps, ToastProps, ToastTone, avatar, dialog, popover,
+    radio_group, select, sheet, table, tabs, textarea, toast, tooltip,
 };
 use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{create_text, mount, Model, Slot};
+use penoos_view::{Model, Slot, create_text, mount};
 
 type R = RecordingRenderer;
 

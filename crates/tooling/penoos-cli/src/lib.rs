@@ -22,7 +22,7 @@ mod commands;
 mod templates;
 
 pub use args::{ArgError, Args, Spec};
-pub use commands::{parse_rust_version, run, Env, Probe, MIN_RUST, USAGE};
+pub use commands::{Env, MIN_RUST, Probe, USAGE, parse_rust_version, run};
 
 /// A [`Probe`] that runs the real programs.
 pub struct SystemProbe;

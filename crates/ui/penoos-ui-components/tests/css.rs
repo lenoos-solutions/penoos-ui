@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use penoos_ui_components::CSS;
-use penoos_ui_tokens::{css_var, to_css, Mode, Theme};
+use penoos_ui_tokens::{Mode, Theme, css_var, to_css};
 
 fn used_variables() -> BTreeSet<String> {
     CSS.split("var(")

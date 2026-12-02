@@ -9,7 +9,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use penoos_json::{parse, to_json_string, Decode, DecodeError, Encode, Value};
+use penoos_json::{Decode, DecodeError, Encode, Value, parse, to_json_string};
 use penoos_platform::{KeyValueStore, StorageError};
 use penoos_reactive::Signal;
 

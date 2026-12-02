@@ -3,7 +3,7 @@
 use penoos_router::{Location, Resolution, RouteSpec, RouteTable};
 use penoos_ssg::{Output, Page, Params, Site, SsgError};
 use penoos_ssr::render_to_string;
-use penoos_view::{append_child, create_element, create_text, Renderer, Shared};
+use penoos_view::{Renderer, Shared, append_child, create_element, create_text};
 
 /// One post.
 pub struct Post {

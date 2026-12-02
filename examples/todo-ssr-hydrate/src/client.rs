@@ -4,14 +4,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_backend_web::{hydrate, read_data, Hydrated, Mode, View};
+use penoos_backend_web::{Hydrated, Mode, View, hydrate, read_data};
 use penoos_json::{Decode, Value};
 use penoos_server_fn::call;
 use penoos_view::{Renderer, Shared};
 use penoos_web_api::FetchNetwork;
 use wasm_bindgen::prelude::*;
 
-use crate::{app, todos_from_value, AddAction, Todo};
+use crate::{AddAction, Todo, app, todos_from_value};
 
 thread_local! {
     // Keeps the hydrated view alive for the page lifetime, so its listeners stay attached.

@@ -162,7 +162,7 @@ async fn reconnecting_socket_stops_after_policy_limit() {
 
 #[wasm_bindgen_test]
 fn dom_creates_styles_and_queries_elements() {
-    use penoos_web_api::{body, query, Element};
+    use penoos_web_api::{Element, body, query};
 
     let host = Element::create("div").expect("create div");
     host.set_attribute("data-penoos", "dom-test")

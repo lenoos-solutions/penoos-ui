@@ -173,10 +173,10 @@ pub(crate) fn create_node(kind: Kind, state: State) -> NodeId {
             },
         );
         let id = NodeId { index, generation };
-        if let Some(owner) = rt.owner {
-            if let Some(scope) = slot_get_mut(&mut rt.scopes, owner.index, owner.generation) {
-                scope.nodes.push(id);
-            }
+        if let Some(owner) = rt.owner
+            && let Some(scope) = slot_get_mut(&mut rt.scopes, owner.index, owner.generation)
+        {
+            scope.nodes.push(id);
         }
         id
     })
@@ -191,15 +191,15 @@ pub(crate) fn track(source: NodeId) {
         if observer == source || rt.node(observer).is_none() {
             return;
         }
-        if let Some(src) = rt.node_mut(source) {
-            if !src.subscribers.contains(&observer) {
-                src.subscribers.push(observer);
-            }
+        if let Some(src) = rt.node_mut(source)
+            && !src.subscribers.contains(&observer)
+        {
+            src.subscribers.push(observer);
         }
-        if let Some(obs) = rt.node_mut(observer) {
-            if !obs.sources.contains(&source) {
-                obs.sources.push(source);
-            }
+        if let Some(obs) = rt.node_mut(observer)
+            && !obs.sources.contains(&source)
+        {
+            obs.sources.push(source);
         }
     });
 }
@@ -345,10 +345,10 @@ fn update(id: NodeId) {
             }
         }
         with_inner(|rt| {
-            if let Some(node) = rt.node_mut(id) {
-                if node.state == State::Check {
-                    node.state = State::Clean;
-                }
+            if let Some(node) = rt.node_mut(id)
+                && node.state == State::Check
+            {
+                node.state = State::Clean;
             }
         });
     }
@@ -421,10 +421,10 @@ fn recompute_memo(id: NodeId) {
     if let Some(subscribers) = subscribers {
         with_inner(|rt| {
             for sub in subscribers {
-                if let Some(node) = rt.node_mut(sub) {
-                    if node.state == State::Check {
-                        node.state = State::Dirty;
-                    }
+                if let Some(node) = rt.node_mut(sub)
+                    && node.state == State::Check
+                {
+                    node.state = State::Dirty;
                 }
             }
         });
@@ -471,10 +471,10 @@ fn run_effect(id: NodeId) {
     with_observer(Some(id), &mut run);
 
     with_inner(|rt| {
-        if let Some(node) = rt.node_mut(id) {
-            if let Kind::Effect(slot) = &mut node.kind {
-                *slot = Some(run);
-            }
+        if let Some(node) = rt.node_mut(id)
+            && let Kind::Effect(slot) = &mut node.kind
+        {
+            *slot = Some(run);
         }
     });
 }
@@ -576,10 +576,10 @@ pub(crate) fn create_scope() -> ScopeId {
         };
         let (index, generation) = alloc_slot(&mut rt.scopes, &mut rt.free_scopes, node);
         let id = ScopeId { index, generation };
-        if let Some(parent) = parent {
-            if let Some(scope) = slot_get_mut(&mut rt.scopes, parent.index, parent.generation) {
-                scope.children.push(id);
-            }
+        if let Some(parent) = parent
+            && let Some(scope) = slot_get_mut(&mut rt.scopes, parent.index, parent.generation)
+        {
+            scope.children.push(id);
         }
         id
     })

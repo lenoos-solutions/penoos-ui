@@ -1,6 +1,6 @@
 //! Executor scheduling, waker behaviour, and the error boundary.
 
-use penoos_runtime::{block_on, guard, BoundaryError, Executor};
+use penoos_runtime::{BoundaryError, Executor, block_on, guard};
 use std::cell::RefCell;
 use std::future::Future;
 use std::pin::Pin;

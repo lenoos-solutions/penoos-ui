@@ -43,7 +43,7 @@ impl<M> RouteSpec<M> {
     pub fn guard(
         mut self,
         guard: impl Fn(&crate::guard::RouteContext<'_, M>) -> Result<(), crate::guard::Redirect>
-            + 'static,
+        + 'static,
     ) -> Self {
         self.guard = Some(Rc::new(guard));
         self
@@ -253,10 +253,10 @@ impl<M: Clone> RouteTable<M> {
             "/".to_owned()
         };
         let pattern = Pattern::parse(&path).map_err(RouteError::Pattern)?;
-        if let Some(name) = &spec.name {
-            if self.id_of(name).is_some() {
-                return Err(RouteError::DuplicateName(name.clone()));
-            }
+        if let Some(name) = &spec.name
+            && self.id_of(name).is_some()
+        {
+            return Err(RouteError::DuplicateName(name.clone()));
         }
         let shape = pattern.shape();
         if let Some(other) = self.entries.iter().find(|e| e.pattern.shape() == shape) {

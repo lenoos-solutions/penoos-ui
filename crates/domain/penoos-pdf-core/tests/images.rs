@@ -2,7 +2,7 @@
 //! soft and explicit masks, unsupported filters, and limits.
 
 use penoos_pdf_core::{
-    decode_image, DecodedImage, Dict, Document, ImageBytes, Limits, ObjRef, Object, PdfError,
+    DecodedImage, Dict, Document, ImageBytes, Limits, ObjRef, Object, PdfError, decode_image,
 };
 
 const RED_JPEG: &[u8] = include_bytes!("fixtures/red16.jpg");
@@ -321,7 +321,7 @@ fn soft_mask_stream_gives_alpha_resampled_to_the_image_size() {
     ];
     let bytes = pdf(&bodies);
     let doc = Document::open(&bytes, Limits::default()).unwrap();
-    let value = doc.object(ObjRef { num: 2, gen: 0 }).unwrap();
+    let value = doc.object(ObjRef { num: 2, r#gen: 0 }).unwrap();
     let stream = value.as_stream().expect("image stream");
     let img = decode_image(
         &doc,
@@ -333,7 +333,9 @@ fn soft_mask_stream_gives_alpha_resampled_to_the_image_size() {
     assert_eq!(img.components, 4);
     assert_eq!(
         img.data,
-        [10, 20, 30, 0, 40, 50, 60, 255, 70, 80, 90, 0, 100, 110, 120, 255]
+        [
+            10, 20, 30, 0, 40, 50, 60, 255, 70, 80, 90, 0, 100, 110, 120, 255
+        ]
     );
 }
 
@@ -353,7 +355,7 @@ fn explicit_mask_stream_is_a_stencil_over_the_image() {
     ];
     let bytes = pdf(&bodies);
     let doc = Document::open(&bytes, Limits::default()).unwrap();
-    let value = doc.object(ObjRef { num: 2, gen: 0 }).unwrap();
+    let value = doc.object(ObjRef { num: 2, r#gen: 0 }).unwrap();
     let stream = value.as_stream().expect("image stream");
     let img = decode_image(
         &doc,
@@ -380,7 +382,7 @@ fn icc_based_colour_space_uses_its_component_count() {
     ];
     let bytes = pdf(&bodies);
     let doc = Document::open(&bytes, Limits::default()).unwrap();
-    let value = doc.object(ObjRef { num: 2, gen: 0 }).unwrap();
+    let value = doc.object(ObjRef { num: 2, r#gen: 0 }).unwrap();
     let stream = value.as_stream().expect("image stream");
     let img = decode_image(
         &doc,

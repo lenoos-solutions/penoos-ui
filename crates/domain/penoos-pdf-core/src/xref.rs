@@ -7,12 +7,12 @@
 
 use std::collections::HashSet;
 
+use crate::PdfError;
 use crate::document::Document;
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, ObjRef, Object, Stream};
 use crate::parse;
 use crate::ranges::View;
-use crate::PdfError;
 
 /// Where an object number lives, as recorded by a cross-reference section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,10 +89,10 @@ impl<'a> Document<'a> {
                 ));
             }
             let (section, hybrid) = self.read_section(offset)?;
-            if let Some(stm) = hybrid {
-                if visited.insert(stm) {
-                    self.read_section(stm)?;
-                }
+            if let Some(stm) = hybrid
+                && visited.insert(stm)
+            {
+                self.read_section(stm)?;
             }
             next = int_key(&section, "Prev").and_then(|p| usize::try_from(p).ok());
             match trailer.as_mut() {
@@ -278,7 +278,7 @@ impl<'a> Document<'a> {
     }
 
     fn parse_objstm(&self, stm: u32) -> Result<(), PdfError> {
-        let obj = self.object(ObjRef { num: stm, gen: 0 })?;
+        let obj = self.object(ObjRef { num: stm, r#gen: 0 })?;
         let Object::Stream(stream) = &*obj else {
             return Err(invalid("object stream is not a stream"));
         };
@@ -326,10 +326,9 @@ impl<'a> Document<'a> {
         let mut best: Option<(usize, Dict)> = None;
         for pos in find_all(data, b"trailer") {
             if let Ok(Object::Dict(d)) = parse::parse_value_at(View::full(data), pos + 7, max_depth)
+                && d.get("Root").is_some()
             {
-                if d.get("Root").is_some() {
-                    keep_newer(&mut best, pos, d);
-                }
+                keep_newer(&mut best, pos, d);
             }
         }
 
@@ -363,13 +362,13 @@ impl<'a> Document<'a> {
         let mut trailer = best.map(|(_, d)| d).unwrap_or_default();
         if trailer.get("Root").is_none() {
             let num = catalog.ok_or_else(|| invalid("no catalog found in repair scan"))?;
-            trailer.insert(b"Root".to_vec(), Object::Ref(ObjRef { num, gen: 0 }));
+            trailer.insert(b"Root".to_vec(), Object::Ref(ObjRef { num, r#gen: 0 }));
         }
         self.trailer = trailer;
         if self.catalog().is_err() {
             let num = catalog.ok_or_else(|| invalid("no usable catalog found in repair scan"))?;
             self.trailer
-                .insert(b"Root".to_vec(), Object::Ref(ObjRef { num, gen: 0 }));
+                .insert(b"Root".to_vec(), Object::Ref(ObjRef { num, r#gen: 0 }));
             self.catalog()?;
         }
         for num in object_streams {

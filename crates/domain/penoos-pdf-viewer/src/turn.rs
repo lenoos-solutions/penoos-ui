@@ -5,10 +5,10 @@
 
 use std::f64::consts::PI;
 
+use crate::FlipFrame;
 use crate::book::{curl_geometry, rigid_geometry};
 use crate::flip::FlipDirection;
-use crate::transition::{slide_offsets, Transition};
-use crate::FlipFrame;
+use crate::transition::{Transition, slide_offsets};
 
 /// Share of the page diagonal that a grab zone spans, by default.
 pub const DEFAULT_GRAB_FRACTION: f64 = 0.12;

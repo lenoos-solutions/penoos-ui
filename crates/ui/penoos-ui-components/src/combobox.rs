@@ -35,8 +35,8 @@ use std::rc::Rc;
 
 use penoos_reactive::Signal;
 use penoos_view::{
-    add_key_listener, add_listener, add_listener_with, append_child, bind_model, for_each,
-    set_attribute, KeyEvent, ListenerOptions, Model, Prop, Renderer, Shared,
+    KeyEvent, ListenerOptions, Model, Prop, Renderer, Shared, add_key_listener, add_listener,
+    add_listener_with, append_child, bind_model, for_each, set_attribute,
 };
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
@@ -326,12 +326,12 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
                 }
             }
             "Enter" => {
-                if let Some(text) = active.get().and_then(|i| suggestions.get().get(i).cloned()) {
-                    if open.get() {
-                        // Stops the Enter from submitting the surrounding form.
-                        event.prevent_default();
-                        accept(value, open, active, &text);
-                    }
+                if let Some(text) = active.get().and_then(|i| suggestions.get().get(i).cloned())
+                    && open.get()
+                {
+                    // Stops the Enter from submitting the surrounding form.
+                    event.prevent_default();
+                    accept(value, open, active, &text);
                 }
             }
             "Escape" => {
@@ -418,9 +418,9 @@ fn option_id(input_id: &str, index: usize) -> String {
 mod tests {
     use penoos_reactive::Signal;
     use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{mount, set_attribute, KeyEvent, Model, Mounted};
+    use penoos_view::{KeyEvent, Model, Mounted, mount, set_attribute};
 
-    use super::{combobox, step, ComboboxProps};
+    use super::{ComboboxProps, combobox, step};
 
     type Harness = Mounted<RecordingRenderer>;
 
