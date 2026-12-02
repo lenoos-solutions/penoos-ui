@@ -19,10 +19,7 @@ Browser adapters for the `penoos-platform` ports, built on `wasm-bindgen`.
 
 The adapters target `wasm32-unknown-unknown` only. Each one is a thin wrapper over `web-sys`, and each owns its JavaScript closures so that dropping the Rust value detaches them.
 
-Known gaps:
-
-- Binary receive (`SocketEvent::Binary`) has no browser test, because the test setup has no echo server. Binary send is only tested on a closed socket.
-- Cleanup from inside a callback is not supported. Dropping a `WebSocket` or `Timeout` inside its own callback can invalidate the closure, so schedule the drop for a later task.
+Open limits, with priorities and next steps, are in [docs/known-limits.md](./docs/known-limits.md).
 
 ## Running the browser tests
 

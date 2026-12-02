@@ -4,6 +4,8 @@ Phase 2 step 6 spike for logic hot reload. It checks whether a wasm logic module
 
 It is a spike, not a framework crate. It is not published, and its code is not a public API.
 
+Open limits, with priorities and next steps, are in [docs/known-limits.md](./docs/known-limits.md).
+
 ## What it shows
 
 - The host owns the linear memory and passes it to each module as `env.memory` (`build.rs` adds `--import-memory` for wasm32).

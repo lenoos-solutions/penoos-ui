@@ -41,8 +41,6 @@ add.call(4); // total.get() == 4
 
 Errors are panics with clear messages: reading a disposed value, a memo that reads itself, and effects that write their own dependencies in an endless loop (capped at 100,000 runs per flush). Owner and context misuse returns `ReactiveError` values instead.
 
-Not yet implemented: the module registry (doc 05 §3.2, Phase 4).
-
 ## Testing and benchmarks
 
 ```sh

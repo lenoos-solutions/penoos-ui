@@ -2,8 +2,10 @@
 
 Strict JSON for Penoos UI: a value model, a bounded parser, a writer, and path-aware `Encode` and `Decode` traits. It has no dependencies and no `unsafe` code.
 
-- Architecture: [docs/architecture/drafts/04-platform-and-web-apis.md](../../../../docs/architecture/drafts/04-platform-and-web-apis.md) §3.7 and §7, and [10-roadmap.md](../../../../docs/architecture/drafts/10-roadmap.md) Phase 2.
+- Architecture: [docs/architecture/drafts/04-platform-and-web-apis.md](../../../docs/architecture/drafts/04-platform-and-web-apis.md) §3.7 and §7, and [10-roadmap.md](../../../docs/architecture/drafts/10-roadmap.md) Phase 2.
 - Dependencies: none (ADR-003). Serde support is a D3 decision and stays behind a future feature flag.
+
+Open limits, with priorities and next steps, are in [docs/known-limits.md](./docs/known-limits.md).
 
 ## Quick example
 
