@@ -158,6 +158,9 @@ impl PdfViewer {
     /// it: the suffix doubles until the page tree parses. Page geometry is exact. Text, links,
     /// outline, annotations and search are empty, because they come from a full-file parse that
     /// streaming avoids. Rendering reads the rest of the file on the first call.
+    ///
+    /// This is the final streamed path for Stage A. Each full-file operation re-parses the bytes
+    /// read so far, and an incremental parser is not planned for Stage A.
     pub fn open_streamed<S: PageSource + 'static>(
         source: S,
         size: u64,

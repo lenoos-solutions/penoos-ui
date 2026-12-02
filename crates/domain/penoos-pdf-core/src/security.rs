@@ -10,6 +10,7 @@ use crate::crypto::md5::md5;
 use crate::crypto::rc4::{rc4, rc4_in_place};
 use crate::crypto::{ct_eq, Digest};
 use crate::object::{Dict, Object};
+use crate::saslprep::saslprep;
 use crate::PdfError;
 
 /// The 32-byte padding string of Algorithm 2.
@@ -298,7 +299,8 @@ impl Params {
     /// Revisions 5 and 6: the user check, then the owner check. Each unwraps the file key from
     /// `/UE` or `/OE` with an AES-256 key derived from the password and a key salt.
     fn v5_key(&self, password: &[u8]) -> Result<Option<Vec<u8>>, PdfError> {
-        let pw = &password[..password.len().min(MAX_PASSWORD)];
+        let prepared = prepare_password(password);
+        let pw = &prepared[..prepared.len().min(MAX_PASSWORD)];
         if let Some(key) = self.v5_user_key(pw)? {
             return Ok(Some(key));
         }
@@ -381,6 +383,15 @@ fn hash_2b(pw: &[u8], salt: &[u8], udata: &[u8]) -> Result<Vec<u8>, PdfError> {
 /// Decrypts a 32-byte wrapped file key with AES-256 in CBC mode, using a zero IV and no padding.
 fn unwrap_file_key(kek: &[u8], wrapped: &[u8]) -> Option<Vec<u8>> {
     aes::cbc_decrypt(kek, &[0u8; 16], wrapped)
+}
+
+/// SASLprep of a revision 5 or 6 password, which is UTF-8. A password that is not UTF-8, or that
+/// SASLprep rejects, is used as given, so that a file whose producer did not prepare it still opens.
+fn prepare_password(password: &[u8]) -> Vec<u8> {
+    std::str::from_utf8(password)
+        .ok()
+        .and_then(saslprep)
+        .map_or_else(|| password.to_vec(), String::into_bytes)
 }
 
 /// Pads or truncates a password to 32 bytes (Algorithm 2, step a).
@@ -546,12 +557,12 @@ mod tests {
 
     /// Revision 6: `/U` and `/O` hold Algorithm 2.B hashes with validation and key salts, and the
     /// file key is wrapped in `/UE` and `/OE` with AES-256 under keys from the same hash.
-    fn r6_fields(file_key: &[u8]) -> Fields {
+    fn r6_fields(user: &[u8], file_key: &[u8]) -> Fields {
         let (uvs, uks, ovs, oks) = ([1u8; 8], [2u8; 8], [3u8; 8], [4u8; 8]);
-        let mut u = hash_2b(USER, &uvs, &[]).unwrap();
+        let mut u = hash_2b(user, &uvs, &[]).unwrap();
         u.extend_from_slice(&uvs);
         u.extend_from_slice(&uks);
-        let ue = cbc_encrypt(&hash_2b(USER, &uks, &[]).unwrap(), &[0; 16], file_key).unwrap();
+        let ue = cbc_encrypt(&hash_2b(user, &uks, &[]).unwrap(), &[0; 16], file_key).unwrap();
         let mut o = hash_2b(OWNER, &ovs, &u).unwrap();
         o.extend_from_slice(&ovs);
         o.extend_from_slice(&oks);
@@ -620,13 +631,18 @@ mod tests {
     /// with an encrypted title. Object 6 is XMP metadata, encrypted only when `encrypt_metadata`.
     /// Object 7 has a `/Crypt /Identity` filter, so it is stored as is.
     fn build(revision: i64, encrypt_metadata: bool) -> Vec<u8> {
+        build_with_user(revision, encrypt_metadata, USER)
+    }
+
+    /// As [`build`], with `user` as the revision 6 user password.
+    fn build_with_user(revision: i64, encrypt_metadata: bool, user: &[u8]) -> Vec<u8> {
         let (method, key_len) = match revision {
             3 => (Method::Rc4, 16),
             4 => (Method::AesV2, 16),
             _ => (Method::AesV3, 32),
         };
         let fields = if revision >= 6 {
-            r6_fields(&[0x5a; 32])
+            r6_fields(user, &[0x5a; 32])
         } else {
             legacy_fields(revision, key_len, encrypt_metadata)
         };
@@ -762,5 +778,28 @@ mod tests {
             Document::open_with_password(&bytes, Limits::default(), b"guess").err(),
             Some(PdfError::PasswordRequired)
         );
+    }
+
+    #[test]
+    fn revision_6_prepares_the_password_with_saslprep() {
+        let bytes = build_with_user(6, true, "pass word".as_bytes());
+        for password in ["pass word", "pass\u{00A0}word", "pass\u{00AD}\u{3000}word"] {
+            let doc = Document::open_with_password(&bytes, Limits::default(), password.as_bytes());
+            let doc = doc.unwrap_or_else(|_| panic!("{password:?} should open"));
+            assert_eq!(title_of(&doc), b"Penoos title");
+        }
+        assert_eq!(
+            Document::open_with_password(&bytes, Limits::default(), "pass\u{0085}word".as_bytes())
+                .err(),
+            Some(PdfError::PasswordRequired)
+        );
+    }
+
+    #[test]
+    fn revision_6_uses_a_prohibited_password_as_given() {
+        let password = "pa\u{0085}ss".as_bytes();
+        let bytes = build_with_user(6, true, password);
+        let doc = Document::open_with_password(&bytes, Limits::default(), password).unwrap();
+        assert_eq!(title_of(&doc), b"Penoos title");
     }
 }

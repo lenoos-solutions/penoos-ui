@@ -30,6 +30,7 @@ mod lexer;
 mod object;
 mod outline;
 mod parse;
+mod saslprep;
 mod security;
 mod text;
 mod xref;

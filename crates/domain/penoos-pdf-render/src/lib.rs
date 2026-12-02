@@ -5,8 +5,9 @@
 //! mirrors the Canvas 2D calls the stream needs. [`RecordingCanvas`] records those calls for tests.
 //! [`RasterCanvas`] is the native CPU target, and [`render_page`] rasterizes a page with it. Glyph
 //! outlines of embedded fonts are drawn as paths, and images are decoded by `penoos-pdf-core` and
-//! drawn by the CPU rasterizer; standard-14 text is not yet. The web
-//! binding is behind the `web` feature on wasm32.
+//! drawn by the CPU rasterizer or, on the web, by `web::WebCanvas` through an offscreen canvas.
+//! Standard-14 text is not yet drawn: those fonts have no embedded program. The web binding is
+//! behind the `web` feature on wasm32.
 
 mod canvas;
 mod command;
