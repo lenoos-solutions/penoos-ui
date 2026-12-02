@@ -7,6 +7,10 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: each PDF crate has a README and a `docs/known-limits.md` with prioritised limits. Architecture doc 13 §14 holds the consolidated register (KL-PDF-01 to KL-PDF-42). AGENTS.md §3.5 requires future work to start from the highest-priority open limit.
+
 ### Added
 
 - `penoos-pdf-core`: signing through a pluggable `Signer` (the library never holds a key; the CMS blob is embedded into a placeholder, with no CMS verification). `Pkcs11Signer` is a documented stub. Encryption on write for R4 (AES-128). CMYK uses a polynomial SWOP-to-sRGB approximation (pdf.js coefficients).

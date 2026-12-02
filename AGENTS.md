@@ -79,6 +79,14 @@ These principles apply to every change, human or agent. A review rejects code th
 - Public items have rustdoc. `cargo doc` must pass with `-D warnings`.
 - Update the directly related docs in the same change.
 
+### 3.5 Known limits and priorities
+
+- Each crate, module, and sub-project with unfinished scope keeps its limits in `docs/known-limits.md` and links that file from its README. Architecture-level limits belong in the owning draft. For the PDF subsystem that is doc 13 §14.
+- Every limit has a stable ID, a priority, and a next step. P0 blocks a documented P0 requirement or is a correctness or safety defect. P1 is a documented requirement that is not blocking. P2 belongs to a later stage or is a convenience.
+- Future implementation starts from the highest-priority open limit (P0, then P1, then P2), unless the user sets another order. Name the limit you are working on in your progress update.
+- A limit is removed from every list in the same change that fixes it. Never drop a limit silently.
+- Docs-only changes to these lists leave the workspace version unchanged.
+
 ## 4. Checks (must pass before commit and push)
 
 The git hooks in `.githooks/` run these. Run them yourself when you change code.

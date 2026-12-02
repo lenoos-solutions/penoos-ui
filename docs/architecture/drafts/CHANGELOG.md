@@ -3,6 +3,13 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.75.0] - 2026-12-02
+
+### Added
+
+- Doc 13 (0.3.0), section 14: known limits register with priorities and stable IDs (KL-PDF-01 to KL-PDF-42), and a rule for working from the highest-priority item. Per-crate lists live in `crates/domain/penoos-pdf-*/docs/known-limits.md`.
+- Doc 20 (0.16.0): OQ-PDF-03 (standard-14 font data) and OQ-PDF-04 (CMS verifier) recorded.
+
 ## [0.74.0] - 2026-12-01
 
 ### Added

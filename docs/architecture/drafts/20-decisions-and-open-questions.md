@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.15.0     |
+| Version      | 0.16.0     |
 | Status       | Draft      |
-| Last updated | 2026-11-29 |
+| Last updated | 2026-12-02 |
 
 This is the single register of decisions, recommendations, and open questions for the draft set. Every item is listed once, grouped by epic and feature, with an ID, a default proposal, a source section, and the phase by which it must be decided. Other drafts refer to these IDs instead of keeping their own lists. The source sections are kept as the detailed context.
 
@@ -170,6 +170,8 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 |----|---------|----------|--------------------|--------|-----------|
 | OQ-PDF-01 | Forms | Do XFA forms get a read-only fallback in 1.x? | Read-only fallback in 1.x | [13](./13-pdf-subsystem.md) §13 | Phase 12 |
 | OQ-PDF-02 | Signing | Where are signing keys stored on desktop Linux without a keyring? (PKCS#11 only in 1.0) | PKCS#11 only in 1.0 | [13](./13-pdf-subsystem.md) §13 | Phase 11 |
+| OQ-PDF-03 | Fonts | Which licence-clear font data provides standard-14 glyph outlines (Helvetica, Times, Courier, Symbol, ZapfDingbats)? | Optional separate crate, after a licence review; not bundled in core | [13](./13-pdf-subsystem.md) §14 (KL-PDF-22) | Phase 11 |
+| OQ-PDF-04 | Signing | Which CMS and X.509 verifier is used for signature verification? | Pure-Rust verifier behind a feature flag, after a dependency review with cargo deny | [13](./13-pdf-subsystem.md) §14 (KL-PDF-16) | Phase 11 |
 
 ### Epic 9 — 3D renderer
 

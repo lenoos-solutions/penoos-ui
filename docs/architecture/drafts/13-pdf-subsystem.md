@@ -2,9 +2,9 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.0      |
+| Version      | 0.3.0      |
 | Status       | Draft      |
-| Last updated | 2026-11-28 |
+| Last updated | 2026-12-02 |
 
 This document designs `penoos-pdf`, a PDF reader, renderer, and viewer that aims at feature parity with the main capabilities of PDF.js (`pdfjs-dist`) plus the viewing modes listed in the product request. It is delivered as a separate crate family, so apps that do not need PDF pay nothing for it.
 
@@ -268,8 +268,74 @@ Open questions are tracked in the single register, [20](./20-decisions-and-open-
 - Whether the CPU rasterizer is in 1.0 or deferred to 1.x: OQ-RND-02 (leaning to 1.0 for SSR thumbnails).
 - Whether XFA forms get a read-only fallback in 1.x: OQ-PDF-01.
 - Signing key storage on desktop Linux without a keyring: OQ-PDF-02 (PKCS#11 only in 1.0).
+- Which licence-clear font data provides the standard-14 glyph outlines: OQ-PDF-03 (see §14, KL-PDF-22).
+- Which CMS and X.509 verifier is used, and whether it is a pure-Rust dependency: OQ-PDF-04 (see §14, KL-PDF-16).
 
-## 14. Change log for this document
+## 14. Known limits and implementation priority
 
+Every limit the PDF crates know about is listed here, once, with a stable ID (`KL-PDF-NN`). The
+per-crate lists in `crates/domain/penoos-pdf-*/docs/known-limits.md` use the same IDs. A limit is
+removed from both places in the change that fixes it.
+
+Priorities, as [AGENTS.md §3.5](../../../AGENTS.md) defines them:
+
+- **P0** blocks a P0 requirement in §1, or is a correctness or safety defect. Work on it first.
+- **P1** is a documented requirement that is not blocking.
+- **P2** belongs to a later stage, or is a convenience.
+
+Future work on the PDF subsystem starts from the highest-priority open ID.
+
+| ID | Crate | Priority | Area | Limit | Next step |
+|----|-------|----------|------|-------|-----------|
+| KL-PDF-01 | core | P0 | Images | Progressive JPEG (SOF2), lossless, arithmetic, and 12-bit JPEG are refused. | Progressive decoder, then 12-bit. |
+| KL-PDF-02 | core | P0 | Images | JPEG 2000, JBIG2, and CCITT are refused. | One decoder per filter, tested against a reference encoder. |
+| KL-PDF-03 | core | P0 | Filters | LZWDecode is not implemented. | LZW decoder with EarlyChange. |
+| KL-PDF-04 | core | P1 | Fonts | Type 0 fonts with a non-Identity CMap read codes as two bytes. | Parse predefined and embedded CMaps. |
+| KL-PDF-05 | core | P1 | Fonts | Vertical writing (vertical CMaps, W2 and DW2, text rise) is not supported. | Vertical metrics and writing mode. |
+| KL-PDF-06 | core | P1 | Fonts | CFF custom Encoding and Expert charsets are not read; CharstringType 1 is rejected. | Read the custom encoding; add Expert charsets. |
+| KL-PDF-07 | core | P1 | Fonts | TrueType composite glyphs treat point-matching arguments as zero offset; no post glyph names. | Implement point matching. |
+| KL-PDF-08 | core | P1 | Fonts | Type 1 flex is drawn from its end points; FontMatrix uses only its scale term. | Full flex and FontMatrix. |
+| KL-PDF-09 | core | P1 | Colour | Separation, DeviceN, and Lab colour spaces paint black. | Tint transforms through functions; Lab conversion. |
+| KL-PDF-10 | core | P1 | Colour | ICC profiles are not parsed; CMYK is a polynomial estimate. | Parse ICC profiles. |
+| KL-PDF-11 | core | P1 | Graphics | Shading, patterns, alpha, and blend modes are not supported. | Transparency first, then shading and patterns. |
+| KL-PDF-12 | core | P1 | Security | The public-key security handler is not supported. | Recipient decryption, after OQ-PDF-04. |
+| KL-PDF-13 | core | P1 | Security | Encryption on write covers R4 only. | R6 writer. |
+| KL-PDF-14 | core | P1 | Security | SASLprep does not apply NFKC; the bidi check approximates letter classes. | Unicode normalisation data. |
+| KL-PDF-15 | core | P1 | Security | AES and hash code is not constant-time. | Constant-time code, or an accepted threat model. |
+| KL-PDF-16 | core | P1 | Signatures | No CMS/PKCS#7 verification and no certificate chain; the status reports both as unverified. | CMS verifier, after OQ-PDF-04. |
+| KL-PDF-17 | core | P1 | Signatures | The signature field is not attached to a page; no `/M` date; `Pkcs11Signer` is a stub. | Attach to the page; PKCS#11 per OQ-PDF-02. |
+| KL-PDF-18 | core | P1 | Forms | Form writes do not regenerate appearance streams. | Appearance streams. |
+| KL-PDF-19 | core | P2 | Forms | XFA is detected but not rendered. | Read-only fallback in 1.x (OQ-PDF-01). |
+| KL-PDF-20 | core | P1 | Annotations | The annotation writer returns object text; no save path writes it. | Incremental-update writer in the viewer's save path. |
+| KL-PDF-21 | core | P2 | Multimedia | RichMedia, Screen, Sound, and Movie annotations are not rendered. | Media follow-up with a sandboxed player. |
+| KL-PDF-22 | render | P0 | Fonts | Standard-14 text is not drawn: no embedded outlines and no licence-clear font data. | Decide the font source (OQ-PDF-03), then outlines. |
+| KL-PDF-23 | render | P1 | Text | Stroke, clip, and invisible text render modes are not drawn; rotated text keeps only origin and size. | Full text matrix; render modes. |
+| KL-PDF-24 | render | P1 | Performance | The display list is not cached; each `render_page` call rebuilds it. | Per-page cache (§2.3). |
+| KL-PDF-25 | render | P1 | Performance | No tiles, background workers, or progressive low-resolution pass. | Tile renderer and worker split (§2.3). |
+| KL-PDF-26 | render | P1 | Performance | Each clip operation allocates a full-page mask (64 MB at the pixel cap). | Path-based or sparse clipping. |
+| KL-PDF-27 | render | P1 | Images | Nearest-neighbour sampling; the web binding is compile-checked, not run in a browser. | Filtered sampling; browser test. |
+| KL-PDF-28 | render | P2 | Output | PNG export uses stored deflate blocks, so files are large. | Deflate encoder. |
+| KL-PDF-29 | render | P2 | Geometry | A line width of 0 draws one device pixel; non-uniform scale uses sqrt(abs(det)). | Exact stroke transform. |
+| KL-PDF-30 | render | P2 | Target | No GPU target (optional in §2.1). | Decide with KL-PDF-25. |
+| KL-PDF-31 | viewer | P0 | Zoom | No fit-to-width, fit-to-page, or pinch-zoom API (§1.2 lists them as P0). | Fit modes in layout; pinch input. |
+| KL-PDF-32 | viewer | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Lazy object reads through the chunked buffer. |
+| KL-PDF-33 | viewer | P1 | Loading | Streamed loading re-parses; the first render reads the whole file. | Incremental xref parsing over ranges (§2.2). |
+| KL-PDF-34 | viewer | P1 | HiDPI | The device pixel ratio is ignored (§2.3.1). | Scale by the device pixel ratio. |
+| KL-PDF-35 | viewer | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout. |
+| KL-PDF-36 | viewer | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through KL-PDF-20. |
+| KL-PDF-37 | viewer | P1 | Export | Export is page images only; no flattened PDF and no watermark export (§1.2). | Flattened PDF export. |
+| KL-PDF-38 | viewer | P2 | Modes | Dual mode has no cover-offset option. | Add the option. |
+| KL-PDF-39 | viewer | P2 | Modes | `Continuous` and `ContinuousVertical` behave identically. | Consolidate before 1.0. |
+| KL-PDF-40 | viewer | P2 | Notebook | Notebook is a layout helper, not a UI mode. | Consume from a component view. |
+| KL-PDF-41 | viewer | P2 | Structure | PDF/UA reflow is not started (stage E). | Structure-tree parser and reflow layout. |
+| KL-PDF-42 | viewer | P2 | Links | `follow_link` returns `bool`; external targets go through `link_target`. | Typed result. |
+
+Stage status, for orientation: stages A to E are implemented to the extent listed above, and the
+open items are the limits in this table. Printing is left to the platform dialog and is not a
+limit.
+
+## 15. Change log for this document
+
+- 0.3.0 (2026-12-02): known limits register with priorities and stable IDs (§14), with per-crate lists in `docs/known-limits.md`. Open questions OQ-PDF-03 and OQ-PDF-04 added to §13 and the register (20).
 - 0.2.0 (2026-11-28): display, HiDPI, and frame pacing subsection (2.3.1) linked to doc 18. Open questions linked to the register (20).
 - 0.1.0 (2026-11-29): first PDF subsystem draft.
