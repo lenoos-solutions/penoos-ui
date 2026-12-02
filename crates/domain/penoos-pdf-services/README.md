@@ -2,7 +2,7 @@
 
 Cancelable PDF jobs on background workers: find, render, thumbnails, link navigation, and form
 writes. The UI thread submits a job and polls for its events, so it never parses or rasterizes.
-Work runs on a `std::thread` pool, or inline on wasm32 until the Web Worker binding lands.
+Work runs on a `std::thread` pool on native, and in a module Web Worker in the browser.
 
 | Feature | Status |
 |---------|--------|
@@ -16,7 +16,7 @@ Work runs on a `std::thread` pool, or inline on wasm32 until the Web Worker bind
 | Event byte budget (256 MiB by default); a render reserves its pixel bytes before it rasterizes | Supported |
 | Per-page failures: `PageFailed` for an unreadable find page or an unrenderable prefetch page, and the job goes on | Supported |
 | Inline mode for wasm32 (jobs run inside `submit`) | Supported; blocks the caller |
-| Web Workers on wasm32 | Not yet (KL-PDF-46) |
+| Web Worker on wasm32 (`WorkerServices`): jobs run off the main thread, bytes sent once | Supported; one worker per service (KL-PDF-59), a running job is not cancelled (KL-PDF-58) |
 
 ```rust
 use std::sync::Arc;
@@ -33,6 +33,24 @@ for event in services.poll() {
     }
 }
 job.cancel(); // stops the job at its next check
+```
+
+In the browser, `WorkerServices` runs the same jobs in a module worker. The worker entry is a
+small module that calls `pdf_worker_main`; see [web/README](web/README) and the template
+[web/worker.js](web/worker.js).
+
+```rust
+use penoos_pdf_services::{Event, Job, Limits, WorkerServices};
+
+let services = WorkerServices::new("/pdf/worker.js", bytes, Limits::default())?;
+let job = services.submit(Job::Find { query: "alpha".into(), case_sensitive: false, first_page: 0, page_count: None });
+
+// On each UI tick, without blocking:
+for event in services.poll() {
+    if let Event::Found { id, matches } = event {
+        // show `matches` for job `id`
+    }
+}
 ```
 
 Limits and open items are in [docs/known-limits.md](docs/known-limits.md).

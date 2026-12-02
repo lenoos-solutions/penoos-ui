@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.84.0] - 2026-12-02
+
+### Added
+
+- Doc 13 (0.12.0): KL-PDF-46 closed (Web Worker binding). KL-PDF-58 (cancel in the worker) and KL-PDF-59 (worker pool) recorded.
+
 ## [0.83.0] - 2026-12-02
 
 ### Changed

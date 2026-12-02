@@ -7,6 +7,10 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ## [Unreleased]
 
+### Added
+
+- `penoos-pdf-services`: Web Worker binding on wasm32 (`WorkerServices`, `pdf_worker_main`, `web/worker.js`). Jobs and events cross `postMessage`; file bytes are transferred once per worker. Browser tests pass in headless Chrome.
+
 ### Changed
 
 - `penoos-pdf-services`: the file bytes are one shared allocation across workers. A render is refused by its pixel size before rasterizing when it exceeds the event budget. Prefetch and find report a failing page and continue (`PageFailed` event).

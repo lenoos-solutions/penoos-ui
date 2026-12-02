@@ -1,0 +1,32 @@
+penoos-pdf-services: Web Worker entry
+
+WorkerServices runs PDF jobs in a module worker, so the page never parses or rasterizes. The
+worker needs a small entry module that loads the app's wasm-bindgen glue and calls
+pdf_worker_main(). worker.js in this folder is that entry as a template.
+
+Setup
+
+1. Build the app for the web with `wasm-bindgen --target web`. The glue (`<app>.js`) and the wasm
+   file (`<app>_bg.wasm`) must sit in the same folder.
+2. Copy worker.js next to the glue, and replace `your_app.js` with the glue's file name.
+3. Serve the entry as a JavaScript module from the same origin as the page.
+4. Create the service with the entry's URL:
+   WorkerServices::new("/pdf/worker.js", bytes, Limits::default())
+
+Protocol
+
+Messages are plain objects. Byte buffers are transferred, not copied.
+
+- Host to worker: { type: "load", bytes, limits } once, then { type: "submit", id, kind, ... }
+  per job and { type: "cancel", id }.
+- Worker to host: { type: "ready" } after pdf_worker_main() sets its handler. The host holds
+  its messages until then, because a message that arrives before the handler is set is dropped.
+- Events: { id, type, ... } with type progress, found, rendered, thumbnail, navigated,
+  form_written, page_failed, failed, cancelled, or finished. Pixels and form output are
+  ArrayBuffers in the transfer list.
+
+Limits
+
+- One worker per service. Jobs run one at a time, in submit order.
+- A running job is not cancelled: the worker reads messages between jobs (KL-PDF-56).
+- Tested in headless Chrome. Module workers are needed in the browser.

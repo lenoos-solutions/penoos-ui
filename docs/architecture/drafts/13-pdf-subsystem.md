@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.11.0     |
+| Version      | 0.12.0     |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -330,13 +330,14 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-43 | viewer | P2 | Page turns | The soft curl is a two-piece fold, not a bent surface. | Mesh pose in `FlipFrame`. |
 | KL-PDF-44 | viewer | P2 | Page turns | Continuous vertical has no page-turn drag. | Decide whether a drag is wanted there. |
 | KL-PDF-56 | viewer | P1 | Loading | A classic xref table outside the tail costs one parse round per 64 KiB chunk; tables above 16 MiB fail the open. | Read the classic xref table in one bounded pass. |
-| KL-PDF-46 | services | P1 | Web | No Web Worker binding. On wasm32 every job runs inside `submit` on the calling (UI) thread, so a long find or render blocks it. | Web Worker pool with `postMessage`; send the bytes as a transferred buffer. |
 | KL-PDF-47 | services | P1 | Threads | Inline mode opens the viewer again for each whole-file job (thumbnail, navigate, form set), so a thumbnail grid re-parses the file for every cell. | Keep one viewer per inline service, once `PageSource` is `Send` or the viewer can own an `Arc<[u8]>`. |
 | KL-PDF-48 | services | P1 | Cancellation | Cancellation is checked between pages and before each result. A single core parse or page interpretation cannot be stopped, and a text search within one page is one core call. | Check inside the page interpreter and the text search, per operator budget. |
 | KL-PDF-49 | services | P2 | Scheduling | Two FIFO queues and no aging: a long run of high jobs (for example a find over a large file) delays thumbnails indefinitely. There is no priority by viewport. | Aging for low jobs; viewport-based priority for thumbnails and prefetch. |
 | KL-PDF-50 | services | P1 | Memory | The viewer caches are not counted against the event budget. | Count viewer caches against the budget. |
 | KL-PDF-54 | services | P2 | Performance | Each find, render and prefetch job opens the document again (cross-reference table and page tree), and nothing is shared between jobs. `Services::open` does not validate the file, so a bad file is reported by each job. | Parse once per worker and reuse the page tree; validate in `open`. |
 | KL-PDF-55 | services | P2 | Render | `rotation` turns the bitmap after rasterizing, which costs a copy. Scale is capped at 8. | Rotate the page transform before rasterizing; make the cap configurable if a host needs more. |
+| KL-PDF-58 | services | P1 | Web | In the Web Worker a running job cannot be cancelled. The worker reads messages only between jobs, so `cancel` and the next job wait until the running job ends. A long find or render blocks the worker's queue. | Let the worker check a cancel flag between pages, for example through a `SharedArrayBuffer`, or run jobs in slices. Same root cause as KL-PDF-48. |
+| KL-PDF-59 | services | P1 | Web | `WorkerServices` runs one module worker. Parallel jobs need several services, and each one holds its own copy of the file bytes and viewer caches. | A worker pool that shares the bytes: one `load` message per worker, jobs routed by load. |
 
 Stage status, for orientation: stages A to E are implemented to the extent listed above, and the
 open items are the limits in this table. Printing is left to the platform dialog and is not a
@@ -344,6 +345,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.12.0 (2026-12-02): KL-PDF-46 closed: Web Worker binding for the services crate (module worker, serialized jobs and events, transferred bytes). KL-PDF-58 and 59 recorded.
 - 0.11.0 (2026-12-02): KL-PDF-35 closed (horizontal lazy window). KL-PDF-51 to 53 closed (render budget before rasterizing, prefetch and find failures reported per page). KL-PDF-50 narrowed to the viewer caches.
 - 0.10.0 (2026-12-02): KL-PDF-33 closed. Streamed renders read only the ranges they need (9.4% of a 2.1 MB padded file in the acceptance test) and fail on any missing range. KL-PDF-56 recorded for large classic xref tables.
 - 0.9.0 (2026-12-02): KL-PDF-45 closed. Divider pages are blank in the view and in their render.

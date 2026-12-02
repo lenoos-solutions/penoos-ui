@@ -23,7 +23,8 @@
 //! not buffer.
 //!
 //! On wasm32 there are no threads. [`Services::inline`] runs each job inside `submit`, and
-//! [`Services::open`] does the same there. The web binding will use Web Workers (KL-PDF-46).
+//! [`Services::open`] does the same there. In the browser, `WorkerServices` (wasm32 only) runs the
+//! jobs in a module Web Worker instead, and the file bytes move to it once. See `web/README`.
 //!
 //! Dropping a [`Services`] cancels every job and joins its workers.
 
@@ -41,9 +42,16 @@ mod rotate;
 mod store;
 mod worker;
 
+#[cfg(target_arch = "wasm32")]
+mod web_codec;
+#[cfg(target_arch = "wasm32")]
+mod web_worker;
+
 pub use cancel::CancelToken;
 pub use event::Event;
 pub use job::{Job, JobHandle, JobId};
 pub use penoos_pdf_core::{Limits, LinkDest, Match, PdfError};
 pub use penoos_pdf_render::RasterImage;
 pub use services::{Services, DEFAULT_EVENT_BUDGET, DEFAULT_WORKERS};
+#[cfg(target_arch = "wasm32")]
+pub use web_worker::{pdf_worker_main, WorkerServices};

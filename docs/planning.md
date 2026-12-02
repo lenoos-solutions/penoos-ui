@@ -29,13 +29,14 @@ These are the four requests in the current plan, with their verified status.
 | Zoom, pan, touch | Pinch, touch, zoom, and pan in every view: continuous, single, flip, card, notebook. | Done for all 11 page modes (viewport model, pinch, double-tap, fit-width, fit-page). | KL-PDF-35 (horizontal modes render every page). |
 | Range loading | Load and render a few pages before and after the current page; support large files. | Done for rendering. Page cache with count and byte budgets, prefetch window per mode, cached rendering, and per-page range reads for streamed files (core read tracking). | None for this area. |
 | Page turn | Realistic grab-and-drag page turns: corner and edge grabs; soft, hard, and divider pages for the flipbook; vertical drag for notebook. | Done as geometry. The app paints the frames. Divider pages are blank in the view and in their render. | KL-PDF-43 (a two-piece curl, not a bent surface), KL-PDF-44 (no drag in continuous vertical). |
-| Async services | Async find, render, thumbnails, forms, and navigation, cancelable and off the UI thread. | Done on native (worker pool, two priority queues, cancellation, byte budget, per-page failure reports, shared file bytes). wasm runs jobs inline. | KL-PDF-46 (no Web Worker binding), KL-PDF-48 (cancellation is per page), KL-PDF-50 (viewer caches not counted against the budget). |
+| Async services | Async find, render, thumbnails, forms, and navigation, cancelable and off the UI thread. | Done on native (worker pool, two priority queues, cancellation, byte budget, per-page failure reports, shared file bytes). Done in the browser with one module Web Worker (`WorkerServices`). | KL-PDF-58 (a running job is not cancelled in the Web Worker), KL-PDF-59 (one worker per service), KL-PDF-48 (cancellation is per page), KL-PDF-50 (viewer caches not counted against the budget). |
 
 ## 3. Next steps, in priority order
 
-1. **KL-PDF-46 (P1):** Web Worker binding for the services crate, so the browser UI thread never runs a job.
-2. **KL-PDF-50 (P1):** count the viewer caches against the event budget.
-3. **KL-PDF-43 (P2):** a mesh pose for a smooth curl, when a native painter needs it.
+1. **KL-PDF-58 (P1):** let a running job in the Web Worker be cancelled.
+2. **KL-PDF-59 (P1):** a Web Worker pool that shares the file bytes.
+3. **KL-PDF-50 (P1):** count the viewer caches against the event budget.
+4. **KL-PDF-43 (P2):** a mesh pose for a smooth curl, when a native painter needs it.
 
 ## 4. Architecture-level work still open
 
