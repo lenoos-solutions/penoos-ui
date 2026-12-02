@@ -564,7 +564,8 @@ pub fn render_page(
 
 /// [`render_page`] with the layer visibility `layer_visible`, in the order of
 /// [`Document::layers`]. Layers past the end of the slice keep their default visibility. See
-/// `penoos_pdf_core::display_list_with_layers`.
+/// `penoos_pdf_core::display_list_with_layers`. Fails when `doc` is a sparse document that
+/// refused a read of an unloaded range (see `Document::missing_ranges`).
 pub fn render_page_with_layers(
     doc: &Document<'_>,
     page: usize,
@@ -613,6 +614,14 @@ pub fn render_page_with_layers(
     canvas.clear(WHITE);
     decode_images(doc, &list, &draw, limits, &mut canvas)?;
     replay(&draw, &mut canvas);
+    // A read of a byte that a sparse document does not have is refused, and the page would be drawn
+    // without it. Fail instead, so the caller loads the range and renders again.
+    if let Some(range) = doc.missing_ranges().first() {
+        return Err(PdfError::Invalid(format!(
+            "range not loaded at offset {}",
+            range.start
+        )));
+    }
     Ok(canvas.into_image())
 }
 

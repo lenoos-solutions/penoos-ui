@@ -13,7 +13,7 @@ watermarks. It does not paint. Pixels come from `penoos-pdf-render`, and the app
 | Thumbnails | Supported, with a 32-entry cache |
 | Page-turn state and frames | Supported; the app paints the frames |
 | Pointer page turns: flipbook drag (soft, hard, and divider leaves) and notebook drag | Supported as geometry; the app paints the poses (see `turn_pointer`) |
-| Streamed loading from a `PageSource` | Supported; the first render reads the whole file (KL-PDF-33) |
+| Streamed loading from a `PageSource` | Supported; a render reads only the byte ranges of its page |
 | Page cache and prefetch window | Supported: `render_page_cached`, `prefetch_plan`, `prefetch_step` (run on a worker by the caller) |
 | Export | Page images only |
 | Background jobs (find, render, thumbnails, forms, navigation) | Not in this crate; use `penoos-pdf-services` |

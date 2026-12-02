@@ -11,6 +11,7 @@ use crate::document::Document;
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, ObjRef, Object, Stream};
 use crate::parse;
+use crate::ranges::View;
 use crate::PdfError;
 
 /// Where an object number lives, as recorded by a cross-reference section.
@@ -54,12 +55,15 @@ impl<'a> Document<'a> {
     fn startxref(&self) -> Result<usize, PdfError> {
         let len = self.data.len();
         let tail_start = len.saturating_sub(1024);
-        let tail = &self.data[tail_start..];
+        let view = self.view();
+        let tail = view
+            .slice(tail_start, len)
+            .ok_or_else(|| invalid("startxref is not loaded"))?;
         let at = tail
             .windows(9)
             .rposition(|w| w == b"startxref")
             .ok_or_else(|| invalid("no startxref keyword"))?;
-        let mut lex = Lexer::new(self.data, tail_start + at + 9);
+        let mut lex = Lexer::over(view, tail_start + at + 9);
         match lex.next_token()? {
             Some(Token::Int(n)) => usize::try_from(n)
                 .ok()
@@ -108,11 +112,15 @@ impl<'a> Document<'a> {
     /// Reads one section. Returns its trailer dictionary and, for a hybrid file, the offset of
     /// the cross-reference stream named by `/XRefStm`.
     fn read_section(&mut self, offset: usize) -> Result<(Dict, Option<usize>), PdfError> {
-        let mut lex = Lexer::new(self.data, offset);
-        if let Some(Token::Keyword(k)) = lex.next_token()? {
-            if k == b"xref" {
-                return self.classic_section(lex.pos());
+        let table_at = {
+            let mut lex = Lexer::over(self.view(), offset);
+            match lex.next_token()? {
+                Some(Token::Keyword(k)) if k == b"xref" => Some(lex.pos()),
+                _ => None,
             }
+        };
+        if let Some(pos) = table_at {
+            return self.classic_section(pos);
         }
         let Object::Stream(stream) = self.read_at(offset, None)? else {
             return Err(invalid("cross-reference offset is not a table or stream"));
@@ -126,8 +134,18 @@ impl<'a> Document<'a> {
 
     /// Reads a classic `xref` table from `pos`, up to and including its trailer dictionary.
     fn classic_section(&mut self, pos: usize) -> Result<(Dict, Option<usize>), PdfError> {
-        let mut lex = Lexer::new(self.data, pos);
-        let mut total = 0usize;
+        let (entries, trailer) = self.parse_classic_section(pos)?;
+        for (num, entry) in entries {
+            self.xref.entry(num).or_insert(entry);
+        }
+        let hybrid = int_key(&trailer, "XRefStm").and_then(|n| usize::try_from(n).ok());
+        Ok((trailer, hybrid))
+    }
+
+    /// Parses the subsections and trailer of a classic table at `pos`, without changing the table.
+    fn parse_classic_section(&self, pos: usize) -> Result<(Vec<(u32, Entry)>, Dict), PdfError> {
+        let mut lex = Lexer::over(self.view(), pos);
+        let mut entries = Vec::new();
         loop {
             match lex.next_token()? {
                 Some(Token::Keyword(k)) if k == b"trailer" => break,
@@ -148,9 +166,8 @@ impl<'a> Document<'a> {
                             Some(Token::Keyword(k)) if k == b"n" || k == b"f" => Entry::Free,
                             _ => return Err(invalid("bad cross-reference entry")),
                         };
-                        self.xref.entry(num).or_insert(entry);
-                        total += 1;
-                        if total > self.limits.max_objects {
+                        entries.push((num, entry));
+                        if entries.len() > self.limits.max_objects {
                             return Err(PdfError::Limit(
                                 "too many cross-reference entries".to_owned(),
                             ));
@@ -161,12 +178,11 @@ impl<'a> Document<'a> {
             }
         }
         let Object::Dict(trailer) =
-            parse::parse_value_at(self.data, lex.pos(), self.limits.max_depth)?
+            parse::parse_value_at(self.view(), lex.pos(), self.limits.max_depth)?
         else {
             return Err(invalid("trailer is not a dictionary"));
         };
-        let hybrid = int_key(&trailer, "XRefStm").and_then(|n| usize::try_from(n).ok());
-        Ok((trailer, hybrid))
+        Ok((entries, trailer))
     }
 
     /// Adds the entries of a cross-reference stream. Field widths come from `/W`, subsections
@@ -251,6 +267,17 @@ impl<'a> Document<'a> {
         if !self.objstm_done.borrow_mut().insert(stm) {
             return Ok(());
         }
+        let before = self.refusal_events();
+        let loaded = self.parse_objstm(stm);
+        // A stream that needed an unloaded range must be read again, not skipped, or its objects
+        // would later read as missing.
+        if loaded.is_err() && self.refusal_events() != before {
+            self.objstm_done.borrow_mut().remove(&stm);
+        }
+        loaded
+    }
+
+    fn parse_objstm(&self, stm: u32) -> Result<(), PdfError> {
         let obj = self.object(ObjRef { num: stm, gen: 0 })?;
         let Object::Stream(stream) = &*obj else {
             return Err(invalid("object stream is not a stream"));
@@ -278,7 +305,8 @@ impl<'a> Document<'a> {
             header.push((num, offset));
         }
         for (num, offset) in header {
-            let value = parse::parse_value_at(&decoded, first + offset, self.limits.max_depth)?;
+            let value =
+                parse::parse_value_at(View::full(&decoded), first + offset, self.limits.max_depth)?;
             self.count_object()?;
             self.cache_if_absent(num, value);
         }
@@ -289,14 +317,16 @@ impl<'a> Document<'a> {
     pub(crate) fn repair(&mut self) -> Result<(), PdfError> {
         let max = self.limits.max_objects;
         let max_depth = self.limits.max_depth;
-        let found = scan_objects(self.data, max)?;
+        let data = self.full_file()?;
+        let found = scan_objects(data, max)?;
         for &(offset, num) in &found {
             self.xref.insert(num, Entry::Offset(offset));
         }
 
         let mut best: Option<(usize, Dict)> = None;
-        for pos in find_all(self.data, b"trailer") {
-            if let Ok(Object::Dict(d)) = parse::parse_value_at(self.data, pos + 7, max_depth) {
+        for pos in find_all(data, b"trailer") {
+            if let Ok(Object::Dict(d)) = parse::parse_value_at(View::full(data), pos + 7, max_depth)
+            {
                 if d.get("Root").is_some() {
                     keep_newer(&mut best, pos, d);
                 }
@@ -306,7 +336,7 @@ impl<'a> Document<'a> {
         let mut object_streams = Vec::new();
         let mut catalog = None;
         for &(offset, num) in &found {
-            let Ok(ind) = parse::parse_indirect(self.data, offset, max_depth) else {
+            let Ok(ind) = parse::parse_indirect(View::full(data), offset, max_depth) else {
                 continue;
             };
             let Object::Dict(dict) = ind.value else {
@@ -354,7 +384,8 @@ impl<'a> Document<'a> {
     /// cross-reference offset is wrong.
     pub(crate) fn scan_map(&self) -> &std::collections::HashMap<u32, usize> {
         self.scan.get_or_init(|| {
-            scan_objects(self.data, self.limits.max_objects)
+            self.full_file()
+                .and_then(|data| scan_objects(data, self.limits.max_objects))
                 .map(|found| found.into_iter().map(|(off, num)| (num, off)).collect())
                 .unwrap_or_default()
         })

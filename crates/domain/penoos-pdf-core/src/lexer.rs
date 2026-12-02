@@ -3,6 +3,7 @@
 //! Every read is bounds-checked. Malformed tokens are a `PdfError`, never a panic. Keywords are
 //! returned as raw bytes so the parser decides which ones it accepts.
 
+use crate::ranges::View;
 use crate::PdfError;
 
 /// A PDF lexical token.
@@ -25,7 +26,7 @@ pub(crate) enum Token<'a> {
 /// A cursor over PDF bytes. Copying a lexer is a cheap way to look ahead.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Lexer<'a> {
-    data: &'a [u8],
+    data: View<'a>,
     pos: usize,
 }
 
@@ -60,6 +61,12 @@ fn invalid(message: &str) -> PdfError {
 impl<'a> Lexer<'a> {
     /// A lexer that starts reading at `pos`. A position past the end yields no tokens.
     pub(crate) fn new(data: &'a [u8], pos: usize) -> Self {
+        Self::over(View::full(data), pos)
+    }
+
+    /// A lexer over `data`, which may be sparse. A byte that is not loaded ends the token stream
+    /// as if the data ended, and the read is recorded as refused (see [`View`]).
+    pub(crate) fn over(data: View<'a>, pos: usize) -> Self {
         Self { data, pos }
     }
 
@@ -87,7 +94,7 @@ impl<'a> Lexer<'a> {
             }
             b'{' | b'}' => {
                 self.pos += 1;
-                Token::Keyword(&data[start..self.pos])
+                Token::Keyword(data.slice(start, self.pos).unwrap_or_default())
             }
             b'<' if data.get(start + 1) == Some(&b'<') => {
                 self.pos += 2;
@@ -106,7 +113,7 @@ impl<'a> Lexer<'a> {
                 while data.get(self.pos).is_some_and(|&b| is_regular(b)) {
                     self.pos += 1;
                 }
-                let run = &data[start..self.pos];
+                let run = data.slice(start, self.pos).unwrap_or_default();
                 parse_number(run).unwrap_or(Token::Keyword(run))
             }
         };

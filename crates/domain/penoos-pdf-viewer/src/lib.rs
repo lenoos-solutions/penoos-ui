@@ -49,7 +49,7 @@ pub use penoos_pdf_core::{
     classify_uri, AnnotationSpec, Attachment, Destination, FieldKind, FormField, Layer, LinkDest,
     LinkTarget, OutlineItem, PageAnnotation, Rgb, ShapeKind, SignatureStatus, Unverified,
 };
-use stream::{load_geometry, read_geometry, ChunkedBuffer};
+use stream::{load_geometry, read_geometry, settle, ChunkedBuffer};
 pub use stream::{PageSource, RangeStats};
 pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
 pub use turn::{
@@ -240,13 +240,12 @@ enum Backing {
     None,
     /// The whole file.
     Bytes(Vec<u8>),
-    /// A streamed file. Opening read `read` bytes. The whole file is read through `source` on the
-    /// first render and kept, because rendering a page needs its content stream, which is not in
-    /// the page tree. Reading only the bytes a page needs is KL-PDF-33.
+    /// A streamed file. Renders read the byte ranges they need into `sparse`. `bytes` holds the
+    /// whole file, and is filled only when a call needs every byte (see `PdfViewer::file_bytes`).
     Source {
         source: Box<dyn PageSource>,
         size: u64,
-        read: RangeStats,
+        sparse: RefCell<ChunkedBuffer>,
         bytes: OnceCell<Vec<u8>>,
     },
 }
@@ -331,19 +330,16 @@ impl PdfViewer {
     /// Opens a file of `size` bytes that is read through `source` by range.
     ///
     /// Opening reads the header and the last 64 KiB, and more of the file only when the parse needs
-    /// it: the suffix doubles until the page tree parses. Page geometry is exact. Text, annotations,
-    /// search and form fields are empty, because they come from a full-file parse at open. The
-    /// outline, links, destinations and thumbnails read the rest of the file on first use, as
-    /// rendering does.
-    ///
-    /// This is the final streamed path for Stage A. Each full-file operation re-parses the bytes
-    /// read so far, and an incremental parser is not planned for Stage A.
+    /// it. Page geometry is exact. Text, annotations, search and form fields are empty, because they
+    /// come from a full-file parse at open. A render reads the byte ranges of its page: the page
+    /// tree, the content stream and the objects it refers to, and the object streams that hold them.
+    /// The outline, links, destinations and thumbnails read the rest of the file on first use.
     pub fn open_streamed<S: PageSource + 'static>(
         source: S,
         size: u64,
         limits: Limits,
     ) -> Result<Self, PdfError> {
-        let (geometry, read) = load_geometry(&source, size, limits)?;
+        let (geometry, sparse) = load_geometry(&source, size, limits)?;
         let rotations = geometry.pages.iter().map(|page| page.rotate).collect();
         let pages = geometry
             .pages
@@ -369,7 +365,7 @@ impl PdfViewer {
         let backing = Backing::Source {
             source: Box::new(source),
             size,
-            read,
+            sparse: RefCell::new(sparse),
             bytes: OnceCell::new(),
         };
         Ok(Self::from_parts(
@@ -1286,7 +1282,8 @@ impl PdfViewer {
     }
 
     /// Rasterizes each `(page, scale)` in `targets`, in order, with the layer visibility the viewer
-    /// currently shows. The file is parsed once for all of them.
+    /// currently shows. The file is parsed once for all of them. A streamed file is parsed from its
+    /// sparse buffer, which reads each range the pages need (see `settle`).
     fn render_pages(
         &self,
         targets: &[(usize, f64)],
@@ -1295,8 +1292,28 @@ impl PdfViewer {
         if targets.is_empty() {
             return Ok(Vec::new());
         }
-        let bytes = self.file_bytes()?;
-        let doc = Document::open(bytes, *limits)?;
+        match &self.backing {
+            Backing::Source { source, sparse, .. } => {
+                let mut buffer = sparse.borrow_mut();
+                settle(&**source, &mut buffer, *limits, |doc| {
+                    self.render_targets(doc, targets, limits)
+                })
+            }
+            _ => {
+                let doc = Document::open(self.file_bytes()?, *limits)?;
+                self.render_targets(&doc, targets, limits)
+            }
+        }
+    }
+
+    /// Rasterizes each `(page, scale)` in `targets` from `doc`, with the layer visibility the viewer
+    /// currently shows.
+    fn render_targets(
+        &self,
+        doc: &Document<'_>,
+        targets: &[(usize, f64)],
+        limits: &Limits,
+    ) -> Result<Vec<(usize, RasterImage)>, PdfError> {
         let layer_visible: Vec<bool> = self
             .apply_layer_state(doc.layers())
             .iter()
@@ -1309,7 +1326,7 @@ impl PdfViewer {
                     let page = &self.doc.pages[index];
                     return Ok((index, blank_page(page.width, page.height, scale)));
                 }
-                render_page_with_layers(&doc, index, scale, limits, &layer_visible)
+                render_page_with_layers(doc, index, scale, limits, &layer_visible)
                     .map(|image| (index, image))
             })
             .collect()
@@ -1429,19 +1446,23 @@ impl PdfViewer {
     }
 
     /// How much of the file has been read from its source. A file that is in memory reports all of
-    /// its bytes. A streamed file reports the header and tail read at open, and every byte once the
-    /// first render has read the whole file (KL-PDF-33).
+    /// its bytes. A streamed file reports the chunks read so far: the header and tail at open, then
+    /// the ranges that renders and other reads needed. It reports every byte once a call has needed
+    /// the whole file.
     pub fn range_stats(&self) -> RangeStats {
         match &self.backing {
             Backing::None => RangeStats::default(),
             Backing::Bytes(bytes) => RangeStats::whole(bytes.len() as u64),
             Backing::Source {
-                size, read, bytes, ..
+                size,
+                sparse,
+                bytes,
+                ..
             } => {
                 if bytes.get().is_some() {
                     RangeStats::whole(*size)
                 } else {
-                    *read
+                    sparse.borrow().stats()
                 }
             }
         }
@@ -1485,8 +1506,8 @@ impl PdfViewer {
             Backing::Source {
                 source,
                 size,
-                read: _,
                 bytes,
+                ..
             } => {
                 if bytes.get().is_none() {
                     let mut buffer = ChunkedBuffer::new(*size)?;

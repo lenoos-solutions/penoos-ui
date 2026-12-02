@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Changed
 
+- `penoos-pdf-core`: sparse documents (`Document::open_sparse`) read only loaded byte ranges and fail on any read outside them, so a missing range is an error, not a blank page.
+- `penoos-pdf-viewer`: streamed renders load only the ranges a page needs. A 2.1 MB padded file renders one page after reading 9.4% of its bytes (KL-PDF-33 closed).
 - `penoos-pdf-viewer`: divider pages are blank. `CanvasPage::blank` is set, their text is empty, and their render is white without rasterizing the content.
 
 ### Added

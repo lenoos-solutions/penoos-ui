@@ -914,8 +914,12 @@ fn streamed_range_stats_show_the_open_reads_and_the_pages_render_like_the_file()
     let from_stream = streamed.render_page_cached(0, &limits).unwrap();
     let from_file = plain.render_page_cached(0, &limits).unwrap();
     assert_eq!(*from_stream, *from_file);
-    // The first render still reads the whole file. Range reads per page are KL-PDF-33.
-    assert_eq!(streamed.range_stats().bytes_read, size);
+    // The render read its page's ranges, not the whole file.
+    assert!(
+        streamed.range_stats().bytes_read < size / 4,
+        "{:?}",
+        streamed.range_stats()
+    );
 }
 
 /// A four-page book at 100%: in Dual, pages 0 and 1 share a spread, and page 1 is the right page

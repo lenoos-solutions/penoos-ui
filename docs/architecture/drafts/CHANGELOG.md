@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.82.0] - 2026-12-02
+
+### Changed
+
+- Doc 13 (0.10.0): KL-PDF-33 closed. Streamed renders load only the ranges they need and fail on missing ranges. KL-PDF-56 recorded.
+
 ## [0.81.0] - 2026-12-02
 
 ### Changed

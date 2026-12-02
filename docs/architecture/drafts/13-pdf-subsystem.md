@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.9.0      |
+| Version      | 0.10.0     |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -319,7 +319,6 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-29 | render | P2 | Geometry | A line width of 0 draws one device pixel; non-uniform scale uses sqrt(abs(det)). | Exact stroke transform. |
 | KL-PDF-30 | render | P2 | Target | No GPU target (optional in §2.1). | Decide with KL-PDF-25. |
 | KL-PDF-32 | viewer | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Lazy object reads through the chunked buffer. |
-| KL-PDF-33 | viewer | P1 | Loading | The first render of a streamed file reads the whole file. Core has no read tracking, so a range read of one page cannot yet be shown to cover its bytes. | Read tracking in penoos-pdf-core, or an xref reader that exposes object extents, so a page loads only its object closure (§2.2). |
 | KL-PDF-34 | viewer | P1 | HiDPI | The device pixel ratio is ignored (§2.3.1). | Scale by the device pixel ratio. |
 | KL-PDF-35 | viewer | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout. |
 | KL-PDF-36 | viewer | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through KL-PDF-20. |
@@ -331,6 +330,7 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-42 | viewer | P2 | Links | `follow_link` returns `bool`; external targets go through `link_target`. | Typed result. |
 | KL-PDF-43 | viewer | P2 | Page turns | The soft curl is a two-piece fold, not a bent surface. | Mesh pose in `FlipFrame`. |
 | KL-PDF-44 | viewer | P2 | Page turns | Continuous vertical has no page-turn drag. | Decide whether a drag is wanted there. |
+| KL-PDF-56 | viewer | P1 | Loading | A classic xref table outside the tail costs one parse round per 64 KiB chunk; tables above 16 MiB fail the open. | Read the classic xref table in one bounded pass. |
 | KL-PDF-46 | services | P1 | Web | No Web Worker binding. On wasm32 every job runs inside `submit` on the calling (UI) thread, so a long find or render blocks it. | Web Worker pool with `postMessage`; send the bytes as a transferred buffer. |
 | KL-PDF-47 | services | P1 | Threads | Inline mode opens the viewer again for each whole-file job (thumbnail, navigate, form set), so a thumbnail grid re-parses the file for every cell. | Keep one viewer per inline service, once `PageSource` is `Send` or the viewer can own an `Arc<[u8]>`. |
 | KL-PDF-48 | services | P1 | Cancellation | Cancellation is checked between pages and before each result. A single core parse or page interpretation cannot be stopped, and a text search within one page is one core call. | Check inside the page interpreter and the text search, per operator budget. |
@@ -348,6 +348,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.10.0 (2026-12-02): KL-PDF-33 closed. Streamed renders read only the ranges they need (9.4% of a 2.1 MB padded file in the acceptance test) and fail on any missing range. KL-PDF-56 recorded for large classic xref tables.
 - 0.9.0 (2026-12-02): KL-PDF-45 closed. Divider pages are blank in the view and in their render.
 - 0.8.0 (2026-12-02): KL-PDF-46 to 55 recorded in §14 from the services crate.
 - 0.7.0 (2026-12-02): `penoos-pdf-services` crate added to the crate split (§2.1): background jobs for find, render, thumbnails, forms, and navigation, cancelable and polled. Limits KL-PDF-46 to 55 are recorded in §14.

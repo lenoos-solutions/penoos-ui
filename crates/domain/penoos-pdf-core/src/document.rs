@@ -12,18 +12,22 @@
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::rc::Rc;
 
 use crate::filter;
 use crate::lexer::is_ws;
 use crate::object::{Dict, ObjRef, Object, Stream};
 use crate::parse;
+use crate::ranges::{LoadedRanges, Refusals, View};
 use crate::security::{Method, SecurityHandler};
 use crate::xref::Entry;
 use crate::{Limits, PdfError};
 
 const DEFAULT_MEDIA_BOX: [f64; 4] = [0.0, 0.0, 612.0, 792.0];
 const MAX_FILTERS: usize = 8;
+/// Bytes after a stream body that are read with it, enough for the end-of-line and `endstream`.
+const STREAM_LOOKAHEAD: usize = 32;
 
 /// A page with its inherited attributes resolved.
 #[derive(Clone, Debug, PartialEq)]
@@ -54,9 +58,16 @@ impl PageInfo {
 }
 
 /// A parsed PDF file. Objects are resolved on demand and cached.
+///
+/// A sparse document ([`Document::open_sparse`]) reads only the byte ranges it has been given. A
+/// read that needs any other byte fails, and the range is reported by [`Document::missing_ranges`].
 pub struct Document<'a> {
     pub(crate) data: &'a [u8],
     pub(crate) limits: Limits,
+    /// The loaded ranges of a sparse document. `None` when every byte of `data` is present.
+    ranges: Option<LoadedRanges>,
+    /// Reads that were refused for lack of loaded bytes.
+    refused: RefCell<Refusals>,
     version: (u32, u32),
     pub(crate) xref: HashMap<u32, Entry>,
     pub(crate) trailer: Dict,
@@ -109,6 +120,38 @@ impl<'a> Document<'a> {
         limits: Limits,
         password: &[u8],
     ) -> Result<Self, PdfError> {
+        Self::open_inner(data, None, limits, password)
+    }
+
+    /// Opens a file of which only the byte ranges in `loaded` are present. `data` is as long as the
+    /// whole file. The bytes outside `loaded` are never read.
+    ///
+    /// Opening reads only what the cross-reference data and the catalog need. When a needed range
+    /// is not loaded, the open still succeeds, with [`Document::missing_ranges`] non-empty. Load
+    /// those ranges and open again. A sparse document never repairs a file by scanning it, because
+    /// a scan needs every byte: it reports the whole file as missing instead. Use the empty
+    /// password, as [`Document::open`] does.
+    pub fn open_sparse(
+        data: &'a [u8],
+        loaded: &LoadedRanges,
+        limits: Limits,
+    ) -> Result<Self, PdfError> {
+        Self::open_inner(data, Some(loaded.clone()), limits, b"")
+    }
+
+    /// The byte ranges that a read needed and found not loaded, in file order. Empty when every read
+    /// so far had its bytes. A non-empty result means the document's results may be incomplete, so
+    /// load these ranges and parse again.
+    pub fn missing_ranges(&self) -> Vec<Range<u64>> {
+        self.refused.borrow().ranges().to_vec()
+    }
+
+    fn open_inner(
+        data: &'a [u8],
+        loaded: Option<LoadedRanges>,
+        limits: Limits,
+        password: &[u8],
+    ) -> Result<Self, PdfError> {
         if data.len() > limits.max_bytes {
             return Err(PdfError::Limit(format!(
                 "file is {} bytes, limit is {}",
@@ -116,21 +159,46 @@ impl<'a> Document<'a> {
                 limits.max_bytes
             )));
         }
-        let version = header_version(data)?;
-        let mut doc = Self::new(data, limits, version);
+        let mut doc = Self::new(data, limits, (0, 0), loaded.clone());
+        doc.version = match doc.view().slice(0, data.len().min(1024)) {
+            Some(head) => header_version(head)?,
+            None => return Ok(doc),
+        };
         if doc.load_normal().is_err() {
-            doc = Self::new(data, limits, version);
-            doc.repair()?;
+            if doc.has_refusals() {
+                return Ok(doc);
+            }
+            let version = doc.version;
+            doc = Self::new(data, limits, version, loaded);
+            if let Err(err) = doc.repair() {
+                if doc.has_refusals() {
+                    return Ok(doc);
+                }
+                return Err(err);
+            }
             doc.repaired = true;
         }
-        doc.unlock(password)?;
+        if doc.has_refusals() {
+            return Ok(doc);
+        }
+        match doc.unlock(password) {
+            Err(_) if doc.has_refusals() => {}
+            result => result?,
+        }
         Ok(doc)
     }
 
-    fn new(data: &'a [u8], limits: Limits, version: (u32, u32)) -> Self {
+    fn new(
+        data: &'a [u8],
+        limits: Limits,
+        version: (u32, u32),
+        loaded: Option<LoadedRanges>,
+    ) -> Self {
         Self {
             data,
             limits,
+            ranges: loaded,
+            refused: RefCell::new(Refusals::default()),
             version,
             xref: HashMap::new(),
             trailer: Dict::new(),
@@ -143,6 +211,51 @@ impl<'a> Document<'a> {
             repaired: false,
             security: None,
             encrypt_num: None,
+        }
+    }
+
+    /// The bytes of the file, read through the loaded-range check.
+    pub(crate) fn view(&self) -> View<'_> {
+        match &self.ranges {
+            None => View::full(self.data),
+            Some(ranges) => View::sparse(self.data, ranges, &self.refused),
+        }
+    }
+
+    /// The whole file, for a scan that reads every byte. A sparse document that does not have the
+    /// whole file refuses the scan and reports the file as missing.
+    pub(crate) fn full_file(&self) -> Result<&'a [u8], PdfError> {
+        let len = self.data.len() as u64;
+        if self
+            .ranges
+            .as_ref()
+            .is_none_or(|ranges| ranges.contains(0, len))
+        {
+            return Ok(self.data);
+        }
+        self.refused.borrow_mut().refuse(0, len);
+        Err(PdfError::Invalid("range not loaded at offset 0".to_owned()))
+    }
+
+    pub(crate) fn refusal_events(&self) -> u64 {
+        self.refused.borrow().events
+    }
+
+    fn has_refusals(&self) -> bool {
+        self.refusal_events() > 0
+    }
+
+    /// Fails a read that refused a byte since `before`, whatever it returned. A parse over a byte
+    /// that is not loaded can be partial or wrong, so it is an error, never a result.
+    fn refused_since<T>(&self, before: u64, result: Result<T, PdfError>) -> Result<T, PdfError> {
+        let refusals = self.refused.borrow();
+        if refusals.events == before {
+            result
+        } else {
+            Err(PdfError::Invalid(format!(
+                "range not loaded at offset {}",
+                refusals.last
+            )))
         }
     }
 
@@ -377,9 +490,12 @@ impl<'a> Document<'a> {
         offset: usize,
         max_stream: usize,
     ) -> Result<Object, PdfError> {
+        let before = self.refusal_events();
         match self.read_at_with(offset, Some(num), max_stream) {
             Ok(object) => Ok(object),
             Err(e @ PdfError::Limit(_)) => Err(e),
+            // The scan needs every byte, so it is not a way around a read that needed a range.
+            Err(e) if self.refusal_events() != before => Err(e),
             Err(e) => match self.scan_map().get(&num) {
                 Some(&alt) if alt != offset => self.read_at_with(alt, Some(num), max_stream),
                 _ => Err(e),
@@ -430,7 +546,18 @@ impl<'a> Document<'a> {
         expected: Option<u32>,
         max_stream: usize,
     ) -> Result<Object, PdfError> {
-        let ind = parse::parse_indirect(self.data, offset, self.limits.max_depth)?;
+        let before = self.refusal_events();
+        let result = self.read_object_at(offset, expected, max_stream);
+        self.refused_since(before, result)
+    }
+
+    fn read_object_at(
+        &self,
+        offset: usize,
+        expected: Option<u32>,
+        max_stream: usize,
+    ) -> Result<Object, PdfError> {
+        let ind = parse::parse_indirect(self.view(), offset, self.limits.max_depth)?;
         if expected.is_some_and(|n| n != ind.id.num) {
             return Err(PdfError::Invalid(
                 "object header does not match its cross-reference entry".to_owned(),
@@ -452,7 +579,7 @@ impl<'a> Document<'a> {
             return Err(PdfError::Invalid("stream has no dictionary".to_owned()));
         };
         let length = self.stream_length(&dict)?;
-        let mut data = stream_body(self.data, start, length, max_stream)?;
+        let mut data = stream_body(self.view(), start, length, max_stream)?;
         let total = self.stream_bytes.get() + data.len();
         if total > self.limits.max_bytes {
             return Err(PdfError::Limit(format!(
@@ -476,11 +603,17 @@ impl<'a> Document<'a> {
     fn stream_length(&self, dict: &Dict) -> Result<Option<usize>, PdfError> {
         let length = match dict.get("Length") {
             Some(Object::Int(n)) => Some(*n),
-            Some(Object::Ref(r)) => match self.object(*r) {
-                Ok(o) => o.as_int(),
-                Err(e @ PdfError::Limit(_)) => return Err(e),
-                Err(_) => None,
-            },
+            Some(Object::Ref(r)) => {
+                let before = self.refusal_events();
+                match self.object(*r) {
+                    Ok(o) => o.as_int(),
+                    Err(e @ PdfError::Limit(_)) => return Err(e),
+                    // A length that needed a range is not a missing length: the body must not be
+                    // found by scanning instead.
+                    Err(e) if self.refusal_events() != before => return Err(e),
+                    Err(_) => None,
+                }
+            }
             _ => None,
         };
         Ok(length.and_then(|n| usize::try_from(n).ok()))
@@ -687,38 +820,52 @@ fn header_version(data: &[u8]) -> Result<(u32, u32), PdfError> {
 /// Returns the bytes of a stream body. Uses `/Length` when it is followed by `endstream`, and
 /// otherwise scans for `endstream` and drops the end-of-line before it.
 fn stream_body(
-    data: &[u8],
+    view: View<'_>,
     start: usize,
     length: Option<usize>,
     max: usize,
 ) -> Result<Vec<u8>, PdfError> {
-    let body = data
-        .get(start..)
-        .ok_or_else(|| invalid("stream body starts past the end of the file"))?;
+    if start > view.size() {
+        return Err(invalid("stream body starts past the end of the file"));
+    }
+    let not_loaded = || invalid("stream body is not loaded");
+    // A known length reads the body and the bytes after it as one range, so a body that is not
+    // loaded is requested whole.
+    if let Some(len) = length.filter(|&len| len <= view.size() - start) {
+        let end = (start + len + STREAM_LOOKAHEAD).min(view.size());
+        view.slice(start, end).ok_or_else(not_loaded)?;
+    }
     let end = match length {
-        Some(len) if len <= body.len() && endstream_follows(&body[len..]) => len,
-        _ => match body.windows(9).position(|w| w == b"endstream") {
-            Some(rel) => strip_eol(&body[..rel]).len(),
-            None => match length {
-                Some(len) if len <= body.len() => len,
-                _ => return Err(invalid("stream has no endstream")),
-            },
-        },
+        Some(len) if len <= view.size() - start && endstream_follows(view, start + len) => len,
+        _ => {
+            let body = view.slice(start, view.size()).ok_or_else(not_loaded)?;
+            match body.windows(9).position(|w| w == b"endstream") {
+                Some(rel) => strip_eol(&body[..rel]).len(),
+                None => match length {
+                    Some(len) if len <= body.len() => len,
+                    _ => return Err(invalid("stream has no endstream")),
+                },
+            }
+        }
     };
     if end > max {
         return Err(PdfError::Limit(format!(
             "stream is {end} bytes, limit is {max}"
         )));
     }
-    Ok(body[..end].to_vec())
+    let body = view.slice(start, start + end).ok_or_else(not_loaded)?;
+    Ok(body.to_vec())
 }
 
-fn endstream_follows(rest: &[u8]) -> bool {
-    let trimmed = match rest.iter().position(|&b| !is_ws(b)) {
-        Some(i) => &rest[i..],
-        None => &[][..],
-    };
-    trimmed.starts_with(b"endstream")
+/// Whether `endstream` follows `pos` after optional white space.
+fn endstream_follows(view: View<'_>, mut pos: usize) -> bool {
+    while view.get(pos).is_some_and(|&b| is_ws(b)) {
+        pos += 1;
+    }
+    b"endstream"
+        .iter()
+        .enumerate()
+        .all(|(i, &k)| view.get(pos + i) == Some(&k))
 }
 
 fn strip_eol(mut bytes: &[u8]) -> &[u8] {
@@ -736,6 +883,53 @@ mod tests {
     use super::*;
 
     #[test]
+    fn sparse_open_with_nothing_loaded_reports_the_header_as_missing() {
+        let bytes = crate::test_support::page_pdf(b"0 0 m", "<< >>", &[]);
+        let doc = Document::open_sparse(&bytes, &LoadedRanges::new(), Limits::default()).unwrap();
+        assert_eq!(doc.missing_ranges().first().map(|r| r.start), Some(0));
+        assert!(doc.catalog().is_err());
+    }
+
+    #[test]
+    fn an_object_outside_the_loaded_ranges_fails_until_it_is_loaded() {
+        // The content stream is object 5, after a kilobyte of padding and before another one, so it
+        // is outside the header and the tail that `open` reads.
+        let padding = crate::test_support::stream_body("", &[b'.'; 2048]);
+        let content = crate::test_support::stream_body("", b"0 0 m 10 10 l S");
+        let bytes = crate::test_support::pdf(&[
+            b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>".to_vec(),
+            padding.clone(),
+            content,
+            padding,
+        ]);
+        let start = bytes.windows(7).position(|w| w == b"5 0 obj").unwrap();
+        let end = start
+            + bytes[start..]
+                .windows(6)
+                .position(|w| w == b"endobj")
+                .unwrap()
+            + 6;
+        let mut loaded = LoadedRanges::new();
+        loaded.insert(0, start as u64);
+        loaded.insert(end as u64, (bytes.len() - end) as u64);
+        let doc = Document::open_sparse(&bytes, &loaded, Limits::default()).unwrap();
+        assert!(doc.page(0).is_ok(), "the page is loaded");
+        assert!(doc.object(ObjRef { num: 5, gen: 0 }).is_err());
+        assert!(doc
+            .missing_ranges()
+            .iter()
+            .any(|r| r.contains(&(start as u64))));
+
+        loaded.insert(start as u64, (end - start) as u64);
+        let doc = Document::open_sparse(&bytes, &loaded, Limits::default()).unwrap();
+        let content = doc.object(ObjRef { num: 5, gen: 0 }).unwrap();
+        assert!(content.as_stream().is_some());
+        assert!(doc.missing_ranges().is_empty());
+    }
+
+    #[test]
     fn header_version_reads_major_and_minor() {
         assert_eq!(header_version(b"junk %PDF-1.7\n").unwrap(), (1, 7));
         assert_eq!(header_version(b"%PDF-2.0").unwrap(), (2, 0));
@@ -745,10 +939,11 @@ mod tests {
     #[test]
     fn stream_body_scans_when_length_is_wrong() {
         let data = b"HELLO WORLD\nendstream";
-        assert_eq!(stream_body(data, 0, Some(3), 100).unwrap(), b"HELLO WORLD");
-        assert_eq!(stream_body(data, 0, Some(11), 100).unwrap(), b"HELLO WORLD");
+        let view = View::full(data);
+        assert_eq!(stream_body(view, 0, Some(3), 100).unwrap(), b"HELLO WORLD");
+        assert_eq!(stream_body(view, 0, Some(11), 100).unwrap(), b"HELLO WORLD");
         assert!(matches!(
-            stream_body(data, 0, Some(11), 5),
+            stream_body(view, 0, Some(11), 5),
             Err(PdfError::Limit(_))
         ));
     }

@@ -98,9 +98,11 @@ impl<'a> Document<'a> {
     }
 
     fn signature_status(&self, field: &str, sig: &Dict) -> SignatureStatus {
-        let covered = self
-            .byte_range(sig)
-            .and_then(|range| covered_bytes(self.data, range));
+        let covered = self.byte_range(sig).and_then(|range| {
+            self.full_file()
+                .ok()
+                .and_then(|data| covered_bytes(data, range))
+        });
         SignatureStatus {
             field: field.to_owned(),
             signer: self.text_value(sig.get("Name")),

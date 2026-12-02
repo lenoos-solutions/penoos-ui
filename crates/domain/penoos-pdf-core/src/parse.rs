@@ -5,6 +5,7 @@
 
 use crate::lexer::{Lexer, Token};
 use crate::object::{Dict, ObjRef, Object};
+use crate::ranges::View;
 use crate::PdfError;
 
 /// An indirect object header and its value, before any stream body is read.
@@ -25,11 +26,11 @@ fn too_deep() -> PdfError {
 
 /// Parses `N G obj value`, noting a following `stream` keyword.
 pub(crate) fn parse_indirect(
-    data: &[u8],
+    data: View<'_>,
     offset: usize,
     max_depth: usize,
 ) -> Result<Indirect, PdfError> {
-    let mut lex = Lexer::new(data, offset);
+    let mut lex = Lexer::over(data, offset);
     let num = match lex.next_token()? {
         Some(Token::Int(n)) => {
             u32::try_from(n).map_err(|_| invalid("object number out of range"))?
@@ -60,7 +61,7 @@ pub(crate) fn parse_indirect(
 }
 
 /// Skips the end-of-line that follows the `stream` keyword. A bare CR is accepted too.
-fn stream_body_start(data: &[u8], mut pos: usize) -> usize {
+fn stream_body_start(data: View<'_>, mut pos: usize) -> usize {
     match data.get(pos) {
         Some(b'\r') => {
             pos += 1;
@@ -76,11 +77,11 @@ fn stream_body_start(data: &[u8], mut pos: usize) -> usize {
 
 /// Parses one value starting at `offset`, such as an object inside an object stream.
 pub(crate) fn parse_value_at(
-    data: &[u8],
+    data: View<'_>,
     offset: usize,
     max_depth: usize,
 ) -> Result<Object, PdfError> {
-    parse_value(&mut Lexer::new(data, offset), 0, max_depth)
+    parse_value(&mut Lexer::over(data, offset), 0, max_depth)
 }
 
 fn parse_value(lex: &mut Lexer<'_>, depth: usize, max_depth: usize) -> Result<Object, PdfError> {
@@ -172,7 +173,7 @@ mod tests {
     #[test]
     fn parses_nested_values_and_references() {
         let data = b"1 0 obj << /A [1 2 0 R .5 (x)] /B << /C true /D null >> /E 3 0 R >> endobj";
-        let ind = parse_indirect(data, 0, 64).unwrap();
+        let ind = parse_indirect(View::full(data), 0, 64).unwrap();
         assert_eq!(ind.id, ObjRef { num: 1, gen: 0 });
         assert_eq!(ind.stream_start, None);
         let a = ind.value.get("A").unwrap().as_array().unwrap();
@@ -192,7 +193,7 @@ mod tests {
     #[test]
     fn reports_stream_body_start_after_eol() {
         let data = b"4 0 obj\n<< /Length 2 >>\nstream\r\nHI\nendstream\nendobj";
-        let ind = parse_indirect(data, 0, 64).unwrap();
+        let ind = parse_indirect(View::full(data), 0, 64).unwrap();
         let start = ind.stream_start.unwrap();
         assert_eq!(&data[start..start + 2], b"HI");
     }
@@ -200,8 +201,8 @@ mod tests {
     #[test]
     fn enforces_the_nesting_depth_limit() {
         let data = b"[[[[1]]]]";
-        assert!(parse_value_at(data, 0, 3).is_err());
-        assert!(parse_value_at(data, 0, 4).is_ok());
+        assert!(parse_value_at(View::full(data), 0, 3).is_err());
+        assert!(parse_value_at(View::full(data), 0, 4).is_ok());
     }
 
     #[test]
@@ -215,7 +216,7 @@ mod tests {
             b"99999999999 0 obj 1 endobj",
         ] {
             assert!(
-                parse_indirect(bad, 0, 64).is_err(),
+                parse_indirect(View::full(bad), 0, 64).is_err(),
                 "{:?}",
                 String::from_utf8_lossy(bad)
             );

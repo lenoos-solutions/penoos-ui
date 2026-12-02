@@ -45,6 +45,7 @@ mod object;
 mod object_text;
 mod outline;
 mod parse;
+mod ranges;
 mod saslprep;
 mod security;
 mod signing;
@@ -76,6 +77,7 @@ pub use image::{decode_image, decode_source, DecodedImage, ImageBytes, MAX_IMAGE
 pub use incremental::{write_incremental_update, ObjectUpdate};
 pub use object::{Dict, ObjRef, Object, Stream};
 pub use outline::Outline;
+pub use ranges::LoadedRanges;
 pub use signing::{sign_document, Pkcs11Signer, Signer, SigningPlan, SigningRequest};
 pub use text::{page_text, Match, PageText, Rect, TextRun};
 
