@@ -13,7 +13,6 @@ The consolidated register, with every crate, is [doc 13 §14](../../../../docs/a
 
 | ID | Priority | Area | Limit | Next step |
 |----|----------|------|-------|-----------|
-| KL-PDF-31 | P0 | Zoom | There is no fit-to-width, fit-to-page, or pinch-zoom API. Zoom is set in absolute terms only. | Fit modes in the layout, and pinch input. |
 | KL-PDF-32 | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Read objects lazily through the chunked buffer. |
 | KL-PDF-33 | P1 | Loading | Streamed loading re-parses; the first render reads the whole file. | Incremental xref parsing over byte ranges (doc 13 §2.2). |
 | KL-PDF-34 | P1 | HiDPI | The device pixel ratio is ignored; the scale is zoom only. | Scale by the device pixel ratio (doc 13 §2.3.1). |

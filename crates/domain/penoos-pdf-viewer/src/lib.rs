@@ -7,6 +7,10 @@
 //! [`PdfViewer::render_visible`] is the one pixel path: it rasterizes the pages in view with
 //! `penoos-pdf-render`. Files come in through [`PdfViewer::open_bytes`] (whole file) or
 //! [`PdfViewer::open_streamed`] (a [`PageSource`] read by range).
+//!
+//! The view has a zoom and a pan in every [`PageMode`]. [`PdfViewer::pointer`] turns pointer
+//! events into pan, pinch, and double-tap, and [`PdfViewer::screen_origin_of`] tells a painter
+//! where each page is on screen.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -22,6 +26,7 @@ mod flip;
 mod notebook;
 mod stream;
 mod transition;
+mod viewport;
 mod watermark;
 
 pub use annot::{HighlightStroke, PopupState};
@@ -37,6 +42,11 @@ pub use penoos_pdf_core::{
 pub use stream::PageSource;
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
 pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
+use viewport::{fit_page_zoom, fit_width_zoom};
+pub use viewport::{
+    wheel_factor, Gesture, GestureState, Pointer, Viewport, DOUBLE_TAP_MS, DOUBLE_TAP_PX, MAX_ZOOM,
+    MIN_ZOOM,
+};
 pub use watermark::{Watermark, WatermarkPlacement};
 
 /// Most quads in one highlight stroke the viewer collects.
@@ -139,14 +149,15 @@ pub struct Bookmark {
     pub page: usize,
 }
 
-/// The position and size of one page in a layout, in device units at the current scale.
+/// The position and size of one page on screen, in device units at the current scale. The position
+/// includes the pan and the centring of content smaller than the view.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PageSlot {
     /// Page index in the PDF.
     pub index: usize,
-    /// Distance from the left edge of the layout.
+    /// Distance from the left edge of the view.
     pub left: f64,
-    /// Distance from the top of the layout.
+    /// Distance from the top of the view.
     pub top: f64,
     /// Height after `/Rotate` and zoom.
     pub height: f64,
@@ -192,7 +203,12 @@ pub struct PdfViewer {
     rotations: Vec<i64>,
     backing: Backing,
     current: usize,
-    zoom: f64,
+    /// Zoom and pan. The pan is kept clamped to the content (see [`PdfViewer::settle`]).
+    viewport: Viewport,
+    /// True while Presentation and Notebook show the page fitted to the view. A zoom or gesture
+    /// ends the fit and freezes the fitted scale into `viewport`.
+    fit_follows: bool,
+    gestures: GestureState,
     mode: PageMode,
     flip: FlipEffect,
     flip_state: Option<FlipState>,
@@ -202,7 +218,6 @@ pub struct PdfViewer {
     search_index: usize,
     bookmarks: Vec<Bookmark>,
     fields: Vec<FormField>,
-    scroll_top: f64,
     viewport_height: f64,
     viewport_width: f64,
     limits: Limits,
@@ -320,7 +335,9 @@ impl PdfViewer {
             rotations,
             backing,
             current: 0,
-            zoom: 1.0,
+            viewport: Viewport::default(),
+            fit_follows: false,
+            gestures: GestureState::new(),
             mode: PageMode::ContinuousVertical,
             flip: FlipEffect::Curl,
             flip_state: None,
@@ -333,7 +350,6 @@ impl PdfViewer {
             search_index: 0,
             bookmarks,
             fields,
-            scroll_top: 0.0,
             viewport_height: 0.0,
             viewport_width: 0.0,
             limits,
@@ -355,26 +371,199 @@ impl PdfViewer {
         self.current
     }
 
-    /// Sets the zoom, clamped from 25% to 400%.
+    /// Sets the zoom, clamped to [`MIN_ZOOM`]..=[`MAX_ZOOM`]. A zoom ends a fit, so the value is
+    /// used as given until the mode or the view changes it. Non-finite values are ignored.
     pub fn set_zoom(&mut self, zoom: f64) {
         if zoom.is_finite() {
-            self.zoom = zoom.clamp(0.25, 4.0);
+            self.settle();
+            self.viewport.zoom = zoom.clamp(MIN_ZOOM, MAX_ZOOM);
+            self.fit_follows = false;
+            self.settle();
         }
     }
 
-    /// The zoom, 1.0 is 100%.
+    /// The zoom on screen, 1.0 is 100%. In Presentation and Notebook, before a zoom or gesture, this
+    /// is the fitted scale.
     pub fn zoom(&self) -> f64 {
-        self.zoom
+        self.page_scale()
     }
 
-    /// Sets the page mode.
+    /// The view as it is on screen: the zoom and the pan of the content origin.
+    pub fn viewport(&self) -> Viewport {
+        let (pan_x, pan_y) = self.origin();
+        Viewport {
+            zoom: self.page_scale(),
+            pan_x,
+            pan_y,
+        }
+    }
+
+    /// Sets the page mode. The pan returns to the top left, and the zoom on screen is kept. Entering
+    /// Presentation or Notebook fits the page to the view again.
     pub fn set_mode(&mut self, mode: PageMode) {
+        self.leave_fit();
         self.mode = mode;
+        self.viewport.pan_x = 0.0;
+        self.viewport.pan_y = 0.0;
+        self.fit_follows = fits_by_default(mode);
+        self.settle();
     }
 
     /// The page mode.
     pub fn mode(&self) -> PageMode {
         self.mode
+    }
+
+    /// Multiplies the zoom by `factor` and keeps the page point under `(focal_x, focal_y)` fixed on
+    /// screen. A wheel uses [`wheel_factor`]; a pinch uses the factor of a [`Gesture::Pinch`]. The
+    /// caller decides whether a wheel zooms or pans. Returns `false` when the view did not change.
+    pub fn zoom_at(&mut self, factor: f64, focal_x: f64, focal_y: f64) -> bool {
+        let before = self.view_state();
+        self.leave_fit();
+        self.viewport.zoom_at(factor, focal_x, focal_y);
+        self.settle();
+        self.view_state() != before
+    }
+
+    /// Moves the content by `(dx, dy)` device units, clamped so that it stays on screen. Returns
+    /// `false` when the view did not change, for example when the content fits the view.
+    pub fn pan_by(&mut self, dx: f64, dy: f64) -> bool {
+        let before = self.view_state();
+        self.settle();
+        self.viewport.pan_by(dx, dy);
+        self.settle();
+        self.view_state() != before
+    }
+
+    /// Sizes the zoom so the current page, or the current spread in Dual and Book, fills the
+    /// viewport width, and puts the origin at the top left. Returns `false` without a page or a
+    /// viewport width (see [`PdfViewer::set_viewport`]).
+    pub fn fit_width(&mut self) -> bool {
+        let Some((width, _)) = self.unit_points() else {
+            return false;
+        };
+        let view_width = self.viewport_width;
+        self.apply_fit(|viewport| viewport.fit_width(width, view_width))
+    }
+
+    /// Sizes the zoom so the current page, or the current spread in Dual and Book, fits inside the
+    /// viewport, and puts the origin at the top left. Returns `false` without a page or a viewport
+    /// (see [`PdfViewer::set_viewport`]).
+    pub fn fit_page(&mut self) -> bool {
+        let Some((width, height)) = self.unit_points() else {
+            return false;
+        };
+        let (view_width, view_height) = (self.viewport_width, self.viewport_height);
+        self.apply_fit(|viewport| viewport.fit_page(width, height, view_width, view_height))
+    }
+
+    /// Returns to the mode's default view: 100% with the origin at the top left. Presentation and
+    /// Notebook fit the page to the view again.
+    pub fn reset_view(&mut self) {
+        self.viewport = Viewport::default();
+        self.fit_follows = fits_by_default(self.mode);
+        self.settle();
+    }
+
+    /// Feeds a pointer event at `now_ms` and applies the gesture it makes: one pointer pans, two
+    /// pointers pinch, and a double tap toggles fit-width and 100% around the tap. Returns `true`
+    /// when the view changed. Times are milliseconds on a clock that only grows.
+    pub fn pointer(&mut self, event: Pointer, now_ms: f64) -> bool {
+        match self.gestures.handle(event, now_ms) {
+            Gesture::None => false,
+            Gesture::Pan { dx, dy } => self.pan_by(dx, dy),
+            Gesture::Pinch {
+                factor,
+                focal_x,
+                focal_y,
+                dx,
+                dy,
+            } => {
+                let zoomed = self.zoom_at(factor, focal_x, focal_y);
+                let panned = self.pan_by(dx, dy);
+                zoomed || panned
+            }
+            Gesture::DoubleTap { x, y } => self.toggle_zoom_at(x, y),
+        }
+    }
+
+    /// The clamped pan: the screen position of the content origin, in device units.
+    fn origin(&self) -> (f64, f64) {
+        let mut viewport = self.viewport;
+        viewport.clamp(
+            self.view_content_size(),
+            (self.viewport_width, self.viewport_height),
+        );
+        viewport.pan()
+    }
+
+    /// Stores the clamped pan, so the pan on screen and the stored pan are the same.
+    fn settle(&mut self) {
+        let (pan_x, pan_y) = self.origin();
+        self.viewport.pan_x = pan_x;
+        self.viewport.pan_y = pan_y;
+    }
+
+    /// Ends a fit by storing the fitted scale and pan, so that a zoom or gesture starts from the
+    /// page as it is on screen.
+    fn leave_fit(&mut self) {
+        if self.fit_follows {
+            let (pan_x, pan_y) = self.origin();
+            self.viewport.zoom = self.page_scale();
+            self.viewport.pan_x = pan_x;
+            self.viewport.pan_y = pan_y;
+            self.fit_follows = false;
+        }
+    }
+
+    /// Applies a fit made on a copy of the viewport. Returns `false` when the fit is refused.
+    fn apply_fit(&mut self, fit: impl FnOnce(&mut Viewport) -> bool) -> bool {
+        let mut next = self.viewport;
+        if !fit(&mut next) {
+            return false;
+        }
+        self.viewport = next;
+        self.fit_follows = false;
+        self.settle();
+        true
+    }
+
+    /// Double tap: fits the width when the zoom is not already fitted, and goes to 100% otherwise.
+    fn toggle_zoom_at(&mut self, x: f64, y: f64) -> bool {
+        let current = self.zoom();
+        let target = match self
+            .unit_points()
+            .and_then(|(width, _)| fit_width_zoom(width, self.viewport_width))
+        {
+            Some(fit) if (current / fit - 1.0).abs() > 1e-6 => fit,
+            _ => 1.0,
+        };
+        self.zoom_at(target / current, x, y)
+    }
+
+    /// The size in points of what a fit uses: the current page, or the current spread in Dual and
+    /// Book.
+    fn unit_points(&self) -> Option<(f64, f64)> {
+        let (width, height) = match self.mode {
+            PageMode::Dual | PageMode::Book => {
+                let mut width = 0.0;
+                let mut height: f64 = 0.0;
+                for index in self.current_spread() {
+                    let (page_width, page_height) = self.oriented_points(index)?;
+                    width += page_width;
+                    height = height.max(page_height);
+                }
+                (width, height)
+            }
+            _ => self.oriented_points(self.current)?,
+        };
+        (width > 0.0 && height > 0.0).then_some((width, height))
+    }
+
+    /// The zoom and pan as they are on screen, for detecting whether a call changed the view.
+    fn view_state(&self) -> (f64, f64, f64) {
+        let (pan_x, pan_y) = self.origin();
+        (self.page_scale(), pan_x, pan_y)
     }
 
     /// Sets the page flip effect.
@@ -727,20 +916,24 @@ impl PdfViewer {
         Some(self.oriented_size(index, page))
     }
 
-    /// The scale from points to device units. Presentation mode fits the current page to the
-    /// viewport set by [`PdfViewer::set_viewport`], and every other mode uses the zoom.
+    /// The scale from points to device units. Presentation and Notebook fit the current page to the
+    /// viewport set by [`PdfViewer::set_viewport`] until a zoom or gesture ends the fit. Every other
+    /// mode uses the zoom.
     fn page_scale(&self) -> f64 {
-        if self.mode == PageMode::Presentation
+        if self.fit_follows
+            && fits_by_default(self.mode)
             && self.viewport_width > 0.0
             && self.viewport_height > 0.0
         {
             if let Some((width, height)) = self.oriented_points(self.current) {
-                if width > 0.0 && height > 0.0 {
-                    return (self.viewport_width / width).min(self.viewport_height / height);
+                if let Some(zoom) =
+                    fit_page_zoom(width, height, self.viewport_width, self.viewport_height)
+                {
+                    return zoom;
                 }
             }
         }
-        self.zoom
+        self.viewport.zoom
     }
 
     /// Places `indices` one after another along `axis`, scaled by `scale`.
@@ -796,14 +989,47 @@ impl PdfViewer {
         slots
     }
 
-    /// Page placements in device units, for the current mode.
+    /// Page placements on screen, in device units, for the current mode.
     ///
     /// Continuous vertical stacks every page in a column. Continuous horizontal stacks every page
     /// in a row. Dual and Book place the current spread side by side. Single, Presentation and the
-    /// card, notebook and slide modes place the current page at the origin. Presentation fits the
-    /// page to the viewport when one is set (see [`PdfViewer::set_viewport`]). Otherwise every mode
-    /// scales by the zoom.
+    /// card, notebook and slide modes place the current page alone. Every mode scales by the zoom,
+    /// and Presentation and Notebook fit the page to the viewport until a zoom or gesture ends the
+    /// fit. The positions include the pan, and content smaller than the view is centred.
     pub fn layout(&self) -> Vec<PageSlot> {
+        let (pan_x, pan_y) = self.origin();
+        let mut slots = self.content_layout();
+        for slot in &mut slots {
+            slot.left += pan_x;
+            slot.top += pan_y;
+        }
+        slots
+    }
+
+    /// The top left of page `page` on screen, in device units, after the zoom and the pan. `None`
+    /// when the page is not in the layout of the current mode.
+    pub fn screen_origin_of(&self, page: usize) -> Option<(f64, f64)> {
+        self.layout()
+            .iter()
+            .find(|slot| slot.index == page)
+            .map(|slot| (slot.left, slot.top))
+    }
+
+    /// The size of the content in device units at the current zoom, before the pan: the extent of
+    /// the pages of the current layout. Zero when the layout has no pages.
+    pub fn view_content_size(&self) -> (f64, f64) {
+        self.content_layout()
+            .iter()
+            .fold((0.0, 0.0), |(width, height), slot| {
+                (
+                    width.max(slot.left + slot.width),
+                    height.max(slot.top + slot.height),
+                )
+            })
+    }
+
+    /// Page placements relative to the content origin, before the pan.
+    fn content_layout(&self) -> Vec<PageSlot> {
         let scale = self.page_scale();
         match self.mode {
             PageMode::ContinuousVertical | PageMode::Continuous => {
@@ -819,19 +1045,22 @@ impl PdfViewer {
         }
     }
 
-    /// Sets the viewport size in device units. Presentation mode fits the current page to it.
-    /// Non-finite or negative sizes are ignored.
+    /// Sets the viewport size in device units. Presentation and Notebook fit the current page to it
+    /// until a zoom or gesture ends the fit. The pan is clamped to the new size. Non-finite or
+    /// negative sizes are ignored.
     pub fn set_viewport(&mut self, width: f64, height: f64) {
         if width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
             self.viewport_width = width;
             self.viewport_height = height;
+            self.settle();
         }
     }
 
-    /// The pages that intersect the window `scroll_top..scroll_top + viewport_height`, in device
-    /// units at the current zoom. Pages outside it need no canvas, so the viewer can skip them.
-    /// An empty viewport gives an empty range. The window is vertical: horizontal layouts use
-    /// [`PdfViewer::layout`] and render every page.
+    /// The pages that intersect the window of the view from `scroll_top` down `viewport_height`,
+    /// in device units on screen (see [`PdfViewer::layout`]). The window starts at the top of the
+    /// view or below it, so a negative `scroll_top` counts as 0. Pages outside the window need no
+    /// canvas, so the viewer can skip them. An empty viewport gives an empty range. The window is
+    /// vertical: horizontal layouts use [`PdfViewer::layout`] and render every page.
     pub fn visible_range(&self, scroll_top: f64, viewport_height: f64) -> Range<usize> {
         if viewport_height.is_nan() || viewport_height <= 0.0 {
             return 0..0;
@@ -844,27 +1073,30 @@ impl PdfViewer {
         start..end
     }
 
-    /// Sets the scroll position and viewport height, in device units at the current zoom. Continuous
-    /// modes render the pages in this window. Non-finite values are ignored.
+    /// Scrolls the content so that `scroll_top` of it is at the top of the view, and sets the view
+    /// height. This sets the vertical pan to `-scroll_top`, clamped to the content. Continuous modes
+    /// render the pages of the view (see [`PdfViewer::render_visible`]). Non-finite values are
+    /// ignored.
     pub fn scroll_to(&mut self, scroll_top: f64, viewport_height: f64) {
         if scroll_top.is_finite() && viewport_height.is_finite() {
-            self.scroll_top = scroll_top.max(0.0);
             self.viewport_height = viewport_height.max(0.0);
+            self.viewport.pan_y = -scroll_top.max(0.0);
+            self.settle();
         }
     }
 
     /// Rasterizes the pages in view at the current zoom, one pixel per point at 100%.
     ///
-    /// Continuous modes render `visible_range(scroll_top, viewport_height)`, set by
-    /// [`PdfViewer::scroll_to`]. Other modes render the pages of [`PdfViewer::visible`]. Returns
-    /// `(page index, image)` pairs in page order.
+    /// Continuous modes render the pages of `visible_range(0, viewport height)`, which are the pages
+    /// that show on screen with the pan applied. Other modes render the pages of
+    /// [`PdfViewer::visible`]. Returns `(page index, image)` pairs in page order. Place each image
+    /// at [`PdfViewer::screen_origin_of`].
     ///
     /// Fails with `PdfError::Invalid` when the viewer was opened with [`PdfViewer::open`], and with
     /// the renderer's errors for a bad page or a limit.
     pub fn render_visible(&self, limits: &Limits) -> Result<Vec<(usize, RasterImage)>, PdfError> {
         let indices: Vec<usize> = if self.is_vertical_continuous() {
-            self.visible_range(self.scroll_top, self.viewport_height)
-                .collect()
+            self.visible_range(0.0, self.viewport_height).collect()
         } else {
             self.visible().iter().map(|page| page.page).collect()
         };
@@ -1089,4 +1321,9 @@ fn legacy_fields(doc: &PdfDocument) -> Vec<FormField> {
             page: None,
         })
         .collect()
+}
+
+/// Whether a mode fits its page to the view until the user zooms.
+fn fits_by_default(mode: PageMode) -> bool {
+    matches!(mode, PageMode::Presentation | PageMode::Notebook)
 }

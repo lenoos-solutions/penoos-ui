@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.76.0] - 2026-12-02
+
+### Changed
+
+- Doc 13 (0.4.0): KL-PDF-31 closed. Zoom, fit, pinch, pan, and double-tap work in every page mode. Zoom range is 10% to 800%.
+
 ## [0.75.0] - 2026-12-02
 
 ### Added

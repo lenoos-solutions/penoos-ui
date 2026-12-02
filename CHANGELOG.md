@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Changed
 
+- `penoos-pdf-viewer`: zoom, fit-width, fit-page, pinch, pan, wheel factor, and double-tap work in every page mode (`viewport` module). `set_zoom` clamps to 10% to 800% (was 25% to 400%). Content smaller than the view is centred.
 - Docs: each PDF crate has a README and a `docs/known-limits.md` with prioritised limits. Architecture doc 13 §14 holds the consolidated register (KL-PDF-01 to KL-PDF-42). AGENTS.md §3.5 requires future work to start from the highest-priority open limit.
 
 ### Added

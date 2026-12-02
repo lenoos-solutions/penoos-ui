@@ -6,7 +6,7 @@ use std::rc::Rc;
 use penoos_pdf_core::{Limits, PdfDocument, PdfError};
 use penoos_pdf_viewer::{
     Destination, FieldKind, FlipDirection, FlipEffect, FormField, LinkDest, LinkTarget,
-    OutlineItem, PageMode, PageSource, PdfViewer,
+    OutlineItem, PageMode, PageSource, PdfViewer, Pointer,
 };
 
 fn doc() -> PdfDocument {
@@ -29,9 +29,9 @@ fn navigation_modes_zoom_and_search_follow_the_document() {
     assert_eq!(viewer.current(), 3);
     viewer.go(1);
     viewer.set_zoom(10.0);
-    assert_eq!(viewer.zoom(), 4.0);
+    assert_eq!(viewer.zoom(), 8.0, "the zoom ceiling is 800%, see MAX_ZOOM");
     viewer.set_zoom(f64::NAN);
-    assert_eq!(viewer.zoom(), 4.0);
+    assert_eq!(viewer.zoom(), 8.0);
     viewer.set_mode(PageMode::Dual);
     assert_eq!(viewer.visible().len(), 2);
 }
@@ -653,4 +653,100 @@ fn the_flip_frame_follows_the_effect_mode_and_reduced_motion() {
         viewer.flip_frame(612.0),
         Some(penoos_pdf_viewer::FlipFrame::Crossfade { .. })
     ));
+}
+
+#[test]
+fn pan_moves_the_page_by_the_pan_delta_in_every_mode() {
+    let modes = [
+        PageMode::SingleVertical,
+        PageMode::SingleHorizontal,
+        PageMode::Dual,
+        PageMode::Book,
+        PageMode::Presentation,
+        PageMode::Notebook,
+        PageMode::ContinuousVertical,
+        PageMode::Continuous,
+        PageMode::ContinuousHorizontal,
+        PageMode::Slide,
+        PageMode::Card,
+    ];
+    for mode in modes {
+        let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+        viewer.set_mode(mode);
+        viewer.set_viewport(100.0, 100.0);
+        // Zoom 2 leaves the fit of Presentation and Notebook, and makes the page larger than the view.
+        viewer.set_zoom(2.0);
+        let page = viewer.layout()[0].index;
+        let before = viewer.screen_origin_of(page).unwrap();
+        assert!(viewer.pan_by(-10.0, -15.0), "{mode:?} moves");
+        let after = viewer.screen_origin_of(page).unwrap();
+        assert_eq!(
+            (after.0 - before.0, after.1 - before.1),
+            (-10.0, -15.0),
+            "{mode:?}"
+        );
+    }
+}
+
+#[test]
+fn fit_width_and_fit_page_size_the_current_page_and_centre_it() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    assert!(!viewer.fit_width(), "no viewport width yet");
+    viewer.set_viewport(306.0, 500.0);
+    assert!(viewer.fit_width());
+    assert_eq!(viewer.zoom(), 0.5, "612 points across 306 units");
+    viewer.set_zoom(1.0);
+    assert!(viewer.fit_page());
+    // The page is 306 x 396 at 0.5: the width is the tighter fit, and the page is centred vertically.
+    assert_eq!(viewer.zoom(), 0.5);
+    assert_eq!(viewer.screen_origin_of(0), Some((0.0, 52.0)));
+}
+
+#[test]
+fn presentation_fits_by_default_and_a_pinch_takes_over_until_reset() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_viewport(800.0, 600.0);
+    viewer.set_mode(PageMode::Presentation);
+    viewer.go(1);
+    // Page 1 is 300 x 400 points: the fit is min(800 / 300, 600 / 400) = 1.5.
+    assert_eq!(viewer.zoom(), 1.5);
+    assert!(viewer.zoom_at(2.0, 400.0, 300.0));
+    assert_eq!(viewer.zoom(), 3.0, "a pinch starts from the fitted scale");
+    viewer.reset_view();
+    assert_eq!(viewer.zoom(), 1.5, "reset fits the page again");
+}
+
+#[test]
+fn double_tap_toggles_fit_width_and_a_slow_or_distant_pair_does_not() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.set_viewport(306.0, 500.0);
+    let tap = |viewer: &mut PdfViewer, x: f64, y: f64, time: f64| {
+        viewer.pointer(Pointer::Down { id: 1, x, y }, time);
+        viewer.pointer(Pointer::Up { id: 1 }, time + 20.0)
+    };
+
+    assert!(!tap(&mut viewer, 50.0, 50.0, 0.0));
+    assert!(
+        tap(&mut viewer, 52.0, 51.0, 200.0),
+        "inside 300 ms and 24 px"
+    );
+    assert_eq!(viewer.zoom(), 0.5, "fit width of the 612 point page");
+
+    assert!(!tap(&mut viewer, 50.0, 50.0, 1000.0));
+    assert!(tap(&mut viewer, 50.0, 50.0, 1200.0));
+    assert_eq!(viewer.zoom(), 1.0, "a second double tap goes to 100%");
+
+    assert!(!tap(&mut viewer, 50.0, 50.0, 2000.0));
+    assert!(
+        !tap(&mut viewer, 50.0, 50.0, 2400.0),
+        "400 ms apart is too slow"
+    );
+    assert!(!tap(&mut viewer, 50.0, 50.0, 3000.0));
+    assert!(
+        !tap(&mut viewer, 80.0, 50.0, 3100.0),
+        "30 px apart is too far"
+    );
+    assert_eq!(viewer.zoom(), 1.0, "neither pair changed the view");
 }

@@ -8,7 +8,7 @@ watermarks. It does not paint. Pixels come from `penoos-pdf-render`, and the app
 |---------|--------|
 | Page modes: continuous, horizontal, single, dual, book, presentation, card | Supported (some modes have known limits) |
 | Notebook layout | Helper only, not a page mode |
-| Zoom | Absolute zoom only (see known limits) |
+| Zoom, fit, pan, pinch, wheel, double-tap | Supported in every page mode; see `viewport` |
 | Search, outline, destinations, links | Supported; streamed viewers have geometry only |
 | Thumbnails | Supported, with a 32-entry cache |
 | Page-turn state and frames | Supported; the app paints the frames |

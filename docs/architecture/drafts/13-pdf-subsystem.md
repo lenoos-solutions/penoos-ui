@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.0      |
+| Version      | 0.4.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -317,7 +317,6 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-28 | render | P2 | Output | PNG export uses stored deflate blocks, so files are large. | Deflate encoder. |
 | KL-PDF-29 | render | P2 | Geometry | A line width of 0 draws one device pixel; non-uniform scale uses sqrt(abs(det)). | Exact stroke transform. |
 | KL-PDF-30 | render | P2 | Target | No GPU target (optional in §2.1). | Decide with KL-PDF-25. |
-| KL-PDF-31 | viewer | P0 | Zoom | No fit-to-width, fit-to-page, or pinch-zoom API (§1.2 lists them as P0). | Fit modes in layout; pinch input. |
 | KL-PDF-32 | viewer | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Lazy object reads through the chunked buffer. |
 | KL-PDF-33 | viewer | P1 | Loading | Streamed loading re-parses; the first render reads the whole file. | Incremental xref parsing over ranges (§2.2). |
 | KL-PDF-34 | viewer | P1 | HiDPI | The device pixel ratio is ignored (§2.3.1). | Scale by the device pixel ratio. |
@@ -336,6 +335,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.4.0 (2026-12-02): KL-PDF-31 closed. Fit-width, fit-page, pinch, pan, and double-tap work in every page mode through the viewport model (§1.2 zoom row).
 - 0.3.0 (2026-12-02): known limits register with priorities and stable IDs (§14), with per-crate lists in `docs/known-limits.md`. Open questions OQ-PDF-03 and OQ-PDF-04 added to §13 and the register (20).
 - 0.2.0 (2026-11-28): display, HiDPI, and frame pacing subsection (2.3.1) linked to doc 18. Open questions linked to the register (20).
 - 0.1.0 (2026-11-29): first PDF subsystem draft.
