@@ -16,9 +16,11 @@
 
 use std::fmt;
 
+mod annot_write;
 mod content;
 mod crypto;
 mod display;
+mod doc_annots;
 mod doc_destination;
 mod doc_forms;
 mod doc_links;
@@ -42,9 +44,11 @@ mod xref;
 #[cfg(test)]
 mod test_support;
 
+pub use annot_write::{create_annotation_dict, AnnotationSpec};
 pub use display::{
     display_list, DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Paint, PathSegment, Point,
 };
+pub use doc_annots::{PageAnnotation, ShapeKind};
 pub use doc_destination::Destination;
 pub use doc_forms::{FieldKind, FormField};
 pub use doc_links::{classify_uri, LinkDest, LinkTarget};

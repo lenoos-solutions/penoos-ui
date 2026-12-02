@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use penoos_pdf_core::{Limits, PdfDocument, PdfError};
 use penoos_pdf_viewer::{
-    Destination, FieldKind, FlipEffect, FormField, LinkDest, LinkTarget, OutlineItem, PageMode,
-    PageSource, PdfViewer,
+    Destination, FieldKind, FlipDirection, FlipEffect, FormField, LinkDest, LinkTarget,
+    OutlineItem, PageMode, PageSource, PdfViewer,
 };
 
 fn doc() -> PdfDocument {
@@ -523,4 +523,70 @@ fn thumbnails_fit_the_longest_side_and_hit_the_lru_cache() {
         no_bytes.thumbnail(0, 100).is_err(),
         "no file bytes, so nothing to render"
     );
+}
+
+#[test]
+fn a_page_turn_moves_only_when_it_is_finished_and_cancel_keeps_the_page() {
+    let mut viewer = PdfViewer::open(doc());
+    assert!(viewer.begin_flip(FlipDirection::Forward));
+    viewer.set_flip_progress(0.5);
+    assert_eq!(
+        viewer.current(),
+        0,
+        "the page changes only at the end of the turn"
+    );
+    assert_eq!(viewer.flip_in_progress().map(|f| f.to), Some(1));
+    viewer.cancel_flip();
+    assert_eq!(viewer.current(), 0);
+    assert!(viewer.begin_flip(FlipDirection::Forward));
+    viewer.finish_flip();
+    assert_eq!(viewer.current(), 1);
+}
+
+#[test]
+fn a_turn_past_either_end_is_refused_and_reduced_motion_commits_at_once() {
+    let mut viewer = PdfViewer::open(doc());
+    assert!(
+        !viewer.begin_flip(FlipDirection::Backward),
+        "page 1 has no previous page"
+    );
+    viewer.go(3);
+    assert!(
+        !viewer.begin_flip(FlipDirection::Forward),
+        "the last page has no next page"
+    );
+    viewer.set_reduced_motion(true);
+    assert!(viewer.begin_flip(FlipDirection::Backward));
+    assert_eq!(viewer.current(), 2);
+    assert!(viewer.flip_in_progress().is_none());
+}
+
+#[test]
+fn a_popup_is_anchored_with_ordered_corners_and_closes() {
+    let mut viewer = PdfViewer::open(doc());
+    viewer.open_popup(2, [300.0, 400.0, 100.0, 200.0], "Check this");
+    let popup = viewer.popup().expect("a popup is open");
+    assert_eq!(popup.anchor, [100.0, 200.0, 300.0, 400.0]);
+    assert_eq!(
+        (popup.page, popup.text.as_str(), popup.open),
+        (2, "Check this", true)
+    );
+    viewer.close_popup();
+    assert!(!viewer.popup().unwrap().open);
+}
+
+#[test]
+fn highlight_strokes_are_collected_up_to_the_quad_limit() {
+    let mut viewer = PdfViewer::open(doc());
+    let quad = [0.0; 8];
+    assert!(viewer.add_highlight(0, vec![quad]));
+    assert!(
+        !viewer.add_highlight(0, Vec::new()),
+        "an empty stroke is refused"
+    );
+    assert!(
+        !viewer.add_highlight(0, vec![quad; 1025]),
+        "a stroke past the limit is refused"
+    );
+    assert_eq!(viewer.highlights().len(), 1);
 }

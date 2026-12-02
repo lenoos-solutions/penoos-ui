@@ -14,13 +14,28 @@ use std::ops::Range;
 use penoos_pdf_core::{Document, Limits, Page, PdfDocument, PdfError, SearchHit};
 use penoos_pdf_render::{render_page, RasterImage};
 
+mod annot;
+mod flip;
 mod stream;
+mod transition;
+mod watermark;
 
+pub use annot::{HighlightStroke, PopupState};
+pub use flip::{
+    dual_geometry, flip_frames, sheet_geometry, DualPose, FlipDirection, FlipState, Leaf,
+    SheetPose, Side, MAX_FLIP_FRAMES,
+};
 pub use penoos_pdf_core::{
-    classify_uri, Destination, FieldKind, FormField, LinkDest, LinkTarget, OutlineItem,
+    classify_uri, AnnotationSpec, Destination, FieldKind, FormField, LinkDest, LinkTarget,
+    OutlineItem, PageAnnotation, Rgb, ShapeKind,
 };
 pub use stream::PageSource;
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
+pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
+pub use watermark::{Watermark, WatermarkPlacement};
+
+/// Most quads in one highlight stroke the viewer collects.
+const MAX_HIGHLIGHT_QUADS: usize = 1024;
 
 /// Thumbnails kept in the cache. The least recently used one is dropped first.
 const THUMBNAIL_CACHE_ENTRIES: usize = 32;
@@ -58,12 +73,41 @@ pub enum PageMode {
 /// Page turn animation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FlipEffect {
-    /// No animation.
+    /// No animation. A turn completes at once.
     None,
-    /// Curl from the lower-right corner.
+    /// Curl from the lower-right corner, drawn from a [`SheetPose`].
     Curl,
-    /// Slide with a shadow.
+    /// Slide with a shadow, drawn from [`slide_offsets`].
     Slide,
+    /// A book turn about the spine, drawn from a [`SheetPose`], or a [`DualPose`] in Dual and Book
+    /// modes.
+    Book,
+}
+
+/// What a painter draws for a turn in progress. [`PdfViewer::flip_frame`] picks the variant from
+/// the flip effect, the page mode and reduced motion.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FlipFrame {
+    /// One sheet turning about the spine.
+    Sheet(SheetPose),
+    /// A spread turning across the centre spine.
+    Spread(DualPose),
+    /// Slide offsets in device units, outgoing then incoming.
+    Slide {
+        /// Offset of the outgoing page.
+        outgoing_x: f64,
+        /// Offset of the incoming page.
+        incoming_x: f64,
+    },
+    /// The card-stack turn of [`PageMode::Card`].
+    Card(CardPose),
+    /// The reduced-motion crossfade. Opacities sum to 1.
+    Crossfade {
+        /// Opacity of the outgoing page.
+        outgoing: f64,
+        /// Opacity of the incoming page.
+        incoming: f64,
+    },
 }
 
 /// A page ready for a canvas or native painter.
@@ -146,6 +190,9 @@ pub struct PdfViewer {
     zoom: f64,
     mode: PageMode,
     flip: FlipEffect,
+    flip_state: Option<FlipState>,
+    transition: Transition,
+    reduced_motion: bool,
     searches: Vec<SearchHit>,
     search_index: usize,
     bookmarks: Vec<Bookmark>,
@@ -155,6 +202,9 @@ pub struct PdfViewer {
     viewport_width: f64,
     limits: Limits,
     thumbnails: RefCell<ThumbnailCache>,
+    popup: Option<PopupState>,
+    highlights: Vec<HighlightStroke>,
+    watermark: Option<Watermark>,
 }
 
 /// The axis that pages are stacked along.
@@ -266,6 +316,12 @@ impl PdfViewer {
             zoom: 1.0,
             mode: PageMode::ContinuousVertical,
             flip: FlipEffect::Curl,
+            flip_state: None,
+            transition: Transition {
+                duration_ms: 350.0,
+                easing: Easing::EaseOutCubic,
+            },
+            reduced_motion: false,
             searches: Vec::new(),
             search_index: 0,
             bookmarks,
@@ -275,6 +331,9 @@ impl PdfViewer {
             viewport_width: 0.0,
             limits,
             thumbnails: RefCell::new(ThumbnailCache::default()),
+            popup: None,
+            highlights: Vec::new(),
+            watermark: None,
         }
     }
 
@@ -318,6 +377,135 @@ impl PdfViewer {
     /// The page flip effect.
     pub fn flip(&self) -> FlipEffect {
         self.flip
+    }
+
+    /// Starts a page turn in `direction`, from the current page to the next or previous one.
+    /// Returns false when there is no page that way. With reduced motion the turn is committed
+    /// at once and no turn stays in progress.
+    pub fn begin_flip(&mut self, direction: FlipDirection) -> bool {
+        let last = self.doc.pages.len().saturating_sub(1);
+        let to = match direction {
+            FlipDirection::Forward if self.current < last => self.current + 1,
+            FlipDirection::Backward if self.current > 0 => self.current - 1,
+            _ => return false,
+        };
+        let state = FlipState::new(self.current, to, direction);
+        if self.reduced_motion {
+            self.current = to;
+            self.flip_state = None;
+        } else {
+            self.flip_state = Some(state);
+        }
+        true
+    }
+
+    /// Sets the progress of the turn in progress, clamped to 0..=1. Does nothing without a turn.
+    pub fn set_flip_progress(&mut self, progress: f64) {
+        if let Some(state) = self.flip_state.as_mut() {
+            state.set_progress(progress);
+        }
+    }
+
+    /// The turn in progress, if any.
+    pub fn flip_in_progress(&self) -> Option<FlipState> {
+        self.flip_state
+    }
+
+    /// Completes the turn in progress and shows its target page.
+    pub fn finish_flip(&mut self) {
+        if let Some(state) = self.flip_state.take() {
+            self.current = state.finish();
+        }
+    }
+
+    /// Abandons the turn in progress and keeps the current page.
+    pub fn cancel_flip(&mut self) {
+        if let Some(state) = self.flip_state.take() {
+            self.current = state.cancel();
+        }
+    }
+
+    /// Turns reduced motion on or off. With it on, page turns complete at once.
+    pub fn set_reduced_motion(&mut self, on: bool) {
+        self.reduced_motion = on;
+        if on {
+            self.finish_flip();
+        }
+    }
+
+    /// Whether reduced motion is on.
+    pub fn reduced_motion(&self) -> bool {
+        self.reduced_motion
+    }
+
+    /// The transition timing used for page turns.
+    pub fn transition(&self) -> Transition {
+        self.transition
+    }
+
+    /// Sets the transition timing used for page turns.
+    pub fn set_transition(&mut self, transition: Transition) {
+        self.transition = transition;
+    }
+
+    /// Opens a pop-up for an annotation on `page` with its anchor rectangle and text.
+    pub fn open_popup(&mut self, page: usize, rect: [f64; 4], text: &str) {
+        let anchor = [
+            rect[0].min(rect[2]),
+            rect[1].min(rect[3]),
+            rect[0].max(rect[2]),
+            rect[1].max(rect[3]),
+        ];
+        self.popup = Some(PopupState {
+            page,
+            anchor,
+            text: text.to_owned(),
+            open: true,
+        });
+    }
+
+    /// The current pop-up, open or closed.
+    pub fn popup(&self) -> Option<&PopupState> {
+        self.popup.as_ref()
+    }
+
+    /// Closes the open pop-up. The app calls this on Escape.
+    pub fn close_popup(&mut self) {
+        if let Some(popup) = self.popup.as_mut() {
+            popup.open = false;
+        }
+    }
+
+    /// Adds a highlight stroke on `page`. Strokes past the quad limit are refused.
+    pub fn add_highlight(&mut self, page: usize, quads: Vec<[f64; 8]>) -> bool {
+        if quads.is_empty() || quads.len() > MAX_HIGHLIGHT_QUADS {
+            return false;
+        }
+        self.highlights.push(HighlightStroke { page, quads });
+        true
+    }
+
+    /// The highlight strokes collected so far.
+    pub fn highlights(&self) -> &[HighlightStroke] {
+        &self.highlights
+    }
+
+    /// Sets or clears the watermark drawn over pages.
+    pub fn set_watermark(&mut self, watermark: Option<Watermark>) {
+        self.watermark = watermark;
+    }
+
+    /// Where the watermark goes on a page of `page_size` points, or nothing without one.
+    pub fn watermark_layout(&self, page_size: (f64, f64)) -> Vec<WatermarkPlacement> {
+        self.watermark
+            .as_ref()
+            .map_or_else(Vec::new, |w| w.layout(page_size))
+    }
+
+    /// Annotations of `page` read from the file, or none when the page cannot be read.
+    pub fn page_annotations(&self, page: usize) -> Vec<penoos_pdf_core::PageAnnotation> {
+        self.with_document(|doc| doc.page_annotations(page))
+            .unwrap_or_default()
     }
 
     /// Moves to `page`, clamped to the document.
