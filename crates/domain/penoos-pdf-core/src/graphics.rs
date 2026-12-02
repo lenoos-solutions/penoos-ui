@@ -2,8 +2,9 @@
 //! §8.3 to §8.6 and §9.3).
 //!
 //! Colours are converted to RGB when they are set, so the display list only ever holds RGB.
-//! The CMYK conversion is the simple subtractive form `R = (1 - C)(1 - K)`, without an ICC
-//! profile; the same applies to `ICCBased` spaces, which are treated as their `/N` device space.
+//! CMYK is converted with [`cmyk_to_rgb`], a polynomial approximation of the SWOP-to-sRGB
+//! transform. No ICC profile is read, so the result is an estimate, not a colour-managed one. The
+//! same applies to `ICCBased` spaces, which are treated as their `/N` device space.
 
 use std::rc::Rc;
 
@@ -80,6 +81,61 @@ impl Matrix {
             x * self.b + y * self.d + self.f,
         )
     }
+}
+
+/// Converts CMYK components in `0.0..=1.0` to RGB with a polynomial fitted to SWOP (US Web Coated)
+/// inks.
+///
+/// The coefficients are those of pdf.js (`src/core/colorspace.js`, `DeviceCmykCS`), which were
+/// fitted by steepest descent to a table of SWOP colours on sRGB. The outputs are clamped to
+/// `0..=255`. White maps to white, pure black to a dark grey near `(44, 46, 53)`, and pure cyan to
+/// `(0, 185, 242)`. The fit is an approximation and reads no ICC profile.
+pub(crate) fn cmyk_to_rgb(c: f64, m: f64, y: f64, k: f64) -> Rgb {
+    let channel = |v: f64| v.clamp(0.0, 255.0) / 255.0;
+    Rgb {
+        r: channel(cmyk_red(c, m, y, k)),
+        g: channel(cmyk_green(c, m, y, k)),
+        b: channel(cmyk_blue(c, m, y, k)),
+    }
+}
+
+fn cmyk_red(c: f64, m: f64, y: f64, k: f64) -> f64 {
+    255.0
+        + c * (-4.387332384609988 * c
+            + 54.48615194189176 * m
+            + 18.82290502165302 * y
+            + 212.25662451639585 * k
+            - 285.2331026137004)
+        + m * (1.7149763477362134 * m
+            - 5.6096736904047315 * y
+            - 17.873870861415444 * k
+            - 5.497006427196366)
+        + y * (-2.5217340131683033 * y - 21.248923337353073 * k + 17.5119270841813)
+        + k * (-21.86122147463605 * k - 189.48180835922747)
+}
+
+fn cmyk_green(c: f64, m: f64, y: f64, k: f64) -> f64 {
+    255.0
+        + c * (8.841041422036149 * c
+            + 60.118027045597366 * m
+            + 6.871425592049007 * y
+            + 31.159100130055922 * k
+            - 79.2970844816548)
+        + m * (-15.310361306967817 * m + 17.575251261109482 * y + 131.35250912493976 * k
+            - 190.9453302588951)
+        + y * (4.444339102852739 * y + 9.8632861493405 * k - 24.86741582555878)
+        + k * (-20.737325471181034 * k - 187.80453709719578)
+}
+
+fn cmyk_blue(c: f64, m: f64, y: f64, k: f64) -> f64 {
+    255.0
+        + c * (0.8842522430003296 * c + 8.078677503112928 * m + 30.89978309703729 * y
+            - 0.23883238689178934 * k
+            - 14.183576799673286)
+        + m * (10.49593273432072 * m + 63.02378494754052 * y + 50.606957656360734 * k
+            - 112.23884253719248)
+        + y * (0.03296041114873217 * y + 115.60384449646641 * k - 193.58209356861505)
+        + k * (-22.33816807309886 * k - 180.12613974708367)
 }
 
 /// An RGB colour with components in `0.0..=1.0`.
@@ -183,14 +239,7 @@ impl ColorSpace {
                 g: at(1),
                 b: at(2),
             },
-            Self::Cmyk => {
-                let k = 1.0 - at(3);
-                Rgb {
-                    r: (1.0 - at(0)) * k,
-                    g: (1.0 - at(1)) * k,
-                    b: (1.0 - at(2)) * k,
-                }
-            }
+            Self::Cmyk => cmyk_to_rgb(at(0), at(1), at(2), at(3)),
             Self::Indexed {
                 base,
                 hival,
@@ -305,8 +354,34 @@ mod tests {
     }
 
     #[test]
+    fn cmyk_endpoints_are_white_black_and_cyan() {
+        let near = |a: Rgb, r: f64, g: f64, b: f64| {
+            (a.r - r).abs() < 0.01 && (a.g - g).abs() < 0.01 && (a.b - b).abs() < 0.01
+        };
+        let white = cmyk_to_rgb(0.0, 0.0, 0.0, 0.0);
+        assert_eq!(
+            white,
+            Rgb {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0
+            }
+        );
+        let black = cmyk_to_rgb(0.0, 0.0, 0.0, 1.0);
+        assert!(
+            near(black, 44.0 / 255.0, 46.0 / 255.0, 53.0 / 255.0),
+            "{black:?}"
+        );
+        let cyan = cmyk_to_rgb(1.0, 0.0, 0.0, 0.0);
+        assert!(near(cyan, 0.0, 185.0 / 255.0, 242.0 / 255.0), "{cyan:?}");
+    }
+
+    #[test]
     fn cmyk_black_and_indexed_lookup_convert_to_rgb() {
-        assert_eq!(ColorSpace::Cmyk.to_rgb(&[0.0, 0.0, 0.0, 1.0]), Rgb::BLACK);
+        assert_eq!(
+            ColorSpace::Cmyk.to_rgb(&[0.0, 0.0, 0.0, 1.0]),
+            cmyk_to_rgb(0.0, 0.0, 0.0, 1.0)
+        );
         let palette = ColorSpace::Indexed {
             base: Box::new(ColorSpace::Rgb),
             hival: 1,

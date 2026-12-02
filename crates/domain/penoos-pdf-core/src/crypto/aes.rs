@@ -203,6 +203,19 @@ pub(crate) fn cbc_encrypt(key: &[u8], iv: &[u8; 16], data: &[u8]) -> Option<Vec<
     Some(out)
 }
 
+/// PKCS#5-pads `data`, CBC-encrypts it with `iv`, and returns the IV followed by the ciphertext,
+/// the layout that [`cbc_decrypt_pkcs5`] reads. `None` only for a bad key length.
+pub(crate) fn cbc_encrypt_pkcs5(key: &[u8], iv: &[u8; 16], data: &[u8]) -> Option<Vec<u8>> {
+    let pad = 16 - data.len() % 16;
+    let mut padded = data.to_vec();
+    padded.resize(data.len() + pad, pad as u8);
+    let body = cbc_encrypt(key, iv, &padded)?;
+    let mut out = Vec::with_capacity(16 + body.len());
+    out.extend_from_slice(iv);
+    out.extend_from_slice(&body);
+    Some(out)
+}
+
 /// Decrypts `data` whose first 16 bytes are the IV, then removes PKCS#5 padding. Returns `None`
 /// for a bad key length, a body that is not whole blocks, or invalid padding. An empty body after
 /// the IV yields an empty result.
@@ -285,7 +298,7 @@ fn inv_mix_columns(s: &mut [u8; 16]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cbc_decrypt, cbc_decrypt_pkcs5, cbc_encrypt, Aes};
+    use super::{cbc_decrypt, cbc_decrypt_pkcs5, cbc_encrypt, cbc_encrypt_pkcs5, Aes};
 
     fn unhex(s: &str) -> Vec<u8> {
         (0..s.len())
@@ -353,6 +366,19 @@ mod tests {
         let mut data = iv.to_vec();
         data.extend(cbc_encrypt(&key, &iv, &bad).unwrap());
         assert_eq!(cbc_decrypt_pkcs5(&key, &data), None);
+    }
+
+    #[test]
+    fn pkcs5_encrypt_round_trips_through_decrypt() {
+        let key = unhex("000102030405060708090a0b0c0d0e0f");
+        let iv = [9u8; 16];
+        for len in [0usize, 1, 15, 16, 17, 40] {
+            let data: Vec<u8> = (0..len as u8).collect();
+            let enc = cbc_encrypt_pkcs5(&key, &iv, &data).unwrap();
+            assert_eq!(enc.len(), 16 + (len / 16 + 1) * 16);
+            assert_eq!(&enc[..16], &iv);
+            assert_eq!(cbc_decrypt_pkcs5(&key, &enc).unwrap(), data);
+        }
     }
 
     #[test]

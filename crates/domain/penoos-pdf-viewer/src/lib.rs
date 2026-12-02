@@ -868,6 +868,34 @@ impl PdfViewer {
         } else {
             self.visible().iter().map(|page| page.page).collect()
         };
+        self.render_pages(&indices, self.page_scale(), limits)
+    }
+
+    /// Rasterizes the pages `pages`, in the order given, at `scale` (one pixel per point at 1.0),
+    /// with the layer visibility the viewer currently shows.
+    ///
+    /// The viewer does not print and does not write a PDF. The app sends these images to the
+    /// platform print dialog, or saves them with `penoos_pdf_render::encode_png`. Pages past the end
+    /// of the document, and a page over `limits`, fail as in [`PdfViewer::render_visible`].
+    pub fn export_page_images(
+        &self,
+        pages: &[usize],
+        scale: f64,
+        limits: &Limits,
+    ) -> Result<Vec<RasterImage>, PdfError> {
+        Ok(self
+            .render_pages(pages, scale, limits)?
+            .into_iter()
+            .map(|(_, image)| image)
+            .collect())
+    }
+
+    fn render_pages(
+        &self,
+        indices: &[usize],
+        scale: f64,
+        limits: &Limits,
+    ) -> Result<Vec<(usize, RasterImage)>, PdfError> {
         if indices.is_empty() {
             return Ok(Vec::new());
         }
@@ -878,10 +906,9 @@ impl PdfViewer {
             .iter()
             .map(|layer| layer.visible)
             .collect();
-        let scale = self.page_scale();
         indices
-            .into_iter()
-            .map(|index| {
+            .iter()
+            .map(|&index| {
                 render_page_with_layers(&doc, index, scale, limits, &layer_visible)
                     .map(|image| (index, image))
             })

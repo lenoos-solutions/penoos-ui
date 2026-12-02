@@ -213,18 +213,19 @@ fn indexed_lookup_is_converted_through_its_base_space() {
 }
 
 #[test]
-fn device_cmyk_uses_the_interpreter_formula() {
+fn device_cmyk_uses_the_polynomial_approximation() {
     let bytes = empty_pdf();
     let doc = Document::open(&bytes, Limits::default()).unwrap();
     let data = [0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 128];
     let img = inline(&doc, image_entries(4, 1, "DeviceCMYK", 8), &data).unwrap();
+    // White, pure cyan, pure black, and half black. See `graphics::cmyk_to_rgb`.
     assert_eq!(
         pixels(&img),
         vec![
             vec![255, 255, 255],
-            vec![0, 255, 255],
-            vec![0, 0, 0],
-            vec![127, 127, 127]
+            vec![0, 185, 242],
+            vec![44, 46, 53],
+            vec![154, 156, 159]
         ]
     );
 }

@@ -5,7 +5,11 @@
 //! password is empty. Algorithms: RC4-40 (R2), RC4-128 (R3), AES-128 (R4), AES-256-R5 (R5) and
 //! AES-256 (R6).
 
-use penoos_pdf_core::{Document, Limits, Object, PdfDocument, PdfError};
+mod common;
+
+use penoos_pdf_core::{
+    encrypt_document, Document, EncryptOptions, Limits, Object, PdfDocument, PdfError, RandomSource,
+};
 
 const FIXTURES: [(&str, &[u8]); 6] = [
     (
@@ -134,4 +138,86 @@ fn the_flat_text_path_refuses_an_encrypted_file_instead_of_returning_an_empty_la
     let bytes = include_bytes!("fixtures/enc_r4_aes128.pdf");
     let result = PdfDocument::parse(bytes, penoos_pdf_core::Limits::default());
     assert!(matches!(result, Err(PdfError::PasswordRequired)));
+}
+
+/// A xorshift generator. It is enough for distinct IVs in a test, and it is not a secure source.
+struct TestRng(u64);
+
+impl RandomSource for TestRng {
+    fn fill(&mut self, buf: &mut [u8]) {
+        for byte in buf {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            *byte = self.0 as u8;
+        }
+    }
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    haystack.windows(needle.len()).any(|w| w == needle)
+}
+
+fn options<'a>(source_password: &'a [u8], rng: &'a mut TestRng) -> EncryptOptions<'a> {
+    EncryptOptions {
+        user_password: b"user",
+        owner_password: b"owner",
+        source_password,
+        permissions: -4,
+        rng,
+    }
+}
+
+#[test]
+fn encrypted_output_opens_with_the_user_password_and_keeps_strings_and_streams() {
+    let plain = common::one_page(
+        "",
+        "/Title (Penoos title)",
+        b"BT (Penoos secret text) Tj ET",
+        vec![],
+    );
+    let mut rng = TestRng(0x9E37_79B9_7F4A_7C15);
+    let out = encrypt_document(&plain, options(b"", &mut rng)).unwrap();
+
+    assert!(
+        !contains(&out, b"Penoos secret text"),
+        "content is stored encrypted"
+    );
+    assert!(
+        !contains(&out, b"Penoos title"),
+        "strings are stored encrypted"
+    );
+    assert_eq!(
+        Document::open(&out, Limits::default()).err(),
+        Some(PdfError::PasswordRequired)
+    );
+    assert_eq!(
+        Document::open_with_password(&out, Limits::default(), b"wrong").err(),
+        Some(PdfError::PasswordRequired)
+    );
+
+    let doc = Document::open_with_password(&out, Limits::default(), b"user").unwrap();
+    assert!(doc.is_encrypted());
+    assert!(page_content(&doc).contains(CONTENT));
+    let page = doc.page(0).unwrap();
+    assert_eq!(
+        page.dict.get("Title"),
+        Some(&Object::Str(b"Penoos title".to_vec()))
+    );
+    Document::open_with_password(&out, Limits::default(), b"owner").unwrap();
+}
+
+#[test]
+fn an_encrypted_source_is_reencrypted_with_a_new_password() {
+    let source = FIXTURES[2].1;
+    let mut rng = TestRng(0x1234_5678_9ABC_DEF1);
+    let out = encrypt_document(source, options(b"user", &mut rng)).unwrap();
+    let doc = Document::open_with_password(&out, Limits::default(), b"user").unwrap();
+    assert!(page_content(&doc).contains(CONTENT));
+
+    let mut rng = TestRng(0x1234_5678_9ABC_DEF1);
+    assert_eq!(
+        encrypt_document(source, options(b"", &mut rng)).err(),
+        Some(PdfError::PasswordRequired)
+    );
 }

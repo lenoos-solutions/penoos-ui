@@ -1320,11 +1320,7 @@ mod tests {
         };
         assert_eq!(
             *fill_color,
-            Rgb {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0
-            }
+            crate::graphics::cmyk_to_rgb(0.0, 0.0, 0.0, 1.0)
         );
         assert_eq!(out.items[0], DisplayItem::Save);
         assert_eq!(out.items[1], DisplayItem::Restore);

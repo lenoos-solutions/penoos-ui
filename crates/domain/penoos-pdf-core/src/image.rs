@@ -9,8 +9,8 @@
 //!   paints. [`DecodedImage::is_mask`] is set, and the caller fills the mask with its colour.
 //!
 //! Colour conversion follows the content interpreter. DeviceGray `v` becomes `(v, v, v)`.
-//! DeviceCMYK uses the simple subtractive form `R = (1 - C)(1 - K)` with no ICC profile, and
-//! ICCBased uses its `/N` device space. Indexed looks each index up in the palette, converted
+//! DeviceCMYK uses the polynomial SWOP-to-sRGB approximation of `graphics::cmyk_to_rgb`, with no
+//! ICC profile, and ICCBased uses its `/N` device space. Indexed looks each index up in the palette, converted
 //! through its base space. `/Decode` is applied to every component, and a colour key `/Mask`
 //! is tested on the raw samples.
 //!
@@ -24,7 +24,7 @@ use std::rc::Rc;
 
 use crate::display::ImageSource;
 use crate::filter;
-use crate::graphics::ColorSpace;
+use crate::graphics::{cmyk_to_rgb, ColorSpace};
 use crate::jpeg;
 use crate::object::{Dict, Object, Stream};
 use crate::{Document, Limits, PdfError};
@@ -630,9 +630,9 @@ fn assemble(samples: &[u8], plan: &Plan, out_comps: usize) -> DecodedImage {
             let rgb = match &plan.space {
                 ColorSpace::Rgb => [t(0), t(1), t(2)],
                 ColorSpace::Cmyk => {
-                    let k = u32::from(t(3));
-                    let channel = |ink: u8| ((255 - u32::from(ink)) * (255 - k) + 127) / 255;
-                    [channel(t(0)), channel(t(1)), channel(t(2))].map(|v| v as u8)
+                    let ink = |c: usize| f64::from(t(c)) / 255.0;
+                    let rgb = cmyk_to_rgb(ink(0), ink(1), ink(2), ink(3));
+                    [rgb.r, rgb.g, rgb.b].map(|v| (v * 255.0).round() as u8)
                 }
                 ColorSpace::Indexed { .. } => match &plan.palette {
                     Some(palette) => palette[usize::from(t(0))],

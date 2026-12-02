@@ -14,7 +14,7 @@ use crate::saslprep::saslprep;
 use crate::PdfError;
 
 /// The 32-byte padding string of Algorithm 2.
-const PAD: [u8; 32] = [
+pub(crate) const PAD: [u8; 32] = [
     0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
     0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A,
 ];
@@ -207,19 +207,23 @@ impl SecurityHandler {
         }
     }
 
-    /// Algorithm 1: the file key, object number and generation, and for AES the salt "sAlT", are
-    /// hashed with MD5. The result is truncated to the file key length plus five bytes, at most 16.
     fn object_key(&self, aes_key: bool, num: u32, gen: u16) -> Vec<u8> {
-        let mut buf = self.file_key.clone();
-        buf.extend_from_slice(&num.to_le_bytes()[..3]);
-        buf.extend_from_slice(&gen.to_le_bytes());
-        if aes_key {
-            buf.extend_from_slice(b"sAlT");
-        }
-        let digest = md5(&buf);
-        let len = (self.file_key.len() + 5).min(digest.len());
-        digest[..len].to_vec()
+        object_key(&self.file_key, aes_key, num, gen)
     }
+}
+
+/// Algorithm 1: the file key, object number and generation, and for AES the salt "sAlT", are
+/// hashed with MD5. The result is truncated to the file key length plus five bytes, at most 16.
+pub(crate) fn object_key(file_key: &[u8], aes_key: bool, num: u32, gen: u16) -> Vec<u8> {
+    let mut buf = file_key.to_vec();
+    buf.extend_from_slice(&num.to_le_bytes()[..3]);
+    buf.extend_from_slice(&gen.to_le_bytes());
+    if aes_key {
+        buf.extend_from_slice(b"sAlT");
+    }
+    let digest = md5(&buf);
+    let len = (file_key.len() + 5).min(digest.len());
+    digest[..len].to_vec()
 }
 
 impl Params {
@@ -395,7 +399,7 @@ fn prepare_password(password: &[u8]) -> Vec<u8> {
 }
 
 /// Pads or truncates a password to 32 bytes (Algorithm 2, step a).
-fn pad_password(password: &[u8]) -> [u8; 32] {
+pub(crate) fn pad_password(password: &[u8]) -> [u8; 32] {
     let mut out = PAD;
     let n = password.len().min(32);
     out[..n].copy_from_slice(&password[..n]);

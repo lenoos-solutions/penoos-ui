@@ -9,6 +9,9 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-core`: signing through a pluggable `Signer` (the library never holds a key; the CMS blob is embedded into a placeholder, with no CMS verification). `Pkcs11Signer` is a documented stub. Encryption on write for R4 (AES-128). CMYK uses a polynomial SWOP-to-sRGB approximation (pdf.js coefficients).
+- `penoos-pdf-render`: PNG encoding with stored deflate blocks (uncompressed).
+- `penoos-pdf-viewer`: `export_page_images` for saving pages as images. Printing is left to the platform dialog. PDF/UA reflow is not started.
 - `penoos-pdf-core`: optional content layers (visibility applied when drawing), embedded files and file attachments with a size limit, signature fields (byte ranges and SHA-256 digest, always reporting that the certificate chain and signature are not verified), incremental-update form writing, and GIF decoding.
 - `penoos-pdf-viewer`: layers, attachments, and a notebook layout helper.
 - `penoos-pdf-viewer`: `flip_frame` picks the frame a painter draws for a turn from the flip effect, page mode, and reduced motion.

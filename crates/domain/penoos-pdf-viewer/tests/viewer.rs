@@ -228,6 +228,28 @@ fn render_visible_returns_one_image_per_page_in_view_and_matches_streamed_pixels
 }
 
 #[test]
+fn export_page_images_follow_the_requested_order_and_match_the_visible_pixels() {
+    let bytes = build_pdf(&SAMPLE, 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::Continuous);
+    viewer.set_zoom(0.5);
+    viewer.scroll_to(0.0, 500.0);
+    let visible = viewer.render_visible(&limits).unwrap();
+
+    let exported = viewer.export_page_images(&[1, 0], 0.5, &limits).unwrap();
+    let sizes: Vec<(u32, u32)> = exported.iter().map(|i| (i.width, i.height)).collect();
+    assert_eq!(sizes, [(150, 200), (306, 396)]);
+    assert_eq!(exported[1], visible[0].1);
+
+    assert!(viewer.export_page_images(&[99], 1.0, &limits).is_err());
+    assert!(viewer
+        .export_page_images(&[], 1.0, &limits)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
 fn streamed_open_matches_open_for_page_count_and_media_boxes() {
     let bytes = build_pdf(&SAMPLE, 0);
     let limits = Limits::default();
