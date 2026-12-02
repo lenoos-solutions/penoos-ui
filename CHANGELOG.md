@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-viewer`: `flip_frame` picks the frame a painter draws for a turn from the flip effect, page mode, and reduced motion.
 - `penoos-pdf-viewer`: page-turn flip state (`begin_flip`, `set_flip_progress`, `finish_flip`, `cancel_flip`), with sheet and dual poses, slide and card offsets, easing, and reduced motion that commits turns at once. Pop-ups (`open_popup`, `close_popup`), highlight collection (`add_highlight`), and watermark layout.
 - `penoos-pdf-core`: annotation reading (highlight, shapes, ink, notes) and an annotation object writer. Writing an incremental update file is not included yet.
 - `penoos-pdf-viewer`: page modes Horizontal, Single, Dual, Book, and Presentation, with `spreads()`. Outline (table of contents) and named and explicit destinations. Page links with an http, https, and mailto allow-list (`link_target` returns the target without following it). Thumbnails with a 32-entry cache. Form fields report kind, read-only flag, and page.

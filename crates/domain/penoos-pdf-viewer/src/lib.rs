@@ -379,6 +379,37 @@ impl PdfViewer {
         self.flip
     }
 
+    /// The frame a painter draws for the turn in progress, or `None` without a turn. The variant
+    /// follows the flip effect and the page mode. Reduced motion always gives a crossfade. The
+    /// width is the page width in device units.
+    pub fn flip_frame(&self, width: f64) -> Option<FlipFrame> {
+        let state = self.flip_state?;
+        let progress = state.progress;
+        if self.reduced_motion || self.flip == FlipEffect::None {
+            let (outgoing, incoming) = crossfade(progress);
+            return Some(FlipFrame::Crossfade { outgoing, incoming });
+        }
+        let spread = matches!(self.mode, PageMode::Dual | PageMode::Book);
+        let frame = match self.flip {
+            FlipEffect::Slide if self.mode == PageMode::Card => {
+                FlipFrame::Card(card_offsets(progress, state.direction, width))
+            }
+            FlipEffect::Slide => {
+                let (outgoing_x, incoming_x) = slide_offsets(progress, state.direction, width);
+                FlipFrame::Slide {
+                    outgoing_x,
+                    incoming_x,
+                }
+            }
+            FlipEffect::Book | FlipEffect::Curl if spread => {
+                FlipFrame::Spread(dual_geometry(progress, state.direction))
+            }
+            FlipEffect::Book | FlipEffect::Curl => FlipFrame::Sheet(sheet_geometry(progress)),
+            FlipEffect::None => unreachable!("handled above"),
+        };
+        Some(frame)
+    }
+
     /// Starts a page turn in `direction`, from the current page to the next or previous one.
     /// Returns false when there is no page that way. With reduced motion the turn is committed
     /// at once and no turn stays in progress.

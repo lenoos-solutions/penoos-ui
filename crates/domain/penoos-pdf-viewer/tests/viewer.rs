@@ -590,3 +590,45 @@ fn highlight_strokes_are_collected_up_to_the_quad_limit() {
     );
     assert_eq!(viewer.highlights().len(), 1);
 }
+
+#[test]
+fn the_flip_frame_follows_the_effect_mode_and_reduced_motion() {
+    let mut viewer = PdfViewer::open(doc());
+    assert!(
+        viewer.flip_frame(612.0).is_none(),
+        "no frame without a turn"
+    );
+    viewer.set_flip(FlipEffect::Slide);
+    viewer.begin_flip(FlipDirection::Forward);
+    viewer.set_flip_progress(0.0);
+    assert!(matches!(
+        viewer.flip_frame(612.0),
+        Some(penoos_pdf_viewer::FlipFrame::Slide { .. })
+    ));
+    viewer.set_mode(PageMode::Card);
+    assert!(matches!(
+        viewer.flip_frame(612.0),
+        Some(penoos_pdf_viewer::FlipFrame::Card(_))
+    ));
+    viewer.set_mode(PageMode::Dual);
+    viewer.set_flip(FlipEffect::Book);
+    assert!(matches!(
+        viewer.flip_frame(612.0),
+        Some(penoos_pdf_viewer::FlipFrame::Spread(_))
+    ));
+    viewer.set_reduced_motion(true);
+    viewer.set_reduced_motion(false);
+    viewer.begin_flip(FlipDirection::Forward);
+    viewer.set_reduced_motion(true);
+    assert!(
+        viewer.flip_frame(612.0).is_none(),
+        "reduced motion commits the turn at once"
+    );
+    viewer.set_flip(FlipEffect::None);
+    viewer.set_reduced_motion(false);
+    viewer.begin_flip(FlipDirection::Backward);
+    assert!(matches!(
+        viewer.flip_frame(612.0),
+        Some(penoos_pdf_viewer::FlipFrame::Crossfade { .. })
+    ));
+}
