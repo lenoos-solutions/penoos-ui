@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.78.0] - 2026-12-02
+
+### Added
+
+- Doc 13 (0.6.0): page-turn limits KL-PDF-43 to 45 recorded in §14. Divider pages showing content is P1.
+
 ## [0.77.0] - 2026-12-02
 
 ### Changed

@@ -24,5 +24,8 @@ The consolidated register, with every crate, is [doc 13 §14](../../../../docs/a
 | KL-PDF-40 | P2 | Notebook | Notebook is a layout helper, not a UI mode. | Consume the helper from a `penoos-ui-components` view. |
 | KL-PDF-41 | P2 | Structure | PDF/UA reflow is not started. | Structure-tree parser and reflow layout (doc 13 stage E). |
 | KL-PDF-42 | P2 | Links | `follow_link` returns `bool`. External targets are read through `link_target`. | Return a typed result. |
+| KL-PDF-43 | P2 | Page turns | The soft curl is a two-piece fold: a rotated base and a reflected tip, not a bent surface. A painter cannot draw a smooth bend from it. | Add a mesh pose to `FlipFrame` when a native painter needs smoother curls. |
+| KL-PDF-44 | P2 | Page turns | Continuous vertical has no page-turn drag. Its column shows every page, so it has no single page to turn. | Decide whether a drag is wanted there, or keep continuous modes scroll-only. |
+| KL-PDF-45 | P1 | Page turns | A divider page is blank only in turn faces. `visible()` still lists its page content, so a static view shows it. | Blank divider pages in `visible()` and in the render paths. |
 
 Last reviewed: 2026-12-02.

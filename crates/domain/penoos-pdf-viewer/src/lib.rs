@@ -23,17 +23,22 @@ use penoos_pdf_core::{
 use penoos_pdf_render::{render_page, render_page_with_layers, RasterImage};
 
 use cache::{PageCache, PageKey};
+use page_turn::{Contact, PointerTurn};
 
 mod annot;
+mod book;
 mod cache;
 mod flip;
 mod notebook;
+mod page_turn;
 mod stream;
 mod transition;
+mod turn;
 mod viewport;
 mod watermark;
 
 pub use annot::{HighlightStroke, PopupState};
+pub use book::{CurlPose, PageKind, RigidPose};
 pub use cache::CacheStats;
 pub use flip::{
     dual_geometry, flip_frames, sheet_geometry, DualPose, FlipDirection, FlipState, Leaf,
@@ -47,6 +52,10 @@ pub use penoos_pdf_core::{
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
 pub use stream::{PageSource, RangeStats};
 pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
+pub use turn::{
+    Direction, Grab, NotebookDrag, PageEdge, PageRect, TurnDrag, TurnEvent, TurnFaces,
+    DEFAULT_GRAB_FRACTION, MAX_GRAB_FRACTION,
+};
 use viewport::{fit_page_zoom, fit_width_zoom};
 pub use viewport::{
     wheel_factor, Gesture, GestureState, Pointer, Viewport, DOUBLE_TAP_MS, DOUBLE_TAP_PX, MAX_ZOOM,
@@ -112,6 +121,20 @@ pub enum FlipFrame {
     Sheet(SheetPose),
     /// A spread turning across the centre spine.
     Spread(DualPose),
+    /// A soft leaf of a pointer turn: a base and a crease. The painter reflects the part beyond the
+    /// crease across it. See [`CurlPose`].
+    Curl(CurlPose),
+    /// A rigid leaf of a pointer turn: a hard cover or a divider. See [`RigidPose`].
+    Rigid(RigidPose),
+    /// A notebook drag: the outgoing page and the incoming page, as vertical offsets in device
+    /// units from the page's rest position. The incoming page starts one page height below and moves
+    /// the same distance as the outgoing page, so `incoming_y - outgoing_y` is the page height.
+    Notebook {
+        /// Offset of the outgoing page.
+        outgoing_y: f64,
+        /// Offset of the incoming page.
+        incoming_y: f64,
+    },
     /// Slide offsets in device units, outgoing then incoming.
     Slide {
         /// Offset of the outgoing page.
@@ -260,6 +283,14 @@ pub struct PdfViewer {
     watermark: Option<Watermark>,
     /// Layer visibility set by [`PdfViewer::set_layer_visible`], keyed by layer index.
     layer_overrides: BTreeMap<usize, bool>,
+    /// Kinds of the pages that are not [`PageKind::Soft`], keyed by page.
+    page_kinds: BTreeMap<usize, PageKind>,
+    /// Share of the page diagonal that a grab zone spans. See [`PdfViewer::set_grab_fraction`].
+    grab_fraction: f64,
+    /// The pointer turn in progress, if any.
+    turn: Option<PointerTurn>,
+    /// Pointers that are down, as the page turn sees them.
+    contacts: Vec<Contact>,
 }
 
 /// The axis that pages are stacked along.
@@ -394,6 +425,10 @@ impl PdfViewer {
             highlights: Vec::new(),
             watermark: None,
             layer_overrides: BTreeMap::new(),
+            page_kinds: BTreeMap::new(),
+            grab_fraction: DEFAULT_GRAB_FRACTION,
+            turn: None,
+            contacts: Vec::new(),
         }
     }
 
@@ -435,8 +470,9 @@ impl PdfViewer {
     }
 
     /// Sets the page mode. The pan returns to the top left, and the zoom on screen is kept. Entering
-    /// Presentation or Notebook fits the page to the view again.
+    /// Presentation or Notebook fits the page to the view again. A page turn in progress is dropped.
     pub fn set_mode(&mut self, mode: PageMode) {
+        self.turn = None;
         self.leave_fit();
         self.mode = mode;
         self.viewport.pan_x = 0.0;
@@ -604,8 +640,9 @@ impl PdfViewer {
         (self.page_scale(), pan_x, pan_y)
     }
 
-    /// Sets the page flip effect.
+    /// Sets the page flip effect. A page turn in progress is dropped.
     pub fn set_flip(&mut self, flip: FlipEffect) {
+        self.turn = None;
         self.flip = flip;
     }
 
@@ -614,10 +651,14 @@ impl PdfViewer {
         self.flip
     }
 
-    /// The frame a painter draws for the turn in progress, or `None` without a turn. The variant
-    /// follows the flip effect and the page mode. Reduced motion always gives a crossfade. The
-    /// width is the page width in device units.
+    /// The frame a painter draws for the turn in progress, or `None` without a turn. A pointer turn
+    /// ([`PdfViewer::begin_drag`], [`PdfViewer::turn_pointer`]) gives its pose, and a button turn
+    /// gives the frame of the flip effect and the page mode. Reduced motion always gives a
+    /// crossfade. The width is the page width in device units.
     pub fn flip_frame(&self, width: f64) -> Option<FlipFrame> {
+        if let Some(frame) = self.pointer_turn_frame() {
+            return Some(frame);
+        }
         let state = self.flip_state?;
         let progress = state.progress;
         if self.reduced_motion || self.flip == FlipEffect::None {
@@ -649,6 +690,9 @@ impl PdfViewer {
     /// Returns false when there is no page that way. With reduced motion the turn is committed
     /// at once and no turn stays in progress.
     pub fn begin_flip(&mut self, direction: FlipDirection) -> bool {
+        if self.turn.is_some() {
+            return false;
+        }
         let last = self.doc.pages.len().saturating_sub(1);
         let to = match direction {
             FlipDirection::Forward if self.current < last => self.current + 1,

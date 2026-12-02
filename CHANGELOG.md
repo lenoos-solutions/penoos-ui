@@ -7,6 +7,10 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ## [Unreleased]
 
+### Added
+
+- `penoos-pdf-viewer`: page-turn drag for the flipbook (soft, hard, and divider pages; corner and edge grabs; release by position or flick) and vertical page drag for notebook. Geometry only; the app paints the frames.
+
 ### Changed
 
 - `penoos-pdf-viewer`: zoom, fit-width, fit-page, pinch, pan, wheel factor, and double-tap work in every page mode (`viewport` module). `set_zoom` clamps to 10% to 800% (was 25% to 400%). Content smaller than the view is centred.

@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use penoos_pdf_core::{Limits, PdfDocument, PdfError};
 use penoos_pdf_viewer::{
-    Destination, FieldKind, FlipDirection, FlipEffect, FormField, LinkDest, LinkTarget,
-    OutlineItem, PageMode, PageSource, PdfViewer, Pointer, PrefetchWindow,
+    Destination, Direction, FieldKind, FlipDirection, FlipEffect, FlipFrame, FormField, Grab,
+    LinkDest, LinkTarget, OutlineItem, PageEdge, PageKind, PageMode, PageSource, PdfViewer,
+    Pointer, PrefetchWindow, TurnEvent,
 };
 
 fn doc() -> PdfDocument {
@@ -915,4 +916,442 @@ fn streamed_range_stats_show_the_open_reads_and_the_pages_render_like_the_file()
     assert_eq!(*from_stream, *from_file);
     // The first render still reads the whole file. Range reads per page are KL-PDF-33.
     assert_eq!(streamed.range_stats().bytes_read, size);
+}
+
+/// A four-page book at 100%: in Dual, pages 0 and 1 share a spread, and page 1 is the right page
+/// (x 612..1224, height 792). The grab zone is 120 device units.
+fn book_viewer() -> PdfViewer {
+    let mut viewer = PdfViewer::open(doc());
+    viewer.set_mode(PageMode::Dual);
+    viewer.set_flip(FlipEffect::Book);
+    viewer
+}
+
+const RIGHT_BOTTOM: (f64, f64) = (1220.0, 780.0);
+
+#[test]
+fn a_forward_drag_from_the_bottom_right_corner_turns_the_right_page_over_the_spine() {
+    let mut viewer = book_viewer();
+    let drag = viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .expect("the corner is a grab zone");
+    assert_eq!(drag.direction, FlipDirection::Forward);
+    assert_eq!(drag.spine_x, 612.0);
+    assert_eq!(drag.target, 2);
+    assert_eq!((drag.faces.front, drag.faces.back), (Some(1), Some(2)));
+    assert_eq!(
+        (drag.faces.under_left, drag.faces.under_right),
+        (Some(0), Some(3))
+    );
+    assert!(!drag.is_rigid(), "soft pages bend");
+    assert!(drag.progress < 0.1, "the pointer is at the rest edge");
+    assert!(matches!(drag.pose(), FlipFrame::Curl(_)));
+    assert_eq!(viewer.flip_frame(612.0), Some(drag.pose()));
+    assert!(
+        viewer
+            .begin_drag(Grab::Corner(Direction::Up), 1220.0, 10.0, 0.0)
+            .is_none(),
+        "one turn at a time"
+    );
+}
+
+#[test]
+fn release_past_half_completes_after_the_animation_and_below_half_cancels() {
+    let mut viewer = book_viewer();
+    viewer.begin_drag(
+        Grab::Corner(Direction::Down),
+        RIGHT_BOTTOM.0,
+        RIGHT_BOTTOM.1,
+        0.0,
+    );
+    assert!(viewer.update_drag(500.0, 780.0, 1000.0));
+    assert_eq!(viewer.release(500.0, 780.0, 1000.0), Some(true));
+    assert_eq!(
+        viewer.current(),
+        0,
+        "the page changes when the animation ends"
+    );
+    assert!(!viewer.advance_turn(0.0));
+    assert!(viewer.advance_turn(1000.0));
+    assert_eq!(viewer.current(), 2);
+
+    let mut viewer = book_viewer();
+    viewer.begin_drag(
+        Grab::Corner(Direction::Down),
+        RIGHT_BOTTOM.0,
+        RIGHT_BOTTOM.1,
+        0.0,
+    );
+    viewer.update_drag(900.0, 780.0, 1000.0);
+    assert_eq!(viewer.release(900.0, 780.0, 1000.0), Some(false));
+    assert!(viewer.advance_turn(1000.0));
+    assert_eq!(viewer.current(), 0, "a cancelled turn keeps the page");
+    assert_eq!(
+        viewer.release(900.0, 780.0, 1000.0),
+        None,
+        "no turn is left"
+    );
+}
+
+#[test]
+fn a_fast_flick_completes_a_turn_that_is_below_half() {
+    let mut viewer = book_viewer();
+    viewer.begin_drag(
+        Grab::Corner(Direction::Down),
+        RIGHT_BOTTOM.0,
+        RIGHT_BOTTOM.1,
+        0.0,
+    );
+    viewer.update_drag(1000.0, 780.0, 10.0);
+    assert_eq!(viewer.release(900.0, 780.0, 20.0), Some(true));
+    assert!(viewer.turn_drag().is_some_and(|drag| drag.progress < 0.5));
+    assert!(viewer.advance_turn(1000.0));
+    assert_eq!(viewer.current(), 2);
+}
+
+#[test]
+fn a_backward_drag_starts_on_the_left_edge_and_turns_toward_the_previous_spread() {
+    let mut viewer = book_viewer();
+    viewer.go(2);
+    let drag = viewer
+        .begin_drag(Grab::Edge(PageEdge::Left), 5.0, 400.0, 0.0)
+        .expect("the left edge is a grab zone");
+    assert_eq!(drag.direction, FlipDirection::Backward);
+    assert_eq!(drag.spine_x, 612.0);
+    assert_eq!(drag.target, 0);
+    assert_eq!((drag.faces.front, drag.faces.back), (Some(2), Some(1)));
+    assert_eq!(
+        (drag.faces.under_left, drag.faces.under_right),
+        (Some(0), Some(3))
+    );
+    viewer.update_drag(900.0, 400.0, 1000.0);
+    assert_eq!(viewer.release(900.0, 400.0, 1000.0), Some(true));
+    assert!(viewer.advance_turn(1000.0));
+    assert_eq!(viewer.current(), 0);
+}
+
+#[test]
+fn hit_testing_follows_the_grab_zone_and_its_fraction() {
+    assert!(
+        book_viewer()
+            .begin_drag(Grab::Corner(Direction::Down), 1224.0 - 110.0, 780.0, 0.0)
+            .is_some(),
+        "110 units from the edge is inside the 120-unit zone"
+    );
+    assert!(
+        book_viewer()
+            .begin_drag(Grab::Corner(Direction::Down), 1224.0 - 130.0, 780.0, 0.0)
+            .is_none(),
+        "130 units is outside the default zone"
+    );
+    assert!(book_viewer()
+        .begin_drag(Grab::Edge(PageEdge::Right), 1220.0, 400.0, 0.0)
+        .is_some());
+    assert!(
+        book_viewer()
+            .begin_drag(Grab::Edge(PageEdge::Right), 1220.0, 790.0, 0.0)
+            .is_none(),
+        "the bottom corner is not the edge"
+    );
+    assert!(book_viewer()
+        .begin_drag(Grab::Corner(Direction::Down), 900.0, 780.0, 0.0)
+        .is_none());
+
+    let mut viewer = book_viewer();
+    assert!(!viewer.set_grab_fraction(0.0));
+    assert!(!viewer.set_grab_fraction(0.6));
+    assert_eq!(viewer.grab_fraction(), 0.12);
+    assert!(viewer.set_grab_fraction(0.2));
+    assert!(viewer
+        .begin_drag(Grab::Corner(Direction::Down), 1224.0 - 150.0, 780.0, 0.0)
+        .is_some());
+}
+
+#[test]
+fn a_second_pointer_hands_the_gesture_to_the_viewport_and_pinch_zooms() {
+    let mut viewer = book_viewer();
+    assert_eq!(
+        viewer.turn_pointer(
+            Pointer::Down {
+                id: 1,
+                x: RIGHT_BOTTOM.0,
+                y: RIGHT_BOTTOM.1
+            },
+            0.0
+        ),
+        TurnEvent::Started
+    );
+    let second = Pointer::Down {
+        id: 2,
+        x: 300.0,
+        y: 300.0,
+    };
+    assert_eq!(viewer.turn_pointer(second, 5.0), TurnEvent::NotHandled);
+    assert!(viewer.turn_drag().is_none(), "the turn is abandoned");
+    assert_eq!(
+        viewer.turn_pointer(
+            Pointer::Move {
+                id: 1,
+                x: 1000.0,
+                y: 780.0
+            },
+            10.0
+        ),
+        TurnEvent::NotHandled
+    );
+    assert_eq!(
+        viewer.turn_pointer(Pointer::Up { id: 1 }, 20.0),
+        TurnEvent::NotHandled
+    );
+
+    viewer.pointer(second, 5.0);
+    viewer.pointer(
+        Pointer::Move {
+            id: 2,
+            x: 400.0,
+            y: 300.0,
+        },
+        10.0,
+    );
+    assert_ne!(viewer.zoom(), 1.0, "the two pointers pinch the view");
+}
+
+#[test]
+fn a_divider_turns_rigidly_and_its_faces_show_no_content() {
+    let mut viewer = book_viewer();
+    assert!(viewer.set_page_kind(1, PageKind::Divider));
+    let drag = viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .unwrap();
+    assert!(drag.is_rigid());
+    assert!(matches!(drag.pose(), FlipFrame::Rigid(_)));
+    assert_eq!(drag.faces.front, None, "the leaf's own face is a divider");
+    assert_eq!(drag.faces.back, Some(2));
+
+    let mut viewer = book_viewer();
+    viewer.set_page_kind(3, PageKind::Divider);
+    let drag = viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .unwrap();
+    assert_eq!(drag.faces.under_right, None, "a revealed divider is blank");
+}
+
+#[test]
+fn setting_a_page_kind_changes_the_pose_kind_and_covers_are_hard() {
+    let soft = book_viewer()
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .unwrap();
+    assert!(matches!(soft.pose(), FlipFrame::Curl(_)));
+
+    let mut viewer = book_viewer();
+    assert_eq!(viewer.page_kind(1), PageKind::Soft, "soft by default");
+    assert!(viewer.set_page_kind(1, PageKind::Hard));
+    let hard = viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .unwrap();
+    assert!(matches!(hard.pose(), FlipFrame::Rigid(_)));
+    assert!(!viewer.set_page_kind(99, PageKind::Hard), "past the end");
+
+    let mut viewer = PdfViewer::open(doc());
+    viewer.set_mode(PageMode::Book);
+    viewer.set_flip(FlipEffect::Book);
+    viewer.set_book_covers(true, false);
+    assert_eq!(viewer.page_kind(0), PageKind::Hard);
+    assert_eq!(viewer.page_kind(3), PageKind::Soft);
+    let cover = viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0,
+        )
+        .expect("the lone cover sits on the right in Book mode");
+    assert!(cover.is_rigid());
+    assert_eq!((cover.faces.front, cover.faces.back), (Some(0), Some(1)));
+    assert_eq!(cover.target, 1);
+}
+
+#[test]
+fn a_single_page_turns_about_its_left_edge_when_it_goes_backward() {
+    let mut viewer = PdfViewer::open(doc());
+    viewer.set_mode(PageMode::SingleHorizontal);
+    viewer.set_flip(FlipEffect::Book);
+    viewer.go(1);
+    let drag = viewer
+        .begin_drag(Grab::Edge(PageEdge::Left), 5.0, 400.0, 0.0)
+        .expect("the single page has a left edge");
+    assert_eq!(drag.direction, FlipDirection::Backward);
+    assert_eq!(
+        drag.spine_x, 612.0,
+        "the spine is the page's left edge, turned back"
+    );
+    assert_eq!(drag.target, 0);
+
+    let mut first = PdfViewer::open(doc());
+    first.set_mode(PageMode::SingleHorizontal);
+    first.set_flip(FlipEffect::Book);
+    assert!(
+        first
+            .begin_drag(Grab::Edge(PageEdge::Left), 5.0, 400.0, 0.0)
+            .is_none(),
+        "the first page has no previous page"
+    );
+    let forward = first
+        .begin_drag(Grab::Corner(Direction::Up), 610.0, 5.0, 0.0)
+        .expect("the top right corner turns forward");
+    assert_eq!((forward.spine_x, forward.target), (0.0, 1));
+}
+
+#[test]
+fn a_pointer_turn_needs_book_flip_and_a_book_layout() {
+    let mut viewer = PdfViewer::open(doc());
+    viewer.set_mode(PageMode::Dual);
+    assert!(
+        viewer
+            .begin_drag(
+                Grab::Corner(Direction::Down),
+                RIGHT_BOTTOM.0,
+                RIGHT_BOTTOM.1,
+                0.0
+            )
+            .is_none(),
+        "the default curl effect does not drag"
+    );
+    viewer.set_flip(FlipEffect::Book);
+    viewer.set_mode(PageMode::Continuous);
+    assert!(viewer
+        .begin_drag(
+            Grab::Corner(Direction::Down),
+            RIGHT_BOTTOM.0,
+            RIGHT_BOTTOM.1,
+            0.0
+        )
+        .is_none());
+}
+
+#[test]
+fn reduced_motion_ends_a_released_turn_at_once() {
+    let mut viewer = book_viewer();
+    viewer.set_reduced_motion(true);
+    viewer.begin_drag(
+        Grab::Corner(Direction::Down),
+        RIGHT_BOTTOM.0,
+        RIGHT_BOTTOM.1,
+        0.0,
+    );
+    viewer.update_drag(500.0, 780.0, 10.0);
+    assert_eq!(viewer.release(500.0, 780.0, 10.0), Some(true));
+    assert_eq!(viewer.current(), 2);
+    assert!(viewer.turn_drag().is_none());
+}
+
+#[test]
+fn a_notebook_drag_slides_the_pages_by_the_same_distance_and_tiles_them() {
+    let mut viewer = PdfViewer::open(doc());
+    viewer.set_mode(PageMode::Notebook);
+    assert_eq!(
+        viewer.turn_pointer(
+            Pointer::Down {
+                id: 1,
+                x: 300.0,
+                y: 400.0
+            },
+            0.0
+        ),
+        TurnEvent::NotHandled,
+        "a down alone is not a turn"
+    );
+    assert_eq!(
+        viewer.turn_pointer(
+            Pointer::Move {
+                id: 1,
+                x: 300.0,
+                y: 300.0
+            },
+            10.0
+        ),
+        TurnEvent::Started
+    );
+    let drag = viewer.notebook_drag().unwrap();
+    assert_eq!((drag.direction, drag.target), (Direction::Up, 1));
+    let Some(FlipFrame::Notebook {
+        outgoing_y,
+        incoming_y,
+    }) = viewer.flip_frame(612.0)
+    else {
+        panic!("a notebook drag gives a notebook frame");
+    };
+    assert!(
+        (outgoing_y + 100.0).abs() < 1e-9,
+        "100 px of travel out of 792"
+    );
+    assert!((incoming_y - 692.0).abs() < 1e-9);
+    assert!(
+        (incoming_y - outgoing_y - 792.0).abs() < 1e-9,
+        "the pages tile"
+    );
+
+    assert_eq!(
+        viewer.turn_pointer(Pointer::Up { id: 1 }, 1000.0),
+        TurnEvent::Released { completes: false },
+        "a slow pull of 13% cancels"
+    );
+    assert!(viewer.advance_turn(1000.0));
+    assert_eq!(viewer.current(), 0);
+
+    viewer.turn_pointer(
+        Pointer::Down {
+            id: 2,
+            x: 300.0,
+            y: 400.0,
+        },
+        2000.0,
+    );
+    viewer.turn_pointer(
+        Pointer::Move {
+            id: 2,
+            x: 300.0,
+            y: 300.0,
+        },
+        2010.0,
+    );
+    viewer.turn_pointer(
+        Pointer::Move {
+            id: 2,
+            x: 300.0,
+            y: -200.0,
+        },
+        2020.0,
+    );
+    assert_eq!(
+        viewer.turn_pointer(Pointer::Up { id: 2 }, 2020.0),
+        TurnEvent::Released { completes: true }
+    );
+    assert!(viewer.advance_turn(3000.0));
+    assert_eq!(viewer.current(), 1);
 }

@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.5.0      |
+| Version      | 0.6.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -328,6 +328,9 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-40 | viewer | P2 | Notebook | Notebook is a layout helper, not a UI mode. | Consume from a component view. |
 | KL-PDF-41 | viewer | P2 | Structure | PDF/UA reflow is not started (stage E). | Structure-tree parser and reflow layout. |
 | KL-PDF-42 | viewer | P2 | Links | `follow_link` returns `bool`; external targets go through `link_target`. | Typed result. |
+| KL-PDF-43 | viewer | P2 | Page turns | The soft curl is a two-piece fold, not a bent surface. | Mesh pose in `FlipFrame`. |
+| KL-PDF-44 | viewer | P2 | Page turns | Continuous vertical has no page-turn drag. | Decide whether a drag is wanted there. |
+| KL-PDF-45 | viewer | P1 | Page turns | A divider page is blank only in turn faces; `visible()` still lists its content. | Blank divider pages in `visible()` and the render paths. |
 
 Stage status, for orientation: stages A to E are implemented to the extent listed above, and the
 open items are the limits in this table. Printing is left to the platform dialog and is not a
@@ -335,6 +338,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.6.0 (2026-12-02): page turns (KL-PDF-43 to 45 recorded in §14); divider pages are a P1 gap.
 - 0.5.0 (2026-12-02): KL-PDF-33 narrowed. The first render of a streamed file still reads the whole file, because core has no read tracking. Opening, the page cache, and the prefetch window are in place; the limit's next step is named in §14.
 - 0.4.0 (2026-12-02): KL-PDF-31 closed. Fit-width, fit-page, pinch, pan, and double-tap work in every page mode through the viewport model (§1.2 zoom row).
 - 0.3.0 (2026-12-02): known limits register with priorities and stable IDs (§14), with per-crate lists in `docs/known-limits.md`. Open questions OQ-PDF-03 and OQ-PDF-04 added to §13 and the register (20).
