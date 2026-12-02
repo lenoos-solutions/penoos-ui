@@ -10,9 +10,12 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 ### Changed
 
 - `penoos-pdf-viewer`: zoom, fit-width, fit-page, pinch, pan, wheel factor, and double-tap work in every page mode (`viewport` module). `set_zoom` clamps to 10% to 800% (was 25% to 400%). Content smaller than the view is centred.
+- `penoos-pdf-viewer`: `render_visible` takes its images from a page cache (12 entries, 128 MiB). Presentation and Notebook render each page at its own fit scale.
 - Docs: each PDF crate has a README and a `docs/known-limits.md` with prioritised limits. Architecture doc 13 §14 holds the consolidated register (KL-PDF-01 to KL-PDF-42). AGENTS.md §3.5 requires future work to start from the highest-priority open limit.
 
 ### Added
+
+- `penoos-pdf-viewer`: a page cache keyed by page, scale, and rotation, kept to a prefetch window (`PrefetchWindow`, one page before and two after by default). `window_pages`, `prefetch_plan`, and `prefetch_step` (one page per call, so a worker can stop between calls), `render_page_cached`, `cache_stats`, and `range_stats` for streamed files.
 
 - `penoos-pdf-core`: signing through a pluggable `Signer` (the library never holds a key; the CMS blob is embedded into a placeholder, with no CMS verification). `Pkcs11Signer` is a documented stub. Encryption on write for R4 (AES-128). CMYK uses a polynomial SWOP-to-sRGB approximation (pdf.js coefficients).
 - `penoos-pdf-render`: PNG encoding with stored deflate blocks (uncompressed).

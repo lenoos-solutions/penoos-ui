@@ -14,7 +14,7 @@ The consolidated register, with every crate, is [doc 13 §14](../../../../docs/a
 | ID | Priority | Area | Limit | Next step |
 |----|----------|------|-------|-----------|
 | KL-PDF-32 | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Read objects lazily through the chunked buffer. |
-| KL-PDF-33 | P1 | Loading | Streamed loading re-parses; the first render reads the whole file. | Incremental xref parsing over byte ranges (doc 13 §2.2). |
+| KL-PDF-33 | P1 | Loading | The first render of a streamed file reads the whole file. Core reads an object up to its `endobj` and a stream up to its `endstream` with no read tracking, so a range read of one page cannot yet be shown to cover its bytes. | Read tracking in penoos-pdf-core, or an xref reader that exposes object extents, so a page loads only its object closure (doc 13 §2.2). |
 | KL-PDF-34 | P1 | HiDPI | The device pixel ratio is ignored; the scale is zoom only. | Scale by the device pixel ratio (doc 13 §2.3.1). |
 | KL-PDF-35 | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout the way continuous mode does. |
 | KL-PDF-36 | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through the incremental-update writer (KL-PDF-20). |

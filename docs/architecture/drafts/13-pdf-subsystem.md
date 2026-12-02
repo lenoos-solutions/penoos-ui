@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.4.0      |
+| Version      | 0.5.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
@@ -318,7 +318,7 @@ Future work on the PDF subsystem starts from the highest-priority open ID.
 | KL-PDF-29 | render | P2 | Geometry | A line width of 0 draws one device pixel; non-uniform scale uses sqrt(abs(det)). | Exact stroke transform. |
 | KL-PDF-30 | render | P2 | Target | No GPU target (optional in §2.1). | Decide with KL-PDF-25. |
 | KL-PDF-32 | viewer | P1 | Loading | Streamed viewers have page geometry only: no text, links, outline, fields, or search. | Lazy object reads through the chunked buffer. |
-| KL-PDF-33 | viewer | P1 | Loading | Streamed loading re-parses; the first render reads the whole file. | Incremental xref parsing over ranges (§2.2). |
+| KL-PDF-33 | viewer | P1 | Loading | The first render of a streamed file reads the whole file. Core has no read tracking, so a range read of one page cannot yet be shown to cover its bytes. | Read tracking in penoos-pdf-core, or an xref reader that exposes object extents, so a page loads only its object closure (§2.2). |
 | KL-PDF-34 | viewer | P1 | HiDPI | The device pixel ratio is ignored (§2.3.1). | Scale by the device pixel ratio. |
 | KL-PDF-35 | viewer | P1 | Modes | Horizontal mode renders every page, with no lazy window. | Virtualise the horizontal layout. |
 | KL-PDF-36 | viewer | P1 | Annotations | Highlights and shapes are kept in memory; nothing writes them to the file. | Save through KL-PDF-20. |
@@ -335,6 +335,7 @@ limit.
 
 ## 15. Change log for this document
 
+- 0.5.0 (2026-12-02): KL-PDF-33 narrowed. The first render of a streamed file still reads the whole file, because core has no read tracking. Opening, the page cache, and the prefetch window are in place; the limit's next step is named in §14.
 - 0.4.0 (2026-12-02): KL-PDF-31 closed. Fit-width, fit-page, pinch, pan, and double-tap work in every page mode through the viewport model (§1.2 zoom row).
 - 0.3.0 (2026-12-02): known limits register with priorities and stable IDs (§14), with per-crate lists in `docs/known-limits.md`. Open questions OQ-PDF-03 and OQ-PDF-04 added to §13 and the register (20).
 - 0.2.0 (2026-11-28): display, HiDPI, and frame pacing subsection (2.3.1) linked to doc 18. Open questions linked to the register (20).

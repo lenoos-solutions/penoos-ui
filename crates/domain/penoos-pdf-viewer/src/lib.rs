@@ -15,13 +15,17 @@
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::ops::Range;
+use std::sync::Arc;
 
 use penoos_pdf_core::{
     page_text, write_incremental_update, Document, Limits, Page, PdfDocument, PdfError, SearchHit,
 };
 use penoos_pdf_render::{render_page, render_page_with_layers, RasterImage};
 
+use cache::{PageCache, PageKey};
+
 mod annot;
+mod cache;
 mod flip;
 mod notebook;
 mod stream;
@@ -30,6 +34,7 @@ mod viewport;
 mod watermark;
 
 pub use annot::{HighlightStroke, PopupState};
+pub use cache::CacheStats;
 pub use flip::{
     dual_geometry, flip_frames, sheet_geometry, DualPose, FlipDirection, FlipState, Leaf,
     SheetPose, Side, MAX_FLIP_FRAMES,
@@ -39,8 +44,8 @@ pub use penoos_pdf_core::{
     classify_uri, AnnotationSpec, Attachment, Destination, FieldKind, FormField, Layer, LinkDest,
     LinkTarget, OutlineItem, PageAnnotation, Rgb, ShapeKind, SignatureStatus, Unverified,
 };
-pub use stream::PageSource;
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
+pub use stream::{PageSource, RangeStats};
 pub use transition::{card_offsets, crossfade, slide_offsets, CardPose, Easing, Transition};
 use viewport::{fit_page_zoom, fit_width_zoom};
 pub use viewport::{
@@ -181,17 +186,42 @@ struct ThumbnailCache {
     stats: ThumbnailStats,
 }
 
+/// The pages prefetched around the current view, in pages (spreads in Dual and Book).
+///
+/// The window is the view plus `before` pages on one side and `after` on the other. Pages in the
+/// window are rendered by [`PdfViewer::prefetch_step`] and kept in the page cache; pages outside
+/// it are dropped from the cache on navigation. The default is one page before and two after,
+/// because readers mostly move forward.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrefetchWindow {
+    /// Pages before the view. Default 1.
+    pub before: usize,
+    /// Pages after the view. Default 2.
+    pub after: usize,
+}
+
+impl Default for PrefetchWindow {
+    fn default() -> Self {
+        Self {
+            before: 1,
+            after: 2,
+        }
+    }
+}
+
 /// Where the bytes of the file come from, for rendering.
 enum Backing {
     /// Opened from a parsed `PdfDocument`, so there are no bytes to render.
     None,
     /// The whole file.
     Bytes(Vec<u8>),
-    /// A streamed file. The whole file is read through `source` on the first render and kept,
-    /// because rendering a page needs its content stream, which is not in the page tree.
+    /// A streamed file. Opening read `read` bytes. The whole file is read through `source` on the
+    /// first render and kept, because rendering a page needs its content stream, which is not in
+    /// the page tree. Reading only the bytes a page needs is KL-PDF-33.
     Source {
         source: Box<dyn PageSource>,
         size: u64,
+        read: RangeStats,
         bytes: OnceCell<Vec<u8>>,
     },
 }
@@ -222,6 +252,9 @@ pub struct PdfViewer {
     viewport_width: f64,
     limits: Limits,
     thumbnails: RefCell<ThumbnailCache>,
+    /// Rendered pages for the view and its prefetch window (see [`PdfViewer::render_page_cached`]).
+    cache: RefCell<PageCache>,
+    prefetch: PrefetchWindow,
     popup: Option<PopupState>,
     highlights: Vec<HighlightStroke>,
     watermark: Option<Watermark>,
@@ -277,7 +310,7 @@ impl PdfViewer {
         size: u64,
         limits: Limits,
     ) -> Result<Self, PdfError> {
-        let geometry = load_geometry(&source, size, limits)?;
+        let (geometry, read) = load_geometry(&source, size, limits)?;
         let rotations = geometry.pages.iter().map(|page| page.rotate).collect();
         let pages = geometry
             .pages
@@ -303,6 +336,7 @@ impl PdfViewer {
         let backing = Backing::Source {
             source: Box::new(source),
             size,
+            read,
             bytes: OnceCell::new(),
         };
         Ok(Self::from_parts(
@@ -354,6 +388,8 @@ impl PdfViewer {
             viewport_width: 0.0,
             limits,
             thumbnails: RefCell::new(ThumbnailCache::default()),
+            cache: RefCell::new(PageCache::default()),
+            prefetch: PrefetchWindow::default(),
             popup: None,
             highlights: Vec::new(),
             watermark: None,
@@ -497,11 +533,13 @@ impl PdfViewer {
         viewport.pan()
     }
 
-    /// Stores the clamped pan, so the pan on screen and the stored pan are the same.
+    /// Ends the view's fit and clamps the pan. Every change of the view also re-syncs the page
+    /// cache with the prefetch window, so cached pages stay within it.
     fn settle(&mut self) {
         let (pan_x, pan_y) = self.origin();
         self.viewport.pan_x = pan_x;
         self.viewport.pan_y = pan_y;
+        self.sync_cache();
     }
 
     /// Ends a fit by storing the fitted scale and pan, so that a zoom or gesture starts from the
@@ -621,6 +659,7 @@ impl PdfViewer {
         if self.reduced_motion {
             self.current = to;
             self.flip_state = None;
+            self.sync_cache();
         } else {
             self.flip_state = Some(state);
         }
@@ -643,6 +682,7 @@ impl PdfViewer {
     pub fn finish_flip(&mut self) {
         if let Some(state) = self.flip_state.take() {
             self.current = state.finish();
+            self.sync_cache();
         }
     }
 
@@ -753,6 +793,7 @@ impl PdfViewer {
             return Err(PdfError::Invalid(format!("layer {index} does not exist")));
         }
         self.layer_overrides.insert(index, visible);
+        self.cache.get_mut().clear();
         Ok(())
     }
 
@@ -819,6 +860,7 @@ impl PdfViewer {
     /// Moves to `page`, clamped to the document.
     pub fn go(&mut self, page: usize) {
         self.current = page.min(self.doc.pages.len().saturating_sub(1));
+        self.sync_cache();
     }
 
     /// Moves one page forward.
@@ -916,16 +958,21 @@ impl PdfViewer {
         Some(self.oriented_size(index, page))
     }
 
-    /// The scale from points to device units. Presentation and Notebook fit the current page to the
-    /// viewport set by [`PdfViewer::set_viewport`] until a zoom or gesture ends the fit. Every other
-    /// mode uses the zoom.
+    /// The scale from points to device units for the current page.
     fn page_scale(&self) -> f64 {
+        self.scale_of(self.current)
+    }
+
+    /// The scale from points to device units for `page`. Presentation and Notebook fit each page to
+    /// the viewport set by [`PdfViewer::set_viewport`] until a zoom or gesture ends the fit. Every
+    /// other mode uses the zoom.
+    fn scale_of(&self, page: usize) -> f64 {
         if self.fit_follows
             && fits_by_default(self.mode)
             && self.viewport_width > 0.0
             && self.viewport_height > 0.0
         {
-            if let Some((width, height)) = self.oriented_points(self.current) {
+            if let Some((width, height)) = self.oriented_points(page) {
                 if let Some(zoom) =
                     fit_page_zoom(width, height, self.viewport_width, self.viewport_height)
                 {
@@ -1090,7 +1137,8 @@ impl PdfViewer {
     /// Continuous modes render the pages of `visible_range(0, viewport height)`, which are the pages
     /// that show on screen with the pan applied. Other modes render the pages of
     /// [`PdfViewer::visible`]. Returns `(page index, image)` pairs in page order. Place each image
-    /// at [`PdfViewer::screen_origin_of`].
+    /// at [`PdfViewer::screen_origin_of`]. Images come from the page cache (see
+    /// [`PdfViewer::render_page_cached`]), so a repeated call renders nothing.
     ///
     /// Fails with `PdfError::Invalid` when the viewer was opened with [`PdfViewer::open`], and with
     /// the renderer's errors for a bad page or a limit.
@@ -1100,7 +1148,11 @@ impl PdfViewer {
         } else {
             self.visible().iter().map(|page| page.page).collect()
         };
-        self.render_pages(&indices, self.page_scale(), limits)
+        Ok(self
+            .render_cached_pages(&indices, limits)?
+            .into_iter()
+            .map(|(page, image)| (page, RasterImage::clone(&image)))
+            .collect())
     }
 
     /// Rasterizes the pages `pages`, in the order given, at `scale` (one pixel per point at 1.0),
@@ -1115,20 +1167,78 @@ impl PdfViewer {
         scale: f64,
         limits: &Limits,
     ) -> Result<Vec<RasterImage>, PdfError> {
+        let targets: Vec<(usize, f64)> = pages.iter().map(|&page| (page, scale)).collect();
         Ok(self
-            .render_pages(pages, scale, limits)?
+            .render_pages(&targets, limits)?
             .into_iter()
             .map(|(_, image)| image)
             .collect())
     }
 
+    /// Rasterizes the page `page` at the scale the view uses for it, from the page cache when it is
+    /// there, and caches the image otherwise. The image is shared, so a caller can keep it while the
+    /// cache evicts it.
+    ///
+    /// The cache is keyed by page, scale and rotation. It is kept to the prefetch window, and it is
+    /// cleared when a layer changes. Renders are cached only when they succeed. Fails as in
+    /// [`PdfViewer::render_visible`].
+    pub fn render_page_cached(
+        &self,
+        page: usize,
+        limits: &Limits,
+    ) -> Result<Arc<RasterImage>, PdfError> {
+        self.render_cached_pages(&[page], limits)?
+            .pop()
+            .map(|(_, image)| image)
+            .ok_or_else(|| PdfError::Invalid(format!("page {page} was not rendered")))
+    }
+
+    /// Renders the pages `pages` at their view scales, taking the cached ones from the cache. The
+    /// misses are rendered together, so the file is opened once, and each one is then cached.
+    fn render_cached_pages(
+        &self,
+        pages: &[usize],
+        limits: &Limits,
+    ) -> Result<Vec<(usize, Arc<RasterImage>)>, PdfError> {
+        let keys: Vec<PageKey> = pages.iter().map(|&page| self.page_key(page)).collect();
+        let found: Vec<Option<Arc<RasterImage>>> = {
+            let mut cache = self.cache.borrow_mut();
+            keys.iter().map(|key| cache.get(key)).collect()
+        };
+        let misses: Vec<(usize, f64)> = keys
+            .iter()
+            .zip(&found)
+            .filter(|(_, hit)| hit.is_none())
+            .map(|(key, _)| (key.page, key.scale()))
+            .collect();
+        let mut rendered = self.render_pages(&misses, limits)?.into_iter();
+        let mut cache = self.cache.borrow_mut();
+        let mut out = Vec::with_capacity(keys.len());
+        for (key, hit) in keys.iter().zip(found) {
+            let image = match hit {
+                Some(image) => image,
+                None => {
+                    let (_, image) = rendered
+                        .next()
+                        .ok_or_else(|| PdfError::Invalid("renderer returned no page".to_owned()))?;
+                    let image = Arc::new(image);
+                    cache.insert(*key, Arc::clone(&image));
+                    image
+                }
+            };
+            out.push((key.page, image));
+        }
+        Ok(out)
+    }
+
+    /// Rasterizes each `(page, scale)` in `targets`, in order, with the layer visibility the viewer
+    /// currently shows. The file is parsed once for all of them.
     fn render_pages(
         &self,
-        indices: &[usize],
-        scale: f64,
+        targets: &[(usize, f64)],
         limits: &Limits,
     ) -> Result<Vec<(usize, RasterImage)>, PdfError> {
-        if indices.is_empty() {
+        if targets.is_empty() {
             return Ok(Vec::new());
         }
         let bytes = self.file_bytes()?;
@@ -1138,13 +1248,174 @@ impl PdfViewer {
             .iter()
             .map(|layer| layer.visible)
             .collect();
-        indices
+        targets
             .iter()
-            .map(|&index| {
+            .map(|&(index, scale)| {
                 render_page_with_layers(&doc, index, scale, limits, &layer_visible)
                     .map(|image| (index, image))
             })
             .collect()
+    }
+
+    /// The pages of the prefetch window (see [`PrefetchWindow`]): the pages in view, with
+    /// `before` and `after` more on either side. Dual and Book count spreads, so the view is the
+    /// spread of the current page. Continuous vertical counts the pages of the scroll window
+    /// ([`PdfViewer::visible_range`] at scroll 0), or the current page when no height is set.
+    /// Continuous horizontal renders every page, so its window is every page (KL-PDF-35). Empty
+    /// when there are no pages.
+    pub fn window_pages(&self) -> Range<usize> {
+        let count = self.doc.pages.len();
+        if count == 0 {
+            return 0..0;
+        }
+        let PrefetchWindow { before, after } = self.prefetch;
+        let expand =
+            |view: Range<usize>| view.start.saturating_sub(before)..(view.end + after).min(count);
+        match self.mode {
+            PageMode::Dual | PageMode::Book => {
+                let spreads = self.spreads();
+                let at = spreads
+                    .iter()
+                    .position(|spread| spread.contains(&self.current))
+                    .unwrap_or(0);
+                let first = at.saturating_sub(before);
+                let last = (at + after).min(spreads.len() - 1);
+                spreads[first][0]..spreads[last][spreads[last].len() - 1] + 1
+            }
+            PageMode::ContinuousHorizontal => 0..count,
+            PageMode::ContinuousVertical | PageMode::Continuous => {
+                let view = self.visible_range(0.0, self.viewport_height);
+                if view.is_empty() {
+                    expand(self.current..self.current + 1)
+                } else {
+                    expand(view)
+                }
+            }
+            _ => expand(self.current..self.current + 1),
+        }
+    }
+
+    /// The prefetch window. See [`PrefetchWindow`].
+    pub fn prefetch_window(&self) -> PrefetchWindow {
+        self.prefetch
+    }
+
+    /// Sets the prefetch window and drops the cached pages that fall outside it.
+    pub fn set_prefetch_window(&mut self, window: PrefetchWindow) {
+        self.prefetch = window;
+        self.sync_cache();
+    }
+
+    /// The pages that [`PdfViewer::prefetch_step`] renders, nearest the current page first (the
+    /// current page, then one page forward, then one back, and so on).
+    ///
+    /// These are the window pages that are not cached at the scale the view uses for them. The list
+    /// is cut where the cache would have to evict one of its own pages, so every page in it fits in
+    /// the cache. A page whose raster would have more pixels than `limits.max_image_pixels` is left
+    /// out, and so is a page too large for the cache's byte budget.
+    pub fn prefetch_plan(&self, limits: &Limits) -> Vec<usize> {
+        let cache = self.cache.borrow();
+        let (max_entries, max_bytes) = cache.limits();
+        let mut entries = cache.len();
+        let mut bytes = cache.bytes();
+        let mut candidates: Vec<usize> = self.window_pages().collect();
+        candidates.sort_by_key(|&page| (page.abs_diff(self.current), page < self.current));
+        let mut plan = Vec::new();
+        for page in candidates {
+            let key = self.page_key(page);
+            if cache.contains(&key) {
+                continue;
+            }
+            let Some(cost) = self.raster_bytes(&key, limits) else {
+                continue;
+            };
+            if cost > max_bytes {
+                continue;
+            }
+            if entries + 1 > max_entries || bytes + cost > max_bytes {
+                break;
+            }
+            entries += 1;
+            bytes += cost;
+            plan.push(page);
+        }
+        plan
+    }
+
+    /// Renders the first page of [`PdfViewer::prefetch_plan`] into the page cache and returns its
+    /// index, or `None` when nothing is left to prefetch. A page that fails to render is skipped
+    /// for this call and tried again on a later one.
+    ///
+    /// Each call renders at most one page, so a caller that runs it on a worker can stop between
+    /// calls. The services layer is expected to do that; the viewer does not start threads.
+    pub fn prefetch_step(&self, limits: &Limits) -> Option<usize> {
+        self.sync_cache();
+        for page in self.prefetch_plan(limits) {
+            let key = self.page_key(page);
+            let Ok(mut rendered) = self.render_pages(&[(page, key.scale())], limits) else {
+                continue;
+            };
+            let Some((_, image)) = rendered.pop() else {
+                continue;
+            };
+            if self.cache.borrow_mut().insert(key, Arc::new(image)) {
+                return Some(page);
+            }
+        }
+        None
+    }
+
+    /// Counts of cache hits, misses and evictions since the viewer was opened.
+    pub fn cache_stats(&self) -> CacheStats {
+        self.cache.borrow().stats()
+    }
+
+    /// How much of the file has been read from its source. A file that is in memory reports all of
+    /// its bytes. A streamed file reports the header and tail read at open, and every byte once the
+    /// first render has read the whole file (KL-PDF-33).
+    pub fn range_stats(&self) -> RangeStats {
+        match &self.backing {
+            Backing::None => RangeStats::default(),
+            Backing::Bytes(bytes) => RangeStats::whole(bytes.len() as u64),
+            Backing::Source {
+                size, read, bytes, ..
+            } => {
+                if bytes.get().is_some() {
+                    RangeStats::whole(*size)
+                } else {
+                    *read
+                }
+            }
+        }
+    }
+
+    /// The cache key of `page` at the scale and rotation the view uses for it.
+    fn page_key(&self, page: usize) -> PageKey {
+        let rotation = self
+            .rotations
+            .get(page)
+            .map_or(0, |rotate| rotate.rem_euclid(360) as u16);
+        PageKey::new(page, self.scale_of(page), rotation)
+    }
+
+    /// Bytes of the raster of the page under `key`, sized as the renderer sizes it, or `None` when
+    /// the page has no size or its raster has more pixels than `limits.max_image_pixels`.
+    fn raster_bytes(&self, key: &PageKey, limits: &Limits) -> Option<usize> {
+        let (width, height) = self.oriented_points(key.page)?;
+        let width = (width * key.scale()).round().max(1.0);
+        let height = (height * key.scale()).round().max(1.0);
+        let pixels = width * height;
+        (pixels <= limits.max_image_pixels as f64).then(|| pixels as usize * 4)
+    }
+
+    /// Drops the cached pages outside the prefetch window, and those rendered at a scale or rotation
+    /// the view no longer uses. Called after every change of the view and of the current page, so
+    /// the cache never holds a page that a navigation has left behind.
+    fn sync_cache(&self) {
+        let window = self.window_pages();
+        let mut cache = self.cache.borrow_mut();
+        cache.evict_outside(&window);
+        cache.retain(|key| *key == self.page_key(key.page));
     }
 
     fn file_bytes(&self) -> Result<&[u8], PdfError> {
@@ -1156,6 +1427,7 @@ impl PdfViewer {
             Backing::Source {
                 source,
                 size,
+                read: _,
                 bytes,
             } => {
                 if bytes.get().is_none() {

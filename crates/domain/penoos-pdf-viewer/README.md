@@ -12,7 +12,8 @@ watermarks. It does not paint. Pixels come from `penoos-pdf-render`, and the app
 | Search, outline, destinations, links | Supported; streamed viewers have geometry only |
 | Thumbnails | Supported, with a 32-entry cache |
 | Page-turn state and frames | Supported; the app paints the frames |
-| Streamed loading from a `PageSource` | Supported, re-parse based |
+| Streamed loading from a `PageSource` | Supported; the first render reads the whole file (KL-PDF-33) |
+| Page cache and prefetch window | Supported: `render_page_cached`, `prefetch_plan`, `prefetch_step` (run on a worker by the caller) |
 | Export | Page images only |
 
 ## Example

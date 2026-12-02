@@ -6,7 +6,7 @@ use std::rc::Rc;
 use penoos_pdf_core::{Limits, PdfDocument, PdfError};
 use penoos_pdf_viewer::{
     Destination, FieldKind, FlipDirection, FlipEffect, FormField, LinkDest, LinkTarget,
-    OutlineItem, PageMode, PageSource, PdfViewer, Pointer,
+    OutlineItem, PageMode, PageSource, PdfViewer, Pointer, PrefetchWindow,
 };
 
 fn doc() -> PdfDocument {
@@ -749,4 +749,170 @@ fn double_tap_toggles_fit_width_and_a_slow_or_distant_pair_does_not() {
         "30 px apart is too far"
     );
     assert_eq!(viewer.zoom(), 1.0, "neither pair changed the view");
+}
+
+#[test]
+fn single_mode_window_is_the_current_page_and_its_prefetch_neighbours() {
+    let bytes = build_pdf(&[(100, 100, 0); 6], 0);
+    let mut viewer = PdfViewer::open_bytes(bytes, Limits::default()).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    assert_eq!(
+        viewer.window_pages(),
+        0..3,
+        "one page before is clamped, two after"
+    );
+    viewer.go(3);
+    assert_eq!(viewer.window_pages(), 2..6);
+    viewer.set_prefetch_window(PrefetchWindow {
+        before: 0,
+        after: 0,
+    });
+    assert_eq!(viewer.window_pages(), 3..4);
+}
+
+#[test]
+fn continuous_window_is_the_scroll_range_expanded_by_the_prefetch_window() {
+    let bytes = build_pdf(&[(612, 792, 0); 6], 0);
+    let mut viewer = PdfViewer::open_bytes(bytes, Limits::default()).unwrap();
+    viewer.set_mode(PageMode::Continuous);
+    viewer.set_zoom(0.5);
+    viewer.scroll_to(0.0, 500.0);
+    assert_eq!(viewer.window_pages(), 0..4, "pages 0 and 1 are in view");
+    viewer.scroll_to(1000.0, 500.0);
+    assert_eq!(viewer.window_pages(), 1..6, "pages 2 and 3 are in view");
+}
+
+#[test]
+fn dual_window_counts_spreads_around_the_current_spread() {
+    let bytes = build_pdf(&[(100, 100, 0); 10], 0);
+    let mut viewer = PdfViewer::open_bytes(bytes, Limits::default()).unwrap();
+    viewer.set_mode(PageMode::Dual);
+    assert_eq!(
+        viewer.window_pages(),
+        0..6,
+        "spreads 0 to 2 are [0,1], [2,3], [4,5]"
+    );
+    viewer.go(4);
+    assert_eq!(
+        viewer.window_pages(),
+        2..10,
+        "spreads 1 to 4 around spread 2"
+    );
+}
+
+#[test]
+fn prefetch_plan_starts_at_the_current_page_and_skips_cached_pages() {
+    let bytes = build_pdf(&[(100, 100, 0); 4], 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.go(1);
+    assert_eq!(viewer.prefetch_plan(&limits), [1, 2, 0, 3]);
+    viewer.render_page_cached(1, &limits).unwrap();
+    assert_eq!(viewer.prefetch_plan(&limits), [2, 0, 3]);
+}
+
+#[test]
+fn prefetch_step_renders_each_planned_page_once_and_then_stops() {
+    let bytes = build_pdf(&[(100, 100, 0); 4], 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.go(1);
+    let planned = viewer.prefetch_plan(&limits);
+    let mut rendered = Vec::new();
+    while let Some(page) = viewer.prefetch_step(&limits) {
+        rendered.push(page);
+    }
+    assert_eq!(rendered, planned);
+    assert_eq!(viewer.prefetch_step(&limits), None);
+    assert!(viewer.prefetch_plan(&limits).is_empty());
+    viewer.render_visible(&limits).unwrap();
+    assert_eq!(
+        viewer.cache_stats().hits,
+        1,
+        "the current page came from the prefetch"
+    );
+    assert_eq!(viewer.cache_stats().misses, 0);
+}
+
+#[test]
+fn prefetch_plan_never_asks_for_more_pages_than_the_cache_holds() {
+    let bytes = build_pdf(&[(100, 100, 0); 16], 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::Continuous);
+    viewer.set_zoom(0.5);
+    viewer.scroll_to(0.0, 1000.0);
+    assert_eq!(viewer.window_pages(), 0..16);
+    let mut count = 0;
+    while viewer.prefetch_step(&limits).is_some() {
+        count += 1;
+    }
+    assert_eq!(count, 12, "the default cache holds 12 pages");
+    assert_eq!(
+        viewer.cache_stats().evictions,
+        0,
+        "no page was pushed out of the plan"
+    );
+}
+
+#[test]
+fn leaving_the_window_evicts_the_cached_page() {
+    let bytes = build_pdf(&[(100, 100, 0); 4], 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.render_page_cached(0, &limits).unwrap();
+    viewer.go(3);
+    assert_eq!(
+        viewer.cache_stats().evictions,
+        1,
+        "page 0 is before the window at page 3"
+    );
+    viewer.render_page_cached(3, &limits).unwrap();
+    assert_eq!(viewer.cache_stats().hits, 0);
+}
+
+#[test]
+fn a_second_render_visible_is_served_from_the_cache() {
+    let bytes = build_pdf(&SAMPLE, 0);
+    let limits = Limits::default();
+    let mut viewer = PdfViewer::open_bytes(bytes, limits).unwrap();
+    viewer.set_mode(PageMode::Continuous);
+    viewer.set_zoom(0.5);
+    viewer.scroll_to(0.0, 500.0);
+    let first = viewer.render_visible(&limits).unwrap();
+    assert_eq!(viewer.cache_stats().hits, 0);
+    assert_eq!(viewer.cache_stats().misses, 2);
+    let second = viewer.render_visible(&limits).unwrap();
+    assert_eq!(second, first);
+    assert_eq!(viewer.cache_stats().hits, 2);
+    assert_eq!(viewer.cache_stats().misses, 2);
+}
+
+#[test]
+fn streamed_range_stats_show_the_open_reads_and_the_pages_render_like_the_file() {
+    let bytes = build_pdf(&[(612, 792, 0); 3], 2 * 1024 * 1024);
+    let limits = Limits::default();
+    let size = bytes.len() as u64;
+    let plain = PdfViewer::open_bytes(bytes.clone(), limits).unwrap();
+    let source = CountingSource {
+        data: bytes,
+        requests: Rc::new(Cell::new(0)),
+        bytes: Rc::new(Cell::new(0)),
+    };
+    let streamed = PdfViewer::open_streamed(source, size, limits).unwrap();
+    let opened = streamed.range_stats();
+    assert_eq!(opened.total_bytes, size);
+    assert!(
+        opened.chunks > 0 && opened.bytes_read < size / 4,
+        "{opened:?}"
+    );
+
+    let from_stream = streamed.render_page_cached(0, &limits).unwrap();
+    let from_file = plain.render_page_cached(0, &limits).unwrap();
+    assert_eq!(*from_stream, *from_file);
+    // The first render still reads the whole file. Range reads per page are KL-PDF-33.
+    assert_eq!(streamed.range_stats().bytes_read, size);
 }

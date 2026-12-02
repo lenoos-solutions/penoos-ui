@@ -21,6 +21,28 @@ pub trait PageSource {
     fn read_range(&self, offset: u64, len: usize) -> Result<Vec<u8>, PdfError>;
 }
 
+/// How much of a file has been read from its source.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RangeStats {
+    /// Bytes read from the source, counting whole 64 KiB chunks.
+    pub bytes_read: u64,
+    /// Size of the file.
+    pub total_bytes: u64,
+    /// Chunks read from the source.
+    pub chunks: usize,
+}
+
+impl RangeStats {
+    /// The stats of a file that is fully in memory.
+    pub(crate) fn whole(size: u64) -> Self {
+        Self {
+            bytes_read: size,
+            total_bytes: size,
+            chunks: size.div_ceil(CHUNK) as usize,
+        }
+    }
+}
+
 /// A file-sized buffer that holds only the chunks read so far. Unread bytes are zero.
 pub(crate) struct ChunkedBuffer {
     data: Vec<u8>,
@@ -36,6 +58,25 @@ impl ChunkedBuffer {
             data: vec![0; len],
             loaded: vec![false; len.div_ceil(CHUNK as usize)],
         })
+    }
+
+    /// The bytes and chunks read so far.
+    pub(crate) fn stats(&self) -> RangeStats {
+        let size = self.data.len() as u64;
+        let mut stats = RangeStats {
+            total_bytes: size,
+            ..RangeStats::default()
+        };
+        for (index, _) in self
+            .loaded
+            .iter()
+            .enumerate()
+            .filter(|(_, loaded)| **loaded)
+        {
+            stats.bytes_read += CHUNK.min(size - index as u64 * CHUNK);
+            stats.chunks += 1;
+        }
+        stats
     }
 
     /// Reads every chunk that overlaps `start..end` and has not been read yet.
@@ -117,7 +158,7 @@ pub(crate) fn read_geometry(bytes: &[u8], limits: Limits) -> Result<Geometry, Pd
     })
 }
 
-/// Reads the geometry of a file of `size` bytes through `source`.
+/// Reads the geometry of a file of `size` bytes through `source`, and the stats of the bytes read.
 ///
 /// Reads the header and the last 64 KiB, then parses. Any failure doubles the suffix that has been
 /// read and parses again. A repaired parse counts as a failure unless the whole file is loaded,
@@ -127,7 +168,7 @@ pub(crate) fn load_geometry(
     source: &dyn PageSource,
     size: u64,
     limits: Limits,
-) -> Result<Geometry, PdfError> {
+) -> Result<(Geometry, RangeStats), PdfError> {
     if size > limits.max_bytes as u64 {
         return Err(PdfError::Limit(format!(
             "file is {size} bytes, limit is {}",
@@ -154,7 +195,7 @@ pub(crate) fn load_geometry(
             }
         });
         match attempt {
-            Ok(geometry) => return Ok(geometry),
+            Ok(geometry) => return Ok((geometry, buffer.stats())),
             Err(err) if window >= size => return Err(err),
             Err(_) => {
                 window = (window * 2).min(size);

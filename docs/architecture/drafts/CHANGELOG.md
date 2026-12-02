@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.77.0] - 2026-12-02
+
+### Changed
+
+- Doc 13 (0.5.0): KL-PDF-33 narrowed. The first render of a streamed file reads the whole file, because the core parser has no read tracking. The viewer adds a page cache, a prefetch window, and range stats.
+
 ## [0.76.0] - 2026-12-02
 
 ### Changed
