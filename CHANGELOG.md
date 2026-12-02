@@ -9,6 +9,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos-pdf-viewer`: page modes Horizontal, Single, Dual, Book, and Presentation, with `spreads()`. Outline (table of contents) and named and explicit destinations. Page links with an http, https, and mailto allow-list (`link_target` returns the target without following it). Thumbnails with a 32-entry cache. Form fields report kind, read-only flag, and page.
 - `penoos-pdf-render`: the web binding draws images through an offscreen canvas.
 - `penoos-pdf-core`: SASLprep for R5 and R6 passwords (space mapping, removals, prohibited characters, bidi rule; NFKC is not applied).
 - `penoos-pdf-core`: standard security handler. Decrypts revisions 2 to 6 (RC4 40 and 128, AES-128, AES-256) with user and owner passwords (`open_with_password`). Files that need a password fail with `PasswordRequired`. The legacy `PdfDocument::parse` path refuses encrypted files instead of returning an empty text layer. Public-key security and encryption on write are not supported.

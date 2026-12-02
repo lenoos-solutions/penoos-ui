@@ -4,7 +4,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use penoos_pdf_core::{Limits, PdfDocument, PdfError};
-use penoos_pdf_viewer::{FlipEffect, PageMode, PageSource, PdfViewer};
+use penoos_pdf_viewer::{
+    Destination, FieldKind, FlipEffect, FormField, LinkDest, LinkTarget, OutlineItem, PageMode,
+    PageSource, PdfViewer,
+};
 
 fn doc() -> PdfDocument {
     let mut data = b"%PDF-1.7\n".to_vec();
@@ -265,5 +268,259 @@ fn streamed_open_reads_only_the_tail_of_a_padded_file() {
         "read {} of {size} bytes in {} requests",
         read.get(),
         requests.get()
+    );
+}
+
+#[test]
+fn horizontal_strip_places_pages_left_to_right_at_zoom() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::ContinuousHorizontal);
+    viewer.set_zoom(0.5);
+    let slots = viewer.layout();
+    let lefts: Vec<f64> = slots.iter().map(|s| s.left).collect();
+    assert_eq!(lefts, [0.0, 306.0, 456.0, 556.0]);
+    assert!(slots.iter().all(|s| s.top == 0.0));
+    // Page 2 is 500 x 200 points with /Rotate 90, so it stands 100 wide and 250 high at 50%.
+    assert_eq!((slots[2].width, slots[2].height), (100.0, 250.0));
+}
+
+#[test]
+fn single_and_presentation_layouts_hold_only_the_current_page() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::SingleVertical);
+    viewer.go(1);
+    let single = viewer.layout();
+    assert_eq!(single.len(), 1);
+    assert_eq!(
+        (single[0].index, single[0].left, single[0].top),
+        (1, 0.0, 0.0)
+    );
+
+    viewer.set_mode(PageMode::Presentation);
+    viewer.set_viewport(800.0, 600.0);
+    // Page 1 is 300 x 400 points, so the fit scale is min(800 / 300, 600 / 400) = 1.5.
+    let fitted = viewer.layout();
+    assert_eq!((fitted[0].width, fitted[0].height), (450.0, 600.0));
+    viewer.set_viewport(0.0, 0.0);
+    viewer.set_zoom(0.5);
+    assert_eq!(
+        viewer.layout()[0].height,
+        200.0,
+        "no viewport falls back to the zoom"
+    );
+    viewer.next();
+    assert_eq!(viewer.layout()[0].index, 2);
+}
+
+#[test]
+fn dual_layout_places_the_current_spread_side_by_side() {
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::Dual);
+    viewer.set_zoom(0.5);
+    viewer.go(0);
+    let first = viewer.layout();
+    assert_eq!(first.iter().map(|s| s.index).collect::<Vec<_>>(), [0, 1]);
+    assert_eq!(
+        first.iter().map(|s| s.left).collect::<Vec<_>>(),
+        [0.0, 306.0]
+    );
+    assert_eq!(
+        first.iter().map(|s| s.height).collect::<Vec<_>>(),
+        [396.0, 200.0]
+    );
+    viewer.go(3);
+    let last = viewer.layout();
+    assert_eq!(last.iter().map(|s| s.index).collect::<Vec<_>>(), [2, 3]);
+    assert_eq!(
+        last.iter().map(|s| s.left).collect::<Vec<_>>(),
+        [0.0, 100.0]
+    );
+    assert_eq!(viewer.visible().len(), 2);
+}
+
+#[test]
+fn spreads_pair_pages_for_dual_and_offset_them_for_book() {
+    let mut pages = SAMPLE.to_vec();
+    pages.push((200, 200, 0));
+    let mut viewer = PdfViewer::open_bytes(build_pdf(&pages, 0), Limits::default()).unwrap();
+    viewer.set_mode(PageMode::Dual);
+    assert_eq!(viewer.spreads(), [vec![0, 1], vec![2, 3], vec![4]]);
+
+    viewer.set_mode(PageMode::Book);
+    viewer.set_zoom(0.5);
+    assert_eq!(viewer.spreads(), [vec![0], vec![1, 2], vec![3, 4]]);
+    // The cover is alone on the right, after an empty left half as wide as itself.
+    viewer.go(0);
+    let cover = viewer.layout();
+    assert_eq!((cover.len(), cover[0].index, cover[0].left), (1, 0, 306.0));
+    viewer.go(2);
+    let spread = viewer.layout();
+    assert_eq!(spread.iter().map(|s| s.index).collect::<Vec<_>>(), [1, 2]);
+    assert_eq!(
+        spread.iter().map(|s| s.left).collect::<Vec<_>>(),
+        [0.0, 150.0]
+    );
+}
+
+/// A PDF from `(object number, body)` pairs, with an xref table and a trailer whose `/Root` is 1.
+fn custom_pdf(objects: &[(u32, String)]) -> Vec<u8> {
+    let max = objects.iter().map(|(num, _)| *num).max().unwrap_or(0);
+    let mut out = b"%PDF-1.7\n".to_vec();
+    let mut offsets = vec![None; max as usize + 1];
+    for (num, body) in objects {
+        offsets[*num as usize] = Some(out.len());
+        out.extend(format!("{num} 0 obj\n{body}\nendobj\n").as_bytes());
+    }
+    let xref = out.len();
+    out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", max + 1).as_bytes());
+    for offset in &offsets[1..] {
+        match offset {
+            Some(offset) => out.extend(format!("{offset:010} 00000 n \n").as_bytes()),
+            None => out.extend(b"0000000000 65535 f \n"),
+        }
+    }
+    out.extend(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            max + 1
+        )
+        .as_bytes(),
+    );
+    out
+}
+
+/// A stream object body with a correct `/Length`.
+fn stream(body: &str) -> String {
+    format!("<< /Length {} >>\nstream\n{body}\nendstream", body.len())
+}
+
+/// Two 300 x 400 pages, an outline entry to page 2, a named destination, two link annotations on
+/// page 1, and a text field and a read-only check box in the AcroForm.
+fn navigable_pdf() -> Vec<u8> {
+    custom_pdf(&[
+        (1, "<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /AcroForm 20 0 R /Dests << /intro [3 0 R /XYZ 0 200 0] >> >>".to_owned()),
+        (2, "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>".to_owned()),
+        (3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 5 0 R /Annots [30 0 R 31 0 R 32 0 R] >>".to_owned()),
+        (4, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 6 0 R >>".to_owned()),
+        (5, stream("0 0 1 rg 10 10 50 50 re f")),
+        (6, stream("1 0 0 rg 10 10 50 50 re f")),
+        (10, "<< /Type /Outlines /First 11 0 R /Count 1 >>".to_owned()),
+        (11, "<< /Title (Start) /Dest [4 0 R /XYZ 0 300 0] >>".to_owned()),
+        (20, "<< /Fields [21 0 R 22 0 R] >>".to_owned()),
+        (21, "<< /FT /Tx /T (email) /V (a@b.c) /P 3 0 R >>".to_owned()),
+        (22, "<< /FT /Btn /Ff 1 /T (agree) /V /Off /P 3 0 R >>".to_owned()),
+        (30, "<< /Type /Annot /Subtype /Link /Rect [0 0 50 50] /Dest [4 0 R /XYZ 0 100 0] >>".to_owned()),
+        (31, "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /A << /S /URI /URI (javascript:alert(1)) >> >>".to_owned()),
+        (32, "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /A << /S /URI /URI (https://example.com) >> >>".to_owned()),
+    ])
+}
+
+#[test]
+fn outline_links_fields_and_destinations_come_from_the_file() {
+    let mut viewer = PdfViewer::open_bytes(navigable_pdf(), Limits::default()).unwrap();
+    assert_eq!(
+        viewer.outline(),
+        [OutlineItem {
+            title: "Start".to_owned(),
+            page: Some(1),
+            depth: 0,
+            children_open: false,
+        }]
+    );
+    assert_eq!(
+        viewer.page_links(0),
+        [
+            LinkTarget {
+                rect: [0.0, 0.0, 50.0, 50.0],
+                target: LinkDest::Page(1, Some(100.0)),
+            },
+            LinkTarget {
+                rect: [0.0, 0.0, 10.0, 10.0],
+                target: LinkDest::Rejected("javascript:alert(1)".to_owned()),
+            },
+            LinkTarget {
+                rect: [0.0, 0.0, 10.0, 10.0],
+                target: LinkDest::Uri("https://example.com".to_owned()),
+            },
+        ]
+    );
+    assert_eq!(
+        viewer.fields(),
+        [
+            FormField {
+                name: "email".to_owned(),
+                kind: FieldKind::Text,
+                value: "a@b.c".to_owned(),
+                read_only: false,
+                page: Some(0),
+            },
+            FormField {
+                name: "agree".to_owned(),
+                kind: FieldKind::Checkbox,
+                value: "Off".to_owned(),
+                read_only: true,
+                page: Some(0),
+            },
+        ]
+    );
+    assert_eq!(
+        viewer.resolve_destination("intro"),
+        Some(Destination {
+            page: 0,
+            top: Some(200.0)
+        })
+    );
+
+    assert_eq!(viewer.link_target("#1"), LinkDest::Page(1, None));
+    assert_eq!(
+        viewer.link_target("javascript:alert(1)"),
+        LinkDest::Rejected("javascript:alert(1)".to_owned())
+    );
+    assert_eq!(
+        viewer.link_target("https://example.com"),
+        LinkDest::Uri("https://example.com".to_owned())
+    );
+    assert!(
+        !viewer.follow_link("https://example.com"),
+        "external links are not followed"
+    );
+    assert_eq!(viewer.current(), 0);
+    assert!(viewer.follow_link("intro"));
+    assert_eq!(viewer.current(), 0);
+    assert!(viewer.follow_link("#1"));
+    assert_eq!(viewer.current(), 1);
+}
+
+#[test]
+fn thumbnails_fit_the_longest_side_and_hit_the_lru_cache() {
+    let viewer = PdfViewer::open_bytes(build_pdf(&SAMPLE, 0), Limits::default()).unwrap();
+    // Page 0 is 612 x 792 points, so 100 pixels of height is 77 wide.
+    let first = viewer.thumbnail(0, 100).unwrap();
+    assert_eq!((first.width, first.height), (77, 100));
+    let again = viewer.thumbnail(0, 100).unwrap();
+    assert_eq!(first, again);
+    assert_eq!(
+        viewer.thumbnail_stats(),
+        penoos_pdf_viewer::ThumbnailStats {
+            hits: 1,
+            renders: 1
+        }
+    );
+
+    // 32 more sizes evict the first thumbnail, so asking for it again renders it.
+    for side in 10..42 {
+        viewer.thumbnail(0, side).unwrap();
+    }
+    viewer.thumbnail(0, 100).unwrap();
+    assert_eq!(viewer.thumbnail_stats().renders, 34);
+
+    assert!(viewer.thumbnail(0, 0).is_err());
+    assert!(viewer.thumbnail(0, 4096).is_err());
+    assert!(viewer.thumbnail(99, 100).is_err());
+    let no_bytes =
+        PdfViewer::open(PdfDocument::parse(&build_pdf(&SAMPLE, 0), Limits::default()).unwrap());
+    assert!(
+        no_bytes.thumbnail(0, 100).is_err(),
+        "no file bytes, so nothing to render"
     );
 }

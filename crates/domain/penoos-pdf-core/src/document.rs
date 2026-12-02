@@ -430,7 +430,7 @@ impl<'a> Document<'a> {
     }
 
     /// Resolves a direct value, or the object a reference names.
-    fn resolve_value(&self, value: &Object) -> Result<Object, PdfError> {
+    pub(crate) fn resolve_value(&self, value: &Object) -> Result<Object, PdfError> {
         match value {
             Object::Ref(r) => Ok((*self.object(*r)?).clone()),
             other => Ok(other.clone()),
@@ -561,7 +561,7 @@ impl<'a> Document<'a> {
     }
 
     /// Reads a four-number rectangle, normalised so the lower-left corner comes first.
-    fn rect(&self, value: &Object) -> Result<Option<[f64; 4]>, PdfError> {
+    pub(crate) fn rect(&self, value: &Object) -> Result<Option<[f64; 4]>, PdfError> {
         let value = self.resolve_value(value)?;
         let Some(items) = value.as_array() else {
             return Ok(None);

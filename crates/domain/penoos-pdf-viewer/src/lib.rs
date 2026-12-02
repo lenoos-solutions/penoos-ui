@@ -8,7 +8,7 @@
 //! `penoos-pdf-render`. Files come in through [`PdfViewer::open_bytes`] (whole file) or
 //! [`PdfViewer::open_streamed`] (a [`PageSource`] read by range).
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 
 use penoos_pdf_core::{Document, Limits, Page, PdfDocument, PdfError, SearchHit};
@@ -16,8 +16,16 @@ use penoos_pdf_render::{render_page, RasterImage};
 
 mod stream;
 
+pub use penoos_pdf_core::{
+    classify_uri, Destination, FieldKind, FormField, LinkDest, LinkTarget, OutlineItem,
+};
 pub use stream::PageSource;
 use stream::{load_geometry, read_geometry, ChunkedBuffer};
+
+/// Thumbnails kept in the cache. The least recently used one is dropped first.
+const THUMBNAIL_CACHE_ENTRIES: usize = 32;
+/// Longest side a thumbnail may ask for, in pixels.
+const MAX_THUMBNAIL_SIDE: u32 = 2048;
 
 /// Page layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,15 +81,6 @@ pub struct CanvasPage {
     pub text: String,
 }
 
-/// A read-only form field shown by a viewer.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FormField {
-    /// Field name.
-    pub name: String,
-    /// Field value.
-    pub value: String,
-}
-
 /// A bookmark entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bookmark {
@@ -91,17 +90,35 @@ pub struct Bookmark {
     pub page: usize,
 }
 
-/// The position and size of one page in a vertical column, in device units at the current zoom.
+/// The position and size of one page in a layout, in device units at the current scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PageSlot {
     /// Page index in the PDF.
     pub index: usize,
-    /// Distance from the top of the column.
+    /// Distance from the left edge of the layout.
+    pub left: f64,
+    /// Distance from the top of the layout.
     pub top: f64,
     /// Height after `/Rotate` and zoom.
     pub height: f64,
     /// Width after `/Rotate` and zoom.
     pub width: f64,
+}
+
+/// Counts of thumbnail requests served from the cache and rendered afresh.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ThumbnailStats {
+    /// Requests answered from the cache.
+    pub hits: usize,
+    /// Requests that rendered the page.
+    pub renders: usize,
+}
+
+/// Rendered thumbnails keyed by page and longest side, least recently used first.
+#[derive(Default)]
+struct ThumbnailCache {
+    entries: Vec<((usize, u32), RasterImage)>,
+    stats: ThumbnailStats,
 }
 
 /// Where the bytes of the file come from, for rendering.
@@ -135,12 +152,24 @@ pub struct PdfViewer {
     fields: Vec<FormField>,
     scroll_top: f64,
     viewport_height: f64,
+    viewport_width: f64,
+    limits: Limits,
+    thumbnails: RefCell<ThumbnailCache>,
+}
+
+/// The axis that pages are stacked along.
+#[derive(Clone, Copy)]
+enum Axis {
+    Vertical,
+    Horizontal,
 }
 
 impl PdfViewer {
-    /// Opens `doc` at page 0. The viewer has no file bytes, so [`PdfViewer::render_visible`] fails.
+    /// Opens `doc` at page 0. The viewer has no file bytes, so [`PdfViewer::render_visible`] and
+    /// the outline, link, destination, form and thumbnail reads are empty or fail.
     pub fn open(doc: PdfDocument) -> Self {
-        Self::from_parts(doc, Vec::new(), Backing::None)
+        let fields = legacy_fields(&doc);
+        Self::from_parts(doc, Vec::new(), Backing::None, fields, Limits::default())
     }
 
     /// Parses a whole file in memory and opens it at page 0. Rendering works.
@@ -149,15 +178,25 @@ impl PdfViewer {
         let rotations = read_geometry(&bytes, limits)
             .map(|geometry| geometry.pages.iter().map(|page| page.rotate).collect())
             .unwrap_or_default();
-        Ok(Self::from_parts(doc, rotations, Backing::Bytes(bytes)))
+        let fields = Document::open(&bytes, limits)
+            .map(|file| file.form_fields())
+            .unwrap_or_default();
+        Ok(Self::from_parts(
+            doc,
+            rotations,
+            Backing::Bytes(bytes),
+            fields,
+            limits,
+        ))
     }
 
     /// Opens a file of `size` bytes that is read through `source` by range.
     ///
     /// Opening reads the header and the last 64 KiB, and more of the file only when the parse needs
-    /// it: the suffix doubles until the page tree parses. Page geometry is exact. Text, links,
-    /// outline, annotations and search are empty, because they come from a full-file parse that
-    /// streaming avoids. Rendering reads the rest of the file on the first call.
+    /// it: the suffix doubles until the page tree parses. Page geometry is exact. Text, annotations,
+    /// search and form fields are empty, because they come from a full-file parse at open. The
+    /// outline, links, destinations and thumbnails read the rest of the file on first use, as
+    /// rendering does.
     ///
     /// This is the final streamed path for Stage A. Each full-file operation re-parses the bytes
     /// read so far, and an incremental parser is not planned for Stage A.
@@ -194,10 +233,22 @@ impl PdfViewer {
             size,
             bytes: OnceCell::new(),
         };
-        Ok(Self::from_parts(doc, rotations, backing))
+        Ok(Self::from_parts(
+            doc,
+            rotations,
+            backing,
+            Vec::new(),
+            Limits::default(),
+        ))
     }
 
-    fn from_parts(doc: PdfDocument, rotations: Vec<i64>, backing: Backing) -> Self {
+    fn from_parts(
+        doc: PdfDocument,
+        rotations: Vec<i64>,
+        backing: Backing,
+        fields: Vec<FormField>,
+        limits: Limits,
+    ) -> Self {
         let bookmarks = doc
             .outline
             .iter()
@@ -205,15 +256,6 @@ impl PdfViewer {
             .map(|(i, title)| Bookmark {
                 title: title.clone(),
                 page: i,
-            })
-            .collect();
-        let fields = doc
-            .annotations
-            .iter()
-            .filter(|a| a.subtype == "Widget")
-            .map(|a| FormField {
-                name: a.text.clone(),
-                value: String::new(),
             })
             .collect();
         Self {
@@ -230,6 +272,9 @@ impl PdfViewer {
             fields,
             scroll_top: 0.0,
             viewport_height: 0.0,
+            viewport_width: 0.0,
+            limits,
+            thumbnails: RefCell::new(ThumbnailCache::default()),
         }
     }
 
@@ -290,57 +335,65 @@ impl PdfViewer {
         self.go(self.current.saturating_sub(1));
     }
 
-    /// Canvas pages in the current layout.
+    /// Canvas pages in the current layout. Presentation shows only the current page. Dual and Book
+    /// show the spread that holds the current page. Continuous modes show every page.
     pub fn visible(&self) -> Vec<CanvasPage> {
-        match self.mode {
-            PageMode::Dual | PageMode::Book => self.dual_pages(),
-            _ => self.single_or_continuous(),
-        }
-    }
-
-    fn single_or_continuous(&self) -> Vec<CanvasPage> {
-        let mut pages = Vec::new();
-        match self.mode {
+        let indices: Vec<usize> = match self.mode {
+            PageMode::Dual | PageMode::Book => self.current_spread(),
             PageMode::ContinuousVertical
             | PageMode::Continuous
-            | PageMode::ContinuousHorizontal => {
-                for page in &self.doc.pages {
-                    pages.push(CanvasPage {
-                        page: page.index,
-                        width: page.width,
-                        height: page.height,
-                        scale: self.zoom,
-                        text: page.text.clone(),
-                    });
-                }
-            }
-            _ => {
-                if let Some(page) = self.doc.pages.get(self.current) {
-                    pages.push(CanvasPage {
-                        page: page.index,
-                        width: page.width,
-                        height: page.height,
-                        scale: self.zoom,
-                        text: page.text.clone(),
-                    });
-                }
-            }
-        }
-        pages
-    }
-
-    fn dual_pages(&self) -> Vec<CanvasPage> {
-        let mut pages = Vec::new();
-        for page in self.doc.pages.iter().skip(self.current).take(2) {
-            pages.push(CanvasPage {
-                page: page.index,
+            | PageMode::ContinuousHorizontal => (0..self.doc.pages.len()).collect(),
+            _ => self.current_indices(),
+        };
+        let scale = self.page_scale();
+        indices
+            .into_iter()
+            .filter_map(|index| self.doc.pages.get(index).map(|page| (index, page)))
+            .map(|(index, page)| CanvasPage {
+                page: index,
                 width: page.width,
                 height: page.height,
-                scale: self.zoom,
+                scale,
                 text: page.text.clone(),
-            });
+            })
+            .collect()
+    }
+
+    /// The page groups of a spread layout. Dual pairs pages 0 and 1, 2 and 3, and so on, and a
+    /// last odd page stands alone. Book shows page 0 alone as the right-hand cover, then pairs
+    /// from page 1. The pairs are the same in other modes, so a caller can lay them out itself.
+    pub fn spreads(&self) -> Vec<Vec<usize>> {
+        let n = self.doc.pages.len();
+        let mut out = Vec::new();
+        let mut start = 0;
+        if self.mode == PageMode::Book && n > 0 {
+            out.push(vec![0]);
+            start = 1;
         }
-        pages
+        let mut i = start;
+        while i < n {
+            let end = (i + 2).min(n);
+            out.push((i..end).collect());
+            i = end;
+        }
+        out
+    }
+
+    /// The spread that holds the current page, empty when there are no pages.
+    fn current_spread(&self) -> Vec<usize> {
+        self.spreads()
+            .into_iter()
+            .find(|spread| spread.contains(&self.current))
+            .unwrap_or_default()
+    }
+
+    /// The current page alone, or nothing when there are no pages.
+    fn current_indices(&self) -> Vec<usize> {
+        if self.current < self.doc.pages.len() {
+            vec![self.current]
+        } else {
+            Vec::new()
+        }
     }
 
     fn is_vertical_continuous(&self) -> bool {
@@ -361,36 +414,117 @@ impl PdfViewer {
         }
     }
 
-    /// The page column for vertical continuous modes, with pages stacked from the top at the
-    /// current zoom. Other modes lay out only the current page, at the top.
-    pub fn layout(&self) -> Vec<PageSlot> {
-        let indices: Vec<usize> = if self.is_vertical_continuous() {
-            (0..self.doc.pages.len()).collect()
-        } else if self.current < self.doc.pages.len() {
-            vec![self.current]
-        } else {
-            Vec::new()
-        };
-        let mut top = 0.0;
+    /// Width and height of page `index` after `/Rotate`, in points, or `None` past the end.
+    fn oriented_points(&self, index: usize) -> Option<(f64, f64)> {
+        let page = self.doc.pages.get(index)?;
+        Some(self.oriented_size(index, page))
+    }
+
+    /// The scale from points to device units. Presentation mode fits the current page to the
+    /// viewport set by [`PdfViewer::set_viewport`], and every other mode uses the zoom.
+    fn page_scale(&self) -> f64 {
+        if self.mode == PageMode::Presentation
+            && self.viewport_width > 0.0
+            && self.viewport_height > 0.0
+        {
+            if let Some((width, height)) = self.oriented_points(self.current) {
+                if width > 0.0 && height > 0.0 {
+                    return (self.viewport_width / width).min(self.viewport_height / height);
+                }
+            }
+        }
+        self.zoom
+    }
+
+    /// Places `indices` one after another along `axis`, scaled by `scale`.
+    fn stack(&self, indices: &[usize], scale: f64, axis: Axis) -> Vec<PageSlot> {
+        let mut offset = 0.0;
         let mut slots = Vec::with_capacity(indices.len());
-        for index in indices {
-            let page = &self.doc.pages[index];
-            let (width, height) = self.oriented_size(index, page);
-            let slot = PageSlot {
-                index,
-                top,
-                height: height * self.zoom,
-                width: width * self.zoom,
+        for &index in indices {
+            let Some((points_w, points_h)) = self.oriented_points(index) else {
+                continue;
             };
-            top += slot.height;
-            slots.push(slot);
+            let (width, height) = (points_w * scale, points_h * scale);
+            let (left, top, step) = match axis {
+                Axis::Vertical => (0.0, offset, height),
+                Axis::Horizontal => (offset, 0.0, width),
+            };
+            offset += step;
+            slots.push(PageSlot {
+                index,
+                left,
+                top,
+                width,
+                height,
+            });
         }
         slots
     }
 
+    /// Places a spread side by side with the tops aligned. A lone cover in Book mode sits on the
+    /// right, with an empty space of its own width on the left.
+    fn spread_slots(&self, spread: &[usize]) -> Vec<PageSlot> {
+        let scale = self.page_scale();
+        let mut left = 0.0;
+        if self.mode == PageMode::Book && spread.len() == 1 && spread[0] == 0 {
+            left = self
+                .oriented_points(0)
+                .map_or(0.0, |(width, _)| width * scale);
+        }
+        let mut slots = Vec::with_capacity(spread.len());
+        for &index in spread {
+            let Some((points_w, points_h)) = self.oriented_points(index) else {
+                continue;
+            };
+            let width = points_w * scale;
+            slots.push(PageSlot {
+                index,
+                left,
+                top: 0.0,
+                width,
+                height: points_h * scale,
+            });
+            left += width;
+        }
+        slots
+    }
+
+    /// Page placements in device units, for the current mode.
+    ///
+    /// Continuous vertical stacks every page in a column. Continuous horizontal stacks every page
+    /// in a row. Dual and Book place the current spread side by side. Single, Presentation and the
+    /// card, notebook and slide modes place the current page at the origin. Presentation fits the
+    /// page to the viewport when one is set (see [`PdfViewer::set_viewport`]). Otherwise every mode
+    /// scales by the zoom.
+    pub fn layout(&self) -> Vec<PageSlot> {
+        let scale = self.page_scale();
+        match self.mode {
+            PageMode::ContinuousVertical | PageMode::Continuous => {
+                let all: Vec<usize> = (0..self.doc.pages.len()).collect();
+                self.stack(&all, scale, Axis::Vertical)
+            }
+            PageMode::ContinuousHorizontal => {
+                let all: Vec<usize> = (0..self.doc.pages.len()).collect();
+                self.stack(&all, scale, Axis::Horizontal)
+            }
+            PageMode::Dual | PageMode::Book => self.spread_slots(&self.current_spread()),
+            _ => self.stack(&self.current_indices(), scale, Axis::Vertical),
+        }
+    }
+
+    /// Sets the viewport size in device units. Presentation mode fits the current page to it.
+    /// Non-finite or negative sizes are ignored.
+    pub fn set_viewport(&mut self, width: f64, height: f64) {
+        if width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
+            self.viewport_width = width;
+            self.viewport_height = height;
+        }
+    }
+
     /// The pages that intersect the window `scroll_top..scroll_top + viewport_height`, in device
     /// units at the current zoom. Pages outside it need no canvas, so the viewer can skip them.
-    /// An empty viewport gives an empty range.
+    /// An empty viewport gives an empty range. The window is vertical: horizontal layouts use
+    /// [`PdfViewer::layout`] and render every page.
     pub fn visible_range(&self, scroll_top: f64, viewport_height: f64) -> Range<usize> {
         if viewport_height.is_nan() || viewport_height <= 0.0 {
             return 0..0;
@@ -432,9 +566,10 @@ impl PdfViewer {
         }
         let bytes = self.file_bytes()?;
         let doc = Document::open(bytes, *limits)?;
+        let scale = self.page_scale();
         indices
             .into_iter()
-            .map(|index| render_page(&doc, index, self.zoom, limits).map(|image| (index, image)))
+            .map(|index| render_page(&doc, index, scale, limits).map(|image| (index, image)))
             .collect()
     }
 
@@ -490,21 +625,126 @@ impl PdfViewer {
         &self.bookmarks
     }
 
-    /// Read-only form fields.
+    /// Read-only form fields, from the AcroForm of a file opened with [`PdfViewer::open_bytes`].
+    /// A viewer opened from a `PdfDocument` lists its widget annotations with unknown kinds.
+    /// Streamed viewers have none, because the whole file is not parsed.
     pub fn fields(&self) -> &[FormField] {
         &self.fields
     }
 
-    /// Internal links whose target starts with `#` are page links; external links stay external.
-    pub fn follow_link(&mut self, target: &str) -> bool {
-        if let Some(page) = target
-            .strip_prefix('#')
-            .and_then(|v| v.parse::<usize>().ok())
-        {
-            self.go(page);
-            true
-        } else {
-            false
+    /// The outline (table of contents) in depth-first order. Empty when the viewer has no file
+    /// bytes or the file has no outline.
+    pub fn outline(&self) -> Vec<OutlineItem> {
+        self.with_document(|doc| doc.outline()).unwrap_or_default()
+    }
+
+    /// The link annotations of `page` (zero-based). Empty when the viewer has no file bytes.
+    pub fn page_links(&self, page: usize) -> Vec<LinkTarget> {
+        self.with_document(|doc| doc.page_links(page))
+            .unwrap_or_default()
+    }
+
+    /// The page and top coordinate of a named destination. `None` when the name is unknown or
+    /// the viewer has no file bytes.
+    pub fn resolve_destination(&self, name: &str) -> Option<Destination> {
+        self.with_document(|doc| doc.named_destination(name.as_bytes()))
+            .ok()
+            .flatten()
+    }
+
+    /// Classifies a link target as the viewer sees it, without following it. `#<page>` is a page
+    /// index, a named destination is looked up, and anything else is classified as a URI: only
+    /// `http`, `https` and `mailto` are allowed, and other schemes are rejected.
+    pub fn link_target(&self, target: &str) -> LinkDest {
+        if let Some(page) = target.strip_prefix('#') {
+            return match page.parse::<usize>() {
+                Ok(page) => LinkDest::Page(page, None),
+                Err(_) => LinkDest::Rejected(target.to_owned()),
+            };
+        }
+        match self.resolve_destination(target) {
+            Some(Destination { page, top }) => LinkDest::Page(page, top),
+            None => classify_uri(target),
         }
     }
+
+    /// Moves to the page of an internal link target, as [`PdfViewer::link_target`] classifies it.
+    /// Returns `true` when it moved. External targets are never opened here: the caller shows
+    /// [`LinkDest::Uri`] for confirmation.
+    pub fn follow_link(&mut self, target: &str) -> bool {
+        match self.link_target(target) {
+            LinkDest::Page(page, _) => {
+                self.go(page);
+                true
+            }
+            LinkDest::Uri(_) | LinkDest::Rejected(_) => false,
+        }
+    }
+
+    /// A thumbnail of `page` whose longest side is `max_side` pixels, rendered with
+    /// `penoos-pdf-render`. The 32 most recent thumbnails are cached by page and size.
+    ///
+    /// Fails with `PdfError::Invalid` for an unknown page, a size of 0 or over 2048, or a viewer
+    /// without file bytes, and with the renderer's errors.
+    pub fn thumbnail(&self, page: usize, max_side: u32) -> Result<RasterImage, PdfError> {
+        if max_side == 0 || max_side > MAX_THUMBNAIL_SIDE {
+            return Err(PdfError::Invalid(format!(
+                "thumbnail side {max_side} is not between 1 and {MAX_THUMBNAIL_SIDE}"
+            )));
+        }
+        let key = (page, max_side);
+        {
+            let mut cache = self.thumbnails.borrow_mut();
+            if let Some(at) = cache.entries.iter().position(|(k, _)| *k == key) {
+                let entry = cache.entries.remove(at);
+                let image = entry.1.clone();
+                cache.entries.push(entry);
+                cache.stats.hits += 1;
+                return Ok(image);
+            }
+        }
+        let (width, height) = self
+            .oriented_points(page)
+            .ok_or_else(|| PdfError::Invalid(format!("page {page} does not exist")))?;
+        let longest = width.max(height);
+        if !(longest.is_finite() && longest > 0.0) {
+            return Err(PdfError::Invalid(format!("page {page} has no size")));
+        }
+        let scale = f64::from(max_side) / longest;
+        let image = self.with_document(|doc| render_page(doc, page, scale, &self.limits))??;
+        let mut cache = self.thumbnails.borrow_mut();
+        cache.stats.renders += 1;
+        if cache.entries.len() == THUMBNAIL_CACHE_ENTRIES {
+            cache.entries.remove(0);
+        }
+        cache.entries.push((key, image.clone()));
+        Ok(image)
+    }
+
+    /// Thumbnail cache hits and renders since the viewer was opened.
+    pub fn thumbnail_stats(&self) -> ThumbnailStats {
+        self.thumbnails.borrow().stats
+    }
+
+    /// Opens the file bytes as a parsed document and passes it to `f`.
+    fn with_document<T>(&self, f: impl FnOnce(&Document<'_>) -> T) -> Result<T, PdfError> {
+        let document = Document::open(self.file_bytes()?, self.limits)?;
+        Ok(f(&document))
+    }
+}
+
+/// Widget annotations of a parsed document, for a viewer without file bytes. Each has an unknown
+/// kind and no page.
+fn legacy_fields(doc: &PdfDocument) -> Vec<FormField> {
+    doc.annotations
+        .iter()
+        .filter(|a| a.subtype == "Widget")
+        .map(|a| FormField {
+            name: a.text.clone(),
+            kind: FieldKind::Unknown,
+            value: String::new(),
+            read_only: false,
+            page: None,
+        })
+        .collect()
 }

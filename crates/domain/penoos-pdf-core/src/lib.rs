@@ -19,6 +19,10 @@ use std::fmt;
 mod content;
 mod crypto;
 mod display;
+mod doc_destination;
+mod doc_forms;
+mod doc_links;
+mod doc_outline;
 mod document;
 mod filter;
 mod flate;
@@ -41,6 +45,10 @@ mod test_support;
 pub use display::{
     display_list, DisplayItem, DisplayList, FillRule, Glyph, ImageSource, Paint, PathSegment, Point,
 };
+pub use doc_destination::Destination;
+pub use doc_forms::{FieldKind, FormField};
+pub use doc_links::{classify_uri, LinkDest, LinkTarget};
+pub use doc_outline::OutlineItem;
 pub use document::{Document, PageInfo};
 pub use flate::flate_decode;
 pub use graphics::{LineStyle, Matrix, Rgb};
