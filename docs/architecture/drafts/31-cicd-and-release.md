@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.0      |
+| Version      | 0.1.1      |
 | Status       | Draft      |
 | Last updated | 2026-12-04 |
 
@@ -444,8 +444,8 @@ Each limit has an ID, a priority, and the next step, as [AGENTS.md](../../../AGE
 | ID | Priority | Area | Limit | Next step |
 |----|----------|------|-------|-----------|
 | KL-CI-01 | P0 | Branches | The `master` branch does not exist. The release gate and the `master` checks cannot run until it exists (§4.1). | Choose option A or B in §4.1, create the branch, then run the `ci.yml` workflow once on a test pull request. |
-| KL-CI-02 | P1 | Verification | The workflows have not run on GitHub yet. They were checked with actionlint 1.7.12, and their scripts were tested locally, but the GitHub-hosted runs, the required check names, and the approval step are unverified. | Run `ci.yml` on a test pull request and confirm the check names in §4.2. Then, after KL-CI-01, publish a prerelease tag `vX.Y.Z-rc.1` on `master` with a version nobody has used, and record the result here. |
-| KL-CI-03 | P1 | Browser tests | The browser job depends on Google Chrome and chromedriver on the runner image. A change to the image can break it. | Pin the runner image and check Chrome and chromedriver versions in the job. Add a fallback to install a matching chromedriver. |
+| KL-CI-02 | P1 | Verification | The develop path has run on GitHub: the first `ci.yml` run on `develop` (run 47209915073) passed lint, test, and browser tests on `ubuntu-24.04`, and skipped the master jobs. Its Node 20 warning led to the Node 24 action versions now pinned. Not yet verified on GitHub: the master gate (prepare, build, package), the release path, the crates-io approval, and the required check names in §4.2. | Open a pull request into `master` after KL-CI-01. Then publish a prerelease tag `vX.Y.Z-rc.1` on `master` with a version nobody has used, and record the result here. |
+| KL-CI-03 | P1 | Browser tests | The browser job passed on the GitHub runner (run 47209915073), so the runner image provides Chrome and chromedriver. The image changes over time, and a change can break the job without any change in this repository. | Pin the runner image when it is available as a fixed label, and check the Chrome and chromedriver versions in the job log. Add a step that installs a matching chromedriver if the image lacks one. |
 | KL-CI-04 | P1 | Publishing | The publish job is sequential, and each crate waits for the index. 43 crates can take about an hour, more if the index is slow. | Measure the first release. If it is too slow, publish independent crates in parallel. Compute the layers from the dependency graph in `publish_crates.py order`. |
 | KL-CI-05 | P1 | Credentials | Publishing uses a long-lived API token. | Set up trusted publishing for each crate after its first publish, and remove the token (§10.4). |
 | KL-CI-06 | P1 | Ownership | Crate ownership is manual (§5 step 7). | Add the team as owner of every crate after the first release, and check it in the release checklist. |
@@ -459,4 +459,5 @@ Last reviewed: 2026-12-04.
 
 ## 13. Change log for this document
 
+- 0.1.1 (2026-12-04): first run results recorded (KL-CI-02, KL-CI-03). Action pins moved to Node 24 versions after the Node 20 deprecation warning on the first run.
 - 0.1.0 (2026-12-04): first version. Branch routing, release sequence, publish loop, GitHub and crates.io setup, developer and release procedures, runbook, and known limits KL-CI-01 to KL-CI-11.

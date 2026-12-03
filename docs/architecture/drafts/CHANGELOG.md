@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.86.1] - 2026-12-04
+
+### Changed
+
+- Doc 31 (0.1.1): first `develop` run on GitHub recorded (KL-CI-02, KL-CI-03). Action pins moved to Node 24 versions.
+
 ## [0.86.0] - 2026-12-04
 
 ### Added
