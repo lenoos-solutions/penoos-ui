@@ -1,5 +1,5 @@
 [package]
-name = "penoos-counter-csr"
+name = "penoos-ui-counter-csr"
 description = "Phase 3 exit gate: a client-side counter built with view!, signals, and the DOM backend."
 version.workspace = true
 edition.workspace = true
@@ -12,10 +12,10 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-penoos-backend-web = { path = "../../crates/platform-api/penoos-backend-web", version = "0.1.0" }
-penoos-macros = { path = "../../crates/framework/penoos-macros", version = "0.1.0" }
-penoos-reactive = { path = "../../crates/core/penoos-reactive", version = "0.1.0" }
-penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+penoos-ui-backend-web = { path = "../../crates/platform-api/penoos-ui-backend-web", version = "0.1.0" }
+penoos-ui-macros = { path = "../../crates/framework/penoos-ui-macros", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../crates/core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = ["Element"] }
 

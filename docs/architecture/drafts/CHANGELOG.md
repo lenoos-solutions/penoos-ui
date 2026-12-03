@@ -3,6 +3,15 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.86.4] - 2026-12-04
+
+### Changed
+
+- Doc 29 (0.2.2): crate naming rule. Every crate and example is named `penoos-ui-<area>`, and its folder under `crates/` matches. §1 and §6 say so.
+- Doc 03 (0.3.6): the crate naming rule (`penoos-ui-<area>`) replaces `penoos-<area>`.
+- AGENTS §3.2: the rule for agents.
+- Every architecture draft that names a crate now uses the new name. Change-log sections keep the names they were released with.
+
 ## [0.86.3] - 2026-12-04
 
 ### Changed

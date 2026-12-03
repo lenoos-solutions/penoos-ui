@@ -14,7 +14,7 @@ pattern='^(feat|fix|hotfix|perf|docs|test|refactor|chore|ci|build|style|revert)(
 if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
   echo "commit-msg: subject does not match '<type>(<scope>)<!>: <description>'" >&2
   echo "  got: $subject" >&2
-  echo "  example: feat(penoos-router): add nested route guards" >&2
+  echo "  example: feat(penoos-ui-router): add nested route guards" >&2
   exit 1
 fi
 

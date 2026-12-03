@@ -26,9 +26,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{Drag, KeyPress, Keyboard, Pointer, PointerPress, Timers};
-use penoos_reactive::{Signal, on_cleanup};
-use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, focus, set_style};
+use penoos_ui_platform::{Drag, KeyPress, Keyboard, Pointer, PointerPress, Timers};
+use penoos_ui_reactive::{Signal, on_cleanup};
+use penoos_ui_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, focus, set_style};
 
 use crate::util::{Dismiss, bind_attr, classes, dismiss_after, el, html_bool, text_in};
 
@@ -331,9 +331,9 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     use super::*;
 
@@ -419,7 +419,7 @@ mod tests {
 
     #[test]
     fn auto_dismiss_runs_the_handler_after_the_delay() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let shown = Signal::new(true);
@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn hiding_cancels_the_pending_dismissal_and_showing_restarts_it() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let shown = Signal::new(true);
@@ -500,10 +500,10 @@ mod tests {
     /// A toast with a swipe pointer, and the number of times it was dismissed.
     fn swipeable() -> (
         Mounted<RecordingRenderer>,
-        Rc<penoos_platform::fake::FakePointer<RecordedNode>>,
+        Rc<penoos_ui_platform::fake::FakePointer<RecordedNode>>,
         Rc<Cell<u32>>,
     ) {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let dismissed = Rc::new(Cell::new(0));
         let (seen, shared) = (Rc::clone(&dismissed), Rc::clone(&pointer));
@@ -554,9 +554,9 @@ mod tests {
     /// A region with one toast inside, and the keyboard double that drives its shortcut.
     fn region_with_keyboard() -> (
         Mounted<RecordingRenderer>,
-        Rc<penoos_platform::fake::FakeKeyboard>,
+        Rc<penoos_ui_platform::fake::FakeKeyboard>,
     ) {
-        use penoos_platform::fake::FakeKeyboard;
+        use penoos_ui_platform::fake::FakeKeyboard;
         let keyboard = Rc::new(FakeKeyboard::new());
         let shared = Rc::clone(&keyboard);
         let m = mount(
@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn f6_moves_focus_into_the_region_and_other_keys_do_not() {
-        use penoos_platform::KeyPress;
+        use penoos_ui_platform::KeyPress;
         let (m, keyboard) = region_with_keyboard();
         keyboard.press(&KeyPress::new("Tab"));
         assert_eq!(m.renderer.borrow().focused(), None);
@@ -591,8 +591,8 @@ mod tests {
 
     #[test]
     fn the_shortcut_key_can_be_changed_and_modified_presses_are_ignored() {
-        use penoos_platform::KeyPress;
-        use penoos_platform::fake::FakeKeyboard;
+        use penoos_ui_platform::KeyPress;
+        use penoos_ui_platform::fake::FakeKeyboard;
         let keyboard = Rc::new(FakeKeyboard::new());
         let shared = Rc::clone(&keyboard);
         let m = mount(

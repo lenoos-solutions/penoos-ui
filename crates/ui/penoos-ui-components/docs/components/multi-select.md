@@ -9,9 +9,9 @@ Use a multi-select when the user picks any number of values from a list of known
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{multi_select, MultiSelectProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let tags = Signal::new(vec!["Rust".to_owned()]);
 let locked = Signal::new(false);

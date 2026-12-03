@@ -9,19 +9,19 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-penoos-platform = { path = "../../core/penoos-platform", version = "0.1.0" }
-penoos-validate = { path = "../../platform-api/penoos-validate", version = "0.1.0" }
-penoos-json = { path = "../../platform-api/penoos-json", version = "0.1.0" }
-penoos-reactive = { path = "../../core/penoos-reactive", version = "0.1.0" }
-penoos-view = { path = "../../framework/penoos-view", version = "0.1.0" }
+penoos-ui-platform = { path = "../../core/penoos-ui-platform", version = "0.1.0" }
+penoos-ui-validate = { path = "../../platform-api/penoos-ui-validate", version = "0.1.0" }
+penoos-ui-json = { path = "../../platform-api/penoos-ui-json", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-view = { path = "../../framework/penoos-ui-view", version = "0.1.0" }
 
 [dev-dependencies]
-penoos-ssr = { path = "../../framework/penoos-ssr", version = "0.1.0" }
+penoos-ui-ssr = { path = "../../framework/penoos-ui-ssr", version = "0.1.0" }
 penoos-ui-tokens = { path = "../penoos-ui-tokens", version = "0.1.0" }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-penoos-backend-web = { path = "../../platform-api/penoos-backend-web", version = "0.1.0" }
-penoos-web-api = { path = "../../platform-api/penoos-web-api", version = "0.1.0" }
+penoos-ui-backend-web = { path = "../../platform-api/penoos-ui-backend-web", version = "0.1.0" }
+penoos-ui-web-api = { path = "../../platform-api/penoos-ui-web-api", version = "0.1.0" }
 wasm-bindgen = "0.2"
 wasm-bindgen-test = "0.3.80"
 web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "HtmlElement", "CssStyleDeclaration", "Node", "DomRect", "Event", "KeyboardEvent", "KeyboardEventInit", "PointerEvent", "PointerEventInit", "HtmlInputElement"] }

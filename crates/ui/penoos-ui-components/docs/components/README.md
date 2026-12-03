@@ -2,7 +2,7 @@
 
 Every Penoos UI component has one page here. Each page states what the component is for, shows an example, lists its props and variants, and describes its keyboard, pointer, and accessibility behavior. The pages follow the structure of the [Leptos UI catalogue](https://leptos.rust-ui.com/docs/components), adapted to Penoos UI's Rust API.
 
-Each component lives in one source file under `src/`, named after the component (for example `src/button.rs`). The registry in [registry/index.json](../../../../registry/index.json) lists the same components with their source checksums and dependencies.
+Each component lives in one source file under `src/`, named after the component (for example `src/button.rs`). The registry in [registry/index.json](../../../../../registry/index.json) lists the same components with their source checksums and dependencies.
 
 ## Foundations
 
@@ -91,5 +91,5 @@ Each component lives in one source file under `src/`, named after the component 
 - **Title and description** first, then when to use the component.
 - **Props** as a table with type, default, and meaning. Reactive props say so.
 - **Behavior** lists keyboard, pointer, touch, and accessibility (ARIA role, name, and state).
-- **Not yet** lists the features deliberately left out. Scope follows the YAGNI rule in [AGENTS.md](../../../../AGENTS.md) §3.0.
+- **Not yet** lists the features deliberately left out. Scope follows the YAGNI rule in [AGENTS.md](../../../../../AGENTS.md) §3.0.
 - **Tests** names the tests that prove the behavior.

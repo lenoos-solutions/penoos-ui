@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-penoos-toml = { path = "../../platform-api/penoos-toml", version = "0.1.0" }
+penoos-ui-toml = { path = "../../platform-api/penoos-ui-toml", version = "0.1.0" }
 
 [lints]
 workspace = true

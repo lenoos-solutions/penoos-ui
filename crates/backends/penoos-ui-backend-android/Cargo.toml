@@ -1,0 +1,21 @@
+[package]
+name = "penoos-ui-backend-android"
+description = "Android backend contract for Penoos native mobile apps."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+android = []
+
+[dependencies]
+penoos-ui-backend-desktop = { path = "../penoos-ui-backend-desktop", version = "0.1.0" }
+penoos-ui-backend-gtk = { path = "../penoos-ui-backend-gtk", version = "0.1.0" }
+penoos-ui-view = { path = "../../framework/penoos-ui-view", version = "0.1.0" }
+
+[lints]
+workspace = true

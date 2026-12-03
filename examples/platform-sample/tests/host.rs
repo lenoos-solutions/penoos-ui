@@ -1,11 +1,11 @@
 //! Host tests for the sample logic, using the platform fakes.
 
-use penoos_platform::fake::{FakeNetwork, MemoryStore};
-use penoos_platform::{KeyValueStore, NetError, Response, StorageError};
-use penoos_platform_sample::{
+use penoos_ui_platform::fake::{FakeNetwork, MemoryStore};
+use penoos_ui_platform::{KeyValueStore, NetError, Response, StorageError};
+use penoos_ui_platform_sample::{
     LoadError, PROFILE_KEY, SOCKET_LOG_KEY, Source, load_profile, log_socket_event,
 };
-use penoos_runtime::block_on;
+use penoos_ui_runtime::block_on;
 
 fn ok(body: &str) -> Result<Response, NetError> {
     Ok(Response {

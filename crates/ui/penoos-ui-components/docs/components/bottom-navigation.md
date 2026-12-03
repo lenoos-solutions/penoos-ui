@@ -12,9 +12,9 @@ Bottom navigation is a bar of two to five destinations at the bottom of a small 
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::bottom_navigation;
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let selected = Model::new(Signal::new(0));
 let bar = bottom_navigation(r, selected, &["Home", "Search", "Profile"]);

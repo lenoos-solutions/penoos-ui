@@ -1,5 +1,5 @@
 [package]
-name = "penoos-blog-ssg"
+name = "penoos-ui-blog-ssg"
 description = "Phase 7 example: a blog generated as static files, with no wasm."
 version.workspace = true
 edition.workspace = true
@@ -9,10 +9,10 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-penoos-router = { path = "../../crates/framework/penoos-router", version = "0.1.0" }
-penoos-ssg = { path = "../../crates/framework/penoos-ssg", version = "0.1.0" }
-penoos-ssr = { path = "../../crates/framework/penoos-ssr", version = "0.1.0" }
-penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+penoos-ui-router = { path = "../../crates/framework/penoos-ui-router", version = "0.1.0" }
+penoos-ui-ssg = { path = "../../crates/framework/penoos-ui-ssg", version = "0.1.0" }
+penoos-ui-ssr = { path = "../../crates/framework/penoos-ui-ssr", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
 
 [lints]
 workspace = true

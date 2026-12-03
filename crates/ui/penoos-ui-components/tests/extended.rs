@@ -1,13 +1,13 @@
 //! Behavior tests for the remaining P0 components.
 
-use penoos_reactive::Signal;
 use penoos_ui_components::{
     AvatarProps, AvatarSize, DialogProps, RadioOption, RadioProps, SelectOption, SelectProps,
     SheetProps, TableProps, TextareaProps, ToastProps, ToastTone, avatar, dialog, popover,
     radio_group, select, sheet, table, tabs, textarea, toast, tooltip,
 };
-use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{Model, Slot, create_text, mount};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+use penoos_ui_view::{Model, Slot, create_text, mount};
 
 type R = RecordingRenderer;
 
@@ -91,7 +91,7 @@ fn radio_group_marks_the_selected_option_and_click_updates_the_model() {
     assert_eq!(r.attr(buttons[0], "aria-checked"), Some("false"));
     assert_eq!(r.attr(buttons[1], "aria-checked"), Some("true"));
     drop(r);
-    penoos_view::testing::RecordingRenderer::fire(&m.renderer, buttons[0], "click");
+    penoos_ui_view::testing::RecordingRenderer::fire(&m.renderer, buttons[0], "click");
     assert_eq!(value.get(), "a");
 }
 
@@ -191,7 +191,7 @@ fn tabs_change_the_active_panel() {
     let list = r.children(m.root)[0];
     let tab = r.children(list)[1];
     drop(r);
-    penoos_view::testing::RecordingRenderer::fire(&m.renderer, tab, "click");
+    penoos_ui_view::testing::RecordingRenderer::fire(&m.renderer, tab, "click");
     let r = m.renderer.borrow();
     let panels = r.children(m.root)[1..].to_vec();
     assert_eq!(panels.len(), 2);

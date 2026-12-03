@@ -1,5 +1,5 @@
 [package]
-name = "penoos-module-swap-spike"
+name = "penoos-ui-module-swap-spike"
 description = "Phase 2 step 6 spike: swap wasm logic modules over one shared memory without losing state."
 version.workspace = true
 edition.workspace = true

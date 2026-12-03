@@ -9,9 +9,9 @@ Use a slider when the exact number matters less than the rough amount, such as v
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{slider, SliderProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let volume = Signal::new(40.0);
 let muted = Signal::new(false);

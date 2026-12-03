@@ -20,9 +20,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_platform::Pointer;
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Prop, Renderer, Shared, Slot, add_key_listener, add_listener, append_child, set_attribute,
 };
 
@@ -116,7 +116,7 @@ fn popover_parts<R: Renderer>(
         if event.key == "Escape" && open.get() {
             open.set(false);
             if let Some(node) = &trigger_node {
-                penoos_view::focus(&focus_r, node);
+                penoos_ui_view::focus(&focus_r, node);
             }
         }
     });
@@ -126,8 +126,8 @@ fn popover_parts<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, create_text, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, create_text, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)
@@ -192,9 +192,9 @@ mod tests {
     /// A modal popover whose panel holds two buttons, with the fake pointer that reports focus.
     fn modal(
         open: Signal<bool>,
-        pointer: Rc<penoos_platform::fake::FakePointer<RecordedNode>>,
+        pointer: Rc<penoos_ui_platform::fake::FakePointer<RecordedNode>>,
     ) -> Mounted<RecordingRenderer> {
-        use penoos_view::{append_child, create_element};
+        use penoos_ui_view::{append_child, create_element};
         mount(
             move |r| {
                 let trigger = Slot::new(|r| create_text(r, "Open"));
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn modal_panel_is_a_modal_dialog_that_takes_focus_when_opened() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let open = Signal::new(false);
         let m = modal(open, Rc::new(FakePointer::new()));
         let (panel, _) = modal_parts(&m);
@@ -233,12 +233,12 @@ mod tests {
 
     #[test]
     fn tab_from_the_last_button_wraps_to_the_first() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let open = Signal::new(true);
         let m = modal(open, Rc::new(FakePointer::new()));
         let (panel, buttons) = modal_parts(&m);
-        penoos_view::focus(&m.renderer, &buttons[1]);
-        let tab = penoos_view::KeyEvent::new("Tab");
+        penoos_ui_view::focus(&m.renderer, &buttons[1]);
+        let tab = penoos_ui_view::KeyEvent::new("Tab");
         RecordingRenderer::fire_key_event(&m.renderer, panel, &tab);
         assert!(tab.is_default_prevented());
         assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn focus_that_leaves_the_open_modal_returns_to_its_panel() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let open = Signal::new(true);
         let m = modal(open, pointer.clone());
@@ -258,11 +258,11 @@ mod tests {
 
     #[test]
     fn closing_the_modal_returns_focus_to_the_trigger() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let open = Signal::new(false);
         let m = modal(open, Rc::new(FakePointer::new()));
         let trigger = m.renderer.borrow().children(m.root)[0];
-        penoos_view::focus(&m.renderer, &trigger);
+        penoos_ui_view::focus(&m.renderer, &trigger);
         open.set(true);
         open.set(false);
         assert_eq!(m.renderer.borrow().focused(), Some(trigger));

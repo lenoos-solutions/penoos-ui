@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const wasmPath = join(
   root,
-  "target/wasm32-unknown-unknown/release/penoos_module_swap_spike.wasm",
+  "target/wasm32-unknown-unknown/release/penoos_ui_module_swap_spike.wasm",
 );
 
 // Host-reserved state address (2 MiB). If a logic module's data segments or
@@ -24,7 +24,7 @@ function buildModule(features) {
   const args = [
     "build",
     "-p",
-    "penoos-module-swap-spike",
+    "penoos-ui-module-swap-spike",
     "--target",
     "wasm32-unknown-unknown",
     "--release",

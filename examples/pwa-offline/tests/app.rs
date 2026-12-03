@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use penoos_pwa_offline::{build, files, serve};
-use penoos_server_fn::Request;
+use penoos_ui_pwa_offline::{build, files, serve};
+use penoos_ui_server_fn::Request;
 
 fn text(label: &str, path: &str) -> String {
     let file = files(label)

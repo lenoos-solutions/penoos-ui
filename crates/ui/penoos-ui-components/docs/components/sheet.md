@@ -12,9 +12,9 @@ Use `dialog` for a short decision or confirmation that sits in the center of the
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{sheet, SheetProps, SheetSide};
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let open = Signal::new(false);
 let body = Slot::new(|r| create_text(r, "Invoice details"));

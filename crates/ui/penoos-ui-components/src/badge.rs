@@ -5,7 +5,7 @@
 //! | `text` | required | The visible text. Its meaning must not depend on colour. |
 //! | `variant` | `Default` | `Default`, `Accent`, `Danger`. Each has a border, so colour is never the only cue. |
 
-use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, create_text};
+use penoos_ui_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, create_text};
 
 use crate::util::{bind, classes, el, text_in};
 
@@ -86,7 +86,7 @@ pub fn badge_live<R: Renderer>(
     let content = create_text(r, "");
     append_child(r, &node, &content);
     bind(r, &content, move |r, content| {
-        penoos_view::set_text(r, content, &text.get());
+        penoos_ui_view::set_text(r, content, &text.get());
     });
     node
 }
@@ -128,7 +128,7 @@ pub fn badge_removable<R: Renderer>(
 
 #[cfg(test)]
 mod tests {
-    use penoos_ssr::render_to_string;
+    use penoos_ui_ssr::render_to_string;
 
     use super::{BadgeVariant, badge, badge_count, badge_live, badge_removable, badge_with_icon};
 
@@ -165,8 +165,8 @@ mod tests {
 
     #[test]
     fn removable_badge_names_its_close_button_and_runs_the_handler() {
-        use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{Mounted, mount};
+        use penoos_ui_view::testing::RecordingRenderer;
+        use penoos_ui_view::{Mounted, mount};
         use std::cell::Cell;
         use std::rc::Rc;
 
@@ -192,9 +192,9 @@ mod tests {
 
     #[test]
     fn leading_icon_is_hidden_from_assistive_technology_and_precedes_the_text() {
-        use penoos_view::{Slot, create_text};
+        use penoos_ui_view::{Slot, create_text};
 
-        let icon = Slot::new(|r: &penoos_view::Shared<_>| create_text(r, "✓"));
+        let icon = Slot::new(|r: &penoos_ui_view::Shared<_>| create_text(r, "✓"));
         let page = render_to_string(|r| badge_with_icon(r, &icon, "Paid", BadgeVariant::Accent));
         assert!(
             page.html.contains(
@@ -207,9 +207,9 @@ mod tests {
 
     #[test]
     fn live_badge_is_a_status_region_that_follows_its_text() {
-        use penoos_reactive::Signal;
-        use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{Mounted, Prop, mount};
+        use penoos_ui_reactive::Signal;
+        use penoos_ui_view::testing::RecordingRenderer;
+        use penoos_ui_view::{Mounted, Prop, mount};
 
         let count = Signal::new("2".to_owned());
         let m: Mounted<RecordingRenderer> = mount(

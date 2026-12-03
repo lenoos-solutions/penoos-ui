@@ -33,28 +33,28 @@ Stages (A to E) match doc 14 §14 and map to roadmap phases in §7.
 ```mermaid
 flowchart TB
     subgraph Pure[No GPU, no DOM]
-        MATH[penoos-3d-math]
-        CORE[penoos-3d-core]
-        GEO[penoos-3d-geometry]
-        MAT[penoos-3d-material]
-        LGT[penoos-3d-light]
-        CAM[penoos-3d-camera]
-        ANM[penoos-3d-animation]
-        PHY[penoos-3d-physics]
-        AUD[penoos-3d-audio]
-        LDR[penoos-3d-loader]
-        INP[penoos-3d-input]
-        CTL[penoos-3d-controls]
-        DBG[penoos-3d-debug]
+        MATH[penoos-ui-3d-math]
+        CORE[penoos-ui-3d-core]
+        GEO[penoos-ui-3d-geometry]
+        MAT[penoos-ui-3d-material]
+        LGT[penoos-ui-3d-light]
+        CAM[penoos-ui-3d-camera]
+        ANM[penoos-ui-3d-animation]
+        PHY[penoos-ui-3d-physics]
+        AUD[penoos-ui-3d-audio]
+        LDR[penoos-ui-3d-loader]
+        INP[penoos-ui-3d-input]
+        CTL[penoos-ui-3d-controls]
+        DBG[penoos-ui-3d-debug]
     end
     subgraph Gpu[GPU and render]
-        GFX[penoos-3d-gfx]
-        PPL[penoos-3d-pipeline]
-        XR[penoos-3d-xr]
+        GFX[penoos-ui-3d-gfx]
+        PPL[penoos-ui-3d-pipeline]
+        XR[penoos-ui-3d-xr]
     end
     subgraph Glue[Framework and platform]
-        VIEW[penoos-3d-view]
-        WEBAPI[penoos-web-api: audio, xr, gamepad, orientation]
+        VIEW[penoos-ui-3d-view]
+        WEBAPI[penoos-ui-web-api: audio, xr, gamepad, orientation]
         WGPU[wgpu or own WebGL2 and WebGPU bindings]
     end
     MATH --> CORE
@@ -72,7 +72,7 @@ flowchart TB
     DBG -. observes .-> CORE & PPL & PHY & AUD & LDR
 ```
 
-The frame flow is in §6.1. Math, core, geometry, material, light, camera, animation, physics, audio, input, controls, and debug have no GPU and no DOM dependency. Their tests run natively and under SSR. Only `penoos-3d-gfx`, `penoos-3d-pipeline`, `penoos-3d-xr`, and `penoos-3d-view` touch the GPU or the DOM.
+The frame flow is in §6.1. Math, core, geometry, material, light, camera, animation, physics, audio, input, controls, and debug have no GPU and no DOM dependency. Their tests run natively and under SSR. Only `penoos-ui-3d-gfx`, `penoos-ui-3d-pipeline`, `penoos-ui-3d-xr`, and `penoos-ui-3d-view` touch the GPU or the DOM.
 
 ## 3. Crate plan
 
@@ -80,29 +80,29 @@ Layer rules are in [29](./29-project-structure-plan.md) §3. Every crate is in t
 
 | Crate | Responsibility | Depends on | Stage | Est. LOC | Est. person-weeks |
 |-------|----------------|------------|-------|---------:|------------------:|
-| `penoos-3d-math` | Vec2/3/4, Mat3/4, quaternion, Euler, color, AABB, OBB, sphere, ray, plane, triangle, frustum, curves, interpolants, MathUtils | none | A | 2,500 | 3 |
-| `penoos-3d-core` | Object3D, Group, Scene, transforms with dirty propagation, layers, events, Clock and Timer, LOD, fog and background, JSON serialization | math | A | 3,000 | 3.5 |
-| `penoos-3d-geometry` | Primitives, BufferGeometry and attributes, polyhedra, lathe, extrude, shape and tube, edges and wireframe, convex hull, normals and tangents, BVH, text outlines | math, core | A to D | 4,000 | 4.5 |
-| `penoos-3d-material` | Material models, texture descriptors and kinds, sampler state, color spaces, environment descriptors, custom WGSL material contract | core | A to B | 3,500 | 4 |
-| `penoos-3d-light` | Ambient, hemisphere, directional, point, spot, rect area, light probe, projector; shadow configuration | core | A to B | 2,000 | 3 |
-| `penoos-3d-camera` | Perspective, orthographic, cube, array, stereo; jitter for TAA; view and projection math for XR views | math, core | A | 1,000 | 1.5 |
-| `penoos-3d-controls` | Orbit, trackball, arcball, fly, first-person, pointer lock, map, drag, transform gizmo; damping, inertia, limits, frame and reset | camera, input | A to C | 3,000 | 3.5 |
-| `penoos-3d-input` | Device-neutral pointer, touch, pen, keyboard, gamepad, device orientation, XR controllers and hands; action maps, rebinding, gestures, focus order | core | A to B | 2,500 | 3 |
-| `penoos-3d-animation` | Keyframe tracks, clips, actions, mixer and crossfade, property binding, morph targets, skeleton and skinning, CCD IK, timeline | core, math | C | 3,500 | 4 |
-| `penoos-3d-physics` | Rigid bodies, colliders, joints, character controller, queries, events, fixed-step simulation, debug draw; adapter over `rapier3d` (OQ-3D-03) | core, math | C | 3,000 | 4 |
-| `penoos-3d-audio` | Listener, global and positional sources, distance models, cones, buses, analyser, streamed media, gesture unlock; web and native adapters | core, platform-api | C | 2,500 | 3 |
-| `penoos-3d-loader` | glTF 2.0 (`.glb`, `.gltf`), OBJ and MTL, STL, PLY; KTX2 and Draco (D); HDR env maps; font loading; asset registry, limits, progress, worker isolation | geometry, material, core, animation | B to D | 5,500 | 6 |
-| `penoos-3d-gfx` | Device and surface, buffers, textures, samplers, pipeline cache, WebGL2 and WebGPU and native paths, device-lost recovery, timestamps, readback | core, material, platform-api | A to E | 5,000 | 6 |
-| `penoos-3d-pipeline` | Render graph and passes, forward and deferred shading, shadows (PCF, VSM, CSM), IBL, post-processing, instancing and batching, culling and sorting, pick pass, frame loop | gfx, core, material, light, camera | A to D | 6,000 | 7 |
-| `penoos-3d-xr` | WebXR sessions (VR and AR), reference spaces, view poses, layers, controllers and hands, hit test, anchors (P2); native OpenXR and ARKit and ARCore (E) | camera, input, gfx | D (web), E (native) | 3,000 | 4 |
-| `penoos-3d-debug` | Logging by category, ring-buffer log, structured events, stats, scene inspector, helpers, GPU timings, trace export, frame capture, input replay | core, tracing (OQ-3D-09) | A to D | 2,500 | 3 |
-| `penoos-3d-view` | Framework components: `SceneView`, `ModelViewer`, `XrButton`; canvas lifecycle, resize, DPR, visibility, reduced motion, accessibility contract | pipeline, controls, input, debug, loader, xr | A to D | 3,000 | 3.5 |
-| `penoos-web-api` (extension) | Audio, WebXR, Gamepad, Device orientation, Pointer lock, Wake lock, WebCodecs video frames | platform-api | A to D | 1,500 | 2 |
+| `penoos-ui-3d-math` | Vec2/3/4, Mat3/4, quaternion, Euler, color, AABB, OBB, sphere, ray, plane, triangle, frustum, curves, interpolants, MathUtils | none | A | 2,500 | 3 |
+| `penoos-ui-3d-core` | Object3D, Group, Scene, transforms with dirty propagation, layers, events, Clock and Timer, LOD, fog and background, JSON serialization | math | A | 3,000 | 3.5 |
+| `penoos-ui-3d-geometry` | Primitives, BufferGeometry and attributes, polyhedra, lathe, extrude, shape and tube, edges and wireframe, convex hull, normals and tangents, BVH, text outlines | math, core | A to D | 4,000 | 4.5 |
+| `penoos-ui-3d-material` | Material models, texture descriptors and kinds, sampler state, color spaces, environment descriptors, custom WGSL material contract | core | A to B | 3,500 | 4 |
+| `penoos-ui-3d-light` | Ambient, hemisphere, directional, point, spot, rect area, light probe, projector; shadow configuration | core | A to B | 2,000 | 3 |
+| `penoos-ui-3d-camera` | Perspective, orthographic, cube, array, stereo; jitter for TAA; view and projection math for XR views | math, core | A | 1,000 | 1.5 |
+| `penoos-ui-3d-controls` | Orbit, trackball, arcball, fly, first-person, pointer lock, map, drag, transform gizmo; damping, inertia, limits, frame and reset | camera, input | A to C | 3,000 | 3.5 |
+| `penoos-ui-3d-input` | Device-neutral pointer, touch, pen, keyboard, gamepad, device orientation, XR controllers and hands; action maps, rebinding, gestures, focus order | core | A to B | 2,500 | 3 |
+| `penoos-ui-3d-animation` | Keyframe tracks, clips, actions, mixer and crossfade, property binding, morph targets, skeleton and skinning, CCD IK, timeline | core, math | C | 3,500 | 4 |
+| `penoos-ui-3d-physics` | Rigid bodies, colliders, joints, character controller, queries, events, fixed-step simulation, debug draw; adapter over `rapier3d` (OQ-3D-03) | core, math | C | 3,000 | 4 |
+| `penoos-ui-3d-audio` | Listener, global and positional sources, distance models, cones, buses, analyser, streamed media, gesture unlock; web and native adapters | core, platform-api | C | 2,500 | 3 |
+| `penoos-ui-3d-loader` | glTF 2.0 (`.glb`, `.gltf`), OBJ and MTL, STL, PLY; KTX2 and Draco (D); HDR env maps; font loading; asset registry, limits, progress, worker isolation | geometry, material, core, animation | B to D | 5,500 | 6 |
+| `penoos-ui-3d-gfx` | Device and surface, buffers, textures, samplers, pipeline cache, WebGL2 and WebGPU and native paths, device-lost recovery, timestamps, readback | core, material, platform-api | A to E | 5,000 | 6 |
+| `penoos-ui-3d-pipeline` | Render graph and passes, forward and deferred shading, shadows (PCF, VSM, CSM), IBL, post-processing, instancing and batching, culling and sorting, pick pass, frame loop | gfx, core, material, light, camera | A to D | 6,000 | 7 |
+| `penoos-ui-3d-xr` | WebXR sessions (VR and AR), reference spaces, view poses, layers, controllers and hands, hit test, anchors (P2); native OpenXR and ARKit and ARCore (E) | camera, input, gfx | D (web), E (native) | 3,000 | 4 |
+| `penoos-ui-3d-debug` | Logging by category, ring-buffer log, structured events, stats, scene inspector, helpers, GPU timings, trace export, frame capture, input replay | core, tracing (OQ-3D-09) | A to D | 2,500 | 3 |
+| `penoos-ui-3d-view` | Framework components: `SceneView`, `ModelViewer`, `XrButton`; canvas lifecycle, resize, DPR, visibility, reduced motion, accessibility contract | pipeline, controls, input, debug, loader, xr | A to D | 3,000 | 3.5 |
+| `penoos-ui-web-api` (extension) | Audio, WebXR, Gamepad, Device orientation, Pointer lock, Wake lock, WebCodecs video frames | platform-api | A to D | 1,500 | 2 |
 | Conformance harness | Golden-image runner per backend, glTF sample runner, recorded input replays, physics determinism checks | all of the above (dev and test only) | A to D | 2,000 | 3 |
 
 Crate count: 17 new domain crates, one extended platform-api crate, and one test harness. Doc 29 §2 lists the target tree; this plan adds the names above. Each crate gets a `README.md` and `docs/known-limits.md` when it is created, as [AGENTS.md](../../../AGENTS.md) §3.4 and §3.5 require.
 
-Small crates are kept separate on purpose. Camera, light, and material change at different rates and have different owners, and each one has its own tests. If a crate ends up with fewer than 800 lines after Stage D, merge it into `penoos-3d-core`.
+Small crates are kept separate on purpose. Camera, light, and material change at different rates and have different owners, and each one has its own tests. If a crate ends up with fewer than 800 lines after Stage D, merge it into `penoos-ui-3d-core`.
 
 ### 3.1 Naming and layering rules
 
@@ -115,7 +115,7 @@ Small crates are kept separate on purpose. Camera, light, and material change at
 
 Each row names the feature, the three.js reference it matches, the priority (§1), and the stage (§7). IDs are stable; new features get new IDs.
 
-### 4.1 Math (`penoos-3d-math`)
+### 4.1 Math (`penoos-ui-3d-math`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -130,7 +130,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-MTH-09 | Spherical harmonics (order 3) for light probes | SphericalHarmonics3 | P1 | D |
 | F3D-MTH-10 | Polar coordinates (Spherical, Cylindrical) and MathUtils (clamp, damp, lerp, degrees and radians, seeded random) | Spherical, Cylindrical, MathUtils | P0 | A |
 
-### 4.2 Scene graph (`penoos-3d-core`)
+### 4.2 Scene graph (`penoos-ui-3d-core`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -146,12 +146,12 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-SCN-10 | Instanced mesh (one geometry, many transforms and colors) | InstancedMesh | P1 | D |
 | F3D-SCN-11 | Batched mesh (many geometries in one buffer, per-item visibility) | BatchedMesh | P2 | D |
 | F3D-SCN-12 | Clipping group with clipping planes | ClippingGroup | P1 | D |
-| F3D-SCN-13 | Scene serialization to and from JSON through `penoos-json` | toJSON, ObjectLoader | P1 | C |
+| F3D-SCN-13 | Scene serialization to and from JSON through `penoos-ui-json` | toJSON, ObjectLoader | P1 | C |
 | F3D-SCN-14 | Points, lines, line loops, and line segments with width and dash | Points, Line, LineLoop, LineSegments, Line2 | P0 | A |
 | F3D-SCN-15 | Sprites that always face the camera | Sprite | P1 | B |
 | F3D-SCN-16 | Per-object flags: cast shadow, receive shadow, frustum culled, render order | Object3D flags | P0 | A |
 
-### 4.3 Geometry (`penoos-3d-geometry`)
+### 4.3 Geometry (`penoos-ui-3d-geometry`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -170,7 +170,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-GEO-13 | Bounding volume hierarchy per mesh, built at load time, used for picking | Raycaster (BVH as in the three-mesh-bvh addon) | P0 | B |
 | F3D-GEO-14 | Loft and surface of revolution from curve lists | LoftGeometry | P2 | D |
 
-### 4.4 Materials and textures (`penoos-3d-material`)
+### 4.4 Materials and textures (`penoos-ui-3d-material`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -192,7 +192,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-MAT-16 | Displacement and bump maps | displacementMap, bumpMap | P1 | C |
 | F3D-MAT-17 | Compressed texture formats: BC, ASTC, ETC2 through KTX2 with transcoding | CompressedTexture, KTX2Loader | P1 | D |
 
-### 4.5 Lights and shadows (`penoos-3d-light`)
+### 4.5 Lights and shadows (`penoos-ui-3d-light`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -212,7 +212,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-LGT-14 | Cascaded shadow maps for large outdoor scenes | CSM | P1 | D |
 | F3D-LGT-15 | Sun light with sky-driven direction | SunLight | P2 | D |
 
-### 4.6 Cameras (`penoos-3d-camera`)
+### 4.6 Cameras (`penoos-ui-3d-camera`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -225,7 +225,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-CAM-07 | Frustum culling against layers and per-object flags | Frustum, frustumCulled | P0 | B |
 | F3D-CAM-08 | Projection matrices from XR view poses (asymmetric fov) | WebXRManager | P0 (web XR, D) | D |
 
-### 4.7 Controls (`penoos-3d-controls`)
+### 4.7 Controls (`penoos-ui-3d-controls`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -240,9 +240,9 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-CTL-09 | Drag controls to move objects on a plane, with hover and drag events | DragControls | P1 | B |
 | F3D-CTL-10 | Transform gizmo (translate, rotate, scale) with snapping and axis or plane selection | TransformControls | P1 | C |
 | F3D-CTL-11 | Teleport and snap-turn locomotion for XR | (custom) | P1 | D |
-| F3D-CTL-12 | Every control is driven by actions from `penoos-3d-input` (§5.3), so one control works with mouse, touch, pen, keyboard, and gamepad | (custom) | P0 | A |
+| F3D-CTL-12 | Every control is driven by actions from `penoos-ui-3d-input` (§5.3), so one control works with mouse, touch, pen, keyboard, and gamepad | (custom) | P0 | A |
 
-### 4.8 Input (`penoos-3d-input`)
+### 4.8 Input (`penoos-ui-3d-input`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -254,11 +254,11 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-INP-06 | Gamepad (standard mapping), with dead zones and axis curves | Gamepad API | P1 | B |
 | F3D-INP-07 | Device orientation as a look input, with a permission step | DeviceOrientationControls | P1 | B |
 | F3D-INP-08 | XR controllers and hands as pointer, select, squeeze, and joint inputs | WebXRManager | P0 (XR, D) | D |
-| F3D-INP-09 | Voice commands through `penoos-speech-api` mapped to actions | (custom) | P2 | D |
+| F3D-INP-09 | Voice commands through `penoos-ui-speech-api` mapped to actions | (custom) | P2 | D |
 | F3D-INP-10 | Input recording and replay with timestamps (used by tests and debugging) | (custom) | P1 | D |
 | F3D-INP-11 | Pointer capture, cancel on blur, and no input lost during a frame | (custom) | P0 | A |
 
-### 4.9 Animation (`penoos-3d-animation`)
+### 4.9 Animation (`penoos-ui-3d-animation`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -276,7 +276,7 @@ Each row names the feature, the three.js reference it matches, the priority (§1
 | F3D-ANM-12 | Tweens with easing curves for values not in clips | (custom) | P1 | C |
 | F3D-ANM-13 | Animation time comes from the frame loop; paused scenes do not advance | Clock | P0 | C |
 
-### 4.10 Physics (`penoos-3d-physics`)
+### 4.10 Physics (`penoos-ui-3d-physics`)
 
 three.js has no physics in core. The reference column points to the Rapier integration that its examples use. The physics engine is `rapier3d` behind the adapter (OQ-3D-03). The adapter owns no world state that the scene does not also expose.
 
@@ -296,9 +296,9 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-PHY-12 | Continuous collision detection for fast bodies | (addon: Rapier) | P1 | D |
 | F3D-PHY-13 | Sleep and wake thresholds | (addon: Rapier) | P1 | C |
 | F3D-PHY-14 | Determinism mode: fixed order, fixed step, and a seeded solver for tests and replay | (custom) | P1 | D |
-| F3D-PHY-15 | Debug draw of colliders, contacts, and joints through `penoos-3d-debug` | RapierHelper | P1 | C |
+| F3D-PHY-15 | Debug draw of colliders, contacts, and joints through `penoos-ui-3d-debug` | RapierHelper | P1 | C |
 
-### 4.11 Audio (`penoos-3d-audio`)
+### 4.11 Audio (`penoos-ui-3d-audio`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -315,7 +315,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-AUD-11 | Decoding for WAV, OGG, MP3, and AAC through the platform decoder (web) or a native decoder | AudioLoader | P0 | C |
 | F3D-AUD-12 | Native audio output through a platform adapter (desktop first) | (custom) | P1 | E |
 
-### 4.12 Loading and assets (`penoos-3d-loader`)
+### 4.12 Loading and assets (`penoos-ui-3d-loader`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -338,7 +338,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-LDR-17 | glTF export of the current scene | GLTFExporter | P2 | D |
 | F3D-LDR-18 | OBJ, STL, PLY, and glTF export | OBJExporter, STLExporter, PLYExporter | P2 | D |
 
-### 4.13 Rendering backends (`penoos-3d-gfx`)
+### 4.13 Rendering backends (`penoos-ui-3d-gfx`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -356,7 +356,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-GFX-12 | Shader compilation with validation and error reporting in the debug layer | (custom) | P0 | A |
 | F3D-GFX-13 | Multisample anti-aliasing (MSAA) where supported | antialias option | P0 | A |
 
-### 4.14 Pipelines and effects (`penoos-3d-pipeline`)
+### 4.14 Pipelines and effects (`penoos-ui-3d-pipeline`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -384,7 +384,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-PPL-22 | Frame loop: demand-driven; runs only when the scene, camera, or an animation changes | (custom) | P0 | A |
 | F3D-PPL-23 | Post-processing chain with pass order declared in the graph | EffectComposer | P1 | C |
 
-### 4.15 XR (`penoos-3d-xr`)
+### 4.15 XR (`penoos-ui-3d-xr`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -404,7 +404,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-XR-14 | Native ARKit (iOS) and ARCore (Android) with the same API | (none) | P2 | E |
 | F3D-XR-15 | Camera permission for AR and sensor permission for orientation, requested through the platform port (see [12](./12-web-apis-extended.md)) | (custom) | P0 | D |
 
-### 4.16 Debugging, logging, and diagnostics (`penoos-3d-debug`)
+### 4.16 Debugging, logging, and diagnostics (`penoos-ui-3d-debug`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -425,7 +425,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-DBG-15 | Overdraw, wireframe, and normals debug view modes | (custom) | P1 | C |
 | F3D-DBG-16 | Privacy: asset URLs are logged without query strings; no pixel data is logged | (custom) | P0 | A |
 
-### 4.17 Components and framework integration (`penoos-3d-view`)
+### 4.17 Components and framework integration (`penoos-ui-3d-view`)
 
 | ID | Feature | three.js | Priority | Stage |
 |----|---------|----------|----------|-------|
@@ -440,7 +440,7 @@ three.js has no physics in core. The reference column points to the Rapier integ
 | F3D-VIW-09 | Theming through tokens: background, outline, and focus colors from [19](./19-theming-and-configuration.md) | (none) | P1 | C |
 | F3D-VIW-10 | Server rendering of static thumbnails through the software rasterizer (OQ-RND-02) | (none) | P2 | D |
 
-### 4.18 Platform API additions (`penoos-web-api`)
+### 4.18 Platform API additions (`penoos-ui-web-api`)
 
 | ID | Feature | Priority | Stage |
 |----|---------|----------|-------|
@@ -483,7 +483,7 @@ Passes declare the resources they read and write. The graph allocates transient 
 
 ### 5.3 Input model
 
-Every device sends events to `penoos-3d-input`, and the input crate maps them to named actions. Controls and the picker read actions, not devices.
+Every device sends events to `penoos-ui-3d-input`, and the input crate maps them to named actions. Controls and the picker read actions, not devices.
 
 | Action | Mouse | Pen | Touch | Keyboard | Gamepad | XR controller | Device orientation |
 |--------|-------|-----|-------|----------|---------|---------------|--------------------|
@@ -505,15 +505,15 @@ Rules:
 
 ### 5.4 Platform adapters
 
-Each external API sits behind a port in `penoos-platform`, with a fake for tests. The table lists what exists today.
+Each external API sits behind a port in `penoos-ui-platform`, with a fake for tests. The table lists what exists today.
 
 | Capability | Port today | Needed |
 |-----------|------------|--------|
-| Pointer, keyboard, timers, clock | Yes (`Pointer`, `Keyboard`, `Timers`, `Clock` in `penoos-platform`) | Reused by input |
-| Audio | No | `penoos-web-api` audio module and a native adapter |
-| WebXR | No | `penoos-web-api` XR module, native adapters later |
-| Gamepad, orientation, pointer lock | No | `penoos-web-api` modules |
-| Canvas and WebGL2 | Partial (`penoos-webgl-api`, CPU fallback contract) | Replaced or extended by the device layer (§5.1) |
+| Pointer, keyboard, timers, clock | Yes (`Pointer`, `Keyboard`, `Timers`, `Clock` in `penoos-ui-platform`) | Reused by input |
+| Audio | No | `penoos-ui-web-api` audio module and a native adapter |
+| WebXR | No | `penoos-ui-web-api` XR module, native adapters later |
+| Gamepad, orientation, pointer lock | No | `penoos-ui-web-api` modules |
+| Canvas and WebGL2 | Partial (`penoos-ui-webgl-api`, CPU fallback contract) | Replaced or extended by the device layer (§5.1) |
 | WebCodecs | No | Video texture adapter |
 
 ## 6. Pipelines
@@ -523,13 +523,13 @@ Each external API sits behind a port in `penoos-platform`, with a fake for tests
 ```mermaid
 sequenceDiagram
     participant Dev as Devices
-    participant In as penoos-3d-input
-    participant Ctl as penoos-3d-controls
-    participant Anm as penoos-3d-animation
-    participant Phy as penoos-3d-physics
-    participant Core as penoos-3d-core
-    participant Ppl as penoos-3d-pipeline
-    participant Gfx as penoos-3d-gfx
+    participant In as penoos-ui-3d-input
+    participant Ctl as penoos-ui-3d-controls
+    participant Anm as penoos-ui-3d-animation
+    participant Phy as penoos-ui-3d-physics
+    participant Core as penoos-ui-3d-core
+    participant Ppl as penoos-ui-3d-pipeline
+    participant Gfx as penoos-ui-3d-gfx
     Dev->>In: events
     In->>Ctl: actions
     Ctl->>Core: camera pose
@@ -572,7 +572,7 @@ Stage A needs no new platform API beyond the device layer, and it needs no decis
 
 ### 8.1 Basis
 
-- Calibration: the PDF subsystem (`penoos-pdf-core`, `-render`, `-viewer`, `-services`) is about 31,000 lines across 23 patch releases (0.1.21 to 0.1.43), built with the same agent-plus-verification workflow. This 3D plan is roughly twice that size in lines.
+- Calibration: the PDF subsystem (`penoos-ui-pdf-core`, `-render`, `-viewer`, `-services`) is about 31,000 lines across 23 patch releases (0.1.21 to 0.1.43), built with the same agent-plus-verification workflow. This 3D plan is roughly twice that size in lines.
 - Estimates count tests and docs. They exclude review cycles that fall outside the team, and they assume one senior engineer who uses agents for bounded slices.
 - Confidence: about ±40% on person-weeks, lower for XR and native GPU (Stage D and E).
 
@@ -619,13 +619,13 @@ Each example has a test that runs it headless and checks the frame budget and th
 
 | Budget | Target | Measured in |
 |--------|--------|-------------|
-| Frame time, 1 M triangles with shadows, mid-range laptop | 16.6 ms | `penoos-bench` |
-| Frame time, 300 k triangles, mid-range phone | 33 ms | `penoos-bench` |
+| Frame time, 1 M triangles with shadows, mid-range laptop | 16.6 ms | `penoos-ui-bench` |
+| Frame time, 300 k triangles, mid-range phone | 33 ms | `penoos-ui-bench` |
 | Instanced 100 k meshes with culling (advanced example) | 16.6 ms | `examples/3d-advanced` test |
-| Physics step, 1,000 dynamic bodies | 4 ms per fixed step | `penoos-3d-physics` bench |
-| glTF load, 10 MB binary, decoded in a worker | Main thread blocked under 5 ms per chunk | `penoos-3d-loader` bench |
+| Physics step, 1,000 dynamic bodies | 4 ms per fixed step | `penoos-ui-3d-physics` bench |
+| glTF load, 10 MB binary, decoded in a worker | Main thread blocked under 5 ms per chunk | `penoos-ui-3d-loader` bench |
 | Idle energy: no frames while the scene and the input are static | 0 frames per second | Frame counter test |
-| GPU memory per app | Configurable; default 512 MB | `penoos-3d-debug` memory report |
+| GPU memory per app | Configurable; default 512 MB | `penoos-ui-3d-debug` memory report |
 
 Rules: no allocation in the frame path after warm-up (pools for transforms, draw lists, and uniforms); no per-frame string work; logging in release is compile-time removed (F3D-DBG-04); the loop stops when idle.
 
@@ -643,8 +643,8 @@ Rules: no allocation in the frame path after warm-up (pools for transforms, draw
 | Input | Recorded sequences per device; action map conflicts; keyboard-only path for every action | Input replays (F3D-INP-10) |
 | XR | Emulator session tests; reference space and view pose tests; fallback when unsupported | WebXR emulator |
 | Debug | Log levels by category; ring buffer size; release build has no debug code | Build check |
-| Accessibility | Keyboard-only, reduced motion, text alternative, flash frequency | [15](./15-quality-security-accessibility.md), `penoos-a11y-check` |
-| Security | Limits enforced (size, vertices, textures, depth, URI policy); fuzzed inputs never panic | `penoos-security-tests` |
+| Accessibility | Keyboard-only, reduced motion, text alternative, flash frequency | [15](./15-quality-security-accessibility.md), `penoos-ui-a11y-check` |
+| Security | Limits enforced (size, vertices, textures, depth, URI policy); fuzzed inputs never panic | `penoos-ui-security-tests` |
 
 Browser tests run with headless Chrome, as for the PDF services (`PATH="$HOME/.local/bin:$PATH" cargo test -p <crate> --target wasm32-unknown-unknown`).
 
@@ -655,11 +655,11 @@ These items are recorded in [20](./20-decisions-and-open-questions.md) §3 (Epic
 | ID | Question | Recommendation |
 |----|----------|----------------|
 | OQ-3D-02 | GPU device layer: `wgpu` or own WebGL2 and WebGPU bindings | `wgpu` (see §5.1), after a bundle-size spike. Record as ADR-005. |
-| OQ-3D-03 | Physics engine | `rapier3d` behind `penoos-3d-physics`, pinned, with a license check. |
+| OQ-3D-03 | Physics engine | `rapier3d` behind `penoos-ui-3d-physics`, pinned, with a license check. |
 | OQ-3D-04 | glTF parser | The `gltf` crate for parsing, with our own validation and limits. Our own parser was used for PDF because PDF needs byte-range loading, which glTF does not need. |
-| OQ-3D-05 | Audio backend | Web Audio on web through `penoos-web-api`; `cpal` for native output (stage E). |
+| OQ-3D-05 | Audio backend | Web Audio on web through `penoos-ui-web-api`; `cpal` for native output (stage E). |
 | OQ-3D-06 | Native XR | Defer to stage E. OpenXR first (desktop and Android headsets), then ARKit and ARCore. |
-| OQ-3D-07 | Text geometry font parser | Extract the TrueType and OpenType parser from `penoos-pdf-core` into a shared `penoos-font` crate in the core layer, so PDF and 3D use one implementation. |
+| OQ-3D-07 | Text geometry font parser | Extract the TrueType and OpenType parser from `penoos-ui-pdf-core` into a shared `penoos-font` crate in the core layer, so PDF and 3D use one implementation. |
 | OQ-3D-08 | Roadmap fit | Keep phases 12 to 14 as the framework of record and add a 3D track: each stage in §7 maps to one phase. The 6-week phase length in [10](./10-roadmap.md) does not fit the estimate in §8, so the phase lengths need to be revised. Confirm before stage B. |
 | OQ-3D-09 | Logging | `tracing` as the event API in pure crates, with sinks in the debug crate, and no subscriber in library code. |
 | OQ-3D-10 | "Speculation" in the feature request | Read as specular and reflection features: specular highlight models, physical specular, environment reflections (PMREM), planar and screen-space reflections. Confirm the reading with the user before stage C. |
@@ -679,7 +679,7 @@ These items are recorded in [20](./20-decisions-and-open-questions.md) §3 (Epic
 
 ## 14. Known limits
 
-Every feature not yet implemented is a known limit of its owning crate, with the same IDs as the catalog (§4). When a crate is created, its limits file lists them with priorities. Until then, the existing `penoos-3d-core` limits file (KL-3D-01 to KL-3D-14) is the record for the 3D track. This plan is the source for those limits.
+Every feature not yet implemented is a known limit of its owning crate, with the same IDs as the catalog (§4). When a crate is created, its limits file lists them with priorities. Until then, the existing `penoos-ui-3d-core` limits file (KL-3D-01 to KL-3D-14) is the record for the 3D track. This plan is the source for those limits.
 
 ## 15. Change log for this document
 

@@ -14,9 +14,9 @@ Use [`textarea`](textarea.md) for a form field that is saved with the rest of th
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{rich_prompt, RichPromptProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let draft = Signal::new(String::new());
 let busy = Signal::new(false);

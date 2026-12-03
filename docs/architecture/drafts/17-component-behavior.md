@@ -25,7 +25,7 @@ Mockup: [pdf-viewer-modes.svg](./mockups/pdf-viewer-modes.svg).
 
 | Name | Kind | Description |
 |------|------|-------------|
-| `document` | prop | `PdfDocument` handle from `penoos-pdf-core`. |
+| `document` | prop | `PdfDocument` handle from `penoos-ui-pdf-core`. |
 | `mode` | prop | `Vertical`, `Horizontal`, `Single`, `DualPages`, `Book`, `FlipSingle`, `FlipDual`, `Presentation`, `Slide`, `Card`, `Notebook`, `Reading`, `Carousel`. |
 | `page` | prop/event | Current page, 1-based. Two-way bound. |
 | `zoom` | prop/event | `Fit width`, `Fit page`, `Actual`, or a numeric scale. |

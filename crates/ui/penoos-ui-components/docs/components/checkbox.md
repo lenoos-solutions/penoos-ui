@@ -11,9 +11,9 @@ A checkbox is a two-state control for an independent yes or no choice. It is a `
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{checkbox, ToggleProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let subscribed = Signal::new(false);
 let control = checkbox(

@@ -15,10 +15,10 @@ limit, as [AGENTS.md §3.5](../AGENTS.md) requires.
 
 | Crate | Role |
 |-------|------|
-| `penoos-pdf-core` | Parser, content interpreter, fonts, images, security, signatures, forms, layers, attachments, GIF. |
-| `penoos-pdf-render` | Display list to draw commands; native raster canvas; web canvas binding (feature `web`); PNG. |
-| `penoos-pdf-viewer` | Renderer-neutral viewer state: layouts, viewport, cache, prefetch, page turns, tools. |
-| `penoos-pdf-services` | Cancelable background jobs: find, render, thumbnails, navigation, form writes, prefetch. |
+| `penoos-ui-pdf-core` | Parser, content interpreter, fonts, images, security, signatures, forms, layers, attachments, GIF. |
+| `penoos-ui-pdf-render` | Display list to draw commands; native raster canvas; web canvas binding (feature `web`); PNG. |
+| `penoos-ui-pdf-viewer` | Renderer-neutral viewer state: layouts, viewport, cache, prefetch, page turns, tools. |
+| `penoos-ui-pdf-services` | Cancelable background jobs: find, render, thumbnails, navigation, form writes, prefetch. |
 
 ## 2. Interaction features
 

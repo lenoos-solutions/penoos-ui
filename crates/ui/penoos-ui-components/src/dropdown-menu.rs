@@ -27,9 +27,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::{Signal, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::Pointer;
+use penoos_ui_reactive::{Signal, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
     set_class,
 };
@@ -582,7 +582,7 @@ fn build_panel<R: Renderer>(
         &[("id", id), ("role", "menu"), ("class", "penoos-menu")],
     );
     if let Some(labelled_by) = labelled_by {
-        penoos_view::set_attribute(r, &panel, "aria-labelledby", labelled_by);
+        penoos_ui_view::set_attribute(r, &panel, "aria-labelledby", labelled_by);
     }
     let open = state.open.clone();
     bind_attr(r, &panel, "hidden", move || html_bool(!open.is_open()));
@@ -608,7 +608,7 @@ fn build_panel<R: Renderer>(
                 let sub = row.sub.clone();
                 let node = item_node(r, state, id, index, row, ancestors);
                 let (focus_r, focus_node) = (Shared::clone(r), node.clone());
-                state.set_item_focus(index, move || penoos_view::focus(&focus_r, &focus_node));
+                state.set_item_focus(index, move || penoos_ui_view::focus(&focus_r, &focus_node));
                 match sub {
                     Some(sub) => submenu_row(r, state, &sub, id, index, &node, ancestors),
                     None => node,
@@ -620,7 +620,7 @@ fn build_panel<R: Renderer>(
                 &[("role", "separator"), ("class", "penoos-menu-separator")],
             ),
         };
-        penoos_view::append_child(r, &panel, &node);
+        penoos_ui_view::append_child(r, &panel, &node);
     }
     panel
 }
@@ -638,8 +638,8 @@ fn submenu_row<R: Renderer>(
 ) -> R::Node {
     let item_dom_id = item_id(menu_id, index);
     let sub_id = format!("{item_dom_id}-menu");
-    penoos_view::set_attribute(r, item, "aria-haspopup", "menu");
-    penoos_view::set_attribute(r, item, "aria-controls", &sub_id);
+    penoos_ui_view::set_attribute(r, item, "aria-haspopup", "menu");
+    penoos_ui_view::set_attribute(r, item, "aria-controls", &sub_id);
     let expanded = sub.clone();
     bind_attr(r, item, "aria-expanded", move || {
         Some(if expanded.is_open() { "true" } else { "false" }.to_owned())
@@ -653,7 +653,7 @@ fn submenu_row<R: Renderer>(
     append_child(r, &wrapper, &panel);
 
     let (focus_r, focus_item) = (Shared::clone(r), item.clone());
-    sub.set_trigger_focus(move || penoos_view::focus(&focus_r, &focus_item));
+    sub.set_trigger_focus(move || penoos_ui_view::focus(&focus_r, &focus_item));
     let hover = state.clone();
     add_listener(
         r,
@@ -793,11 +793,11 @@ pub fn dropdown_menu<R: Renderer>(r: &Shared<R>, props: DropdownMenuProps<R::Nod
     let toggle = state.clone();
     add_listener(r, &trigger, "click", Box::new(move || toggle.toggle()));
     let (focus_r, focus_trigger) = (Shared::clone(r), trigger.clone());
-    state.set_trigger_focus(move || penoos_view::focus(&focus_r, &focus_trigger));
+    state.set_trigger_focus(move || penoos_ui_view::focus(&focus_r, &focus_trigger));
 
     let panel = menu_panel(r, &state, &menu_id, Some(&trigger_id));
-    penoos_view::append_child(r, &wrapper, &trigger);
-    penoos_view::append_child(r, &wrapper, &panel);
+    penoos_ui_view::append_child(r, &wrapper, &trigger);
+    penoos_ui_view::append_child(r, &wrapper, &panel);
     if let Some(pointer) = outside {
         close_on_outside(&wrapper, &state, pointer);
     }
@@ -835,8 +835,8 @@ fn close_on_outside<N: Clone + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn fire(m: &Mounted<RecordingRenderer>, node: RecordedNode, event: &str) {
         RecordingRenderer::fire(&m.renderer, node, event);
@@ -1287,7 +1287,7 @@ mod tests {
 
     #[test]
     fn a_press_outside_closes_the_menu_and_returns_focus_to_the_trigger() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
@@ -1303,7 +1303,7 @@ mod tests {
 
     #[test]
     fn focus_moving_outside_the_menu_closes_it() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());

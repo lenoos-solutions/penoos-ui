@@ -12,9 +12,9 @@ Use `sheet` for a longer panel attached to a screen edge, and `alert` for an inl
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{dialog, DialogProps};
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let open = Signal::new(false);
 let body = Slot::new(|r| create_text(r, "This cannot be undone."));
@@ -45,7 +45,7 @@ The component has one look. The open state adds the `is-open` class. The dialog 
 ## Behavior
 
 - **Keyboard:** Escape closes the dialog when it is open. Tab moves between the controls in the body. Tab on the last control goes to the first, and Shift+Tab on the first goes to the last, so focus stays in the dialog. Opening moves focus to the dialog, and closing returns focus to the element that had it before. The trap works while focus is inside the dialog; see below.
-- **Pointer and touch:** with `.backdrop(true)`, a translucent `div.penoos-backdrop` covers the page behind the open dialog, and a press on it runs `on_close`. It is `aria-hidden` and sits before the dialog as a sibling, so it is not part of the dialog's behavior or its accessible name. Without a backdrop, a tap outside does not close the dialog unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
+- **Pointer and touch:** with `.backdrop(true)`, a translucent `div.penoos-backdrop` covers the page behind the open dialog, and a press on it runs `on_close`. It is `aria-hidden` and sits before the dialog as a sibling, so it is not part of the dialog's behavior or its accessible name. Without a backdrop, a tap outside does not close the dialog unless `close_on_outside_press(pointer)` is set. That uses the `Pointer` port (`penoos_ui_platform`), and it needs an `on_close` handler, which should set `open` to false. A press on the dialog or any of its content keeps it open. A press outside it closes it only while it is open. Put a close button in the body for other ways to close.
 - **Accessibility:** `role="dialog"` and `aria-modal="true"`, named by the title through `aria-labelledby`. A closed dialog is `aria-hidden="true"`, so it is removed from the accessibility tree.
 - **Classes:** `penoos-dialog` on the root, `is-open` while open.
 - With `close_on_outside_press(pointer)`, focus that moves outside the open dialog returns to the dialog, so keyboard users stay inside it.

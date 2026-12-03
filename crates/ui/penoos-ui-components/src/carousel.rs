@@ -24,9 +24,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{Drag, Pointer, PointerPress, TimerId, Timers};
-use penoos_reactive::{Signal, effect, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{Drag, Pointer, PointerPress, TimerId, Timers};
+use penoos_ui_reactive::{Signal, effect, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
 };
 
@@ -428,9 +428,9 @@ fn step(current: usize, len: usize, forward: bool, wrap: bool) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Model, Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Model, Mounted, mount};
 
     use super::*;
 
@@ -467,7 +467,7 @@ mod tests {
     }
 
     fn focus_node(m: &Mounted<R>, node: RecordedNode) {
-        penoos_view::focus(&m.renderer, &node);
+        penoos_ui_view::focus(&m.renderer, &node);
     }
 
     fn key(m: &Mounted<R>, name: &str) {
@@ -669,7 +669,7 @@ mod tests {
 
     #[test]
     fn autoplay_advances_each_interval_and_wraps_at_the_end() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let timers = Rc::new(FakeTimers::new());
@@ -690,7 +690,7 @@ mod tests {
 
     #[test]
     fn the_pause_button_stops_the_rotation_until_it_is_pressed_again() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let timers = Rc::new(FakeTimers::new());
@@ -774,7 +774,7 @@ mod tests {
 
     #[test]
     fn a_drag_of_more_than_50_pixels_moves_one_slide_and_a_short_one_does_not() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let index = Signal::new(0);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let props = CarouselProps::new(&["One", "Two", "Three"])
@@ -793,7 +793,7 @@ mod tests {
 
     #[test]
     fn a_vertical_swipe_up_moves_forward() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let index = Signal::new(0);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let props = CarouselProps::new(&["One", "Two"])

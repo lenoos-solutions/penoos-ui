@@ -3,11 +3,11 @@
 //! focus, and contrast that host tests cannot do.
 #![cfg(target_arch = "wasm32")]
 
-use penoos_backend_web::WebRenderer;
-use penoos_reactive::Signal;
+use penoos_ui_backend_web::WebRenderer;
 use penoos_ui_components::{ButtonProps, ButtonVariant, CSS, ToggleProps, button, switch};
+use penoos_ui_reactive::Signal;
 use penoos_ui_tokens::{Theme, to_css};
-use penoos_view::{Model, mount};
+use penoos_ui_view::{Model, mount};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{Element, HtmlElement};
@@ -234,7 +234,7 @@ fn backspace_removes_a_chip_in_a_real_dom_and_moves_focus() {
 #[wasm_bindgen_test]
 fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
     use penoos_ui_components::{DialogProps, dialog};
-    use penoos_view::{Slot, append_child, create_element};
+    use penoos_ui_view::{Slot, append_child, create_element};
     let open = Signal::new(true);
     let host = host("light", "ltr");
     let body = Slot::new(|r| {
@@ -274,10 +274,10 @@ fn tab_on_the_last_control_of_a_dialog_wraps_to_the_first_in_a_real_dom() {
 
 #[wasm_bindgen_test]
 fn a_real_press_outside_a_dialog_closes_it_through_the_pointer_port() {
-    use penoos_platform::Pointer;
     use penoos_ui_components::{DialogProps, dialog};
-    use penoos_view::{Slot, create_text};
-    use penoos_web_api::WebPointer;
+    use penoos_ui_platform::Pointer;
+    use penoos_ui_view::{Slot, create_text};
+    use penoos_ui_web_api::WebPointer;
     use std::rc::Rc;
 
     let open = Signal::new(true);

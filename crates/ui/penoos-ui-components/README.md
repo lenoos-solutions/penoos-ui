@@ -7,7 +7,7 @@ source file under `src/` and one page under [docs/components](docs/components/RE
 
 ```rust
 use penoos_ui_components::tooltip;
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let trigger = Slot::new(|r| create_text(r, "Undo"));
 let hint = tooltip(r, "Undo the last change", &trigger);

@@ -6,7 +6,7 @@
 | Status       | Draft      |
 | Last updated | 2026-12-02 |
 
-This document designs `penoos-3d`, a scene graph and renderer for 3D objects and models, comparable in purpose to three.js. It covers scene, cameras, model loading, materials and lights, animation, physics, audio, XR, picking, and integration with camera, location, storage, file, and streaming APIs. It is an optional subsystem behind the `3d` feature flag. The feature list, crate plan, stages, and estimates are in [30](./30-3d-feature-plan.md).
+This document designs `penoos-ui-3d`, a scene graph and renderer for 3D objects and models, comparable in purpose to three.js. It covers scene, cameras, model loading, materials and lights, animation, physics, audio, XR, picking, and integration with camera, location, storage, file, and streaming APIs. It is an optional subsystem behind the `3d` feature flag. The feature list, crate plan, stages, and estimates are in [30](./30-3d-feature-plan.md).
 
 ## 1. Scope
 
@@ -24,7 +24,7 @@ This document designs `penoos-3d`, a scene graph and renderer for 3D objects and
 | 3D model and scene | Scope in 1.x | Priority |
 |--------------------|--------------|----------|
 | XR (AR and VR)    | WebXR on web in stage D; native OpenXR and ARKit and ARCore in stage E | P1 web, P2 native |
-| Physics           | Rapier behind a `penoos-3d-physics` adapter (stage C); see [30](./30-3d-feature-plan.md) | P1 |
+| Physics           | Rapier behind a `penoos-ui-3d-physics` adapter (stage C); see [30](./30-3d-feature-plan.md) | P1 |
 | Audio             | Spatial audio with Web Audio on web (stage C); see [30](./30-3d-feature-plan.md) §4.11 | P0 |
 | Input and debug   | Device-neutral input and logging (stage A); see [30](./30-3d-feature-plan.md) §4.8 and §4.16 | P0 |
 | Scripting         | No user scripts inside model files                                                                   | Out of scope |
@@ -33,7 +33,7 @@ This document designs `penoos-3d`, a scene graph and renderer for 3D objects and
 
 ```mermaid
 flowchart TB
-    subgraph Scene[penoos-3d-scene, no GPU]
+    subgraph Scene[penoos-ui-3d-scene, no GPU]
         GRAPH[scene graph]
         CAM[camera model]
         ASSET[asset registry and loaders]
@@ -41,7 +41,7 @@ flowchart TB
         PICK[picking math]
         MATH[math: vec, mat, quat, aabb]
     end
-    subgraph Gfx[penoos-3d-gfx]
+    subgraph Gfx[penoos-ui-3d-gfx]
         RG[render graph]
         WGPU[WebGPU backend]
         GL[WebGL2 backend]
@@ -49,7 +49,7 @@ flowchart TB
         SHADER[shader set, WGSL]
     end
     subgraph Glue[Framework integration]
-        VIEW[Canvas component: penoos-3d-view]
+        VIEW[Canvas component: penoos-ui-3d-view]
         SIGNALS[reactive bindings]
         LOOP[frame loop and resize]
     end
@@ -73,17 +73,17 @@ Feature-level scope, the crate split, stages, and effort are in [30](./30-3d-fea
 
 | Crate               | Contents                                                              | Depends on                         |
 |---------------------|-----------------------------------------------------------------------|------------------------------------|
-| `penoos-3d-math`    | Vectors, matrices, quaternions, transforms, AABB, ray and frustum tests | none                             |
-| `penoos-3d-core`    | Scene graph, transforms, layers, events, clock                        | `penoos-3d-math`                   |
-| `penoos-3d-geometry`, `penoos-3d-material`, `penoos-3d-light`, `penoos-3d-camera` | Scene data: primitives and buffers; material and texture models; lights and shadow settings; cameras | `penoos-3d-core` |
-| `penoos-3d-controls`, `penoos-3d-input` | Controllers, and device-neutral input and action maps                   | `penoos-3d-core`, platform ports   |
-| `penoos-3d-animation`, `penoos-3d-physics`, `penoos-3d-audio` | Motion, simulation, and sound; physics wraps `rapier3d` and audio wraps Web Audio or native output | `penoos-3d-core`, `penoos-web-api` (audio) |
-| `penoos-3d-loader`  | glTF, OBJ, STL, PLY, KTX2, Draco; asset registry and limits           | geometry, material, core, animation |
-| `penoos-3d-gfx`     | Device layer: WebGL2, WebGPU, and native GPU (`wgpu` recommended, OQ-3D-02) | `penoos-3d-core`, `penoos-3d-material` |
-| `penoos-3d-pipeline` | Render graph, shading, shadows, post-processing, culling, frame loop | `penoos-3d-gfx` and the scene crates |
-| `penoos-3d-xr`      | WebXR, and native OpenXR and ARKit and ARCore later                    | `penoos-3d-camera`, `penoos-3d-input`, `penoos-3d-gfx` |
-| `penoos-3d-debug`   | Logging, stats, inspector, helpers, trace export                      | `penoos-3d-core` (observes others)  |
-| `penoos-3d-view`    | Framework components: `SceneView`, `ModelViewer`, `XrButton`          | pipeline, controls, input, debug, loader, xr |
+| `penoos-ui-3d-math`    | Vectors, matrices, quaternions, transforms, AABB, ray and frustum tests | none                             |
+| `penoos-ui-3d-core`    | Scene graph, transforms, layers, events, clock                        | `penoos-ui-3d-math`                   |
+| `penoos-ui-3d-geometry`, `penoos-ui-3d-material`, `penoos-ui-3d-light`, `penoos-ui-3d-camera` | Scene data: primitives and buffers; material and texture models; lights and shadow settings; cameras | `penoos-ui-3d-core` |
+| `penoos-ui-3d-controls`, `penoos-ui-3d-input` | Controllers, and device-neutral input and action maps                   | `penoos-ui-3d-core`, platform ports   |
+| `penoos-ui-3d-animation`, `penoos-ui-3d-physics`, `penoos-ui-3d-audio` | Motion, simulation, and sound; physics wraps `rapier3d` and audio wraps Web Audio or native output | `penoos-ui-3d-core`, `penoos-ui-web-api` (audio) |
+| `penoos-ui-3d-loader`  | glTF, OBJ, STL, PLY, KTX2, Draco; asset registry and limits           | geometry, material, core, animation |
+| `penoos-ui-3d-gfx`     | Device layer: WebGL2, WebGPU, and native GPU (`wgpu` recommended, OQ-3D-02) | `penoos-ui-3d-core`, `penoos-ui-3d-material` |
+| `penoos-ui-3d-pipeline` | Render graph, shading, shadows, post-processing, culling, frame loop | `penoos-ui-3d-gfx` and the scene crates |
+| `penoos-ui-3d-xr`      | WebXR, and native OpenXR and ARKit and ARCore later                    | `penoos-ui-3d-camera`, `penoos-ui-3d-input`, `penoos-ui-3d-gfx` |
+| `penoos-ui-3d-debug`   | Logging, stats, inspector, helpers, trace export                      | `penoos-ui-3d-core` (observes others)  |
+| `penoos-ui-3d-view`    | Framework components: `SceneView`, `ModelViewer`, `XrButton`          | pipeline, controls, input, debug, loader, xr |
 
 The math and scene crates have no GPU and no DOM dependency, so they run in tests and in SSR for bounding box and thumbnail work.
 
@@ -190,7 +190,7 @@ view! {
 - Loader plugins for new formats (for example, USD or FBX).
 - Material plugins (custom WGSL with declared inputs).
 - Post-processing passes.
-- **Physics adapters** (for example, a Rapier-based plugin) are a first-party crate, `penoos-3d-physics`, in 1.x (stage C). It writes to node transforms through a documented interface, and the scene does not depend on the engine. See [30](./30-3d-feature-plan.md) §4.10 and OQ-3D-03.
+- **Physics adapters** (for example, a Rapier-based plugin) are a first-party crate, `penoos-ui-3d-physics`, in 1.x (stage C). It writes to node transforms through a documented interface, and the scene does not depend on the engine. See [30](./30-3d-feature-plan.md) §4.10 and OQ-3D-03.
 
 ## 12. Security
 

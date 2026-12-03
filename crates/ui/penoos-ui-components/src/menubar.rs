@@ -21,9 +21,9 @@
 
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::Signal;
-use penoos_view::{KeyEvent, Renderer, Shared, add_key_listener, add_listener, append_child};
+use penoos_ui_platform::Pointer;
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{KeyEvent, Renderer, Shared, add_key_listener, add_listener, append_child};
 
 use crate::button::{ButtonSize, ButtonVariant};
 use crate::dialog::close_when_outside;
@@ -163,7 +163,7 @@ pub fn menubar<R: Renderer>(r: &Shared<R>, props: MenubarProps<R::Node>) -> R::N
             }),
         );
         let (focus_r, focus_trigger) = (Shared::clone(r), trigger.clone());
-        state.set_trigger_focus(move || penoos_view::focus(&focus_r, &focus_trigger));
+        state.set_trigger_focus(move || penoos_ui_view::focus(&focus_r, &focus_trigger));
 
         let panel = menu_panel(r, &state, &menu_id, Some(&trigger_id));
         append_child(r, &group, &trigger);
@@ -218,8 +218,8 @@ fn navigate(
 mod tests {
     use super::*;
     use crate::dropdown_menu::MenuItem;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn hovering_another_trigger_switches_the_open_menu_and_an_outside_press_closes_it() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let props = MenubarProps::new(
@@ -396,7 +396,7 @@ mod tests {
 
     #[test]
     fn focus_moving_outside_the_bar_closes_the_open_menu() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let props = MenubarProps::new("bar", vec![MenubarMenu::new("File", Vec::new())])

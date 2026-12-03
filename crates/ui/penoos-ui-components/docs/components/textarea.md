@@ -14,9 +14,9 @@ Use [`rich_prompt`](rich-prompt.md) for a chat-style input that submits on Enter
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{textarea, TextareaProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let bio = Signal::new(String::new());
 let props = TextareaProps::new("bio", "Bio", Model::new(bio))

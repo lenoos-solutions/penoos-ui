@@ -1,0 +1,20 @@
+[package]
+name = "penoos-ui-server-fn"
+description = "Server functions and a minimal HTTP/1.1 adapter for Penoos UI: typed JSON calls, same-origin checks, limits, and a std-only dev server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-ui-acl = { path = "../penoos-ui-acl", version = "0.1.0", default-features = false }
+penoos-ui-json = { path = "../../platform-api/penoos-ui-json", version = "0.1.0" }
+penoos-ui-platform = { path = "../../core/penoos-ui-platform", version = "0.1.0" }
+
+[dev-dependencies]
+penoos-ui-runtime = { path = "../../core/penoos-ui-runtime", version = "0.1.0" }
+
+[lints]
+workspace = true

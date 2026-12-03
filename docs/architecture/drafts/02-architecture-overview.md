@@ -31,18 +31,18 @@ flowchart TB
     end
 
     subgraph Framework["Framework"]
-        F1[penoos-router]
-        F2[penoos-view / macros]
-        F3[penoos-ssr / penoos-ssg]
-        F4[penoos-pwa]
-        F5[penoos-validate]
-        F6[penoos-state<br/>persist, journal, recovery]
+        F1[penoos-ui-router]
+        F2[penoos-ui-view / macros]
+        F3[penoos-ui-ssr / penoos-ui-ssg]
+        F4[penoos-ui-pwa]
+        F5[penoos-ui-validate]
+        F6[penoos-ui-state<br/>persist, journal, recovery]
     end
 
     subgraph Core["Core"]
-        C1[penoos-reactive<br/>signals, memos, effects, stores]
-        C2[penoos-runtime<br/>scheduler, owners, context, errors]
-        C3[penoos-platform<br/>traits: Renderer, Storage, Net, Clock]
+        C1[penoos-ui-reactive<br/>signals, memos, effects, stores]
+        C2[penoos-ui-runtime<br/>scheduler, owners, context, errors]
+        C3[penoos-ui-platform<br/>traits: Renderer, Storage, Net, Clock]
     end
 
     subgraph Backends["Backends (one per target)"]
@@ -55,21 +55,21 @@ flowchart TB
     end
 
     subgraph Platform["Platform APIs (low-level, typed)"]
-        P1[penoos-web-api<br/>DOM, fetch, WebSocket, WebRTC, storage]
-        P2[penoos-json, penoos-validate]
-        P3[penoos-web-ext<br/>canvas, svg, cookies, location, navigation, speech, storage-idb]
-        P4[penoos-ai-local<br/>local model runtime]
+        P1[penoos-ui-web-api<br/>DOM, fetch, WebSocket, WebRTC, storage]
+        P2[penoos-ui-json, penoos-ui-validate]
+        P3[penoos-ui-web-ext<br/>canvas, svg, cookies, location, navigation, speech, storage-idb]
+        P4[penoos-ui-ai-local<br/>local model runtime]
     end
 
     subgraph Domain["Domain modules (opt-in)"]
-        D1[penoos-pdf-*<br/>parse, render, annotate, sign, viewer]
-        D2[penoos-3d-*<br/>scene, loaders, gfx, view]
+        D1[penoos-ui-pdf-*<br/>parse, render, annotate, sign, viewer]
+        D2[penoos-ui-3d-*<br/>scene, loaders, gfx, view]
     end
 
     subgraph Quality["Quality (build and CI)"]
-        Q1[penoos-a11y-check]
-        Q2[penoos-security-tests]
-        Q3[penoos-bench and profiling]
+        Q1[penoos-ui-a11y-check]
+        Q2[penoos-ui-security-tests]
+        Q3[penoos-ui-bench and profiling]
     end
 
     App --> Kit
@@ -138,11 +138,11 @@ view! {
 
 Only the text node for `count` and the `active` class are updated when the signal changes.
 
-Implementation notes (Phase 3 step 1, `penoos-macros` and `penoos-view`):
+Implementation notes (Phase 3 step 1, `penoos-ui-macros` and `penoos-ui-view`):
 
 - Attribute values are a string literal, a bare identifier or path, or a braced expression `{expr}`. A bare expression such as `is_active` followed by `>` is ambiguous to the parser, so the braces are required for reactive values.
 - Bindings read signals through `get()`. Signals do not implement `Display`, so `{count}` is not valid. Write `{count.get()}`.
-- `on:` handlers take no arguments (`FnMut()`). This is decided for the portable `Renderer` trait, so every backend accepts the same handler type. Event payloads, when added, go through a web-only API in `penoos-backend-web`. The shared handler signature does not change.
+- `on:` handlers take no arguments (`FnMut()`). This is decided for the portable `Renderer` trait, so every backend accepts the same handler type. Event payloads, when added, go through a web-only API in `penoos-ui-backend-web`. The shared handler signature does not change.
 - Void elements must be self-closed (`<input />`), JSX style.
 
 ### 3.4 Components
@@ -171,8 +171,8 @@ flowchart LR
 
 | Rule | Statement                                                                                  |
 |------|--------------------------------------------------------------------------------------------|
-| D1   | `penoos-reactive` depends on no other Penoos crate and no third-party crate.               |
-| D2   | `penoos-platform` (traits) depends only on core.                                           |
+| D1   | `penoos-ui-reactive` depends on no other Penoos crate and no third-party crate.               |
+| D2   | `penoos-ui-platform` (traits) depends only on core.                                           |
 | D3   | Backends depend on platform traits and their own SDK bindings. No backend depends on another backend. |
 | D4   | Framework crates never depend on a specific backend. They are generic over the platform traits. |
 | D5   | Application code depends on the framework facade crate (`penoos`), not on internal crates. |
@@ -208,7 +208,7 @@ Native backends implement the same `Renderer` for their widget toolkit. Where a 
 | Components           | Copy-in source (kit) or crate dependency.                              |
 | Renderers            | Implement platform traits in a new crate.                              |
 | Macros               | Procedural macros in plugin crates, registered through the plugin API. |
-| CLI commands         | `penoos-plugin-*` binaries discovered by name, or registered in config. |
+| CLI commands         | `penoos-ui-plugin-*` binaries discovered by name, or registered in config. |
 | Build steps          | Hooks in the build pipeline (before/after compile, after SSG).         |
 | Middleware           | Request and response middleware for SSR and server functions.          |
 | Storage backends     | Trait implementations for custom persistence.                          |

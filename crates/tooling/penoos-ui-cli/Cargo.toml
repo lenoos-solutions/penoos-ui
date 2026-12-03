@@ -1,0 +1,22 @@
+[package]
+name = "penoos-ui-cli"
+description = "The penoos command line: new, doctor, tokens, i18n check, and add for the component registry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "penoos"
+path = "src/bin/penoos.rs"
+
+[dependencies]
+penoos-ui-i18n = { path = "../../framework/penoos-ui-i18n", version = "0.1.0" }
+penoos-ui-registry = { path = "../penoos-ui-registry", version = "0.1.0" }
+penoos-ui-toml = { path = "../../platform-api/penoos-ui-toml", version = "0.1.0" }
+penoos-ui-tokens = { path = "../../ui/penoos-ui-tokens", version = "0.1.0" }
+
+[lints]
+workspace = true

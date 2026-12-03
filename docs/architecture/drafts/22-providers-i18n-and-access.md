@@ -73,7 +73,7 @@ struct ThemeHandle {
 
 ### 3.1 Implementation status (Phase 5 steps 8 and 9)
 
-`ThemeProvider` in `penoos-providers` is the handle (`use_theme`): mode, system preference, resolved theme, and `bind` for `data-theme` and `color-scheme`. `follow_system` keeps the system preference in step with `prefers-color-scheme` through a `MediaSource`. The responsive primitive is in the same crate: `use_media_query` (a signal per query, removed with its scope), `LayoutProvider::follow_media` (form factor from 600 px and 840 px, the `breakpoint.medium` and `breakpoint.expanded` tokens), `Responsive` (one value per form factor, mobile first), and `layout_switch` (one view per form factor, and only the current one is built). `WebMedia` in `penoos-backend-web` wraps `matchMedia`, and `FakeMedia` is the test double. Persisting the user's choice needs the storage layer and is not done.
+`ThemeProvider` in `penoos-ui-providers` is the handle (`use_theme`): mode, system preference, resolved theme, and `bind` for `data-theme` and `color-scheme`. `follow_system` keeps the system preference in step with `prefers-color-scheme` through a `MediaSource`. The responsive primitive is in the same crate: `use_media_query` (a signal per query, removed with its scope), `LayoutProvider::follow_media` (form factor from 600 px and 840 px, the `breakpoint.medium` and `breakpoint.expanded` tokens), `Responsive` (one value per form factor, mobile first), and `layout_switch` (one view per form factor, and only the current one is built). `WebMedia` in `penoos-ui-backend-web` wraps `matchMedia`, and `FakeMedia` is the test double. Persisting the user's choice needs the storage layer and is not done.
 
 ## 4. Localization (i18n)
 
@@ -143,7 +143,7 @@ It also reports unused keys and the untranslated count per locale.
 
 ### 4.8 Implementation status (Phase 5 step 7)
 
-`penoos-i18n` (`crates/framework/penoos-i18n`) implements:
+`penoos-ui-i18n` (`crates/framework/penoos-ui-i18n`) implements:
 
 - **Messages**: the ICU subset in §4.1: `{name}`, `plural` (with `=N`, `offset:N`, and `#`), `select`, typed tags (`<b>..</b>`, `<br/>`), and `'` quoting. `other` is required. Limits: 4096 bytes and 8 levels. `format` gives plain text, and `format_rich` keeps tags as structure. An argument is always text, never markup.
 - **Plurals**: CLDR categories for English-like languages, French, Portuguese, Persian, Arabic (all six), Russian, Ukrainian, Polish, Hebrew, and the languages with only `other`. Tests cover all six Arabic categories. Fractional counts are `other` until the number formatter exists.
@@ -329,9 +329,9 @@ Phase numbers are proposals and are tracked in [10](./10-roadmap.md).
 
 Stage A is done, and stage B is done apart from timeouts and `Gate`.
 
-- **Contract** (`penoos-providers`): `Provider`, `install`, `nearest`. Nearest provider wins, and a subtree override leaves the parent alone. `ThemeProvider` (light, dark, system, resolved mode, `bind` to `data-theme` and `color-scheme`) and `LayoutProvider` (shell, form factor by width, drawer or persistent sidebar, `follow_router` for `meta.layout`) both have a `fake()`. The `Fake` rule holds for access (`Policy` and `Acl` need no outside input) and stores (`Stores::new`).
-- **Engine** (`penoos-acl`): `Policy` is thread-safe and has no I/O. All rules run, `Deny` overrides `Allow`, no rule or all `Undecided` is a denial, and a panicking rule is a denial. `Policy::require` returns `Denied`, which a server function turns into a 403 through `From<Denied> for ServerFnError`. An action with no rule is refused (tested in `penoos-server-fn`).
-- **Reactive layer** (`penoos-acl`, feature `ui`): `Acl` holds the subject as a signal and a version. Sync rules decide first. Async rules (typed by resource, or subject only) run when no sync rule decided, with a cache (TTL, default 60 s) keyed by action, resource kind and id. A subject change clears the cache and forgets checks in flight, so a late answer is dropped, and `invalidate` does the same for one entry. A check is `Allow`, `Deny` or `Pending`.
+- **Contract** (`penoos-ui-providers`): `Provider`, `install`, `nearest`. Nearest provider wins, and a subtree override leaves the parent alone. `ThemeProvider` (light, dark, system, resolved mode, `bind` to `data-theme` and `color-scheme`) and `LayoutProvider` (shell, form factor by width, drawer or persistent sidebar, `follow_router` for `meta.layout`) both have a `fake()`. The `Fake` rule holds for access (`Policy` and `Acl` need no outside input) and stores (`Stores::new`).
+- **Engine** (`penoos-ui-acl`): `Policy` is thread-safe and has no I/O. All rules run, `Deny` overrides `Allow`, no rule or all `Undecided` is a denial, and a panicking rule is a denial. `Policy::require` returns `Denied`, which a server function turns into a 403 through `From<Denied> for ServerFnError`. An action with no rule is refused (tested in `penoos-ui-server-fn`).
+- **Reactive layer** (`penoos-ui-acl`, feature `ui`): `Acl` holds the subject as a signal and a version. Sync rules decide first. Async rules (typed by resource, or subject only) run when no sync rule decided, with a cache (TTL, default 60 s) keyed by action, resource kind and id. A subject change clears the cache and forgets checks in flight, so a late answer is dropped, and `invalidate` does the same for one entry. A check is `Allow`, `Deny` or `Pending`.
 - **`can` directive**: `can:verb={resource}` checks `kind.verb` (for example `delete` on a post checks `post.delete`). `.hide` is the default and `.disable` keeps the element. Denied elements get `hidden` or `disabled` with `aria-disabled`, and pending ones also get `aria-busy`. Nothing is enabled before the decision. Deviation from §6.3: the element is not removed from the tree, because a detached node would lose its listeners and place. Use `<Show>` to remove.
 - **Route check**: `access_guard(acl, action, fallback)` redirects when denied and cancels the navigation while pending.
 - **Not yet**: async timeouts (they need a timer port; a rule that never ends stays `Pending`), `Gate` (needs the UI kit, Phase 5), decision traces in devtools, and the locale provider (Phase 5).

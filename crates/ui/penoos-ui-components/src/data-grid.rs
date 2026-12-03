@@ -20,9 +20,9 @@ use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
-use penoos_platform::{Drag, Pointer, PointerListenerId, PointerPress};
-use penoos_reactive::{Signal, effect, on_cleanup, untrack};
-use penoos_view::{
+use penoos_ui_platform::{Drag, Pointer, PointerListenerId, PointerPress};
+use penoos_ui_reactive::{Signal, effect, on_cleanup, untrack};
+use penoos_ui_view::{
     KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, create_text,
     focus, remove_attribute, remove_child, set_attribute, set_class, set_style, set_text,
 };
@@ -1283,9 +1283,9 @@ fn toggle_all(selection: Model<Vec<usize>>, page: &[usize]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_platform::fake::FakePointer;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_platform::fake::FakePointer;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

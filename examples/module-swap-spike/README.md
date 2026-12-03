@@ -1,4 +1,4 @@
-# penoos-module-swap-spike
+# penoos-ui-module-swap-spike
 
 Phase 2 step 6 spike for logic hot reload. It checks whether a wasm logic module can be replaced at runtime while its state survives.
 

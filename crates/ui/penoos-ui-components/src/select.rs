@@ -12,8 +12,8 @@
 //! Accessibility: a native `<select>`, so the browser provides keyboard, screen reader, and
 //! mobile pickers without extra code.
 
-use penoos_reactive::Signal;
-use penoos_view::{Model, Prop, Renderer, Shared, append_child, bind_model, set_attribute};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Model, Prop, Renderer, Shared, append_child, bind_model, set_attribute};
 
 use crate::util::{bind_attr, el, html_bool, text_in};
 
@@ -160,10 +160,10 @@ pub fn select<R: Renderer>(r: &Shared<R>, props: SelectProps) -> R::Node {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Model, mount, set_attribute};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Model, mount, set_attribute};
 
     use super::{SelectOption, SelectProps, select};
 

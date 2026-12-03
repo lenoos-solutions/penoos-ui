@@ -4,7 +4,7 @@ This is the single source of truth for AI agents (Claude, GitHub Copilot, and ot
 
 ## 1. Project
 
-Penoos UI is a Rust-first UI framework for CSR, SSR, SSG, PWA, GTK, desktop, Android, and iOS. Architecture is in [docs/architecture/drafts/](docs/architecture/drafts/README.md). The Cargo workspace exists and currently contains only `crates/core/penoos-reactive` (Phase 1 of [10-roadmap](docs/architecture/drafts/10-roadmap.md)). Other crates are added in the phase that implements them.
+Penoos UI is a Rust-first UI framework for CSR, SSR, SSG, PWA, GTK, desktop, Android, and iOS. Architecture is in [docs/architecture/drafts/](docs/architecture/drafts/README.md). The Cargo workspace exists and currently contains only `crates/core/penoos-ui-reactive` (Phase 1 of [10-roadmap](docs/architecture/drafts/10-roadmap.md)). Other crates are added in the phase that implements them.
 
 Read first, in this order:
 1. [02-architecture-overview](docs/architecture/drafts/02-architecture-overview.md)
@@ -53,6 +53,7 @@ These principles apply to every change, human or agent. A review rejects code th
 ### 3.2 Code
 
 - Follow the layer rules in doc 29 §3. A crate must not import a layer it may not depend on.
+- Crate names: every crate under `crates/` and every example uses the `penoos-ui-` prefix. Crate folders under `crates/` match the crate name. The rule is in doc 29 §1 and §6, and it applies to new crates (see the new-crate skill).
 - Public API is re-exported from `src/lib.rs`. Internal modules are `pub(crate)`.
 - Keep dependencies minimal. Any new external dependency needs a reason in the commit body and must pass `cargo deny`.
 - Comment only code that needs clarification. Do not add comments that restate the code.
@@ -119,7 +120,7 @@ Use Conventional Commits. The `commit-msg` hook enforces the format. Full proced
 | `ci`       | CI and pipeline changes                  | none                |
 | `build`    | Build system and packaging               | none                |
 
-A breaking change uses `!` after the type (for example `feat(penoos-router)!: ...`) or a `BREAKING CHANGE:` footer, and is MAJOR. Scope is the crate or area, for example `feat(penoos-router): ...`. Add the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` unless the user asks otherwise.
+A breaking change uses `!` after the type (for example `feat(penoos-ui-router)!: ...`) or a `BREAKING CHANGE:` footer, and is MAJOR. Scope is the crate or area, for example `feat(penoos-ui-router): ...`. Add the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` unless the user asks otherwise.
 
 **Version until the first tag.** The workspace version stays on `0.1.x`. Each commit that changes code increments only the PATCH number in the root `Cargo.toml` (`[workspace.package] version`, for example `0.1.1` then `0.1.2`). This overrides the SemVer effect column above: `feat`, `fix`, and breaking changes all bump PATCH only. MINOR and MAJOR bumps wait for the tag. Docs-only, test-only, and other no-release commits leave the version unchanged.
 

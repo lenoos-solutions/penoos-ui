@@ -12,7 +12,7 @@ A card is a surface that groups related content under an optional title and desc
 
 ```rust
 use penoos_ui_components::{card, CardProps};
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let body = Slot::new(|r| create_text(r, "Up to five seats."));
 let plan = card(

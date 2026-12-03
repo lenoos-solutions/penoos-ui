@@ -29,8 +29,10 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{KeyEvent, Model, Renderer, Shared, Slot, add_key_listener, append_child, focus};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
+    KeyEvent, Model, Renderer, Shared, Slot, add_key_listener, append_child, focus,
+};
 
 use crate::collapsible::section;
 use crate::util::el;
@@ -175,9 +177,9 @@ fn next_open(mode: AccordionMode, current: &[usize], index: usize, want: bool) -
 mod tests {
     use super::*;
     use crate::util::has_class_attr;
-    use penoos_view::create_text;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::create_text;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

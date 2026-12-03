@@ -7,8 +7,8 @@ fn main() {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use penoos_server_fn::{ServeOptions, Server};
-    use penoos_todo_ssr_hydrate::server::{State, handler};
+    use penoos_ui_server_fn::{ServeOptions, Server};
+    use penoos_ui_todo_ssr_hydrate::server::{State, handler};
 
     let mut addr = String::from("127.0.0.1:8080");
     let mut static_dir = None;

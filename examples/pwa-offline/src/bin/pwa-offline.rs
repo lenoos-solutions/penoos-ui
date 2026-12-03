@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use penoos_pwa_offline::{build, serve};
-use penoos_server_fn::{Request, Response, ServeOptions, Server};
+use penoos_ui_pwa_offline::{build, serve};
+use penoos_ui_server_fn::{Request, Response, ServeOptions, Server};
 
 fn main() {
     let (mut addr, mut dist, mut release) = (

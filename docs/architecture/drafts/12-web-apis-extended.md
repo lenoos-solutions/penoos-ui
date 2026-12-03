@@ -10,12 +10,12 @@ This document extends [04-platform-and-web-apis.md](./04-platform-and-web-apis.m
 
 ## 1. Design rules for every module
 
-- **Opt-in**: each module is a feature flag of `penoos-web-api` (see [03](./03-workspace-and-scaffold.md)). Unused modules must not reach the wasm bundle.
+- **Opt-in**: each module is a feature flag of `penoos-ui-web-api` (see [03](./03-workspace-and-scaffold.md)). Unused modules must not reach the wasm bundle.
 - **Capability first**: each call reports `Supported`, `Unsupported`, or `RequiresPermission`. No silent no-ops.
 - **Permission explicit**: APIs that need user consent (location, camera, microphone, notifications, speech recognition) take a `Permission` token that the app obtains through a visible UI step. The framework never requests permission on page load.
 - **Privacy by default**: no telemetry, no persistent identifiers, and cookies are never set by the framework itself.
 - every subscription returns a handle tied to the reactive owner (see [05](./05-reactivity-router-state.md) §1.4), so it is released on unmount.
-- **Testable**: each module has a trait with a fake implementation in `penoos-test-utils`.
+- **Testable**: each module has a trait with a fake implementation in `penoos-ui-test-utils`.
 
 ## 2. Module overview
 
@@ -123,7 +123,7 @@ Extends FR-9 in [01](./01-vision-and-scope.md) and §3.6 of [04](./04-platform-a
 
 ```mermaid
 flowchart LR
-    App[Application code] --> Router[penoos-router]
+    App[Application code] --> Router[penoos-ui-router]
     App --> UI[Components]
     Router --> NAV[navigation]
     UI --> CANVAS[canvas]

@@ -12,7 +12,7 @@ A toast is a short message that appears after an action, such as "Saved" or "Upl
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{toast, ToastProps, ToastTone};
 
 let visible = Signal::new(true);
@@ -55,7 +55,7 @@ let message = toast(
 - **Keyboard:** the action and Dismiss buttons are in the tab order when they are shown. Pressing Enter or Space on one runs its handler.
 - **Focus:** a toast never moves focus on its own. The user reaches it with Tab when it is shown.
 - **Region shortcut:** with `shortcut(keyboard)`, pressing F6 (or `shortcut_key`) moves focus to the region, through the `Keyboard` port. The key must be pressed without Control, Alt, or Meta. Some browsers use F6 for the address bar, and the port cannot cancel that, so a host may choose another key with `shortcut_key`.
-- **Auto-dismiss:** `auto_dismiss(timers, after)` runs `on_dismiss` after the delay. The timer comes from the `Timers` port (`penoos_platform`), so tests use `FakeTimers`. Hiding the toast cancels the pending call, and showing it again starts a new delay. Auto-dismiss needs an `on_dismiss` handler, which should set `visible` to false.
+- **Auto-dismiss:** `auto_dismiss(timers, after)` runs `on_dismiss` after the delay. The timer comes from the `Timers` port (`penoos_ui_platform`), so tests use `FakeTimers`. Hiding the toast cancels the pending call, and showing it again starts a new delay. Auto-dismiss needs an `on_dismiss` handler, which should set `visible` to false.
 - **Swipe:** `swipe_to_dismiss(pointer)` starts a drag on a press on the toast, through the `Pointer` port. The toast follows the pointer with a horizontal transform. A release 80 px or more from the press runs `on_dismiss`. A shorter drag springs back, with a short transition that `prefers-reduced-motion` turns off.
 - **Pointer:** a click or tap on Dismiss or on the action runs its handler.
 - **Visibility:** the `visible` signal adds or removes the `hidden` attribute. Hiding the toast removes it from the accessibility tree.

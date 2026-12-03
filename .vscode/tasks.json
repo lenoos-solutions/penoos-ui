@@ -45,7 +45,7 @@
       "type": "shell",
       "command": "cargo",
       "args": [
-        "run", "-q", "-p", "penoos-todo-ssr-hydrate", "--bin", "server", "--",
+        "run", "-q", "-p", "penoos-ui-todo-ssr-hydrate", "--bin", "server", "--",
         "--addr", "127.0.0.1:8080", "--static", "examples/todo-ssr-hydrate/dist"
       ],
       "isBackground": true,

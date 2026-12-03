@@ -12,9 +12,9 @@ Use `table` when the rows are plain text and do not need sorting or an empty row
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{data_table, DataColumn, DataTableProps, Sort, SortDirection};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 struct Invoice { number: u32, customer: &'static str, total: u64 }
 

@@ -12,14 +12,14 @@
 
 The 3D subsystem ([30](../30-3d-feature-plan.md)) must run on WebGL2 and WebGPU in the browser and on Metal, Vulkan, DX12, and GL natively, with one render graph ([30](../30-3d-feature-plan.md) §5.2). Two options were considered:
 
-- **Own bindings.** Write a WebGL2 backend and a WebGPU backend over `penoos-web-api` and a native backend for each platform API.
+- **Own bindings.** Write a WebGL2 backend and a WebGPU backend over `penoos-ui-web-api` and a native backend for each platform API.
 - **A portable device layer.** Use the `wgpu` crate for every target. It provides WebGPU on the web, a WebGL2 fallback on the web, and the native APIs.
 
-The estimate is about 6 person-weeks for `penoos-3d-gfx` with `wgpu` and about 14 without it ([30](../30-3d-feature-plan.md) §8.3).
+The estimate is about 6 person-weeks for `penoos-ui-3d-gfx` with `wgpu` and about 14 without it ([30](../30-3d-feature-plan.md) §8.3).
 
 ## Decision
 
-Proposed: use `wgpu` as the only device layer in `penoos-3d-gfx`. The render graph, shaders, and pass logic stay in `penoos-3d-pipeline` and do not depend on `wgpu` types outside the gfx crate.
+Proposed: use `wgpu` as the only device layer in `penoos-ui-3d-gfx`. The render graph, shaders, and pass logic stay in `penoos-ui-3d-pipeline` and do not depend on `wgpu` types outside the gfx crate.
 
 Conditions before the status changes to Accepted:
 

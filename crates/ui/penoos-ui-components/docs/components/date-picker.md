@@ -15,9 +15,9 @@ Use [`text_field`](text-field.md) with `InputKind::Text` when the date format is
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{date_picker, DatePickerProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let start = Signal::new(String::from("2026-11-30"));
 let props = DatePickerProps::new("start", "Start date", Model::new(start))

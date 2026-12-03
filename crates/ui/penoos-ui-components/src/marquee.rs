@@ -18,8 +18,8 @@
 //! the text alternative and is focusable, so keyboard users can focus it to pause the motion. The
 //! pause button is labelled "Pause" and reports `aria-pressed`.
 
-use penoos_reactive::Signal;
-use penoos_view::{Renderer, Shared, Slot, add_listener, append_child, set_class, set_style};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Renderer, Shared, Slot, add_listener, append_child, set_class, set_style};
 
 /// Seconds for one pass when `speed` is not set.
 const DEFAULT_SECONDS: f64 = 12.0;
@@ -193,9 +193,9 @@ fn set_paused_on<R: Renderer>(r: &Shared<R>, node: &R::Node, event: &str, paused
 
 #[cfg(test)]
 mod tests {
-    use penoos_view::create_text;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::create_text;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     use super::*;
     use crate::util::has_class_attr;

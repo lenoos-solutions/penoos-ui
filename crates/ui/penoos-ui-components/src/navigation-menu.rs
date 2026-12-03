@@ -19,9 +19,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::Signal;
-use penoos_view::{Renderer, Shared, add_key_listener, add_listener, append_child};
+use penoos_ui_platform::Pointer;
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Renderer, Shared, add_key_listener, add_listener, append_child};
 
 use crate::dialog::close_when_outside;
 use crate::util::{bind_attr, el, html_bool, text_in};
@@ -170,7 +170,7 @@ pub fn navigation_menu<R: Renderer>(r: &Shared<R>, props: NavigationMenuProps<R:
 fn register_focus<R: Renderer>(r: &Shared<R>, top: &TopFocus, node: &R::Node) {
     let (r, node) = (Shared::clone(r), node.clone());
     top.borrow_mut()
-        .push(Rc::new(move || penoos_view::focus(&r, &node)));
+        .push(Rc::new(move || penoos_ui_view::focus(&r, &node)));
 }
 
 /// Moves focus to the top-level entry next to `index` when ArrowLeft or ArrowRight is pressed.
@@ -292,7 +292,7 @@ fn panel_entry<R: Renderer>(
             if event.key == "ArrowDown" {
                 event.prevent_default();
                 open.set(Some(index));
-                penoos_view::focus(&focus_r, &focus_first);
+                penoos_ui_view::focus(&focus_r, &focus_first);
             }
         });
     }
@@ -318,8 +318,8 @@ fn link_node<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Mounted, mount};
 
     fn fire(m: &Mounted<RecordingRenderer>, node: RecordedNode, event: &str) {
         RecordingRenderer::fire(&m.renderer, node, event);
@@ -511,7 +511,7 @@ mod tests {
 
     #[test]
     fn a_press_outside_the_bar_closes_the_open_panel() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let m = mount(

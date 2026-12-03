@@ -9,9 +9,9 @@ Use a toggle group for a small set of related options shown together, such as te
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{toggle_group, ToggleGroupProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 // Single: the model holds the pressed label, or "" for none.
 let alignment = Signal::new(String::new());

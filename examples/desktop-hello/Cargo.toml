@@ -1,5 +1,5 @@
 [package]
-name = "penoos-desktop-hello"
+name = "penoos-ui-desktop-hello"
 description = "Phase 8 desktop exit gate: a native or webview selectable desktop app."
 version.workspace = true
 edition.workspace = true
@@ -9,8 +9,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-penoos-backend-desktop = { path = "../../crates/backends/penoos-backend-desktop", version = "0.1.0" }
-penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+penoos-ui-backend-desktop = { path = "../../crates/backends/penoos-ui-backend-desktop", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
 
 [lints]
 workspace = true

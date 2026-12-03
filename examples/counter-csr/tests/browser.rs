@@ -1,7 +1,7 @@
 //! Browser test for the counter. It clicks the real button and checks the text.
 #![cfg(target_arch = "wasm32")]
 
-use penoos_counter_csr::mount_counter;
+use penoos_ui_counter_csr::mount_counter;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{Element, HtmlElement};

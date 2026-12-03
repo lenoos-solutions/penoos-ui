@@ -22,8 +22,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::{Signal, effect};
-use penoos_view::{
+use penoos_ui_reactive::{Signal, effect};
+use penoos_ui_view::{
     Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute,
     set_style, set_text,
 };
@@ -395,10 +395,10 @@ pub fn range_slider<R: Renderer>(r: &Shared<R>, props: SliderProps, high: Model<
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Model, mount, set_attribute};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Model, mount, set_attribute};
 
     use super::{SliderProps, range_slider, slider};
 

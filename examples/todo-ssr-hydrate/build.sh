@@ -19,14 +19,14 @@ dist="$here/dist"
 
 cd "$root"
 if [ "$profile" = "release" ]; then
-  cargo build -p penoos-todo-ssr-hydrate --lib --target wasm32-unknown-unknown --release
+  cargo build -p penoos-ui-todo-ssr-hydrate --lib --target wasm32-unknown-unknown --release
 else
-  cargo build -p penoos-todo-ssr-hydrate --lib --target wasm32-unknown-unknown
+  cargo build -p penoos-ui-todo-ssr-hydrate --lib --target wasm32-unknown-unknown
 fi
 
 rm -rf "$dist"
 mkdir -p "$dist/pkg"
 wasm-bindgen --target web --no-typescript $keep_debug --out-dir "$dist/pkg" \
-    "target/wasm32-unknown-unknown/$profile/penoos_todo_ssr_hydrate.wasm"
+    "target/wasm32-unknown-unknown/$profile/penoos_ui_todo_ssr_hydrate.wasm"
 cp "$here/static/init.js" "$dist/init.js"
 echo "built $dist"

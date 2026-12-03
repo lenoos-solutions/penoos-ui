@@ -1,6 +1,6 @@
 //! The Phase 7 gate for static output: the blog ships no wasm, and its pages are safe.
 
-use penoos_blog_ssg::{POSTS, build_site};
+use penoos_ui_blog_ssg::{POSTS, build_site};
 
 #[test]
 fn the_blog_ships_no_script_and_no_wasm() {

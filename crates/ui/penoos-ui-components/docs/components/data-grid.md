@@ -13,8 +13,8 @@ A data grid shows typed rows in a table that can be navigated with the keyboard,
 
 ```rust
 use penoos_ui_components::{data_grid, DataColumn, DataGridProps};
-use penoos_view::Model;
-use penoos_reactive::Signal;
+use penoos_ui_view::Model;
+use penoos_ui_reactive::Signal;
 
 struct Person { name: &'static str, city: &'static str }
 

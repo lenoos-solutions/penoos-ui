@@ -12,7 +12,7 @@ Use a plain file input when no drag target is needed.
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{dropzone, DropzoneProps};
 
 let drag_over = Signal::new(false);

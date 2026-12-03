@@ -16,7 +16,7 @@ Source: [11](../11-recommendations-and-decisions.md) §2, D1.
 
 ## Decision
 
-Use **fine-grained signals** with a view template and bindings, as in Leptos. State lives in signals. The view creates each binding once, and a signal write updates only the bindings that read it. No virtual DOM and no tree diffing sit on the update path. The reactive crate `penoos-reactive` stays free of third-party dependencies (R1 in [11](../11-recommendations-and-decisions.md) §1).
+Use **fine-grained signals** with a view template and bindings, as in Leptos. State lives in signals. The view creates each binding once, and a signal write updates only the bindings that read it. No virtual DOM and no tree diffing sit on the update path. The reactive crate `penoos-ui-reactive` stays free of third-party dependencies (R1 in [11](../11-recommendations-and-decisions.md) §1).
 
 ## Alternatives considered
 

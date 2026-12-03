@@ -21,8 +21,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, active_element, add_key_listener, add_listener,
     append_child, create_text, focus, same_node, set_attribute, set_text,
 };
@@ -147,7 +147,7 @@ pub fn bottom_navigation_with<R: Renderer>(r: &Shared<R>, props: BottomNavigatio
             (active.get() == i).then(|| "page".to_owned())
         });
         bind(r, &item, move |r, node| {
-            penoos_view::set_class(r, node, "is-active", active.get() == i);
+            penoos_ui_view::set_class(r, node, "is-active", active.get() == i);
         });
         add_listener(r, &item, "click", Box::new(move || active.set(i)));
         append_child(r, &nav, &item);
@@ -198,9 +198,9 @@ pub fn bottom_navigation_with<R: Renderer>(r: &Shared<R>, props: BottomNavigatio
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, focus, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, focus, mount};
 
     type R = RecordingRenderer;
 

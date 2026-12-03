@@ -1,0 +1,17 @@
+[package]
+name = "penoos-ui-platform"
+description = "Platform port traits (clock, key-value storage, network, timers, document keyboard) and in-memory fakes for Penoos UI. Std only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+penoos-ui-runtime = { path = "../penoos-ui-runtime", version = "0.1.0" }
+
+[lints]
+workspace = true

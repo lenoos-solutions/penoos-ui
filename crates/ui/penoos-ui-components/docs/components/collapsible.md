@@ -12,9 +12,9 @@ A collapsible is one section with a summary and a body that can be shown or hidd
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::collapsible;
-use penoos_view::{create_text, Model, Slot};
+use penoos_ui_view::{create_text, Model, Slot};
 
 let advanced = Model::new(Signal::new(false));
 let body = Slot::new(|r| create_text(r, "Timeout, retries and proxy settings."));

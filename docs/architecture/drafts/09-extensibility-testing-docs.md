@@ -45,11 +45,11 @@ network = false
 ```
 
 - Permissions are declared and shown to the user on install. The CLI enforces filesystem scope for build hooks where the host can do so (for example through an explicit path API), and documents where it cannot.
-- Plugins are discovered from `penoos.toml` (`[plugins]` table) and the `penoos-plugin-*` naming convention on `PATH`.
+- Plugins are discovered from `penoos.toml` (`[plugins]` table) and the `penoos-ui-plugin-*` naming convention on `PATH`.
 
 ### 1.4 Plugin API crate
 
-`penoos-plugin-api` provides traits, the manifest schema, and a context object with: project config (read-only), logger, build artifacts, and an output writer. It has no dependencies beyond core. Plugin authors depend only on this crate and the framework's public crates.
+`penoos-ui-plugin-api` provides traits, the manifest schema, and a context object with: project config (read-only), logger, build artifacts, and an output writer. It has no dependencies beyond core. Plugin authors depend only on this crate and the framework's public crates.
 
 ### 1.5 Versioning of extension points
 
@@ -97,7 +97,7 @@ Dev-only test dependencies are allowed. Runtime dependencies stay minimal (see t
 | Bundle size                  | Hello-world wasm budget checked; growth above 5 percent needs a justification |
 | Performance                  | Benchmark regression above 5 percent with statistical significance blocks merge; a budget breach above 10 percent blocks release (nightly for full suite) |
 | Examples                     | Every example builds and its e2e test passes                              |
-| Accessibility                | `penoos-a11y-check` rules pass on every component and example; axe-core run in browser tests; zero critical violations. Manual screen-reader script per component (see [17](./17-component-behavior.md) §8) |
+| Accessibility                | `penoos-ui-a11y-check` rules pass on every component and example; axe-core run in browser tests; zero critical violations. Manual screen-reader script per component (see [17](./17-component-behavior.md) §8) |
 | Security (OWASP)             | Security test suite covers all OWASP Top 10 categories; no open high-severity finding; SSR escaping and CSP tests pass (see [15](./15-quality-security-accessibility.md) §3) |
 | Benchmarks and profiling     | Benchmark suite runs; regression above 5 percent (significant) blocks merge; release budget breach above 10 percent blocks release; per-release budgets for first paint, INP, memory, and frame time are recorded (see [15](./15-quality-security-accessibility.md) §4) |
 | Energy                       | Idle and hidden-tab tests show no timers or frames running; animation budget under reduced motion is tested (see [15](./15-quality-security-accessibility.md) §5) |

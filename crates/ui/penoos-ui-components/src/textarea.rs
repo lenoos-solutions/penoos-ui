@@ -13,8 +13,8 @@
 //! region and is also the textarea's `aria-describedby`, so a screen reader reads it on focus and
 //! announces changes without interrupting speech.
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Model, Prop, Renderer, Shared, append_child, bind_model, create_text, set_attribute, set_text,
 };
 
@@ -188,8 +188,8 @@ pub fn textarea<R: Renderer>(r: &Shared<R>, props: TextareaProps) -> R::Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn area_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
         m.renderer.borrow().children(m.root)[1]

@@ -16,9 +16,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{TimerId, Timers};
-use penoos_reactive::{Signal, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{TimerId, Timers};
+use penoos_ui_reactive::{Signal, on_cleanup};
+use penoos_ui_view::{
     Renderer, Shared, Slot, add_key_listener, add_listener, append_child, set_attribute,
 };
 
@@ -143,8 +143,8 @@ fn tooltip_id(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Mounted, create_text, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Mounted, create_text, mount};
 
     fn attr(m: &Mounted<RecordingRenderer>, node: RecordedNode, name: &str) -> Option<String> {
         m.renderer.borrow().attr(node, name).map(str::to_owned)
@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn delays_show_and_hide_the_tip_through_the_timers_port() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let timers = Rc::new(FakeTimers::new());
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn leaving_before_the_show_delay_cancels_the_show() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let timers = Rc::new(FakeTimers::new());

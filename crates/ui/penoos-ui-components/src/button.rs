@@ -15,8 +15,8 @@
 //! code. A loading button stays focusable and announces its busy state instead of vanishing from
 //! the tab order.
 
-use penoos_reactive::{Signal, untrack};
-use penoos_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, set_style};
+use penoos_ui_reactive::{Signal, untrack};
+use penoos_ui_view::{Prop, Renderer, Shared, Slot, add_listener, append_child, set_style};
 
 use crate::dropdown_menu::{DropdownMenuProps, MenuEntry, dropdown_menu};
 use crate::util::{aria_bool, bind, bind_attr, classes, el, html_bool, text_in};
@@ -230,8 +230,8 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
     let class = classes(["penoos-button", variant.class(), size.class(), icon_class]);
     let node = el(r, "button", &[("type", kind.as_str()), ("class", &class)]);
     match (&aria_label, icon) {
-        (Some(name), _) => penoos_view::set_attribute(r, &node, "aria-label", name),
-        (None, Some(_)) => penoos_view::set_attribute(r, &node, "aria-label", &label),
+        (Some(name), _) => penoos_ui_view::set_attribute(r, &node, "aria-label", name),
+        (None, Some(_)) => penoos_ui_view::set_attribute(r, &node, "aria-label", &label),
         (None, None) => {}
     }
 
@@ -241,7 +241,7 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
     bind_attr(r, &node, "aria-busy", move || aria_bool(is_loading()));
     bind_attr(r, &node, "aria-disabled", move || aria_bool(is_loading()));
     bind(r, &node, move |r, node| {
-        penoos_view::set_class(r, node, "is-loading", is_loading());
+        penoos_ui_view::set_class(r, node, "is-loading", is_loading());
     });
 
     // The spinner exists only for sighted users: the busy state is announced by the status region.
@@ -253,7 +253,7 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
             ("aria-hidden", "true"),
         ],
     );
-    penoos_view::append_child(r, &node, &spinner);
+    penoos_ui_view::append_child(r, &node, &spinner);
     bind(r, &spinner, move |r, node| {
         set_style(r, node, "display", if is_loading() { "" } else { "none" });
     });
@@ -263,17 +263,17 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
         "span",
         &[("class", "penoos-sr-only"), ("aria-live", "polite")],
     );
-    let announcement_text = penoos_view::create_text(r, "");
-    penoos_view::append_child(r, &announcement, &announcement_text);
+    let announcement_text = penoos_ui_view::create_text(r, "");
+    penoos_ui_view::append_child(r, &announcement, &announcement_text);
     bind(r, &announcement_text, move |r, node| {
         let text = if is_loading() {
             loading_label.clone()
         } else {
             String::new()
         };
-        penoos_view::set_text(r, node, &text);
+        penoos_ui_view::set_text(r, node, &text);
     });
-    penoos_view::append_child(r, &node, &announcement);
+    penoos_ui_view::append_child(r, &node, &announcement);
 
     match icon {
         Some(icon) => {
@@ -283,8 +283,8 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
                     "span",
                     &[("class", "penoos-button__icon"), ("aria-hidden", "true")],
                 );
-                penoos_view::append_child(r, &wrapper, &glyph);
-                penoos_view::insert_before(r, &node, &wrapper, Some(&announcement));
+                penoos_ui_view::append_child(r, &wrapper, &glyph);
+                penoos_ui_view::insert_before(r, &node, &wrapper, Some(&announcement));
             }
         }
         None => text_in(r, &node, &label),
@@ -308,9 +308,9 @@ fn build<R: Renderer>(r: &Shared<R>, props: ButtonProps, icon: Option<&Slot<R>>)
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, Slot, create_text, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, Slot, create_text, mount};
 
     use super::{ButtonProps, button, icon_button};
     use crate::util::has_class_attr;

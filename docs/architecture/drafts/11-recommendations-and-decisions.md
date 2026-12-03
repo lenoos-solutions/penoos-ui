@@ -15,7 +15,7 @@ This document has two parts:
 
 | ID   | Recommendation                                                                                              | Why                                                              |
 |------|-------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| R1   | Keep `penoos-reactive` free of third-party dependencies and `std`-only where possible.                      | Smallest surface, easiest to audit, fastest to compile.           |
+| R1   | Keep `penoos-ui-reactive` free of third-party dependencies and `std`-only where possible.                      | Smallest surface, easiest to audit, fastest to compile.           |
 | R2   | Put every platform capability behind a trait and ship a fake implementation for tests.                      | Makes tests fast and backends replaceable.                        |
 | R3   | Enforce layer dependencies in CI with a script and `cargo deny`, not by convention.                          | Architecture erodes without automated rules.                      |
 | R4   | Escape by default in SSR and validate on both client and server with one schema.                            | Prevents XSS and keeps validation rules in one place.             |

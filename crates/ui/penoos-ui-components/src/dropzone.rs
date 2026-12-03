@@ -22,8 +22,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::{Signal, effect, untrack};
-use penoos_view::{
+use penoos_ui_reactive::{Signal, effect, untrack};
+use penoos_ui_view::{
     FileInfo, KeyEvent, ListenerOptions, Prop, Renderer, Shared, add_key_listener, add_listener,
     add_listener_with, append_child, create_text, for_each, set_class, set_text,
 };
@@ -236,11 +236,11 @@ pub fn dropzone<R: Renderer>(r: &Shared<R>, props: DropzoneProps) -> R::Node {
         ],
     );
     if let Some(types) = &accept {
-        penoos_view::set_attribute(r, &node, "data-accept", types);
+        penoos_ui_view::set_attribute(r, &node, "data-accept", types);
     }
     let text = el(r, "span", &[("class", "penoos-dropzone__label")]);
     text_in(r, &text, &label);
-    penoos_view::append_child(r, &node, &text);
+    penoos_ui_view::append_child(r, &node, &text);
 
     let is_disabled = move || disabled.is_some_and(|d| d.get());
     bind_attr(r, &node, "aria-disabled", move || aria_bool(is_disabled()));
@@ -259,7 +259,7 @@ pub fn dropzone<R: Renderer>(r: &Shared<R>, props: DropzoneProps) -> R::Node {
         Rc::new(move || {
             run(&handler);
             if let Some(picker) = &picker {
-                penoos_view::click(&picker_r, picker);
+                penoos_ui_view::click(&picker_r, picker);
             }
         })
     };
@@ -407,7 +407,7 @@ fn file_picker<R: Renderer>(
         ],
     );
     if let Some(types) = accept {
-        penoos_view::set_attribute(r, &input, "accept", types);
+        penoos_ui_view::set_attribute(r, &input, "accept", types);
     }
     // The click that opens the picker comes from the zone. Stopping it here keeps the zone from
     // activating again.
@@ -427,7 +427,7 @@ fn file_picker<R: Renderer>(
         &input,
         "change",
         Box::new(move || {
-            let chosen = penoos_view::files(&input_r, &input_node);
+            let chosen = penoos_ui_view::files(&input_r, &input_node);
             run_files(&picked_to, chosen);
         }),
     );
@@ -442,7 +442,7 @@ fn file_picker<R: Renderer>(
         },
     );
     let dropped_to = handler;
-    penoos_view::add_drop_listener(r, zone, move |dropped| {
+    penoos_ui_view::add_drop_listener(r, zone, move |dropped| {
         if !untrack(disabled) {
             run_files(&dropped_to, dropped);
         }
@@ -464,8 +464,8 @@ fn run(handler: &RefCell<Box<dyn FnMut()>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::mount;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::mount;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
     use std::cell::Cell;
 
     fn counter() -> (Rc<Cell<u32>>, impl FnMut() + 'static) {
@@ -474,7 +474,7 @@ mod tests {
         (count, move || seen.set(seen.get() + 1))
     }
 
-    fn fire_click(m: &penoos_view::Mounted<RecordingRenderer>, node: RecordedNode) {
+    fn fire_click(m: &penoos_ui_view::Mounted<RecordingRenderer>, node: RecordedNode) {
         RecordingRenderer::fire(&m.renderer, node, "click");
     }
 
@@ -579,7 +579,10 @@ mod tests {
     }
 
     /// The `li` rows among the children of `node`.
-    fn rows(m: &penoos_view::Mounted<RecordingRenderer>, node: RecordedNode) -> Vec<RecordedNode> {
+    fn rows(
+        m: &penoos_ui_view::Mounted<RecordingRenderer>,
+        node: RecordedNode,
+    ) -> Vec<RecordedNode> {
         let r = m.renderer.borrow();
         r.children(node)
             .iter()
@@ -588,7 +591,7 @@ mod tests {
             .collect()
     }
 
-    fn texts(m: &penoos_view::Mounted<RecordingRenderer>, node: RecordedNode) -> Vec<String> {
+    fn texts(m: &penoos_ui_view::Mounted<RecordingRenderer>, node: RecordedNode) -> Vec<String> {
         let r = m.renderer.borrow();
         r.children(node)
             .iter()
@@ -602,7 +605,7 @@ mod tests {
     fn listed(
         rules: DropzoneProps,
     ) -> (
-        penoos_view::Mounted<RecordingRenderer>,
+        penoos_ui_view::Mounted<RecordingRenderer>,
         Signal<Vec<DroppedFile>>,
         Signal<Vec<FileCandidate>>,
     ) {

@@ -14,9 +14,9 @@ Use a multi-select control to choose items from a fixed list.
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{chips, ChipsProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let tags = Signal::new(vec!["Rust".to_owned(), "UI".to_owned()]);
 let props = ChipsProps::new("Selected tags", Model::new(tags));

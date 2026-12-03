@@ -18,7 +18,7 @@ Source: [11](../11-recommendations-and-decisions.md) §2, D3; R3 in [11](../11-r
 
 Use the **mixed policy (Option C)**:
 
-- **Runtime crates have zero third-party dependencies.** This covers `penoos-reactive`, the runtime, `penoos-web-api`, the JSON core, and validation. Only `wasm-bindgen` and `web-sys` are allowed for the web backend, as the platform bindings.
+- **Runtime crates have zero third-party dependencies.** This covers `penoos-ui-reactive`, the runtime, `penoos-ui-web-api`, the JSON core, and validation. Only `wasm-bindgen` and `web-sys` are allowed for the web backend, as the platform bindings.
 - **Build-time and tooling crates may use mature crates** such as `syn`, `quote`, and `clap`, where they reduce effort in code generation and the CLI.
 - **Opt-in runtime features may use well-known crates.** For example, `serde` backs JSON and server functions only when its feature is enabled. `jiff` backs `time-jiff` (see [20](../20-decisions-and-open-questions.md), OQ-TIME-01).
 - **Enforcement:** `cargo deny` and a per-crate allowlist run in CI (R3). A crate that adds a dependency outside its allowlist fails the build.

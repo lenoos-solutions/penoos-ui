@@ -23,8 +23,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, set_attribute,
 };
 
@@ -292,8 +292,8 @@ fn toolbar_item<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Mounted, mount};
 
     type R = RecordingRenderer;
 

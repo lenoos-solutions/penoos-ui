@@ -11,9 +11,9 @@ A popover is a panel of rich content that opens from a trigger and stays open un
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::popover;
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let open = Signal::new(false);
 let trigger = Slot::new(|r| create_text(r, "Filters"));

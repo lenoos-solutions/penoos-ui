@@ -12,9 +12,9 @@ Pagination moves the user between numbered pages of a long list. It shows Previo
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::pagination;
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let page = Model::new(Signal::new(1));
 // Ten pages. The list shows 1 … 4 5 6 … 10 when page 5 is current.

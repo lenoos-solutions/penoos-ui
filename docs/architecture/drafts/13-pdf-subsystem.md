@@ -96,7 +96,7 @@ flowchart TB
         RAST[CPU rasterizer]
         GPU[WebGPU or WebGL backend, optional]
     end
-    subgraph Viewer[penoos-pdf-viewer UI]
+    subgraph Viewer[penoos-ui-pdf-viewer UI]
         LAYOUT[view mode layout]
         FLIP[page flip engine]
         TOOLS[tools: highlight, shapes, notes]
@@ -124,13 +124,13 @@ flowchart TB
 
 | Crate                 | Contents                                                             | Depends on                       |
 |-----------------------|----------------------------------------------------------------------|----------------------------------|
-| `penoos-pdf-core`     | Parser, document model, crypto, fonts, codecs, interpreter, text     | std only (codecs may be optional) |
-| `penoos-pdf-render`   | Render targets (Canvas 2D, CPU raster, GPU optional)                 | `penoos-pdf-core`, `penoos-web-api` (web) |
-| `penoos-pdf-annot`    | Annotation read and write, forms, watermark and highlight objects    | `penoos-pdf-core`                |
-| `penoos-pdf-sign`     | Signature verification and signing trait                             | `penoos-pdf-core`, pluggable crypto |
-| `penoos-pdf-viewer`   | Renderer-neutral viewer state: layouts, viewport, cache, page turns, tools | `penoos-pdf-core`, `penoos-pdf-render` |
-| `penoos-pdf-services` | Cancelable background jobs (find, render, thumbnails, forms, navigation) on worker threads, inline on wasm | `penoos-pdf-core`, `penoos-pdf-render`, `penoos-pdf-viewer` |
-| `penoos-pdf-media`    | GIF decoding, media annotation player bridge                         | `penoos-pdf-core`, `penoos-web-api` (web) |
+| `penoos-ui-pdf-core`     | Parser, document model, crypto, fonts, codecs, interpreter, text     | std only (codecs may be optional) |
+| `penoos-ui-pdf-render`   | Render targets (Canvas 2D, CPU raster, GPU optional)                 | `penoos-ui-pdf-core`, `penoos-ui-web-api` (web) |
+| `penoos-ui-pdf-annot`    | Annotation read and write, forms, watermark and highlight objects    | `penoos-ui-pdf-core`                |
+| `penoos-ui-pdf-sign`     | Signature verification and signing trait                             | `penoos-ui-pdf-core`, pluggable crypto |
+| `penoos-ui-pdf-viewer`   | Renderer-neutral viewer state: layouts, viewport, cache, page turns, tools | `penoos-ui-pdf-core`, `penoos-ui-pdf-render` |
+| `penoos-ui-pdf-services` | Cancelable background jobs (find, render, thumbnails, forms, navigation) on worker threads, inline on wasm | `penoos-ui-pdf-core`, `penoos-ui-pdf-render`, `penoos-ui-pdf-viewer` |
+| `penoos-ui-pdf-media`    | GIF decoding, media annotation player bridge                         | `penoos-ui-pdf-core`, `penoos-ui-web-api` (web) |
 
 ### 2.2 Parsing and safety
 
@@ -204,7 +204,7 @@ The realistic flip is a dedicated engine, not a CSS trick.
 
 - AcroForm fields are mapped to typed view models (`TextField`, `CheckBox`, `RadioGroup`, `ChoiceField`, `SignatureField`).
 - Fields are rendered as real HTML elements over the page, so keyboard and screen reader support comes from the platform.
-- Validation uses `penoos-validate` (see 04).
+- Validation uses `penoos-ui-validate` (see 04).
 - Tab order follows the `/Tabs` setting and then visual order.
 - Form values are kept in the document model until the user saves or exports. JavaScript actions in forms are not run; known simple actions (show or hide, format) can be mapped to rules in a later phase.
 
@@ -275,7 +275,7 @@ Open questions are tracked in the single register, [20](./20-decisions-and-open-
 ## 14. Known limits and implementation priority
 
 Every limit the PDF crates know about is listed here, once, with a stable ID (`KL-PDF-NN`). The
-per-crate lists in `crates/domain/penoos-pdf-*/docs/known-limits.md` use the same IDs. A limit is
+per-crate lists in `crates/domain/penoos-ui-pdf-*/docs/known-limits.md` use the same IDs. A limit is
 removed from both places in the change that fixes it.
 
 Priorities, as [AGENTS.md §3.5](../../../AGENTS.md) defines them:

@@ -18,9 +18,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_platform::{Drag, Pointer, PointerPress};
-use penoos_reactive::{Signal, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{Drag, Pointer, PointerPress};
+use penoos_ui_reactive::{Signal, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, Prop, Renderer, Shared, Slot, add_key_listener, append_child, set_style,
 };
 
@@ -278,8 +278,8 @@ pub fn sheet<R: Renderer>(r: &Shared<R>, props: SheetProps<R::Node>, body: &Slot
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{KeyEvent, create_text, mount};
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{KeyEvent, create_text, mount};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -289,7 +289,7 @@ mod tests {
 
     fn has_class(
         r: &RecordingRenderer,
-        node: penoos_view::testing::RecordedNode,
+        node: penoos_ui_view::testing::RecordedNode,
         class: &str,
     ) -> bool {
         r.attr(node, "class")
@@ -413,8 +413,8 @@ mod tests {
 
     #[test]
     fn a_press_outside_closes_the_sheet_and_a_press_inside_does_not() {
-        use penoos_platform::fake::FakePointer;
-        use penoos_view::testing::RecordedNode;
+        use penoos_ui_platform::fake::FakePointer;
+        use penoos_ui_view::testing::RecordedNode;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
@@ -440,10 +440,10 @@ mod tests {
         width: Signal<f64>,
         snaps: &[f64],
     ) -> (
-        penoos_view::Mounted<RecordingRenderer>,
-        Rc<penoos_platform::fake::FakePointer<penoos_view::testing::RecordedNode>>,
+        penoos_ui_view::Mounted<RecordingRenderer>,
+        Rc<penoos_ui_platform::fake::FakePointer<penoos_ui_view::testing::RecordedNode>>,
     ) {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let pointer = Rc::new(FakePointer::new());
         let shared = Rc::clone(&pointer);
         let snaps = snaps.to_vec();
@@ -461,8 +461,8 @@ mod tests {
     }
 
     fn handle_of(
-        m: &penoos_view::Mounted<RecordingRenderer>,
-    ) -> penoos_view::testing::RecordedNode {
+        m: &penoos_ui_view::Mounted<RecordingRenderer>,
+    ) -> penoos_ui_view::testing::RecordedNode {
         let r = m.renderer.borrow();
         *r.children(m.root)
             .last()

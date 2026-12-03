@@ -11,7 +11,7 @@ A menu bar is a horizontal row of top-level items. Each item opens its own menu 
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{menubar, MenubarMenu, MenubarProps, MenuEntry, MenuItem};
 
 let last = Signal::new(String::new());

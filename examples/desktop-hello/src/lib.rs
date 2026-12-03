@@ -1,7 +1,7 @@
 //! A desktop hello app with an explicit native or webview mode.
 
-use penoos_backend_desktop::{DesktopMode, DesktopRenderer};
-use penoos_view::{Mounted, append_child, create_element, create_text, mount};
+use penoos_ui_backend_desktop::{DesktopMode, DesktopRenderer};
+use penoos_ui_view::{Mounted, append_child, create_element, create_text, mount};
 
 /// Builds the desktop view.
 pub fn build(mode: DesktopMode) -> Mounted<DesktopRenderer> {
@@ -23,5 +23,5 @@ pub fn build(mode: DesktopMode) -> Mounted<DesktopRenderer> {
 
 /// Runs the selected desktop mode.
 pub fn run(mode: DesktopMode) -> Result<(), String> {
-    penoos_backend_desktop::run("Penoos Desktop Hello", "Hello, Penoos Desktop", mode)
+    penoos_ui_backend_desktop::run("Penoos Desktop Hello", "Hello, Penoos Desktop", mode)
 }

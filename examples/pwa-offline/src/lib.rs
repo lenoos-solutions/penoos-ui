@@ -6,9 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use penoos_pwa::{Icon, Manifest, Match, ServiceWorker, Strategy, register_js};
-use penoos_server_fn::{Request, Response};
-use penoos_ssg::hashed_name;
+use penoos_ui_pwa::{Icon, Manifest, Match, ServiceWorker, Strategy, register_js};
+use penoos_ui_server_fn::{Request, Response};
+use penoos_ui_ssg::hashed_name;
 
 /// One 1x1 transparent PNG, used as a placeholder for both icon sizes.
 const PNG: [u8; 67] = [

@@ -1,8 +1,8 @@
 //! The dashboard on the server renderer, across form factors, locales, and themes.
 
-use penoos_providers::{FormFactor, ThemeMode};
-use penoos_responsive_dashboard::{Context, dashboard};
-use penoos_ssr::render_to_string;
+use penoos_ui_providers::{FormFactor, ThemeMode};
+use penoos_ui_responsive_dashboard::{Context, dashboard};
+use penoos_ui_ssr::render_to_string;
 
 fn page(cx: &Context) -> String {
     let rendered = render_to_string(|r| dashboard(r, cx));

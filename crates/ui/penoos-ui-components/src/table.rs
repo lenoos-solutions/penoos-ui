@@ -12,7 +12,7 @@
 //! `data_table` instead.
 
 use crate::util::{bind_attr, el, text_in};
-use penoos_view::{Model, Renderer, Shared, add_listener, append_child, set_attribute};
+use penoos_ui_view::{Model, Renderer, Shared, add_listener, append_child, set_attribute};
 
 /// One cell of a table: its text and how many columns and rows it spans.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -262,9 +262,9 @@ fn checkbox<R: Renderer>(r: &Shared<R>, name: &str) -> R::Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_reactive::Signal;
-    use penoos_view::mount;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::mount;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
 
     fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
         let mut out = String::new();

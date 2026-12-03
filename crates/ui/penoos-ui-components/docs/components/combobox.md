@@ -9,9 +9,9 @@ Use a combobox when the user can type part of a value and pick from many possibl
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{combobox, ComboboxProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let language = Signal::new(String::new());
 

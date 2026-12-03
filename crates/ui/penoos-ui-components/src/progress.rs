@@ -15,8 +15,8 @@
 
 use std::cell::Cell;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Prop, Renderer, Shared, append_child, create_text, set_attribute, set_class, set_style,
     set_text,
 };
@@ -203,10 +203,10 @@ pub fn progress_with<R: Renderer>(r: &Shared<R>, props: ProgressProps) -> R::Nod
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{Mounted, mount};
 
     use super::{ProgressProps, progress, progress_with};
     use crate::util::has_class_attr;

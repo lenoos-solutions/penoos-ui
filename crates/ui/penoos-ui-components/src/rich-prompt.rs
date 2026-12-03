@@ -13,8 +13,8 @@
 //! inserts the line break. With `max_length` the prompt is wrapped in a `<div>`, which becomes the
 //! root; without it the root is the `<textarea>`.
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, append_child, bind_model,
     create_text, set_attribute, set_text,
 };
@@ -131,8 +131,8 @@ pub fn rich_prompt<R: Renderer>(r: &Shared<R>, props: RichPromptProps) -> R::Nod
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
     use std::cell::RefCell;
     use std::rc::Rc;
 

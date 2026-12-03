@@ -34,7 +34,7 @@ Rules:
 
 ### 1.1 Implementation status (Phase 6 steps 1, 2, and 7, first part)
 
-`penoos-cli` (`crates/tooling/penoos-cli`, binary `penoos`) implements these commands. Each is a function over an `Env` (working directory, output streams, and a tool probe), so the tests run them in-process.
+`penoos-ui-cli` (`crates/tooling/penoos-ui-cli`, binary `penoos`) implements these commands. Each is a function over an `Env` (working directory, output streams, and a tool probe), so the tests run them in-process.
 
 | Command | Status |
 |---------|--------|
@@ -70,7 +70,7 @@ Exit codes follow the rules above: 0 success, 1 user error (bad arguments or a f
 ### 2.3 How view hot patching works
 
 1. The `view!` macro records a stable **template id** per view block, based on file path, block position, and a hash of the static structure.
-2. On save, the devserver parses the changed file with the same parser as the macro (a shared crate `penoos-hot-reload`), extracts the view trees, and diffs them against the previous snapshot.
+2. On save, the devserver parses the changed file with the same parser as the macro (a shared crate `penoos-ui-hot-reload`), extracts the view trees, and diffs them against the previous snapshot.
 3. If only literal or static attributes changed, it sends a **patch** (`template id`, path into the template, new value) over WebSocket.
 4. The client runtime applies the patch to the existing template nodes. Bindings remain connected.
 5. If the structure changed, the devserver sends a **remount** instruction for the nearest component boundary, or a rebuild request when no boundary exists.
@@ -91,7 +91,7 @@ Feasibility is shown for the core mechanism. The phase 2 spike (`examples/module
 flowchart LR
     FS[File watcher] --> DEB[Debouncer]
     DEB --> CL{Change classifier}
-    CL -->|view patch| HP[Hot patch builder<br/>penoos-hot-reload]
+    CL -->|view patch| HP[Hot patch builder<br/>penoos-ui-hot-reload]
     CL -->|css| CSS[CSS builder]
     CL -->|rust| RB[Cargo and wasm-bindgen build]
     HP --> WS[WebSocket channel]
@@ -125,7 +125,7 @@ flowchart LR
 
 Macro rules:
 
-- Every macro has a documented expansion example in its rustdoc and a snapshot test of the expansion. Status: `view!` behavior is covered by runtime tests against `penoos-view`'s recording renderer, and compile errors by `trybuild`. Expansion snapshots are not yet implemented (Phase 3 step 6).
+- Every macro has a documented expansion example in its rustdoc and a snapshot test of the expansion. Status: `view!` behavior is covered by runtime tests against `penoos-ui-view`'s recording renderer, and compile errors by `trybuild`. Expansion snapshots are not yet implemented (Phase 3 step 6).
 - Macros produce compile errors with spans pointing at the user's code. Error message tests use `trybuild`, as a dev-only dependency.
 - Macros never call the network or read files outside the crate.
 - `view!` checks element and attribute names against the HTML and SVG catalogues at compile time. Custom elements are allowed with a `custom:` prefix.

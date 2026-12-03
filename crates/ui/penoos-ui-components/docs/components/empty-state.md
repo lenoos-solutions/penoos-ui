@@ -13,7 +13,7 @@ Do not use it for errors. Use `alert` for a failure the user must notice.
 
 ```rust
 use penoos_ui_components::{button, empty_state, ButtonProps, EmptyStateProps, HeadingLevel};
-use penoos_view::Slot;
+use penoos_ui_view::Slot;
 
 let props = EmptyStateProps::new("No projects yet", "Create a project to start tracking work.")
     .heading_level(HeadingLevel::H2)

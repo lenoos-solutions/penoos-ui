@@ -4,7 +4,7 @@
 //! [`Network`] and [`KeyValueStore`], so the same code runs with fakes on the
 //! host and with the browser adapters in the wasm tests.
 
-use penoos_platform::{KeyValueStore, Method, NetError, Network, Request, StorageError};
+use penoos_ui_platform::{KeyValueStore, Method, NetError, Network, Request, StorageError};
 
 /// Storage key that holds the last good profile body.
 pub const PROFILE_KEY: &str = "sample.profile";

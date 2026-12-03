@@ -13,7 +13,7 @@ This document defines the low-level, typed Rust API for browser and platform cap
 - Typed wrappers over `web-sys` that hide `JsValue` casts and expose Rust types and `Result`.
 - Consistent error model across modules.
 - Async APIs as `Future`s, with cancellation through drop or an explicit `AbortHandle`.
-- Usable without the UI framework (a plain `penoos-web-api` crate), and used by the framework through the same API.
+- Usable without the UI framework (a plain `penoos-ui-web-api` crate), and used by the framework through the same API.
 - Testable: each module has a trait boundary so tests can run with fakes.
 
 ## 2. Module overview
@@ -114,7 +114,7 @@ trait KeyValueStore {
 ### 3.7 JSON
 
 - Core encoder and decoder with no dependency. Supports the JSON data model, string escaping, and numbers with explicit precision choices.
-- Derive macro for structs and enums, behind the `serde` feature, which delegates to serde. Without the feature, a small derive in `penoos-macros` covers plain structs.
+- Derive macro for structs and enums, behind the `serde` feature, which delegates to serde. Without the feature, a small derive in `penoos-ui-macros` covers plain structs.
 - Streaming parser for large payloads (P1).
 - Errors carry a path (`$.items[3].price`) for good messages.
 
@@ -138,14 +138,14 @@ let result: Result<Valid<UserForm>, ValidationErrors> = schema.validate(&input);
 
 ### 3.9 Timers and document keys
 
-Two ports in `penoos-platform` (core layer, std only) give components timers and document-level key presses without a renderer call:
+Two ports in `penoos-ui-platform` (core layer, std only) give components timers and document-level key presses without a renderer call:
 
 ```text
 trait Timers   { fn set_timeout(&self, delay, callback) -> TimerId; fn clear_timeout(&self, id); }
 trait Keyboard { fn listen(&self, handler: FnMut(&KeyPress)) -> KeyListenerId; fn unlisten(&self, id); }
 ```
 
-A component receives a port through a prop, not through global state: `toast.auto_dismiss(timers, after)` and `command_palette.shortcut(keyboard)`. `penoos-web-api` implements both over `setTimeout` and the document `keydown` event. `FakeTimers` (virtual time) and `FakeKeyboard` (synthetic presses) in `penoos-platform::fake` drive tests. A key press carries no `prevent_default`, so a listener cannot cancel the browser's default action. A third port, `Pointer`, delivers document presses with their target node. Its `contains(container, node)` method answers whether a press landed inside a component, so the core stays independent of the backend's node type: the trait is generic over `Target`, and the web adapter uses `Node`. `FakePointer` declares containment with `attach`. `listen_drag` reports pointer moves and the release (`Drag::Move`, `Drag::End`) for drags such as column resizing. The web adapter feeds it from the document `pointermove` and `pointerup` events, and a press still starts a drag only where the listener decides to. `listen_focus` reports the node that gains focus anywhere in the document (`focusin`), so dialogs, sheets, and menus can close or keep focus inside when focus moves outside them. `KeyPress` carries `composing`, which is true while an input method is composing text, so a listener can leave an IME key press alone.
+A component receives a port through a prop, not through global state: `toast.auto_dismiss(timers, after)` and `command_palette.shortcut(keyboard)`. `penoos-ui-web-api` implements both over `setTimeout` and the document `keydown` event. `FakeTimers` (virtual time) and `FakeKeyboard` (synthetic presses) in `penoos-ui-platform::fake` drive tests. A key press carries no `prevent_default`, so a listener cannot cancel the browser's default action. A third port, `Pointer`, delivers document presses with their target node. Its `contains(container, node)` method answers whether a press landed inside a component, so the core stays independent of the backend's node type: the trait is generic over `Target`, and the web adapter uses `Node`. `FakePointer` declares containment with `attach`. `listen_drag` reports pointer moves and the release (`Drag::Move`, `Drag::End`) for drags such as column resizing. The web adapter feeds it from the document `pointermove` and `pointerup` events, and a press still starts a drag only where the listener decides to. `listen_focus` reports the node that gains focus anywhere in the document (`focusin`), so dialogs, sheets, and menus can close or keep focus inside when focus moves outside them. `KeyPress` carries `composing`, which is true while an input method is composing text, so a listener can leave an IME key press alone.
 
 ## 4. Error model
 
@@ -154,7 +154,7 @@ Each module defines its own error enum. The facade crate exposes `penoos::Error`
 ## 5. Concurrency and async
 
 - Single-threaded on web (`wasm32-unknown-unknown`). Futures use `spawn_local`.
-- Native backends use the platform's event loop. Async work runs on a minimal executor provided by `penoos-runtime`, with an adapter for `tokio` as an optional feature.
+- Native backends use the platform's event loop. Async work runs on a minimal executor provided by `penoos-ui-runtime`, with an adapter for `tokio` as an optional feature.
 - No thread-safety assumptions in web APIs. `Send` bounds appear only in native-facing traits.
 
 ## 6. Testing strategy for platform APIs
@@ -178,7 +178,7 @@ Each module defines its own error enum. The facade crate exposes `penoos::Error`
 
 Register IDs: OQ-WEB-01 and OQ-WEB-02 in [20](./20-decisions-and-open-questions.md).
 
-- OQ-WEB-01 (decided): `penoos-web-api` exposes concrete typed handles as the public API. One sealed marker trait, `Element`, is exported for generic bounds only. Downstream crates cannot implement it. Native backends use an internal trait behind the same handles, so the D2 outcome does not change the public API. D4 does not affect it.
+- OQ-WEB-01 (decided): `penoos-ui-web-api` exposes concrete typed handles as the public API. One sealed marker trait, `Element`, is exported for generic bounds only. Downstream crates cannot implement it. Native backends use an internal trait behind the same handles, so the D2 outcome does not change the public API. D4 does not affect it.
 - Scope of WebRTC signalling helpers in 1.0 (OQ-WEB-02, accepted: minimal helpers, signalling app-owned).
 
 ## 9. Change log for this document

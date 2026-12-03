@@ -11,9 +11,9 @@ A command palette is a dialog with a search field and a filtered list of command
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{command_palette, CommandItem, CommandPaletteProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let open = Model::new(Signal::new(false));
 let saved = Signal::new(0usize);
@@ -58,8 +58,8 @@ None.
 - **Focus:** when the palette opens, focus moves to the search field, so the user can type at once.
 - **Reset:** when the palette closes, by any path, the query is cleared and the active command is reset. The next opening starts with every command.
 - **Pointer:** a click on a visible command runs it and closes the palette.
-- **Outside press:** `close_on_outside_press(pointer)` closes the palette when a press lands outside it, through the `Pointer` port (`penoos_platform`). A press inside the palette does nothing special.
-- **Shortcut:** `shortcut(keyboard)` opens the palette on Ctrl+K or Command+K, through the `Keyboard` port (`penoos_platform`). The listener is removed when the palette's scope ends. The browser's own Ctrl+K action (for example, focusing the address bar in some browsers) is not suppressed, because the port cannot cancel default actions.
+- **Outside press:** `close_on_outside_press(pointer)` closes the palette when a press lands outside it, through the `Pointer` port (`penoos_ui_platform`). A press inside the palette does nothing special.
+- **Shortcut:** `shortcut(keyboard)` opens the palette on Ctrl+K or Command+K, through the `Keyboard` port (`penoos_ui_platform`). The listener is removed when the palette's scope ends. The browser's own Ctrl+K action (for example, focusing the address bar in some browsers) is not suppressed, because the port cannot cancel default actions.
 - **Touch:** a tap produces a click, so the same rules apply.
 - **Accessibility:** the dialog is `role="dialog"` with `aria-modal="true"` and the given `label`. The search field is a `combobox` that controls the `listbox`, and `aria-activedescendant` names the active command. Commands are `role="option"` with `aria-selected`. The "No results" text is a `status` region. A hidden active command is not announced.
 

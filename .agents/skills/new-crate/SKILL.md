@@ -11,7 +11,7 @@ Read [AGENTS.md](../../../AGENTS.md) §3 and [doc 29](../../../docs/architecture
 
 1. Confirm the crate is in doc 03 §2 (crate map). If it is not, record an open question in doc 20 before you continue.
 2. Choose the layer folder from doc 29 §2 (`core`, `platform-api`, `framework`, `backends`, `ui`, `domain`, `quality`, or `tooling`). The path is `crates/<layer>/<crate-name>/`.
-3. Create the crate with `cargo new --lib crates/<layer>/<crate-name>` (or `--bin` for `penoos-cli`). Add it to the workspace `members` in the root `Cargo.toml`.
+3. Create the crate with `cargo new --lib crates/<layer>/<crate-name>` (or `--bin` for `penoos-ui-cli`). Add it to the workspace `members` in the root `Cargo.toml`.
 4. Set the dependencies from the doc 03 §2 "Depends on" column only. Check that no dependency breaks the layer rules in doc 29 §3.
 5. Write `src/lib.rs` with re-exports only. Keep modules `pub(crate)` unless they are public API.
 6. Add `README.md` with a purpose line, a feature table, and a minimal example.

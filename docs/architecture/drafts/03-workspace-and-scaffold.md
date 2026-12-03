@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.3.5      |
+| Version      | 0.3.6      |
 | Status       | Draft      |
 | Last updated | 2026-11-28 |
 
@@ -17,39 +17,39 @@ penoos-ui/
 ├── deny.toml                     # cargo-deny: licenses, advisories, dependency rules
 ├── crates/
 │   ├── core/
-│   │   ├── penoos-reactive/      # signals, memos, effects, stores (no deps)
-│   │   ├── penoos-runtime/       # scheduler, owners, context, error boundary
-│   │   └── penoos-platform/      # platform traits (Renderer, Clock, Storage, Network)
+│   │   ├── penoos-ui-reactive/      # signals, memos, effects, stores (no deps)
+│   │   ├── penoos-ui-runtime/       # scheduler, owners, context, error boundary
+│   │   └── penoos-ui-platform/      # platform traits (Renderer, Clock, Storage, Network)
 │   ├── platform-api/
-│   │   ├── penoos-web-api/       # typed DOM, fetch, WebSocket, WebRTC, storage
-│   │   ├── penoos-json/          # JSON encode/decode (optional serde feature)
-│   │   └── penoos-validate/      # validation rules and typed errors
+│   │   ├── penoos-ui-web-api/       # typed DOM, fetch, WebSocket, WebRTC, storage
+│   │   ├── penoos-ui-json/          # JSON encode/decode (optional serde feature)
+│   │   └── penoos-ui-validate/      # validation rules and typed errors
 │   ├── framework/
-│   │   ├── penoos-view/          # view tree types and binding model
-│   │   ├── penoos-macros/        # proc macros: view!, component, route, server_fn
-│   │   ├── penoos-router/        # nested routes, params, guards, loaders
-│   │   ├── penoos-ssr/           # server rendering, streaming, hydration data
-│   │   ├── penoos-ssg/           # static pre-rendering
-│   │   ├── penoos-pwa/           # manifest, service worker, offline strategies
-│   │   ├── penoos-state/         # store persistence, migrations, journal and recovery
-│   │   ├── penoos-server-fn/     # RPC functions over HTTP, typed codecs
+│   │   ├── penoos-ui-view/          # view tree types and binding model
+│   │   ├── penoos-ui-macros/        # proc macros: view!, component, route, server_fn
+│   │   ├── penoos-ui-router/        # nested routes, params, guards, loaders
+│   │   ├── penoos-ui-ssr/           # server rendering, streaming, hydration data
+│   │   ├── penoos-ui-ssg/           # static pre-rendering
+│   │   ├── penoos-ui-pwa/           # manifest, service worker, offline strategies
+│   │   ├── penoos-ui-state/         # store persistence, migrations, journal and recovery
+│   │   ├── penoos-ui-server-fn/     # RPC functions over HTTP, typed codecs
 │   │   └── penoos/               # facade crate: re-exports with feature flags
 │   ├── backends/
-│   │   ├── penoos-backend-web/   # DOM renderer (implemented in crates/platform-api/ with the other web crates)
-│   │   ├── penoos-backend-ssr/   # HTML string renderer
-│   │   ├── penoos-backend-gtk/   # GTK 4 renderer
-│   │   ├── penoos-backend-desktop/ # desktop window and webview or native widgets
-│   │   ├── penoos-backend-android/ # JNI bridge and Android views
-│   │   └── penoos-backend-ios/   # UIKit bridge
+│   │   ├── penoos-ui-backend-web/   # DOM renderer (implemented in crates/platform-api/ with the other web crates)
+│   │   ├── penoos-ui-backend-ssr/   # HTML string renderer
+│   │   ├── penoos-ui-backend-gtk/   # GTK 4 renderer
+│   │   ├── penoos-ui-backend-desktop/ # desktop window and webview or native widgets
+│   │   ├── penoos-ui-backend-android/ # JNI bridge and Android views
+│   │   └── penoos-ui-backend-ios/   # UIKit bridge
 │   ├── ui/
 │   │   ├── penoos-ui-tokens/     # design tokens, themes, CSS variables
 │   │   └── penoos-ui-components/ # reference component set (also copy-in source)
 │   └── tooling/
-│       ├── penoos-cli/           # `penoos` binary
-│       ├── penoos-devserver/     # file watch, rebuild, hot-reload channel
-│       ├── penoos-hot-reload/    # view diff and patch protocol
-│       ├── penoos-plugin-api/    # plugin traits and manifest
-│       └── penoos-test-utils/    # test harness, fake platform, snapshot helpers
+│       ├── penoos-ui-cli/           # `penoos` binary
+│       ├── penoos-ui-devserver/     # file watch, rebuild, hot-reload channel
+│       ├── penoos-ui-hot-reload/    # view diff and patch protocol
+│       ├── penoos-ui-plugin-api/    # plugin traits and manifest
+│       └── penoos-ui-test-utils/    # test harness, fake platform, snapshot helpers
 ├── templates/                    # project scaffolds used by `penoos new`
 │   ├── csr/
 │   ├── ssr/
@@ -83,50 +83,50 @@ Note: the current repository already uses `src/`, `modules/`, and `test/e2e/` pl
 
 | Crate                       | Layer         | Public | Default feature | Depends on (external)                  |
 |-----------------------------|---------------|--------|-----------------|----------------------------------------|
-| penoos-reactive             | Core          | yes    | on              | none                                   |
-| penoos-runtime              | Core          | yes    | on              | none                                   |
-| penoos-platform             | Core          | yes    | on              | none                                   |
-| penoos-web-api              | Platform API  | yes    | on (web only)   | wasm-bindgen, web-sys                  |
-| penoos-json                 | Platform API  | yes    | on              | none; optional serde                   |
-| penoos-validate             | Platform API  | yes    | on              | none                                   |
-| penoos-view                 | Framework     | yes    | on              | none                                   |
-| penoos-macros               | Framework     | yes    | on              | syn, quote, proc-macro2 (build-time only) |
-| penoos-router               | Framework     | yes    | on              | none                                   |
-| penoos-ssr                  | Framework     | yes    | off             | none                                   |
-| penoos-ssg                  | Framework     | yes    | off             | penoos-ssr                             |
-| penoos-pwa                  | Framework     | yes    | off             | penoos-web-api                         |
-| penoos-state                | Framework     | yes    | off             | penoos-reactive, penoos-platform (traits) |
-| penoos-server-fn            | Framework     | yes    | off             | optional HTTP server adapters          |
+| penoos-ui-reactive             | Core          | yes    | on              | none                                   |
+| penoos-ui-runtime              | Core          | yes    | on              | none                                   |
+| penoos-ui-platform             | Core          | yes    | on              | none                                   |
+| penoos-ui-web-api              | Platform API  | yes    | on (web only)   | wasm-bindgen, web-sys                  |
+| penoos-ui-json                 | Platform API  | yes    | on              | none; optional serde                   |
+| penoos-ui-validate             | Platform API  | yes    | on              | none                                   |
+| penoos-ui-view                 | Framework     | yes    | on              | none                                   |
+| penoos-ui-macros               | Framework     | yes    | on              | syn, quote, proc-macro2 (build-time only) |
+| penoos-ui-router               | Framework     | yes    | on              | none                                   |
+| penoos-ui-ssr                  | Framework     | yes    | off             | none                                   |
+| penoos-ui-ssg                  | Framework     | yes    | off             | penoos-ui-ssr                             |
+| penoos-ui-pwa                  | Framework     | yes    | off             | penoos-ui-web-api                         |
+| penoos-ui-state                | Framework     | yes    | off             | penoos-ui-reactive, penoos-ui-platform (traits) |
+| penoos-ui-server-fn            | Framework     | yes    | off             | optional HTTP server adapters          |
 | penoos (facade)             | Framework     | yes    | n/a             | feature-gated re-exports               |
-| penoos-backend-web          | Backend       | yes    | on (wasm)       | wasm-bindgen, web-sys                  |
-| penoos-backend-ssr          | Backend       | yes    | off             | none                                   |
-| penoos-backend-gtk          | Backend       | yes    | off             | gtk4 bindings                          |
-| penoos-backend-desktop      | Backend       | yes    | off             | window and webview bindings            |
-| penoos-backend-android      | Backend       | yes    | off             | JNI bindings                           |
-| penoos-backend-ios          | Backend       | yes    | off             | Objective-C bridge bindings            |
+| penoos-ui-backend-web          | Backend       | yes    | on (wasm)       | wasm-bindgen, web-sys                  |
+| penoos-ui-backend-ssr          | Backend       | yes    | off             | none                                   |
+| penoos-ui-backend-gtk          | Backend       | yes    | off             | gtk4 bindings                          |
+| penoos-ui-backend-desktop      | Backend       | yes    | off             | window and webview bindings            |
+| penoos-ui-backend-android      | Backend       | yes    | off             | JNI bindings                           |
+| penoos-ui-backend-ios          | Backend       | yes    | off             | Objective-C bridge bindings            |
 | penoos-ui-tokens            | UI            | yes    | on              | none                                   |
 | penoos-ui-components        | UI            | yes    | off             | framework crates                       |
-| penoos-web-ext              | Platform API  | yes    | off             | wasm-bindgen, web-sys (see [12](./12-web-apis-extended.md)) |
-| penoos-ai-local             | Platform API  | yes    | off             | optional local runtime (see R13 in [11](./11-recommendations-and-decisions.md)) |
-| penoos-pdf-core             | Domain        | yes    | off             | none (std only)                        |
-| penoos-pdf-render           | Domain        | yes    | off             | penoos-pdf-core, rasterizer (see [13](./13-pdf-subsystem.md)) |
-| penoos-pdf-annot            | Domain        | yes    | off             | penoos-pdf-core                        |
-| penoos-pdf-sign             | Domain        | yes    | off             | crypto crate (optional, see [13](./13-pdf-subsystem.md) §3.3) |
-| penoos-pdf-viewer           | Domain        | yes    | off             | penoos-view, penoos-pdf-render         |
-| penoos-pdf-media            | Domain        | yes    | off             | penoos-web-ext (sandboxed media)       |
-| penoos-3d-math              | Domain        | yes    | off             | none                                   |
-| penoos-3d-scene             | Domain        | yes    | off             | penoos-3d-math                         |
-| penoos-3d-loaders           | Domain        | yes    | off             | penoos-3d-scene                        |
-| penoos-3d-gfx               | Domain        | yes    | off             | wgpu or WebGL bindings (see [14](./14-model-3d-renderer.md)) |
-| penoos-3d-view              | Domain        | yes    | off             | penoos-view, penoos-3d-gfx             |
-| penoos-a11y-check           | Quality       | yes    | dev and test    | none (rule engine in-house)            |
-| penoos-security-tests       | Quality       | no     | dev only        | none                                   |
-| penoos-bench                | Quality       | no     | dev only        | none (std timers)                      |
-| penoos-cli                  | Tooling       | binary | n/a             | clap-free argument parser (see §5)     |
-| penoos-devserver            | Tooling       | no     | n/a             | std networking, file watcher           |
-| penoos-hot-reload           | Tooling       | yes    | off (dev only)  | penoos-view                            |
-| penoos-plugin-api           | Tooling       | yes    | n/a             | none                                   |
-| penoos-test-utils           | Tooling       | yes    | dev-dep only    | none                                   |
+| penoos-ui-web-ext              | Platform API  | yes    | off             | wasm-bindgen, web-sys (see [12](./12-web-apis-extended.md)) |
+| penoos-ui-ai-local             | Platform API  | yes    | off             | optional local runtime (see R13 in [11](./11-recommendations-and-decisions.md)) |
+| penoos-ui-pdf-core             | Domain        | yes    | off             | none (std only)                        |
+| penoos-ui-pdf-render           | Domain        | yes    | off             | penoos-ui-pdf-core, rasterizer (see [13](./13-pdf-subsystem.md)) |
+| penoos-ui-pdf-annot            | Domain        | yes    | off             | penoos-ui-pdf-core                        |
+| penoos-ui-pdf-sign             | Domain        | yes    | off             | crypto crate (optional, see [13](./13-pdf-subsystem.md) §3.3) |
+| penoos-ui-pdf-viewer           | Domain        | yes    | off             | penoos-ui-view, penoos-ui-pdf-render         |
+| penoos-ui-pdf-media            | Domain        | yes    | off             | penoos-ui-web-ext (sandboxed media)       |
+| penoos-ui-3d-math              | Domain        | yes    | off             | none                                   |
+| penoos-ui-3d-scene             | Domain        | yes    | off             | penoos-ui-3d-math                         |
+| penoos-ui-3d-loaders           | Domain        | yes    | off             | penoos-ui-3d-scene                        |
+| penoos-ui-3d-gfx               | Domain        | yes    | off             | wgpu or WebGL bindings (see [14](./14-model-3d-renderer.md)) |
+| penoos-ui-3d-view              | Domain        | yes    | off             | penoos-ui-view, penoos-ui-3d-gfx             |
+| penoos-ui-a11y-check           | Quality       | yes    | dev and test    | none (rule engine in-house)            |
+| penoos-ui-security-tests       | Quality       | no     | dev only        | none                                   |
+| penoos-ui-bench                | Quality       | no     | dev only        | none (std timers)                      |
+| penoos-ui-cli                  | Tooling       | binary | n/a             | clap-free argument parser (see §5)     |
+| penoos-ui-devserver            | Tooling       | no     | n/a             | std networking, file watcher           |
+| penoos-ui-hot-reload           | Tooling       | yes    | off (dev only)  | penoos-ui-view                            |
+| penoos-ui-plugin-api           | Tooling       | yes    | n/a             | none                                   |
+| penoos-ui-test-utils           | Tooling       | yes    | dev-dep only    | none                                   |
 
 Native backend crates are excluded from the default workspace members on Linux CI runners unless their system libraries are present. Their CI jobs run on matching hosts.
 
@@ -226,7 +226,7 @@ Each template includes:
 | Rust toolchain      | Stable, pinned in `rust-toolchain.toml` with `rustfmt`, `clippy`, `rust-src`, and `wasm32-unknown-unknown`. Reference toolchain is rustc 1.100. `scripts/install-dev-tools.sh` checks and installs the rest (mobile targets, `cargo-deny`, `wasm-bindgen-cli`). |
 | Wasm bindgen        | Driven by the CLI, using the `wasm-bindgen` CLI version matching the crate version. Checked at startup. |
 | Asset pipeline      | Copy and hash static files. CSS through the built-in pure CSS path, or the Tailwind CLI when configured. |
-| Argument parsing    | Lightweight, hand-written parser for `penoos-cli` to keep dependencies minimal. Revisit if it becomes costly (see D3). |
+| Argument parsing    | Lightweight, hand-written parser for `penoos-ui-cli` to keep dependencies minimal. Revisit if it becomes costly (see D3). |
 | Linting             | `cargo clippy -- -D warnings`, `rustfmt`, `cargo deny`, and the dependency-rule script. `penoos fmt` and `penoos lint` cover `view!` bodies ([08](./08-tooling-cli-devtools.md) §3.1). |
 | Documentation       | `cargo doc` with `-D warnings` for missing docs on public items.                          |
 | Release             | `cargo-release`-style flow, changelog per crate, semver checks with `cargo-semver-checks`. |
@@ -234,9 +234,9 @@ Each template includes:
 
 ## 6. Workspace conventions
 
-- One crate per responsibility. Crates are named `penoos-<area>`.
+- One crate per responsibility. Crates are named `penoos-ui-<area>`. Every crate and example follows this prefix (doc 29 §1).
 - Public API lives in `lib.rs` re-exports. Internal modules are `pub(crate)`.
 - Each crate has a `README.md` with a purpose line, a feature table, and a minimal example.
 - Tests live beside code (`#[cfg(test)]`) for unit tests, and in `tests/` for integration tests.
 - Examples are workspace members, built and tested in CI so they never rot.
-- Commit style follows Conventional Commits, scoped by crate (for example `feat(penoos-router): ...`).
+- Commit style follows Conventional Commits, scoped by crate (for example `feat(penoos-ui-router): ...`).

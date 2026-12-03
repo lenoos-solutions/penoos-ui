@@ -1,6 +1,6 @@
 //! Design tokens for Penoos UI (doc 19 §3 and §4).
 //!
-//! - Themes are read with `penoos-toml`, a small TOML subset reader.
+//! - Themes are read with `penoos-ui-toml`, a small TOML subset reader.
 //! - [`Theme`] holds the layers. [`Theme::builtin`] is `penoos-default`, and
 //!   [`Theme::from_toml`] reads a theme that extends it. Unknown tokens, unsafe values, and
 //!   non-hex colors are errors.

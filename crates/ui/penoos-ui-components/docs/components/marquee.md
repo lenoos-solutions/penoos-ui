@@ -13,7 +13,7 @@ A marquee is a line of text that scrolls across its width. Use it for a short no
 
 ```rust
 use penoos_ui_components::{marquee, MarqueeDirection, MarqueeProps};
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let text = Slot::new(|r| create_text(r, "Maintenance tonight from 22:00 to 23:00"));
 let notice = marquee(

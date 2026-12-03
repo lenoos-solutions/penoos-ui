@@ -11,9 +11,9 @@ A switch turns a single setting on or off, and the change takes effect immediate
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{switch, ToggleProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let notifications = Signal::new(true);
 let control = switch(

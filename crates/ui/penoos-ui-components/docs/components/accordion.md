@@ -12,9 +12,9 @@ An accordion is a stack of sections. Each section has a summary that the user cl
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{accordion, accordion_group, AccordionMode};
-use penoos_view::{create_text, Model, Slot};
+use penoos_ui_view::{create_text, Model, Slot};
 
 // One section with its own state.
 let details = accordion(r, "Shipping", &Slot::new(|r| create_text(r, "Ships in two days.")));

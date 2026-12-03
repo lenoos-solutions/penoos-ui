@@ -31,9 +31,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_platform::{KeyPress, Keyboard, Pointer};
-use penoos_reactive::{Signal, effect, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{KeyPress, Keyboard, Pointer};
+use penoos_ui_reactive::{Signal, effect, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, bind_model,
     focus, set_attribute, set_class,
 };
@@ -422,8 +422,8 @@ pub fn command_palette<R: Renderer>(r: &Shared<R>, props: CommandPaletteProps<R:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     struct Palette3 {
         m: Mounted<RecordingRenderer>,
@@ -587,20 +587,20 @@ mod tests {
     fn handled_keys_are_default_prevented_and_escape_is_not() {
         let (p, _, _) = open_palette();
         for name in ["ArrowDown", "ArrowUp", "Enter"] {
-            let event = penoos_view::KeyEvent::new(name);
+            let event = penoos_ui_view::KeyEvent::new(name);
             RecordingRenderer::fire_key_event(&p.m.renderer, p.input, &event);
             assert!(event.is_default_prevented(), "{name} should be prevented");
         }
-        let escape = penoos_view::KeyEvent::new("Escape");
+        let escape = penoos_ui_view::KeyEvent::new("Escape");
         RecordingRenderer::fire_key_event(&p.m.renderer, p.input, &escape);
         assert!(!escape.is_default_prevented());
     }
 
     #[test]
     fn ctrl_or_command_k_opens_the_palette_and_other_keys_do_not() {
-        use penoos_platform::KeyPress;
-        use penoos_platform::fake::FakeKeyboard;
-        use penoos_view::Model;
+        use penoos_ui_platform::KeyPress;
+        use penoos_ui_platform::fake::FakeKeyboard;
+        use penoos_ui_view::Model;
 
         let open = Signal::new(false);
         let keyboard = Rc::new(FakeKeyboard::new());
@@ -619,8 +619,8 @@ mod tests {
 
     #[test]
     fn a_press_outside_closes_the_palette_through_the_pointer_port() {
-        use penoos_platform::fake::FakePointer;
-        use penoos_view::Model;
+        use penoos_ui_platform::fake::FakePointer;
+        use penoos_ui_view::Model;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());

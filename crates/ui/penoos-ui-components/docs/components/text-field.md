@@ -11,9 +11,9 @@ A text field is a visible label, a text input, optional help text, and an option
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{text_field, InputKind, TextFieldProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let email = Signal::new(String::new());
 let error = Signal::new(None::<String>);

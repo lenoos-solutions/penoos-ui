@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use penoos_json::Value;
-use penoos_server_fn::{Handler, Request, Response, ServerFnError, ServerFns};
-use penoos_ssr::{Document, render_to_string};
+use penoos_ui_json::Value;
+use penoos_ui_server_fn::{Handler, Request, Response, ServerFnError, ServerFns};
+use penoos_ui_ssr::{Document, render_to_string};
 
 use crate::{AddAction, MAX_TITLE_CHARS, Todo, app, todos_to_value};
 
@@ -82,8 +82,8 @@ struct AddInput {
     title: String,
 }
 
-impl penoos_json::Decode for AddInput {
-    fn decode(value: &Value) -> Result<Self, penoos_json::DecodeError> {
+impl penoos_ui_json::Decode for AddInput {
+    fn decode(value: &Value) -> Result<Self, penoos_ui_json::DecodeError> {
         Ok(Self {
             title: value.decode_field("title")?,
         })

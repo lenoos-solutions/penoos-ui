@@ -11,9 +11,9 @@ A context menu opens a list of actions for a region when the user right-clicks i
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{context_menu, ContextMenuProps, MenuEntry, MenuItem};
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let copied = Signal::new(false);
 let trigger = Slot::new(|r| create_text(r, "Canvas"));

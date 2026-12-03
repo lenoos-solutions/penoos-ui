@@ -1,0 +1,21 @@
+[package]
+name = "penoos-ui-ssr"
+description = "Server-side rendering for Penoos UI: an HTML string renderer, escaping, safe data embedding, and the document shell."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-json = { path = "../../platform-api/penoos-ui-json", version = "0.1.0" }
+penoos-ui-view = { path = "../penoos-ui-view", version = "0.1.0" }
+
+[dev-dependencies]
+penoos-ui-macros = { path = "../penoos-ui-macros", version = "0.1.0" }
+penoos-ui-router = { path = "../penoos-ui-router", version = "0.1.0" }
+
+[lints]
+workspace = true

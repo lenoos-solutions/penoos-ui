@@ -16,8 +16,8 @@
 //! The input always sets `autocomplete="tel"`, so browsers offer saved numbers. A blank value is
 //! not validated on blur, so a required rule belongs to the form.
 
-use penoos_reactive::Signal;
-use penoos_view::{Model, Prop, Renderer, Shared, add_listener, append_child, set_attribute};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Model, Prop, Renderer, Shared, add_listener, append_child, set_attribute};
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
 
@@ -270,11 +270,11 @@ pub fn phone_input<R: Renderer>(r: &Shared<R>, props: PhoneInputProps) -> R::Nod
                 ("aria-live", "polite"),
             ],
         );
-        let message = penoos_view::create_text(r, "");
+        let message = penoos_ui_view::create_text(r, "");
         append_child(r, &message_node, &message);
         append_child(r, &wrapper, &message_node);
         bind(r, &message, move |r, node| {
-            penoos_view::set_text(r, node, &error.get().unwrap_or_default());
+            penoos_ui_view::set_text(r, node, &error.get().unwrap_or_default());
         });
         bind_attr(r, &input, "aria-invalid", move || {
             aria_bool(error.with(Option::is_some))
@@ -314,8 +314,8 @@ pub fn phone_input<R: Renderer>(r: &Shared<R>, props: PhoneInputProps) -> R::Nod
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn input_of(m: &Mounted<RecordingRenderer>) -> RecordedNode {
         let r = m.renderer.borrow();

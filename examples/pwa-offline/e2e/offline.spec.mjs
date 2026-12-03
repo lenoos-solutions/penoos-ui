@@ -18,7 +18,7 @@ function startServer() {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "cargo",
-      ["run", "-q", "-p", "penoos-pwa-offline", "--bin", "pwa-offline", "--", "--dist", dist, "--release", "v1"],
+      ["run", "-q", "-p", "penoos-ui-pwa-offline", "--bin", "pwa-offline", "--", "--dist", dist, "--release", "v1"],
       { cwd: root, stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, PENOOS_EXAMPLE_ADMIN: "1" } },
     );
     let output = "";

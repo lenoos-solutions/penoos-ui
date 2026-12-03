@@ -26,8 +26,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
     for_each, set_class,
 };
@@ -354,9 +354,9 @@ fn option_id(list_id: &str, index: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Model, Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Model, Mounted, mount};
 
     use super::{MultiSelectProps, multi_select};
 

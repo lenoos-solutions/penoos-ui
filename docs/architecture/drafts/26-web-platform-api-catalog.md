@@ -88,14 +88,14 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | Channel Messaging API (`MessageChannel`) | `penoos-worker` | P1 | Baseline | Typed ports between windows and workers. |
 | Broadcast Channel API | `penoos-worker` | P1 | Baseline | `useBroadcastChannel` in [27](./27-ui-directives-and-composables.md) §4. |
 | Web Workers | `penoos-worker` | P1 | Baseline | `useWebWorker` in [27](./27-ui-directives-and-composables.md) §4. Parallelism in [18](./18-rendering-and-displays.md) §6. |
-| Service Worker API | `penoos-pwa` | P0 | Baseline | Offline and cache for PWA ([10](./10-roadmap.md) M5). |
-| Push API and Notifications API | `penoos-pwa` | P1 | Baseline; iOS needs an installed web app | Permission first; the app gives the reason before asking. |
-| Background Sync and Background Fetch | `penoos-pwa` | P2 | Chromium only | No "Background Task API" name is used. Background work is a scheduler with a `setTimeout` fallback, and Background Sync is P2 (OQ-API-04). |
+| Service Worker API | `penoos-ui-pwa` | P0 | Baseline | Offline and cache for PWA ([10](./10-roadmap.md) M5). |
+| Push API and Notifications API | `penoos-ui-pwa` | P1 | Baseline; iOS needs an installed web app | Permission first; the app gives the reason before asking. |
+| Background Sync and Background Fetch | `penoos-ui-pwa` | P2 | Chromium only | No "Background Task API" name is used. Background work is a scheduler with a `setTimeout` fallback, and Background Sync is P2 (OQ-API-04). |
 | Page Visibility API | `penoos-lifecycle` | P0 | Baseline | Pauses rendering and media when hidden ([18](./18-rendering-and-displays.md) §5.2). |
 | Window focus and blur, `document.hasFocus` | `penoos-lifecycle` | P0 | Baseline | Window active or inactive state. |
 | Network status (`online`, `offline`) | `penoos-net` | P0 | Baseline | Offline state, not connection quality. |
-| URL API and URLSearchParams | `penoos-router` | P0 | Baseline | Router parsing and query state ([05](./05-reactivity-router-state.md) §4). |
-| Navigation API | `penoos-router` | P1 | Newly available (2026-01) | See [12](./12-web-apis-extended.md) §7. |
+| URL API and URLSearchParams | `penoos-ui-router` | P0 | Baseline | Router parsing and query state ([05](./05-reactivity-router-state.md) §4). |
+| Navigation API | `penoos-ui-router` | P1 | Newly available (2026-01) | See [12](./12-web-apis-extended.md) §7. |
 | Object URLs (`URL.createObjectURL`) | `penoos-file` | P0 | Baseline | Revoked on unmount. `useObjectUrl` in [27](./27-ui-directives-and-composables.md) §4. |
 
 ### 2.5 Storage, files, and identity
@@ -126,8 +126,8 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 | CSS Anchor Positioning | `penoos-overlay` | P1 | Not Baseline (web-features 3.48.0) | Positions popovers. JS fallback. |
 | Selection, Range | `penoos-text` | P1 | Baseline | See above. |
 | Clipboard, Clipboard Items | `penoos-clipboard` | P0 | Newly available (2024-06) | See §3.3. |
-| Intl API | `penoos-i18n` | P0 | Baseline | See [22](./22-providers-i18n-and-access.md) §4. |
-| Temporal (proposal) | `penoos-i18n` | Watch | Proposal; Penoos uses `jiff` (feature `time-jiff`) and bundles no polyfill | See [07](./07-ui-components-and-styling.md) §12.4 and OQ-TIME-01. |
+| Intl API | `penoos-ui-i18n` | P0 | Baseline | See [22](./22-providers-i18n-and-access.md) §4. |
+| Temporal (proposal) | `penoos-ui-i18n` | Watch | Proposal; Penoos uses `jiff` (feature `time-jiff`) and bundles no polyfill | See [07](./07-ui-components-and-styling.md) §12.4 and OQ-TIME-01. |
 | Cookie consent and privacy signals (Global Privacy Control) | `penoos-privacy` | P1 | Header-based | Honour GPC on the server and client. |
 
 ### 2.7 Other platform APIs
@@ -136,11 +136,11 @@ Tiers: **P0** needed for the 1.0 web target; **P1** in the 1.x train; **P2** opt
 |-----|---------------|------|-------------------------|-------|
 | Compression API (`CompressionStream`) | `penoos-stream` | P1 | See §2.4 | Same module as Compression Streams. |
 | Console API | `penoos-devtools` | P0 | Baseline | Structured logging through the logger trait; no PII in logs ([15](./15-quality-security-accessibility.md) §3). |
-| Observable API (proposal) | `penoos-reactive` | Watch | Proposal | Mapped to signals through an adapter. Not a dependency. |
+| Observable API (proposal) | `penoos-ui-reactive` | Watch | Proposal | Mapped to signals through an adapter. Not a dependency. |
 | Idle detection API | `penoos-lifecycle` | Watch | Chromium, permission | `useIdle` in [27](./27-ui-directives-and-composables.md) §4 falls back to activity events. |
 | Scheduler and `scheduler.postTask` | `penoos-worker` | P1 | Chromium, Firefox partial | Priority tasks. Falls back to `setTimeout`. |
 | Barcode and QR (Shape Detection API for reading) | `penoos-codes` | P1 | Chromium on Android only | Reading uses the API when present, otherwise a Rust decoder in a worker. Generating QR is pure Rust (OQ-API-05). |
-| Cache API | `penoos-pwa` | P0 | Baseline | Service worker cache, used by [10](./10-roadmap.md) M5. |
+| Cache API | `penoos-ui-pwa` | P0 | Baseline | Service worker cache, used by [10](./10-roadmap.md) M5. |
 
 Some rows share one module and one wrapper (for example, the two compression rows). The module owns that wrapper.
 

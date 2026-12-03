@@ -12,9 +12,9 @@ A carousel shows one slide at a time from a set of slides, and lets the user mov
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{carousel, CarouselProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let index = Signal::new(0);
 let slides = carousel(

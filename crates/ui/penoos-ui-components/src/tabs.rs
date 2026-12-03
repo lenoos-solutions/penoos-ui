@@ -24,7 +24,7 @@
 
 use std::rc::Rc;
 
-use penoos_view::{
+use penoos_ui_view::{
     KeyEvent, Model, Renderer, Shared, Slot, add_key_listener, add_listener, append_child, focus,
     set_attribute,
 };
@@ -443,10 +443,10 @@ pub(crate) fn last_enabled(len: usize, enabled: impl Fn(usize) -> bool) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_reactive::Signal;
-    use penoos_view::create_text;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::create_text;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

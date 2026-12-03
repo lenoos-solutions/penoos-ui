@@ -15,9 +15,9 @@ details.
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{phone_input, PhoneInputProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let phone = Signal::new(String::new());
 let props = PhoneInputProps::new("phone", "Mobile number", Model::new(phone))

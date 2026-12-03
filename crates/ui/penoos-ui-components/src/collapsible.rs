@@ -20,8 +20,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::{Signal, untrack};
-use penoos_view::{
+use penoos_ui_reactive::{Signal, untrack};
+use penoos_ui_view::{
     ListenerOptions, Model, Prop, Renderer, Shared, Slot, add_listener, add_listener_with,
     append_child, set_class, set_style,
 };
@@ -230,9 +230,9 @@ fn preview<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::create_text;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::create_text;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

@@ -26,9 +26,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_platform::{Pointer, PointerPress};
-use penoos_reactive::{Signal, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{Pointer, PointerPress};
+use penoos_ui_reactive::{Signal, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, ListenerOptions, Model, Renderer, Shared, Slot, add_key_listener, add_listener_with,
     append_child, set_style,
 };
@@ -98,14 +98,14 @@ pub fn context_menu<R: Renderer>(
         &[("class", "penoos-context-menu__region"), ("tabindex", "-1")],
     );
     let (focus_r, focus_region) = (Shared::clone(r), region.clone());
-    state.set_trigger_focus(move || penoos_view::focus(&focus_r, &focus_region));
+    state.set_trigger_focus(move || penoos_ui_view::focus(&focus_r, &focus_region));
     if let Some(content) = trigger.render(r) {
         append_child(r, &region, &content);
     }
     append_child(r, &wrapper, &region);
 
     let panel = menu_panel(r, &state, &menu_id, None);
-    penoos_view::set_attribute(r, &panel, "aria-label", &label);
+    penoos_ui_view::set_attribute(r, &panel, "aria-label", &label);
     append_child(r, &wrapper, &panel);
 
     // The press position that the next right-click opens the menu at. `None` when there is none.
@@ -176,8 +176,8 @@ fn is_context_menu_key(event: &KeyEvent) -> bool {
 mod tests {
     use super::*;
     use crate::dropdown_menu::MenuItem;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn key(m: &Mounted<RecordingRenderer>, node: RecordedNode, key: &str) {
         RecordingRenderer::fire_key(&m.renderer, node, key);
@@ -198,7 +198,7 @@ mod tests {
     fn menu(picked: Signal<usize>) -> Mounted<RecordingRenderer> {
         mount(
             |r| {
-                let trigger = Slot::new(|r| penoos_view::create_text(r, "Canvas"));
+                let trigger = Slot::new(|r| penoos_ui_view::create_text(r, "Canvas"));
                 let entries = vec![
                     MenuEntry::Item(MenuItem::new("Copy").on_select(move || picked.set(1))),
                     MenuEntry::Separator,
@@ -232,7 +232,7 @@ mod tests {
         key(&m, m.root, "ContextMenu");
         assert!(attr(&m, panel(&m), "hidden").is_none());
         key(&m, m.root, "Escape");
-        let mut shift_f10 = penoos_view::KeyEvent::new("F10");
+        let mut shift_f10 = penoos_ui_view::KeyEvent::new("F10");
         shift_f10.shift = true;
         RecordingRenderer::fire_key_event(&m.renderer, m.root, &shift_f10);
         assert!(attr(&m, panel(&m), "hidden").is_none());
@@ -259,7 +259,7 @@ mod tests {
     fn keyboard_open_focuses_first_item_and_prevents_default() {
         let m = menu(Signal::new(0));
         let items = m.renderer.borrow().children(panel(&m)).to_vec();
-        let event = penoos_view::KeyEvent::new("ContextMenu");
+        let event = penoos_ui_view::KeyEvent::new("ContextMenu");
         RecordingRenderer::fire_key_event(&m.renderer, m.root, &event);
         assert!(event.is_default_prevented());
         assert_eq!(m.renderer.borrow().focused(), Some(items[0]));
@@ -295,14 +295,14 @@ mod tests {
         open: Signal<bool>,
     ) -> (
         Mounted<RecordingRenderer>,
-        Rc<penoos_platform::fake::FakePointer<RecordedNode>>,
+        Rc<penoos_ui_platform::fake::FakePointer<RecordedNode>>,
     ) {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
         let shared = Rc::clone(&pointer);
         let m = mount(
             move |r| {
-                let trigger = Slot::new(|r| penoos_view::create_text(r, "Canvas"));
+                let trigger = Slot::new(|r| penoos_ui_view::create_text(r, "Canvas"));
                 let entries = vec![MenuEntry::Item(MenuItem::new("Copy"))];
                 let props = ContextMenuProps::new("canvas", "Canvas actions", entries)
                     .open(Model::new(open))

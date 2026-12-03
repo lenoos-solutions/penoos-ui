@@ -11,7 +11,7 @@ A progress bar shows how far along a task is. It is a `<div>` with `role="progre
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::progress;
 
 let uploaded = Signal::new(0.0_f64);

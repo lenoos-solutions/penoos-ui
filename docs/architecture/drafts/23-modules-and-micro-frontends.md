@@ -54,7 +54,7 @@ Every module ships a `penoos-module.json` next to its entry. The shell reads it 
 
 - The manifest is the contract. Permissions follow the plugin model in [09](./09-extensibility-testing-docs.md) §1.3.
 - `api` is a semver range against the shell runtime's public API ([09](./09-extensibility-testing-docs.md) §1.5). A module outside the range is refused with a stable diagnostic (`PENOOS-W010`).
-- A module must not bundle its own copy of `penoos-core`, `penoos-router`, `penoos-i18n`, or the providers in [22](./22-providers-i18n-and-access.md). Those are singletons owned by the shell. The build fails if a module links one of them directly (see §6).
+- A module must not bundle its own copy of `penoos-core`, `penoos-ui-router`, `penoos-ui-i18n`, or the providers in [22](./22-providers-i18n-and-access.md). Those are singletons owned by the shell. The build fails if a module links one of them directly (see §6).
 
 ## 4. Composition
 

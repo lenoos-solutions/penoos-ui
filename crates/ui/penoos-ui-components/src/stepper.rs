@@ -16,8 +16,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute, set_text,
 };
 
@@ -224,8 +224,8 @@ fn bound_text<R: Renderer>(r: &Shared<R>, parent: &R::Node, text: impl Fn() -> S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 

@@ -4,9 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::{TimerId, Timers};
-use penoos_reactive::{effect, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::{TimerId, Timers};
+use penoos_ui_reactive::{effect, on_cleanup};
+use penoos_ui_view::{
     Prop, Renderer, Shared, append_child, create_element, create_text, remove_attribute,
     set_attribute,
 };
@@ -45,8 +45,8 @@ pub(crate) fn text_line_widths(lines: usize, last_width: &str) -> Vec<String> {
 /// build time are attributes, and `set_class` updates are tracked apart from them.
 #[cfg(test)]
 pub(crate) fn has_class_attr(
-    r: &penoos_view::testing::RecordingRenderer,
-    node: penoos_view::testing::RecordedNode,
+    r: &penoos_ui_view::testing::RecordingRenderer,
+    node: penoos_ui_view::testing::RecordedNode,
     class: &str,
 ) -> bool {
     r.attr(node, "class")

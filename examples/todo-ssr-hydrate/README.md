@@ -14,14 +14,14 @@ function updates.
 
 ```sh
 ./build.sh                                   # wasm bundle into dist/
-cargo run -p penoos-todo-ssr-hydrate --bin server -- --static dist
+cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --static dist
 # open the printed URL
 ```
 
 ## Test it
 
 ```sh
-cargo test -p penoos-todo-ssr-hydrate        # server tests, no browser
+cargo test -p penoos-ui-todo-ssr-hydrate        # server tests, no browser
 ./build.sh && cd e2e && npm install && npm test   # Chrome test; set CHROME_PATH if needed
 ```
 

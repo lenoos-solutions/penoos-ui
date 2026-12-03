@@ -5,7 +5,7 @@
 //! | `orientation` | `Horizontal` | `Horizontal` or `Vertical`. |
 //! | `decorative` | required | `true` gives `role="none"`; `false` gives `role="separator"` with its orientation. |
 
-use penoos_view::{Renderer, Shared, append_child, set_attribute};
+use penoos_ui_view::{Renderer, Shared, append_child, set_attribute};
 
 use crate::util::{classes, el, text_in};
 
@@ -93,7 +93,7 @@ pub fn separator_with_label<R: Renderer>(r: &Shared<R>, label: &str) -> R::Node 
 
 #[cfg(test)]
 mod tests {
-    use penoos_ssr::render_to_string;
+    use penoos_ui_ssr::render_to_string;
 
     use super::{Orientation, separator, separator_with_label};
 

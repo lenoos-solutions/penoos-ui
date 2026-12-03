@@ -12,8 +12,8 @@ An auto form builds a set of controls from a list of typed field descriptions. E
 
 ```rust
 use penoos_ui_components::{auto_form, AutoField, AutoFormProps};
-use penoos_view::Model;
-use penoos_reactive::Signal;
+use penoos_ui_view::Model;
+use penoos_ui_reactive::Signal;
 
 let name = Model::new(Signal::new(String::new()));
 let size = Model::new(Signal::new(String::new()));
@@ -35,7 +35,7 @@ let form = auto_form(r, AutoFormProps::new("profile", fields));
 |------|------|---------|-------------|
 | `id` | `&str` (argument to `AutoFormProps::new`) | required | The form id. Each control's id is the form id, a dash, and the field name. |
 | `fields` | `Vec<AutoField<R>>` (argument to `AutoFormProps::new`) | required | The fields, in display order. |
-| `errors` | `Signal<Option<ValidationErrors>>`, through `.errors()` | none | Validation errors from `penoos-validate`, a schema or the server. Each text and number field shows the first message at its path. `None` clears them. |
+| `errors` | `Signal<Option<ValidationErrors>>`, through `.errors()` | none | Validation errors from `penoos-ui-validate`, a schema or the server. Each text and number field shows the first message at its path. `None` clears them. |
 | `two_columns` | `bool`, through `.two_columns()` | `false` | Lays the fields out in two columns. Sections take the full width. |
 
 Each field is built with one constructor. Every constructor takes the field `name` and a `label`.
@@ -65,7 +65,7 @@ Other constructors:
 |-------------|-------------|
 | `AutoField::repeat(name, label, row)` | A list of rows. `row(index)` returns the fields of the row at that index, so the caller can bind each row to its own data. The list starts empty. The add button appends a row, and the remove button drops the last one. Field `name` of row `i` is named `name[i].field`. |
 | `AutoField::custom(name, render)` | A control the caller builds. `render(r)` returns the node, which is placed in the form as it is. |
-| `AutoField::from_schema(&schema)` | Builds one field per member of a `penoos-validate` `Schema`, in order. Text members become text fields, number members number fields, and boolean members flags. Required members are marked required. Arrays and nested schemas have no control here and are skipped. Each field starts with its own empty value. |
+| `AutoField::from_schema(&schema)` | Builds one field per member of a `penoos-ui-validate` `Schema`, in order. Text members become text fields, number members number fields, and boolean members flags. Required members are marked required. Arrays and nested schemas have no control here and are skipped. Each field starts with its own empty value. |
 
 ## Variants
 

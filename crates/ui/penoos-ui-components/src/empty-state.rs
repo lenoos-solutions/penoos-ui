@@ -12,8 +12,8 @@
 //! Accessibility: the wrapper has `role="status"`, so assistive technology announces the message
 //! when it appears. The heading is a real heading at the configured level.
 
-use penoos_reactive::{Signal, effect};
-use penoos_view::{Renderer, Shared, Slot, append_child, create_text, set_text};
+use penoos_ui_reactive::{Signal, effect};
+use penoos_ui_view::{Renderer, Shared, Slot, append_child, create_text, set_text};
 
 use crate::util::{el, text_in};
 
@@ -172,8 +172,8 @@ pub fn empty_state<R: Renderer>(r: &Shared<R>, props: EmptyStateProps<R>) -> R::
 mod tests {
     use super::*;
     use crate::util::has_class_attr;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, create_text, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, create_text, mount};
 
     fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
         let mut out = String::new();
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn each_change_of_the_live_signal_repeats_the_announcement_but_insertion_does_not() {
-        use penoos_reactive::Signal;
+        use penoos_ui_reactive::Signal;
 
         let live = Signal::new(false);
         let m = mount(

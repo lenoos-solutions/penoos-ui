@@ -16,8 +16,8 @@
 //! text by `aria-describedby`, and the error is a polite live region so it is read when it
 //! appears without moving focus.
 
-use penoos_reactive::Signal;
-use penoos_view::{Model, Prop, Renderer, Shared, bind_model, set_attribute};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Model, Prop, Renderer, Shared, bind_model, set_attribute};
 
 use crate::util::{aria_bool, bind, bind_attr, el, html_bool, text_in};
 
@@ -201,9 +201,9 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
             &[("aria-hidden", "true"), ("class", "penoos-required")],
         );
         text_in(r, &star, " *");
-        penoos_view::append_child(r, &label_node, &star);
+        penoos_ui_view::append_child(r, &label_node, &star);
     }
-    penoos_view::append_child(r, &wrapper, &label_node);
+    penoos_ui_view::append_child(r, &wrapper, &label_node);
 
     let input = el(
         r,
@@ -237,23 +237,23 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
     });
     bind_model(r, &input, value);
     if prefix.is_none() && suffix.is_none() {
-        penoos_view::append_child(r, &wrapper, &input);
+        penoos_ui_view::append_child(r, &wrapper, &input);
     } else {
         let group = el(r, "div", &[("class", "penoos-input-group")]);
         if let Some(text) = &prefix {
-            penoos_view::append_child(r, &group, &adornment(r, text));
+            penoos_ui_view::append_child(r, &group, &adornment(r, text));
         }
-        penoos_view::append_child(r, &group, &input);
+        penoos_ui_view::append_child(r, &group, &input);
         if let Some(text) = &suffix {
-            penoos_view::append_child(r, &group, &adornment(r, text));
+            penoos_ui_view::append_child(r, &group, &adornment(r, text));
         }
-        penoos_view::append_child(r, &wrapper, &group);
+        penoos_ui_view::append_child(r, &wrapper, &group);
     }
 
     if let Some(text) = &description {
         let help = el(r, "p", &[("id", &desc_id), ("class", "penoos-help")]);
         text_in(r, &help, text);
-        penoos_view::append_child(r, &wrapper, &help);
+        penoos_ui_view::append_child(r, &wrapper, &help);
     }
 
     // The error element is always present, so the live region exists before the message.
@@ -266,14 +266,14 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
             ("aria-live", "polite"),
         ],
     );
-    let message = penoos_view::create_text(r, "");
-    penoos_view::append_child(r, &error_node, &message);
-    penoos_view::append_child(r, &wrapper, &error_node);
+    let message = penoos_ui_view::create_text(r, "");
+    penoos_ui_view::append_child(r, &error_node, &message);
+    penoos_ui_view::append_child(r, &wrapper, &error_node);
     {
         let current = move || error.and_then(|e| e.get());
         let has_description = description.is_some();
         bind(r, &message, move |r, node| {
-            penoos_view::set_text(r, node, &current().unwrap_or_default());
+            penoos_ui_view::set_text(r, node, &current().unwrap_or_default());
         });
         bind_attr(r, &input, "aria-invalid", move || {
             aria_bool(current().is_some())
@@ -294,10 +294,10 @@ pub fn text_field<R: Renderer>(r: &Shared<R>, props: TextFieldProps) -> R::Node 
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{Model, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{Model, mount};
 
     use super::{TextFieldProps, text_field};
 

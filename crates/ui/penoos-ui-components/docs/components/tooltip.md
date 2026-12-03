@@ -13,7 +13,7 @@ A tooltip is a short text that appears when the pointer or the keyboard reaches 
 
 ```rust
 use penoos_ui_components::tooltip;
-use penoos_view::{create_text, Slot};
+use penoos_ui_view::{create_text, Slot};
 
 let trigger = Slot::new(|r| create_text(r, "Undo"));
 let hint = tooltip(r, "Undo the last change", &trigger);

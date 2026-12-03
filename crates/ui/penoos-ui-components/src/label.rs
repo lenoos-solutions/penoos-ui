@@ -10,7 +10,7 @@
 //! controls. [`control_id`] derives the id of a control from a base id, so the label and the
 //! control stay in step.
 
-use penoos_view::{Renderer, Shared, append_child};
+use penoos_ui_view::{Renderer, Shared, append_child};
 
 use crate::util::{el, text_in};
 
@@ -45,7 +45,7 @@ pub fn control_id(base: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use penoos_ssr::render_to_string;
+    use penoos_ui_ssr::render_to_string;
 
     use super::{control_id, label, label_required};
 

@@ -46,8 +46,8 @@ This matrix lists every feature in the draft set with its priority, target roadm
 | Router named routes, add and remove, pattern and glob | P1 | 4 | all | 05 | Planned |
 | Route and action guards with ACL (`acl_guard`) | P1 | 4 | all | 05, 22 | Planned |
 | Runtime register and unregister of routes, stores, and directives | P1 | 4, 9 | all | 05, 23 | Planned |
-| Persisted state (opt-in, versioned, migrations) | P1  | 7     | W, P, D, G, A, I | 05, penoos-state | Planned |
-| Recoverable state (journal, snapshot, replay) | P1 | 7, 10 | W, P, D, G, A, I | 05, penoos-state | Planned |
+| Persisted state (opt-in, versioned, migrations) | P1  | 7     | W, P, D, G, A, I | 05, penoos-ui-state | Planned |
+| Recoverable state (journal, snapshot, replay) | P1 | 7, 10 | W, P, D, G, A, I | 05, penoos-ui-state | Planned |
 | Providers for theme, layout, locale, and access (shared contract) | P1 | 4, 5 | all | 22 | Planned |
 | Localization: typed catalogs, plural and select, fallback, direction | P1 | 5 | all | 22 | Planned |
 | Locale formatting (numbers, dates, currency) with `Intl`; ICU4X opt-in on native | P1 | 5, 8 | W on `Intl`; P, D, G, A, I opt-in | 22 | Planned |

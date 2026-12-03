@@ -19,8 +19,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
     set_attribute,
 };
@@ -177,7 +177,7 @@ pub fn toggle_group<R: Renderer>(r: &Shared<R>, props: ToggleGroupProps) -> R::N
             if let Some(target) = step(&event.key, index, key_buttons.len()) {
                 event.prevent_default();
                 stop.set(target);
-                penoos_view::focus(&key_r, &key_buttons[target]);
+                penoos_ui_view::focus(&key_r, &key_buttons[target]);
             }
         });
 
@@ -233,17 +233,17 @@ pub(crate) fn toggled(mut values: Vec<String>, item: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Model, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Model, mount};
 
     use super::{ToggleGroupProps, toggle_group};
 
-    fn items(m: &penoos_view::Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
+    fn items(m: &penoos_ui_view::Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         m.renderer.borrow().children(m.root).to_vec()
     }
 
-    fn pressed(m: &penoos_view::Mounted<RecordingRenderer>) -> Vec<String> {
+    fn pressed(m: &penoos_ui_view::Mounted<RecordingRenderer>) -> Vec<String> {
         let r = m.renderer.borrow();
         items(m)
             .iter()

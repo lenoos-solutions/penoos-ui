@@ -8,14 +8,14 @@
 //!
 //! The view is written once against `Renderer`, so it renders on the server and in the browser.
 
-use penoos_i18n::{Catalog, LocaleProvider, t};
-use penoos_providers::{LayoutProvider, ThemeProvider, layout_switch};
-use penoos_reactive::Signal;
 use penoos_ui_components::{
     AlertVariant, BadgeVariant, CardProps, Orientation, ToggleProps, alert, badge, card, progress,
     separator, switch,
 };
-use penoos_view::{
+use penoos_ui_i18n::{Catalog, LocaleProvider, t};
+use penoos_ui_providers::{LayoutProvider, ThemeProvider, layout_switch};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Branch, Model, Renderer, Shared, Slot, append_child, create_element, create_text, set_attribute,
 };
 
@@ -98,7 +98,7 @@ impl Default for Context {
 fn text<R: Renderer>(r: &Shared<R>, i18n: &LocaleProvider, key: &'static str) -> R::Node {
     let node = create_text(r, "");
     let (r, i18n, target) = (Shared::clone(r), i18n.clone(), node.clone());
-    penoos_reactive::effect(move || penoos_view::set_text(&r, &target, &t!(i18n, key)));
+    penoos_ui_reactive::effect(move || penoos_ui_view::set_text(&r, &target, &t!(i18n, key)));
     node
 }
 
@@ -145,9 +145,9 @@ fn stats<R: Renderer>(r: &Shared<R>, cx: &Context) -> R::Node {
     );
     {
         let target = target.clone();
-        penoos_reactive::effect(move || {
+        penoos_ui_reactive::effect(move || {
             let text = t!(i18n, "dash.users", count = users_signal.get());
-            penoos_view::set_text(&r2, &target, &text);
+            penoos_ui_view::set_text(&r2, &target, &text);
         });
     }
     append_child(r, &users, &target);
@@ -257,7 +257,7 @@ pub fn dashboard<R: Renderer>(r: &Shared<R>, cx: &Context) -> R::Node {
     // Direction and language follow the locale.
     {
         let (r2, i18n, node) = (Shared::clone(r), cx.i18n.clone(), root.clone());
-        penoos_reactive::effect(move || {
+        penoos_ui_reactive::effect(move || {
             set_attribute(&r2, &node, "dir", i18n.direction().as_str());
             set_attribute(&r2, &node, "lang", &i18n.locale());
         });
@@ -282,7 +282,7 @@ pub fn dashboard<R: Renderer>(r: &Shared<R>, cx: &Context) -> R::Node {
         })
         .collect();
     let i18n = cx.i18n.clone();
-    penoos_view::switch(
+    penoos_ui_view::switch(
         r,
         &host,
         move || {

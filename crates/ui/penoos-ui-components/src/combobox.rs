@@ -33,8 +33,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, ListenerOptions, Model, Prop, Renderer, Shared, add_key_listener, add_listener,
     add_listener_with, append_child, bind_model, for_each, set_attribute,
 };
@@ -286,7 +286,7 @@ pub fn combobox<R: Renderer>(r: &Shared<R>, props: ComboboxProps) -> R::Node {
                 )
             });
             bind(r, &item, move |r, node| {
-                penoos_view::set_class(r, node, "is-active", active.get() == Some(index));
+                penoos_ui_view::set_class(r, node, "is-active", active.get() == Some(index));
             });
 
             let own = text.to_owned();
@@ -416,9 +416,9 @@ fn option_id(input_id: &str, index: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{KeyEvent, Model, Mounted, mount, set_attribute};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{KeyEvent, Model, Mounted, mount, set_attribute};
 
     use super::{ComboboxProps, combobox, step};
 

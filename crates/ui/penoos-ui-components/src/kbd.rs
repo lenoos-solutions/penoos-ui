@@ -12,7 +12,7 @@
 //! [`platform_keys`] maps the `Meta` key name to `Command` on macOS and `Ctrl` elsewhere. The
 //! caller passes the names, and the helper only maps them.
 
-use penoos_view::{Renderer, Shared};
+use penoos_ui_view::{Renderer, Shared};
 
 use crate::util::{el, text_in};
 
@@ -43,7 +43,7 @@ pub fn kbd_keys<R: Renderer>(r: &Shared<R>, keys: &[&str]) -> R::Node {
             &[("class", "penoos-kbd"), ("aria-hidden", "true")],
         );
         text_in(r, &cap, key);
-        penoos_view::append_child(r, &group, &cap);
+        penoos_ui_view::append_child(r, &group, &cap);
     }
     group
 }
@@ -62,8 +62,8 @@ pub fn platform_keys(keys: &[&str], mac: bool) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::mount;
-    use penoos_view::testing::RecordingRenderer;
+    use penoos_ui_view::mount;
+    use penoos_ui_view::testing::RecordingRenderer;
 
     #[test]
     fn joins_modifiers_and_key_with_a_plus_sign() {

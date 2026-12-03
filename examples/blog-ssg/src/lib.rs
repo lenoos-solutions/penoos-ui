@@ -1,9 +1,9 @@
 //! A small blog built as static files. No page loads a script, so the site ships no wasm.
 
-use penoos_router::{Location, Resolution, RouteSpec, RouteTable};
-use penoos_ssg::{Output, Page, Params, Site, SsgError};
-use penoos_ssr::render_to_string;
-use penoos_view::{Renderer, Shared, append_child, create_element, create_text};
+use penoos_ui_router::{Location, Resolution, RouteSpec, RouteTable};
+use penoos_ui_ssg::{Output, Page, Params, Site, SsgError};
+use penoos_ui_ssr::render_to_string;
+use penoos_ui_view::{Renderer, Shared, append_child, create_element, create_text};
 
 /// One post.
 pub struct Post {

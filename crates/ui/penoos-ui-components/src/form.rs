@@ -20,8 +20,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     ListenerOptions, Renderer, Shared, Slot, add_listener_with, append_child, for_each,
 };
 
@@ -161,10 +161,10 @@ pub fn form_with<R: Renderer>(r: &Shared<R>, props: FormProps<R>) -> R::Node {
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{Slot, create_text, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{Slot, create_text, mount};
     use std::cell::Cell;
     use std::rc::Rc;
 

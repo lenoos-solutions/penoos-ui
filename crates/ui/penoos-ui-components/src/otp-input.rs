@@ -18,8 +18,8 @@
 //! `maxlength`, and its `autocomplete` is `one-time-code`, so SMS autofill fills it. Its digits
 //! are spread over the slots from the start, and focus moves to the slot after the last digit.
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child, focus,
     set_attribute,
 };
@@ -210,8 +210,8 @@ pub fn otp_input<R: Renderer>(r: &Shared<R>, props: OtpInputProps) -> R::Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn slots(m: &Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         m.renderer.borrow().children(m.root).to_vec()

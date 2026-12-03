@@ -29,7 +29,7 @@ Start a configuration with F5, or pick it in the dropdown. The native configurat
 |----------------------|--------|------------|
 | CLI: penoos doctor | `penoos doctor` | Stepping through the tool check |
 | CLI: penoos serve examples/todo-ssr-hydrate/dist | `penoos serve` (needs the bundle from `build.sh` first) | Stepping through the static server |
-| Registry: penoos-registry index | `penoos-registry index` | Registry index generation |
+| Registry: penoos-ui-registry index | `penoos-ui-registry index` | Registry index generation |
 | Example: todo-ssr-hydrate server (native) | The todo server on 127.0.0.1:8080 | Server rendering, server functions, and the static file handler |
 | Example: blog-ssg (writes target/blog-dist) | The blog SSG | Static generation |
 | Example: pwa-offline server | The PWA server on 127.0.0.1:8090 | Service worker and the release endpoint |
@@ -56,7 +56,7 @@ Set breakpoints in any crate the example uses. The debugger stops in the crate's
 
 **Unit tests of any package.** Choose **Test: unit tests of a package (pick one)**, then pick the package. The configuration runs `cargo test --no-run --lib --package=<package>`, selects the single library test executable, and starts it under the debugger. Put a breakpoint in a `#[test]` function and press F5.
 
-**Integration tests.** Choose **Test: integration test of a package (pick package and name)**, pick the package, then type the test file name without `.rs`. For example, package `penoos-pdf-core` and name `document` debugs `crates/domain/penoos-pdf-core/tests/document.rs`.
+**Integration tests.** Choose **Test: integration test of a package (pick package and name)**, pick the package, then type the test file name without `.rs`. For example, package `penoos-ui-pdf-core` and name `document` debugs `crates/domain/penoos-ui-pdf-core/tests/document.rs`.
 
 **Browser tests (wasm).** These configurations do not run wasm tests. The browser test runner starts headless Chrome for them, with `cargo test --target wasm32-unknown-unknown`. Debug those with Chrome DevTools, as described in section 6.
 
@@ -64,7 +64,7 @@ Set breakpoints in any crate the example uses. The debugger stops in the crate's
 
 Attaching is useful when a server runs in a terminal and you want to debug it without restarting.
 
-1. Build the binary: `cargo build -p penoos-todo-ssr-hydrate --bin server`.
+1. Build the binary: `cargo build -p penoos-ui-todo-ssr-hydrate --bin server`.
 2. Start it directly, not through `cargo run`. `cargo run` is a separate process, and you would attach to the wrong one:
 
    ```sh
@@ -92,7 +92,7 @@ Then open `http://127.0.0.1:8080/` in that Chrome, start the server yourself (or
 
 **Breakpoints in Rust.** Chrome shows the Rust source of a wasm module only when the DWARF extension is installed. Install the Chrome extension named "C/C++ DevTools Support (DWARF)" from the Chrome Web Store. Then open the Sources panel in DevTools, and the Rust files appear under the wasm module. The extension's name can change, so search the Web Store if you do not find it.
 
-**Breakpoints in JavaScript.** Set them in `examples/todo-ssr-hydrate/dist/init.js` or `dist/pkg/penoos_todo_ssr_hydrate.js`. These work with any bundle.
+**Breakpoints in JavaScript.** Set them in `examples/todo-ssr-hydrate/dist/init.js` or `dist/pkg/penoos_ui_todo_ssr_hydrate.js`. These work with any bundle.
 
 ## 7. Tasks
 

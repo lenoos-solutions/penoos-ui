@@ -26,7 +26,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
-use penoos_view::{
+use penoos_ui_view::{
     KeyEvent, ListenerOptions, Model, Renderer, Shared, add_key_listener, add_listener,
     add_listener_with, append_child, create_text, focus, for_each, set_attribute, set_text,
 };
@@ -434,9 +434,9 @@ fn page_items(current: usize, total: usize) -> Vec<Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_reactive::Signal;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 
@@ -607,7 +607,7 @@ mod tests {
     }
 
     fn type_value(m: &Mounted<R>, node: RecordedNode, value: &str) {
-        penoos_view::set_attribute(&m.renderer, &node, "value", value);
+        penoos_ui_view::set_attribute(&m.renderer, &node, "value", value);
     }
 
     #[test]

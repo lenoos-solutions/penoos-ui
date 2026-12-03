@@ -1,5 +1,5 @@
 [package]
-name = "penoos-native-mobile-hello"
+name = "penoos-ui-native-mobile-hello"
 description = "Phase 9 mobile exit gate: a renderer-agnostic hello app for Android and iOS."
 version.workspace = true
 edition.workspace = true
@@ -9,10 +9,10 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-penoos-backend-android = { path = "../../crates/backends/penoos-backend-android", version = "0.1.0" }
-penoos-backend-gtk = { path = "../../crates/backends/penoos-backend-gtk", version = "0.1.0" }
-penoos-backend-ios = { path = "../../crates/backends/penoos-backend-ios", version = "0.1.0" }
-penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+penoos-ui-backend-android = { path = "../../crates/backends/penoos-ui-backend-android", version = "0.1.0" }
+penoos-ui-backend-gtk = { path = "../../crates/backends/penoos-ui-backend-gtk", version = "0.1.0" }
+penoos-ui-backend-ios = { path = "../../crates/backends/penoos-ui-backend-ios", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
 
 [lints]
 workspace = true

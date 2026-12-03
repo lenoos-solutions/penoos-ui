@@ -1,0 +1,16 @@
+[package]
+name = "penoos-ui-pdf-viewer"
+description = "Renderer-neutral PDF viewer state: modes, canvas pages, text/search, table of contents, links and read-only forms."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-ui-pdf-core = { path = "../penoos-ui-pdf-core", version = "0.1.0" }
+penoos-ui-pdf-render = { path = "../penoos-ui-pdf-render", version = "0.1.24" }
+
+[lints]
+workspace = true

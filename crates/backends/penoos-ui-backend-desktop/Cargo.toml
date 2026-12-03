@@ -1,0 +1,16 @@
+[package]
+name = "penoos-ui-backend-desktop"
+description = "Selective native or webview desktop backend for penoos-ui-view."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-ui-backend-gtk = { path = "../penoos-ui-backend-gtk", version = "0.1.0" }
+penoos-ui-view = { path = "../../framework/penoos-ui-view", version = "0.1.0" }
+
+[lints]
+workspace = true

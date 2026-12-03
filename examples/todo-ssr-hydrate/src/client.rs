@@ -4,11 +4,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_backend_web::{Hydrated, Mode, View, hydrate, read_data};
-use penoos_json::{Decode, Value};
-use penoos_server_fn::call;
-use penoos_view::{Renderer, Shared};
-use penoos_web_api::FetchNetwork;
+use penoos_ui_backend_web::{Hydrated, Mode, View, hydrate, read_data};
+use penoos_ui_json::{Decode, Value};
+use penoos_ui_server_fn::call;
+use penoos_ui_view::{Renderer, Shared};
+use penoos_ui_web_api::FetchNetwork;
 use wasm_bindgen::prelude::*;
 
 use crate::{AddAction, Todo, app, todos_from_value};

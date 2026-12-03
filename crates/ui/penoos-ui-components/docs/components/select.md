@@ -9,9 +9,9 @@ Use a select when the user picks one value from a short, fixed list and the brow
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{select, SelectOption, SelectProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let language = Signal::new(String::new());
 let disabled = Signal::new(false);

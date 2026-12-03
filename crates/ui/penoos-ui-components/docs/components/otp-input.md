@@ -14,9 +14,9 @@ Use [`text_field`](text-field.md) for longer or alphanumeric codes.
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{otp_input, OtpInputProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let code = Signal::new(String::new());
 let props = OtpInputProps::new(6, Model::new(code)).label("Verification code");

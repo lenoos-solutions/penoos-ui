@@ -9,9 +9,9 @@ Use a radio group when the user must pick exactly one option from a short list a
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{radio_group, RadioOption, RadioProps};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let size = Signal::new(String::from("m"));
 

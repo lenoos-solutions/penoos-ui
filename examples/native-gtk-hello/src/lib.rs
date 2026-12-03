@@ -1,7 +1,7 @@
 //! A small GTK hello app.
 
-use penoos_backend_gtk::GtkRenderer;
-use penoos_view::{Mounted, append_child, create_element, create_text, mount};
+use penoos_ui_backend_gtk::GtkRenderer;
+use penoos_ui_view::{Mounted, append_child, create_element, create_text, mount};
 
 /// Builds the native tree.
 pub fn build() -> Mounted<GtkRenderer> {
@@ -19,5 +19,5 @@ pub fn build() -> Mounted<GtkRenderer> {
 
 /// Opens the GTK 4 window when the `gtk4` feature is enabled.
 pub fn run() -> Result<(), String> {
-    penoos_backend_gtk::run_window("Penoos GTK Hello", "Hello, Penoos GTK")
+    penoos_ui_backend_gtk::run_window("Penoos GTK Hello", "Hello, Penoos GTK")
 }

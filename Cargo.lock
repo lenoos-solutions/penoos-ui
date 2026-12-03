@@ -539,156 +539,174 @@ dependencies = [
 ]
 
 [[package]]
-name = "penoos-3d-core"
-version = "0.1.46"
+name = "penoos-ui-3d-core"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-a11y-check"
-version = "0.1.46"
+name = "penoos-ui-a11y-check"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-acl"
-version = "0.1.46"
+name = "penoos-ui-acl"
+version = "0.1.47"
 dependencies = [
- "penoos-macros",
- "penoos-platform",
- "penoos-reactive",
- "penoos-router",
- "penoos-runtime",
- "penoos-view",
+ "penoos-ui-macros",
+ "penoos-ui-platform",
+ "penoos-ui-reactive",
+ "penoos-ui-router",
+ "penoos-ui-runtime",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-backend-android"
-version = "0.1.46"
+name = "penoos-ui-backend-android"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-desktop",
- "penoos-backend-gtk",
- "penoos-view",
+ "penoos-ui-backend-desktop",
+ "penoos-ui-backend-gtk",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-backend-desktop"
-version = "0.1.46"
+name = "penoos-ui-backend-desktop"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-gtk",
- "penoos-view",
+ "penoos-ui-backend-gtk",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-backend-gtk"
-version = "0.1.46"
+name = "penoos-ui-backend-gtk"
+version = "0.1.47"
 dependencies = [
  "gtk4",
- "penoos-reactive",
- "penoos-view",
+ "penoos-ui-reactive",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-backend-ios"
-version = "0.1.46"
+name = "penoos-ui-backend-ios"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-desktop",
- "penoos-backend-gtk",
- "penoos-view",
+ "penoos-ui-backend-desktop",
+ "penoos-ui-backend-gtk",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-backend-web"
-version = "0.1.46"
+name = "penoos-ui-backend-web"
+version = "0.1.47"
 dependencies = [
  "js-sys",
- "penoos-json",
- "penoos-macros",
- "penoos-providers",
- "penoos-reactive",
- "penoos-router",
- "penoos-ssr",
- "penoos-view",
+ "penoos-ui-json",
+ "penoos-ui-macros",
+ "penoos-ui-providers",
+ "penoos-ui-reactive",
+ "penoos-ui-router",
+ "penoos-ui-ssr",
+ "penoos-ui-view",
  "wasm-bindgen",
  "wasm-bindgen-test",
  "web-sys",
 ]
 
 [[package]]
-name = "penoos-bench"
-version = "0.1.46"
+name = "penoos-ui-bench"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-blog-ssg"
-version = "0.1.46"
+name = "penoos-ui-blog-ssg"
+version = "0.1.47"
 dependencies = [
- "penoos-router",
- "penoos-ssg",
- "penoos-ssr",
- "penoos-view",
+ "penoos-ui-router",
+ "penoos-ui-ssg",
+ "penoos-ui-ssr",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-cli"
-version = "0.1.46"
+name = "penoos-ui-cli"
+version = "0.1.47"
 dependencies = [
- "penoos-i18n",
- "penoos-registry",
- "penoos-toml",
+ "penoos-ui-i18n",
+ "penoos-ui-registry",
  "penoos-ui-tokens",
+ "penoos-ui-toml",
 ]
 
 [[package]]
-name = "penoos-counter-csr"
-version = "0.1.46"
+name = "penoos-ui-components"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-web",
- "penoos-macros",
- "penoos-reactive",
- "penoos-view",
+ "penoos-ui-backend-web",
+ "penoos-ui-json",
+ "penoos-ui-platform",
+ "penoos-ui-reactive",
+ "penoos-ui-ssr",
+ "penoos-ui-tokens",
+ "penoos-ui-validate",
+ "penoos-ui-view",
+ "penoos-ui-web-api",
  "wasm-bindgen",
  "wasm-bindgen-test",
  "web-sys",
 ]
 
 [[package]]
-name = "penoos-desktop-hello"
-version = "0.1.46"
+name = "penoos-ui-counter-csr"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-desktop",
- "penoos-view",
+ "penoos-ui-backend-web",
+ "penoos-ui-macros",
+ "penoos-ui-reactive",
+ "penoos-ui-view",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+ "web-sys",
 ]
 
 [[package]]
-name = "penoos-devserver"
-version = "0.1.46"
+name = "penoos-ui-desktop-hello"
+version = "0.1.47"
 dependencies = [
- "penoos-hot-reload",
+ "penoos-ui-backend-desktop",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-hot-reload"
-version = "0.1.46"
-
-[[package]]
-name = "penoos-i18n"
-version = "0.1.46"
+name = "penoos-ui-devserver"
+version = "0.1.47"
 dependencies = [
- "penoos-providers",
- "penoos-reactive",
- "penoos-toml",
+ "penoos-ui-hot-reload",
 ]
 
 [[package]]
-name = "penoos-json"
-version = "0.1.46"
+name = "penoos-ui-hot-reload"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-local-ai"
-version = "0.1.46"
-
-[[package]]
-name = "penoos-macros"
-version = "0.1.46"
+name = "penoos-ui-i18n"
+version = "0.1.47"
 dependencies = [
- "penoos-reactive",
- "penoos-view",
+ "penoos-ui-providers",
+ "penoos-ui-reactive",
+ "penoos-ui-toml",
+]
+
+[[package]]
+name = "penoos-ui-json"
+version = "0.1.47"
+
+[[package]]
+name = "penoos-ui-local-ai"
+version = "0.1.47"
+
+[[package]]
+name = "penoos-ui-macros"
+version = "0.1.47"
+dependencies = [
+ "penoos-ui-reactive",
+ "penoos-ui-view",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -696,53 +714,53 @@ dependencies = [
 ]
 
 [[package]]
-name = "penoos-module-swap-spike"
-version = "0.1.46"
+name = "penoos-ui-module-swap-spike"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-native-gtk-hello"
-version = "0.1.46"
+name = "penoos-ui-native-gtk-hello"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-gtk",
- "penoos-reactive",
- "penoos-view",
+ "penoos-ui-backend-gtk",
+ "penoos-ui-reactive",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-native-mobile-hello"
-version = "0.1.46"
+name = "penoos-ui-native-mobile-hello"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-android",
- "penoos-backend-gtk",
- "penoos-backend-ios",
- "penoos-view",
+ "penoos-ui-backend-android",
+ "penoos-ui-backend-gtk",
+ "penoos-ui-backend-ios",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-onscreen-keyboard"
-version = "0.1.46"
+name = "penoos-ui-onscreen-keyboard"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-pdf-core"
-version = "0.1.46"
+name = "penoos-ui-pdf-core"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-pdf-render"
-version = "0.1.46"
+name = "penoos-ui-pdf-render"
+version = "0.1.47"
 dependencies = [
  "js-sys",
- "penoos-pdf-core",
+ "penoos-ui-pdf-core",
  "web-sys",
 ]
 
 [[package]]
-name = "penoos-pdf-services"
-version = "0.1.46"
+name = "penoos-ui-pdf-services"
+version = "0.1.47"
 dependencies = [
  "js-sys",
- "penoos-pdf-core",
- "penoos-pdf-render",
- "penoos-pdf-viewer",
+ "penoos-ui-pdf-core",
+ "penoos-ui-pdf-render",
+ "penoos-ui-pdf-viewer",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
@@ -750,218 +768,200 @@ dependencies = [
 ]
 
 [[package]]
-name = "penoos-pdf-viewer"
-version = "0.1.46"
+name = "penoos-ui-pdf-viewer"
+version = "0.1.47"
 dependencies = [
- "penoos-pdf-core",
- "penoos-pdf-render",
+ "penoos-ui-pdf-core",
+ "penoos-ui-pdf-render",
 ]
 
 [[package]]
-name = "penoos-platform"
-version = "0.1.46"
+name = "penoos-ui-platform"
+version = "0.1.47"
 dependencies = [
- "penoos-runtime",
+ "penoos-ui-runtime",
 ]
 
 [[package]]
-name = "penoos-platform-sample"
-version = "0.1.46"
+name = "penoos-ui-platform-sample"
+version = "0.1.47"
 dependencies = [
  "js-sys",
- "penoos-platform",
- "penoos-runtime",
- "penoos-web-api",
+ "penoos-ui-platform",
+ "penoos-ui-runtime",
+ "penoos-ui-web-api",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
 ]
 
 [[package]]
-name = "penoos-plugin-api"
-version = "0.1.46"
+name = "penoos-ui-plugin-api"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-providers"
-version = "0.1.46"
+name = "penoos-ui-providers"
+version = "0.1.47"
 dependencies = [
- "penoos-reactive",
- "penoos-router",
- "penoos-view",
+ "penoos-ui-reactive",
+ "penoos-ui-router",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-pwa"
-version = "0.1.46"
+name = "penoos-ui-pwa"
+version = "0.1.47"
 dependencies = [
- "penoos-json",
+ "penoos-ui-json",
 ]
 
 [[package]]
-name = "penoos-pwa-offline"
-version = "0.1.46"
+name = "penoos-ui-pwa-offline"
+version = "0.1.47"
 dependencies = [
- "penoos-pwa",
- "penoos-server-fn",
- "penoos-ssg",
+ "penoos-ui-pwa",
+ "penoos-ui-server-fn",
+ "penoos-ui-ssg",
 ]
 
 [[package]]
-name = "penoos-reactive"
-version = "0.1.46"
+name = "penoos-ui-reactive"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-registry"
-version = "0.1.46"
+name = "penoos-ui-registry"
+version = "0.1.47"
 dependencies = [
- "penoos-json",
- "penoos-toml",
+ "penoos-ui-json",
  "penoos-ui-tokens",
+ "penoos-ui-toml",
 ]
 
 [[package]]
-name = "penoos-responsive-dashboard"
-version = "0.1.46"
+name = "penoos-ui-responsive-dashboard"
+version = "0.1.47"
 dependencies = [
- "penoos-i18n",
- "penoos-providers",
- "penoos-reactive",
- "penoos-ssr",
  "penoos-ui-components",
+ "penoos-ui-i18n",
+ "penoos-ui-providers",
+ "penoos-ui-reactive",
+ "penoos-ui-ssr",
  "penoos-ui-tokens",
- "penoos-view",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-rich-editor"
-version = "0.1.46"
+name = "penoos-ui-rich-editor"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-router"
-version = "0.1.46"
+name = "penoos-ui-router"
+version = "0.1.47"
 dependencies = [
- "penoos-reactive",
- "penoos-view",
+ "penoos-ui-reactive",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-runtime"
-version = "0.1.46"
+name = "penoos-ui-runtime"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-security-tests"
-version = "0.1.46"
+name = "penoos-ui-security-tests"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-server-fn"
-version = "0.1.46"
+name = "penoos-ui-server-fn"
+version = "0.1.47"
 dependencies = [
- "penoos-acl",
- "penoos-json",
- "penoos-platform",
- "penoos-runtime",
+ "penoos-ui-acl",
+ "penoos-ui-json",
+ "penoos-ui-platform",
+ "penoos-ui-runtime",
 ]
 
 [[package]]
-name = "penoos-speech-api"
-version = "0.1.46"
+name = "penoos-ui-speech-api"
+version = "0.1.47"
 
 [[package]]
-name = "penoos-ssg"
-version = "0.1.46"
+name = "penoos-ui-ssg"
+version = "0.1.47"
 dependencies = [
- "penoos-router",
- "penoos-ssr",
- "penoos-view",
+ "penoos-ui-router",
+ "penoos-ui-ssr",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-ssr"
-version = "0.1.46"
+name = "penoos-ui-ssr"
+version = "0.1.47"
 dependencies = [
- "penoos-json",
- "penoos-macros",
- "penoos-reactive",
- "penoos-router",
- "penoos-view",
+ "penoos-ui-json",
+ "penoos-ui-macros",
+ "penoos-ui-reactive",
+ "penoos-ui-router",
+ "penoos-ui-view",
 ]
 
 [[package]]
-name = "penoos-state"
-version = "0.1.46"
+name = "penoos-ui-state"
+version = "0.1.47"
 dependencies = [
- "penoos-json",
- "penoos-platform",
- "penoos-reactive",
- "penoos-router",
+ "penoos-ui-json",
+ "penoos-ui-platform",
+ "penoos-ui-reactive",
+ "penoos-ui-router",
 ]
 
 [[package]]
-name = "penoos-todo-ssr-hydrate"
-version = "0.1.46"
+name = "penoos-ui-todo-ssr-hydrate"
+version = "0.1.47"
 dependencies = [
- "penoos-backend-web",
- "penoos-json",
- "penoos-macros",
- "penoos-reactive",
- "penoos-server-fn",
- "penoos-ssr",
- "penoos-view",
- "penoos-web-api",
+ "penoos-ui-backend-web",
+ "penoos-ui-json",
+ "penoos-ui-macros",
+ "penoos-ui-reactive",
+ "penoos-ui-server-fn",
+ "penoos-ui-ssr",
+ "penoos-ui-view",
+ "penoos-ui-web-api",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "penoos-toml"
-version = "0.1.46"
-
-[[package]]
-name = "penoos-ui-components"
-version = "0.1.46"
-dependencies = [
- "penoos-backend-web",
- "penoos-json",
- "penoos-platform",
- "penoos-reactive",
- "penoos-ssr",
- "penoos-ui-tokens",
- "penoos-validate",
- "penoos-view",
- "penoos-web-api",
- "wasm-bindgen",
- "wasm-bindgen-test",
  "web-sys",
 ]
 
 [[package]]
 name = "penoos-ui-tokens"
-version = "0.1.46"
+version = "0.1.47"
 dependencies = [
- "penoos-toml",
+ "penoos-ui-toml",
 ]
 
 [[package]]
-name = "penoos-validate"
-version = "0.1.46"
+name = "penoos-ui-toml"
+version = "0.1.47"
+
+[[package]]
+name = "penoos-ui-validate"
+version = "0.1.47"
 dependencies = [
- "penoos-json",
+ "penoos-ui-json",
 ]
 
 [[package]]
-name = "penoos-view"
-version = "0.1.46"
+name = "penoos-ui-view"
+version = "0.1.47"
 dependencies = [
- "penoos-reactive",
+ "penoos-ui-reactive",
 ]
 
 [[package]]
-name = "penoos-web-api"
-version = "0.1.46"
+name = "penoos-ui-web-api"
+version = "0.1.47"
 dependencies = [
  "js-sys",
- "penoos-platform",
+ "penoos-ui-platform",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
@@ -969,10 +969,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "penoos-webgl-api"
-version = "0.1.46"
+name = "penoos-ui-webgl-api"
+version = "0.1.47"
 dependencies = [
- "penoos-3d-core",
+ "penoos-ui-3d-core",
 ]
 
 [[package]]

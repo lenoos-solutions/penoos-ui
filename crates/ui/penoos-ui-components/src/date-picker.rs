@@ -20,8 +20,8 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute, set_text,
 };
 
@@ -287,8 +287,8 @@ pub fn date_picker<R: Renderer>(r: &Shared<R>, props: DatePickerProps) -> R::Nod
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn bounds(min: Option<&str>, max: Option<&str>) -> Bounds {
         Bounds {

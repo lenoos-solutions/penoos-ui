@@ -1,6 +1,5 @@
 //! Behavior smoke tests for P1/P2 catalogue components.
 
-use penoos_reactive::Signal;
 use penoos_ui_components::{
     CarouselProps, ChatBubbleProps, ComboboxProps, CommandItem, CommandPaletteProps, DropzoneProps,
     EmptyStateProps, MultiSelectProps, OtpInputProps, PhoneInputProps, SliderProps,
@@ -8,12 +7,13 @@ use penoos_ui_components::{
     dropzone, empty_state, kbd, multi_select, otp_input, pagination, phone_input, slider, stepper,
     toggle_group,
 };
-use penoos_view::testing::RecordingRenderer;
-use penoos_view::{Slot, mount};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::testing::RecordingRenderer;
+use penoos_ui_view::{Slot, mount};
 
-fn text(r: &RecordingRenderer, n: penoos_view::testing::RecordedNode) -> String {
+fn text(r: &RecordingRenderer, n: penoos_ui_view::testing::RecordedNode) -> String {
     let mut o = String::new();
-    fn w(r: &RecordingRenderer, n: penoos_view::testing::RecordedNode, o: &mut String) {
+    fn w(r: &RecordingRenderer, n: penoos_ui_view::testing::RecordedNode, o: &mut String) {
         if let Some(t) = r.text(n) {
             o.push_str(t)
         }
@@ -29,7 +29,7 @@ fn text(r: &RecordingRenderer, n: penoos_view::testing::RecordedNode) -> String 
 fn accordion_and_breadcrumb_are_semantic() {
     let a = mount(
         |r| {
-            let b = Slot::new(|r| penoos_view::create_text(r, "body"));
+            let b = Slot::new(|r| penoos_ui_view::create_text(r, "body"));
             accordion(r, "Details", &b)
         },
         RecordingRenderer::new(),
@@ -44,7 +44,7 @@ fn accordion_and_breadcrumb_are_semantic() {
 #[test]
 fn pagination_command_palette_and_dropdowns_are_accessible() {
     let p = mount(
-        |r| pagination(r, penoos_view::Model::new(Signal::new(2)), 4),
+        |r| pagination(r, penoos_ui_view::Model::new(Signal::new(2)), 4),
         RecordingRenderer::new(),
     );
     assert_eq!(p.renderer.borrow().children(p.root).len(), 7);
@@ -56,7 +56,7 @@ fn pagination_command_palette_and_dropdowns_are_accessible() {
                     "cmd",
                     vec![CommandItem::new("Save"), CommandItem::new("Open")],
                 )
-                .open(penoos_view::Model::new(Signal::new(true))),
+                .open(penoos_ui_view::Model::new(Signal::new(true))),
             )
         },
         RecordingRenderer::new(),
@@ -72,7 +72,7 @@ fn data_and_select_controls_are_native() {
                 MultiSelectProps::new(
                     "tags",
                     "Tags",
-                    penoos_view::Model::new(Signal::new(Vec::new())),
+                    penoos_ui_view::Model::new(Signal::new(Vec::new())),
                 )
                 .options(&["one", "two"]),
             )
@@ -92,7 +92,7 @@ fn data_and_select_controls_are_native() {
                 penoos_ui_components::DatePickerProps::new(
                     "date",
                     "Date",
-                    penoos_view::Model::new(Signal::new("2026-11-30".to_owned())),
+                    penoos_ui_view::Model::new(Signal::new("2026-11-30".to_owned())),
                 ),
             )
         },
@@ -107,7 +107,11 @@ fn slider_stepper_and_toggle_group_expose_state() {
         |r| {
             slider(
                 r,
-                SliderProps::new("size", "Size", penoos_view::Model::new(Signal::new(50.0))),
+                SliderProps::new(
+                    "size",
+                    "Size",
+                    penoos_ui_view::Model::new(Signal::new(50.0)),
+                ),
             )
         },
         RecordingRenderer::new(),
@@ -125,7 +129,7 @@ fn slider_stepper_and_toggle_group_expose_state() {
                 r,
                 ToggleGroupProps::single(
                     &["A", "B"],
-                    penoos_view::Model::new(Signal::new(String::new())),
+                    penoos_ui_view::Model::new(Signal::new(String::new())),
                 ),
             )
         },
@@ -168,7 +172,7 @@ fn combobox_phone_otp_and_kbd_are_native() {
                 ComboboxProps::new(
                     "search",
                     "Search",
-                    penoos_view::Model::new(Signal::new(String::new())),
+                    penoos_ui_view::Model::new(Signal::new(String::new())),
                 )
                 .options(&["Rust", "UI"]),
             )
@@ -184,7 +188,7 @@ fn combobox_phone_otp_and_kbd_are_native() {
                 PhoneInputProps::new(
                     "phone",
                     "Phone",
-                    penoos_view::Model::new(Signal::new(String::new())),
+                    penoos_ui_view::Model::new(Signal::new(String::new())),
                 ),
             )
         },
@@ -203,7 +207,7 @@ fn combobox_phone_otp_and_kbd_are_native() {
         |r| {
             otp_input(
                 r,
-                OtpInputProps::new(6, penoos_view::Model::new(Signal::new(String::new()))),
+                OtpInputProps::new(6, penoos_ui_view::Model::new(Signal::new(String::new()))),
             )
         },
         RecordingRenderer::new(),

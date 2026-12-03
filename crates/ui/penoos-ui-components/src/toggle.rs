@@ -24,9 +24,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::Timers;
-use penoos_reactive::{Signal, effect, untrack};
-use penoos_view::{
+use penoos_ui_platform::Timers;
+use penoos_ui_reactive::{Signal, effect, untrack};
+use penoos_ui_view::{
     Model, Prop, Renderer, Shared, add_listener, append_child, create_text, set_attribute,
     set_class, set_text,
 };
@@ -311,10 +311,10 @@ fn toggle<R: Renderer>(
 
 #[cfg(test)]
 mod tests {
-    use penoos_reactive::Signal;
-    use penoos_ssr::render_to_string;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Model, Mounted, mount};
+    use penoos_ui_reactive::Signal;
+    use penoos_ui_ssr::render_to_string;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Model, Mounted, mount};
     use std::rc::Rc;
 
     use super::{ToggleProps, checkbox, checkbox_group, switch};
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn saving_shows_a_status_and_saved_fades_after_the_timer_port_runs() {
-        use penoos_platform::fake::FakeTimers;
+        use penoos_ui_platform::fake::FakeTimers;
         use std::time::Duration;
 
         let saving = Signal::new(false);

@@ -12,7 +12,7 @@ A button runs an action when it is clicked, or when it is activated with Enter o
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{button, ButtonKind, ButtonProps, ButtonSize, ButtonVariant};
 
 let saving = Signal::new(false);

@@ -55,9 +55,9 @@ sequenceDiagram
 
 ### 3.2.1 Implementation status (Phase 4 step 3)
 
-`penoos-ssr` (`crates/framework/penoos-ssr`) implements:
+`penoos-ui-ssr` (`crates/framework/penoos-ui-ssr`) implements:
 
-- `SsrRenderer`, a `penoos_view::Renderer` over an in-memory tree, so `view!` code renders on the server unchanged. `render_to_string` builds in its own scope, writes the HTML, drops queued `on_mount` hooks (they are for the browser), and disposes the scope, also when the build panics.
+- `SsrRenderer`, a `penoos_ui_view::Renderer` over an in-memory tree, so `view!` code renders on the server unchanged. `render_to_string` builds in its own scope, writes the HTML, drops queued `on_mount` hooks (they are for the browser), and disposes the scope, also when the build panics.
 - Escaping by context (text, double-quoted attributes). Names are validated: a bad tag becomes `div`, and a bad attribute name is dropped. `on*` attributes are refused, URL attributes with `javascript:`, `vbscript:`, or non-image `data:` are refused (whitespace and control characters inside the scheme are ignored, as browsers do), and CSS values cannot carry `;`, braces, comments, `expression(`, or `javascript:`. `script` and `style` text that could close the element is dropped. Every refusal is listed in `Rendered::warnings`. This covers OWASP A03 for the server path.
 - Hydration markers: an empty text node (a block's position) is `<!---->`, and adjacent text nodes are separated by `<!--s-->`.
 - `Document` writes the page: doctype, language, title, stylesheets, the app element (`id="app"`), loader data in `<script type="application/json" id="penoos-data">`, and module scripts, with an optional CSP nonce. Data JSON escapes `<`, `>`, `&`, U+2028 and U+2029, and still parses to the same value. `Document::parts` returns the shell and the tail apart, so a server can stream between them.
@@ -73,9 +73,9 @@ Not yet: async loaders and suspended regions, a server adapter, and hydration (Â
 
 ### 3.3.1 Implementation status (Phase 4 step 4)
 
-`penoos_backend_web::hydrate` (`hydrate.rs`) implements hydration by comparison and swap:
+`penoos_ui_backend_web::hydrate` (`hydrate.rs`) implements hydration by comparison and swap:
 
-1. The client renders the same `View` to HTML with `penoos-ssr` and parses it into a detached element.
+1. The client renders the same `View` to HTML with `penoos-ui-ssr` and parses it into a detached element.
 2. It compares that tree to the server DOM node by node (type, name, sorted attributes, text and comment data). The first difference is reported as a DOM path with both sides, for example `div#app > BUTTON:nth-child(1)`.
 3. On a match, the interactive view is built with `WebRenderer` and replaces the server nodes. The trees are equal, so nothing changes on screen, and `on_mount` hooks run after the swap.
 4. On a mismatch, `Mode::Dev` returns the `Mismatch` and leaves the page untouched. `Mode::Production` renders the client view anyway and logs a warning, which is the policy above.
@@ -92,7 +92,7 @@ One `View` definition (`fn build<R: Renderer>(&self, r)`) serves the server and 
 
 ### 4.1 Implementation status (Phase 7 steps 1 and 2)
 
-`penoos-ssg` (`crates/framework/penoos-ssg`) implements the pre-render. `Site::new(&table, base_url)` lists the static routes of the route table (`RouteTable::routes` marks a pattern static when it has no parameter, glob, or rest) and the parameter sets given with `paths(name, pages)` for dynamic routes. `build(render, not_found)` renders each page, wraps it in a `Document`, and returns the files: `<path>/index.html` per page, `404.html`, and `sitemap.xml`.
+`penoos-ui-ssg` (`crates/framework/penoos-ui-ssg`) implements the pre-render. `Site::new(&table, base_url)` lists the static routes of the route table (`RouteTable::routes` marks a pattern static when it has no parameter, glob, or rest) and the parameter sets given with `paths(name, pages)` for dynamic routes. `build(render, not_found)` renders each page, wraps it in a `Document`, and returns the files: `<path>/index.html` per page, `404.html`, and `sitemap.xml`.
 
 - `Page::hydrate()` loads the client script on that page, and a page without it ships no script, so a site where no page hydrates has no wasm. A page can also leave the sitemap.
 - Output paths are checked twice (when the page is mapped and again in `write_to`): a decoded segment that is empty, starts with `.`, or contains a path separator, a colon, or a control character is refused, so a parameter value cannot write outside the output folder. Two pages that map to one file are an error.
@@ -109,7 +109,7 @@ One `View` definition (`fn build<R: Renderer>(&self, r)`) serves the server and 
 | Service worker    | Generated, with a precache list from the build output and a runtime cache strategy per route.  |
 | Strategies        | `cache-first` for assets, `network-first` for data, `stale-while-revalidate` for pages, configurable per route. |
 | Updates           | New worker waits; the app shows a "new version" signal. User decides when to reload.           |
-| Offline data      | Storage APIs (IndexedDB) through `penoos-web-api`. Sync is application-defined.                 |
+| Offline data      | Storage APIs (IndexedDB) through `penoos-ui-web-api`. Sync is application-defined.                 |
 | Install           | `beforeinstallprompt` captured as a signal and exposed through a hook.                        |
 | Push and background sync | P2. Require a server endpoint and permission UX.                                       |
 
@@ -117,7 +117,7 @@ The service worker is generated code. It is versioned with the build hash and te
 
 ### 5.1 Implementation status (Phase 7 steps 3 to 5)
 
-`penoos-pwa` (`crates/framework/penoos-pwa`) generates the PWA files from typed values:
+`penoos-ui-pwa` (`crates/framework/penoos-ui-pwa`) generates the PWA files from typed values:
 
 - **Manifest**: `Manifest::to_json` lists every problem at once (name length, hex colors, relative `start_url` and `scope`, icon paths, sizes and media types, and the 192 and 512 pixel icons an installable app needs).
 - **Service worker**: `ServiceWorker::to_js` writes `sw.js`. The precache is atomic (one failed file fails the install). A new worker waits and the page asks it to take over with `SKIP_WAITING`. Old Penoos caches are deleted on activation, and other apps' caches are left alone. Navigations go network first, then the cached page, then the app shell, then the offline page. Strategies per path (`cache-first`, `network-first`, `stale-while-revalidate`, `network-only`) match by prefix, suffix, or exact path. Only same-origin `GET` requests are handled, `/_fn/` is never cached, only complete same-origin responses without `no-store` or `private` are stored, and the runtime cache is capped. The cache names carry a hash of the file list and revisions, so any change makes a new worker. Every value goes through the JSON encoder, and a test runs the generated file to prove a hostile value stays inside its string.

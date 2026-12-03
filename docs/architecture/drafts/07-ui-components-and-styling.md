@@ -109,7 +109,7 @@ Native backends do not use CSS. They map tokens to native styles through the bac
 ## 7. Theming and responsive styling
 
 - Theme switch: a `ThemeProvider` with a signal. The choice is persisted through the storage layer.
-- System preference: `prefers-color-scheme` is read through `penoos-web-api::media`.
+- System preference: `prefers-color-scheme` is read through `penoos-ui-web-api::media`.
 - Responsive props: `Stack` and `Grid` accept breakpoint maps, for example `cols = [1, 2 at md, 4 at lg]`. Rendered to classes or CSS container and media rules.
 - Form factor adaptation: `Adaptive` component chooses a layout per form factor (mobile bottom sheet, desktop dialog). Same props, different presentation.
 
@@ -141,11 +141,11 @@ A component is "done" when it has:
 
 The ones that manage focus (Dialog, Sheet, Popover, Select, Tabs, Tooltip) now have a basic implementation, but focus trapping, scroll locking and a real focus return/escape layer remain first-class follow-up work.
 
-The registry (`registry/`, crate `penoos-registry`) implements §3: each component has a `component.toml`, and `registry/index.json` lists every file with a SHA-256 checksum. `cargo run -p penoos-registry -- index` regenerates it and `-- check` verifies it. A test fails when the committed index is stale. Manifests are validated: names, versions, safe relative file paths, known tokens, known dependencies, and no cycles. In this stage a manifest points at the crate's source files, so there is one source of truth. The `penoos add` and `penoos update` commands that use the index come with the CLI (Phase 6).
+The registry (`registry/`, crate `penoos-ui-registry`) implements §3: each component has a `component.toml`, and `registry/index.json` lists every file with a SHA-256 checksum. `cargo run -p penoos-ui-registry -- index` regenerates it and `-- check` verifies it. A test fails when the committed index is stale. Manifests are validated: names, versions, safe relative file paths, known tokens, known dependencies, and no cycles. In this stage a manifest points at the crate's source files, so there is one source of truth. The `penoos add` and `penoos update` commands that use the index come with the CLI (Phase 6).
 
 ## 9. Forms, validation, and help text
 
-`Form`, `Field`, and `AutoForm` connect to `penoos-validate` schemas ([04](./04-platform-and-web-apis.md) §3.8). Client and server produce the same error shape, so one renderer shows both.
+`Form`, `Field`, and `AutoForm` connect to `penoos-ui-validate` schemas ([04](./04-platform-and-web-apis.md) §3.8). Client and server produce the same error shape, so one renderer shows both.
 
 ### 9.1 Field model
 
@@ -185,7 +185,7 @@ Errors are addressed by path. The server returns a tree that mirrors the submitt
 - **`FieldError`** has `code` (stable machine id, used as a translation key), `type` (rule kind, for example `required_rule` or `pattern_rule`), `field` (the leaf name), and `message` (the fallback text).
 - **Lookup.** A `Field` reads its errors by full path, for example `products[3].name`. The path is built from the form's data path, not from display labels.
 - **Lifecycle.** Server errors apply after a submit. They clear for a field when that field changes. Focus moves to the first invalid field in document order.
-- **Same shape locally.** Local schema errors in `penoos-validate` use this shape too, so `Field` and `AutoForm` need one code path.
+- **Same shape locally.** Local schema errors in `penoos-ui-validate` use this shape too, so `Field` and `AutoForm` need one code path.
 
 ### 9.3 Sync and async validation
 
@@ -286,7 +286,7 @@ Rules:
 ### 12.4 Temporal
 
 - Date and time arithmetic (add a month, compare with a time zone) uses `PlainDate`, `PlainDateTime`, and `ZonedDateTime` values in the component API, not `Date`.
-- The Rust side uses `jiff` (OQ-TIME-01, accepted) behind the opt-in feature `time-jiff` of `penoos-i18n`. Penoos-owned wrapper types hide the crate. Without the feature, only ISO 8601 parsing and formatting are available.
+- The Rust side uses `jiff` (OQ-TIME-01, accepted) behind the opt-in feature `time-jiff` of `penoos-ui-i18n`. Penoos-owned wrapper types hide the crate. Without the feature, only ISO 8601 parsing and formatting are available.
 - The web build formats with `Intl` and does date arithmetic in Rust. No JS Temporal polyfill is bundled. Temporal-style names are the API model, not a runtime dependency.
 - Components accept and return the same types, so a value does not change meaning when it crosses the wire. Dates on the wire are ISO 8601 strings.
 

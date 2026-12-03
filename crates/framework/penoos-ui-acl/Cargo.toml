@@ -1,0 +1,32 @@
+[package]
+name = "penoos-ui-acl"
+description = "Access control for Penoos UI: a thread-safe rule engine with deny-by-default, plus reactive checks, the can directive, and a route guard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["ui"]
+# The reactive layer: Acl, the can directive, and the route guard. A server turns it off and
+# uses only the Policy engine.
+ui = ["dep:penoos-ui-reactive", "dep:penoos-ui-view", "dep:penoos-ui-router", "dep:penoos-ui-platform"]
+
+[dependencies]
+penoos-ui-platform = { path = "../../core/penoos-ui-platform", version = "0.1.0", optional = true }
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0", optional = true }
+penoos-ui-router = { path = "../penoos-ui-router", version = "0.1.0", optional = true }
+penoos-ui-view = { path = "../penoos-ui-view", version = "0.1.0", optional = true }
+
+[dev-dependencies]
+penoos-ui-macros = { path = "../penoos-ui-macros", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-router = { path = "../penoos-ui-router", version = "0.1.0" }
+penoos-ui-view = { path = "../penoos-ui-view", version = "0.1.0" }
+penoos-ui-platform = { path = "../../core/penoos-ui-platform", version = "0.1.0" }
+penoos-ui-runtime = { path = "../../core/penoos-ui-runtime", version = "0.1.0" }
+
+[lints]
+workspace = true

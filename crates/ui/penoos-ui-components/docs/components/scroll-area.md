@@ -12,9 +12,9 @@ A scroll area is a box with a fixed size that scrolls its content when the conte
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{scroll_area, ScrollAreaProps};
-use penoos_view::Slot;
+use penoos_ui_view::Slot;
 
 let overflowing = Signal::new(true);
 let history = scroll_area(
@@ -73,7 +73,7 @@ Unit (`src/scroll-area.rs`):
 - `both_axes_overflow_when_either_axis_does`
 - `scroll_to_bottom_button_moves_to_the_end_of_the_content`
 
-Unit (`crates/framework/penoos-view/src/testing.rs`, the recording renderer):
+Unit (`crates/framework/penoos-ui-view/src/testing.rs`, the recording renderer):
 
 - `scroll_position_is_clamped_to_the_scrollable_range`
 - `content_that_fits_cannot_scroll`

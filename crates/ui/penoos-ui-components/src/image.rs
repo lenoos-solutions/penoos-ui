@@ -16,7 +16,7 @@
 //! without one. A preview, a fallback, or both need a wrapper `<span>`, which becomes the root;
 //! otherwise the root is the `<img>` itself.
 
-use penoos_view::{
+use penoos_ui_view::{
     Renderer, Shared, add_listener, append_child, remove_attribute, remove_child, set_attribute,
     set_class, set_style,
 };
@@ -183,8 +183,8 @@ pub fn image_blur<R: Renderer>(r: &Shared<R>, props: ImageProps) -> R::Node {
 
 #[cfg(test)]
 mod tests {
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{Mounted, mount};
 
     use super::*;
 

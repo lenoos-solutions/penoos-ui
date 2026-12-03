@@ -12,8 +12,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::Timers;
-use penoos_view::{Renderer, Shared, append_child, remove_attribute};
+use penoos_ui_platform::Timers;
+use penoos_ui_view::{Renderer, Shared, append_child, remove_attribute};
 
 use crate::util::{Dismiss, classes, dismiss_after, el, text_in};
 
@@ -156,9 +156,9 @@ mod tests {
 
     #[test]
     fn the_slow_message_is_hidden_until_the_timeout_passes() {
-        use penoos_platform::fake::FakeTimers;
-        use penoos_view::mount;
-        use penoos_view::testing::RecordingRenderer;
+        use penoos_ui_platform::fake::FakeTimers;
+        use penoos_ui_view::mount;
+        use penoos_ui_view::testing::RecordingRenderer;
         use std::rc::Rc;
         use std::time::Duration;
 
@@ -185,8 +185,8 @@ mod tests {
     #[test]
     fn each_size_sets_its_class() {
         use crate::util::has_class_attr;
-        use penoos_view::mount;
-        use penoos_view::testing::RecordingRenderer;
+        use penoos_ui_view::mount;
+        use penoos_ui_view::testing::RecordingRenderer;
 
         for (size, class) in [
             (SpinnerSize::Sm, "penoos-spinner--sm"),
@@ -206,8 +206,8 @@ mod tests {
 
     #[test]
     fn a_caption_is_visible_text_beside_the_spinner_and_the_label_is_kept() {
-        use penoos_view::mount;
-        use penoos_view::testing::RecordingRenderer;
+        use penoos_ui_view::mount;
+        use penoos_ui_view::testing::RecordingRenderer;
 
         let m = mount(
             |r| spinner_with(r, SpinnerProps::new("Saving").caption("Saving changes")),

@@ -3,16 +3,16 @@
 
 use std::sync::Arc;
 
-use penoos_json::{Value, parse};
-use penoos_server_fn::Request;
-use penoos_todo_ssr_hydrate::server::{State, handler, page, static_file};
-use penoos_todo_ssr_hydrate::{Todo, todos_from_value, todos_to_value};
+use penoos_ui_json::{Value, parse};
+use penoos_ui_server_fn::Request;
+use penoos_ui_todo_ssr_hydrate::server::{State, handler, page, static_file};
+use penoos_ui_todo_ssr_hydrate::{Todo, todos_from_value, todos_to_value};
 
-fn body(response: &penoos_server_fn::Response) -> String {
+fn body(response: &penoos_ui_server_fn::Response) -> String {
     String::from_utf8(response.body.clone()).unwrap()
 }
 
-fn call(state: &Arc<State>, name: &str, json: &str) -> penoos_server_fn::Response {
+fn call(state: &Arc<State>, name: &str, json: &str) -> penoos_ui_server_fn::Response {
     handler(Arc::clone(state), None)(
         &Request::new("POST", &format!("/_fn/{name}"))
             .header("content-type", "application/json")

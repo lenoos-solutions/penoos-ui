@@ -17,8 +17,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     KeyEvent, Model, Prop, Renderer, Shared, add_key_listener, add_listener, append_child,
     create_text, focus, for_each, set_text,
 };
@@ -311,8 +311,8 @@ fn chip<R: Renderer>(r: &Shared<R>, item: &(usize, String), owner: &Rc<ChipList<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     fn chip_nodes(m: &Mounted<RecordingRenderer>) -> Vec<RecordedNode> {
         let r = m.renderer.borrow();
@@ -548,13 +548,13 @@ mod tests {
             RecordingRenderer::new(),
         );
         let input = find_class(&m, m.root, "penoos-chips__input").unwrap();
-        penoos_view::set_attribute(&m.renderer, &input, "value", "  new  ");
+        penoos_ui_view::set_attribute(&m.renderer, &input, "value", "  new  ");
         let enter = press(&m, input, "Enter");
         assert!(enter.is_default_prevented());
         assert_eq!(*added.borrow(), ["new"]);
         assert_eq!(m.renderer.borrow().attr(input, "value"), Some(""));
 
-        penoos_view::set_attribute(&m.renderer, &input, "value", "   ");
+        penoos_ui_view::set_attribute(&m.renderer, &input, "value", "   ");
         press(&m, input, "Enter");
         assert_eq!(added.borrow().len(), 1, "a blank entry adds nothing");
     }

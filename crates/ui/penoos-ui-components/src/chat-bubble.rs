@@ -19,7 +19,7 @@
 //! assistive technology can step through. The side is a visual cue only, so the author name
 //! carries the meaning.
 
-use penoos_view::{Renderer, Shared, Slot, append_child, create_text, set_attribute};
+use penoos_ui_view::{Renderer, Shared, Slot, append_child, create_text, set_attribute};
 
 use crate::util::{classes, el, text_in};
 
@@ -195,8 +195,8 @@ pub fn chat_bubble<R: Renderer>(r: &Shared<R>, props: ChatBubbleProps<R>) -> R::
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::mount;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::mount;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
 
     fn text(r: &RecordingRenderer, node: RecordedNode) -> String {
         let mut out = String::new();
@@ -325,7 +325,7 @@ mod tests {
         let m = mount(
             |r| {
                 let body = Slot::new(|r| {
-                    let code = penoos_view::create_element(r, "code");
+                    let code = penoos_ui_view::create_element(r, "code");
                     text_in(r, &code, "let x = 1;");
                     code
                 });

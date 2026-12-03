@@ -41,7 +41,7 @@ Fixed rule (not open): D5 in [02](./02-architecture-overview.md) §5 says applic
 
 | ID | Epic | Recommendation | Status |
 |----|------|----------------|--------|
-| R1 | Core | Keep `penoos-reactive` free of third-party dependencies | Proposed |
+| R1 | Core | Keep `penoos-ui-reactive` free of third-party dependencies | Proposed |
 | R2 | Core | Put every platform capability behind a trait with a fake for tests | Proposed |
 | R3 | Process | Enforce layer dependencies in CI with a script and `cargo deny` | Proposed |
 | R4 | Web and SSR | Escape by default in SSR; validate on client and server with one schema | Proposed |
@@ -75,7 +75,7 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 
 | ID | Feature | Question | Default or leaning | Source | Decide by |
 |----|---------|----------|--------------------|--------|-----------|
-| OQ-WEB-01 | DOM | Should `penoos-web-api` expose a generic `Element` trait or only concrete types? | Accepted: concrete typed handles (`HtmlInputElement`, and so on) are the public API. One sealed marker trait `Element` is exported for generic bounds only, and downstream crates cannot implement it. Native backends implement the same handles through an internal trait, so the D2 outcome does not change the public API. Not blocked by D2 or D4 | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
+| OQ-WEB-01 | DOM | Should `penoos-ui-web-api` expose a generic `Element` trait or only concrete types? | Accepted: concrete typed handles (`HtmlInputElement`, and so on) are the public API. One sealed marker trait `Element` is exported for generic bounds only, and downstream crates cannot implement it. Native backends implement the same handles through an internal trait, so the D2 outcome does not change the public API. Not blocked by D2 or D4 | [04](./04-platform-and-web-apis.md) §8 | Phase 3 |
 | OQ-WEB-02 | WebRTC | Scope of WebRTC signalling helpers in 1.0 | Minimal helpers; signalling is app-owned | [04](./04-platform-and-web-apis.md) §8 | Phase 5 |
 | OQ-WEB-03 | Cookies | Should the cookie module use Cookie Store API only on supporting browsers, or always the fallback? | Accepted: Cookie Store API when present, fallback otherwise. The client cookie module handles non-sensitive cookies only; session cookies are server-set `HttpOnly` | [12](./12-web-apis-extended.md) §14 | Phase 11 |
 | OQ-API-01 | Support data | Which support source decides each row's tier and minimum browser versions? | The `web-features` npm package (Baseline data), pinned per build and checked in CI through a generated table | [26](./26-web-platform-api-catalog.md) | Phase 2 |
@@ -126,7 +126,7 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 | OQ-ICON-01 | Icons | Which icon source mode is the default: inline SVG, external directory, or generated in place? | Inline SVG at build time; external directory and generated modes opt-in | [07](./07-ui-components-and-styling.md) §10.2 | Phase 3 |
 | OQ-DND-01 | Reordering | Is the order stored as an integer position or as a fractional index that avoids renumbering? | Accepted: fractional index (string key between neighbours), so a move writes one row and never renumbers. Chosen for offline and multi-device sync | [07](./07-ui-components-and-styling.md) §11.1 | Phase 5 |
 | OQ-RTL-01 | RTL | Does the copy-in CLI class transform (physical to logical Tailwind classes) ship in 1.0, or do components use logical utilities only? | Logical utilities only in 1.0; the CLI transform is a 1.x option | [07](./07-ui-components-and-styling.md) §12.1 | Phase 3 |
-| OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Accepted: `jiff` (by BurntSushi, modelled on Temporal) as an opt-in feature `time-jiff` of `penoos-i18n`, which D3 allows. Penoos-owned `PlainDate`, `PlainDateTime`, and `ZonedDateTime` wrap it, so the public types do not leak the crate. Without the feature, only ISO 8601 parsing and formatting are available. No JS Temporal polyfill is bundled: the web build formats with `Intl` and does arithmetic in Rust. Phase 5 verifies wasm size, tzdb handling, and license compatibility | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
+| OQ-TIME-01 | Temporal | Which Rust date library backs the Temporal-style API, and is a browser polyfill needed for the web build? | Accepted: `jiff` (by BurntSushi, modelled on Temporal) as an opt-in feature `time-jiff` of `penoos-ui-i18n`, which D3 allows. Penoos-owned `PlainDate`, `PlainDateTime`, and `ZonedDateTime` wrap it, so the public types do not leak the crate. Without the feature, only ISO 8601 parsing and formatting are available. No JS Temporal polyfill is bundled: the web build formats with `Intl` and does arithmetic in Rust. Phase 5 verifies wasm size, tzdb handling, and license compatibility | [07](./07-ui-components-and-styling.md) §12.4 | Phase 5 |
 | OQ-CAT-04 | Catalog priorities | Do the 16 proposed components keep the priorities in [25](./25-ui-components-catalog.md), or move to a later phase? | Keep the proposed priorities; P1 and P2 items land in Phase 16 | [25](./25-ui-components-catalog.md) | Phase 16 |
 | OQ-UIX-01 | Directives and composables | Which Quasar release is the reference for names and options? | Quasar 2.36.0 for the name check; pin the release at the start of Phase 5 | [27](./27-ui-directives-and-composables.md) | Phase 5 |
 | OQ-UIX-02 | Gestures | Do gesture thresholds and defaults come from the design tokens, or from each directive? | Each directive, with defaults from tokens | [27](./27-ui-directives-and-composables.md) | Phase 5 |
@@ -179,13 +179,13 @@ Accepted on 2026-11-29. The owner asked to "accept and close all open question i
 |----|---------|----------|--------------------|--------|-----------|
 | OQ-3D-01 | glTF | Scope of glTF extensions in 1.0 beyond the list in §5 | Keep the §5 list; add on demand | [14](./14-model-3d-renderer.md) §15 | Phase 8 |
 | OQ-3D-02 | GPU device layer | `wgpu` or own WebGL2 and WebGPU bindings | `wgpu`, after a bundle-size spike; record as ADR-005 | [30](./30-3d-feature-plan.md) §5.1, §8.3, §12 | Phase 12 (stage A) |
-| OQ-3D-03 | Physics | Physics engine | `rapier3d` behind `penoos-3d-physics` with a license check | [30](./30-3d-feature-plan.md) §4.10, §12 | Phase 13 (stage C) |
+| OQ-3D-03 | Physics | Physics engine | `rapier3d` behind `penoos-ui-3d-physics` with a license check | [30](./30-3d-feature-plan.md) §4.10, §12 | Phase 13 (stage C) |
 | OQ-3D-04 | glTF | Parser: `gltf` crate or our own parser | `gltf` crate for parsing, with our own validation and limits | [30](./30-3d-feature-plan.md) §12 | Phase 12 (stage B) |
-| OQ-3D-05 | Audio | Audio backend on web and native | Web Audio through `penoos-web-api`; `cpal` for native output (stage E) | [30](./30-3d-feature-plan.md) §4.11, §12 | Phase 13 (stage C) |
+| OQ-3D-05 | Audio | Audio backend on web and native | Web Audio through `penoos-ui-web-api`; `cpal` for native output (stage E) | [30](./30-3d-feature-plan.md) §4.11, §12 | Phase 13 (stage C) |
 | OQ-3D-06 | XR | Native XR scope | Defer to stage E: OpenXR first, then ARKit and ARCore | [30](./30-3d-feature-plan.md) §4.15, §12 | Phase 14 |
-| OQ-3D-07 | Text geometry | Font parser for text geometry | Extract a shared `penoos-font` crate from `penoos-pdf-core` | [30](./30-3d-feature-plan.md) §4.3, §12 | Phase 14 |
+| OQ-3D-07 | Text geometry | Font parser for text geometry | Extract a shared `penoos-font` crate from `penoos-ui-pdf-core` | [30](./30-3d-feature-plan.md) §4.3, §12 | Phase 14 |
 | OQ-3D-08 | Roadmap | Fit of the 3D stages into phases 12 to 14 | Add a 3D track and revise the phase lengths | [30](./30-3d-feature-plan.md) §7, §8, §12; [10](./10-roadmap.md) | Before stage B |
-| OQ-3D-09 | Logging | Event API and sinks for 3D | `tracing` in pure crates; sinks in `penoos-3d-debug` | [30](./30-3d-feature-plan.md) §4.16, §12 | Phase 12 (stage A) |
+| OQ-3D-09 | Logging | Event API and sinks for 3D | `tracing` in pure crates; sinks in `penoos-ui-3d-debug` | [30](./30-3d-feature-plan.md) §4.16, §12 | Phase 12 (stage A) |
 | OQ-3D-10 | Scope | Meaning of "speculation" in the feature request | Read as specular and reflection features; confirm with the owner | [30](./30-3d-feature-plan.md) §12 | Before stage C |
 
 ### Epic 10 — Local AI, speech, and extended web APIs

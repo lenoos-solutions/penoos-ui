@@ -12,9 +12,9 @@ Tabs show one panel at a time. A row of tab buttons lists the panels, and the se
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{tabs, tabs_with_id};
-use penoos_view::{create_text, Model, Slot};
+use penoos_ui_view::{create_text, Model, Slot};
 
 let selected = Model::new(Signal::new(0));
 let panels = [

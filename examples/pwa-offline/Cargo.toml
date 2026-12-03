@@ -1,5 +1,5 @@
 [package]
-name = "penoos-pwa-offline"
+name = "penoos-ui-pwa-offline"
 description = "Phase 7 example: an installable app that works offline and updates on request."
 version.workspace = true
 edition.workspace = true
@@ -9,9 +9,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-penoos-pwa = { path = "../../crates/framework/penoos-pwa", version = "0.1.0" }
-penoos-server-fn = { path = "../../crates/framework/penoos-server-fn", version = "0.1.0" }
-penoos-ssg = { path = "../../crates/framework/penoos-ssg", version = "0.1.0" }
+penoos-ui-pwa = { path = "../../crates/framework/penoos-ui-pwa", version = "0.1.0" }
+penoos-ui-server-fn = { path = "../../crates/framework/penoos-ui-server-fn", version = "0.1.0" }
+penoos-ui-ssg = { path = "../../crates/framework/penoos-ui-ssg", version = "0.1.0" }
 
 [lints]
 workspace = true

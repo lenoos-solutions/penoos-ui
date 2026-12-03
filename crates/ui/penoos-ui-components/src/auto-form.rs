@@ -26,9 +26,9 @@
 
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_validate::{RuleKind, Schema, Segment, ValidationErrors};
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_validate::{RuleKind, Schema, Segment, ValidationErrors};
+use penoos_ui_view::{
     Model, Renderer, Shared, add_listener, append_child, create_text, for_each, set_text,
 };
 
@@ -507,7 +507,7 @@ fn message_signal(
     };
     let name = name.to_owned();
     let shown = Signal::new(None::<String>);
-    penoos_reactive::effect(move || {
+    penoos_ui_reactive::effect(move || {
         let server = errors.with(|found| {
             found
                 .as_ref()
@@ -607,10 +607,10 @@ fn choice<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_json::parse;
-    use penoos_validate::{Schema, array, string};
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{Mounted, mount};
+    use penoos_ui_json::parse;
+    use penoos_ui_validate::{Schema, array, string};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{Mounted, mount};
 
     type R = RecordingRenderer;
 
@@ -696,8 +696,8 @@ mod tests {
     fn fields_from_a_schema_map_text_number_and_bool_members_and_skip_others() {
         let schema = Schema::new()
             .required("name", string())
-            .optional("age", penoos_validate::integer())
-            .required("news", penoos_validate::boolean())
+            .optional("age", penoos_ui_validate::integer())
+            .required("news", penoos_ui_validate::boolean())
             .optional("tags", array(string()));
         let m = mount(
             |r| {
@@ -989,8 +989,8 @@ mod tests {
         let m = mount(
             |r| {
                 let field = AutoField::custom("color", |r| {
-                    let node = penoos_view::create_element(r, "input");
-                    penoos_view::set_attribute(r, &node, "type", "color");
+                    let node = penoos_ui_view::create_element(r, "input");
+                    penoos_ui_view::set_attribute(r, &node, "type", "color");
                     node
                 });
                 auto_form(r, AutoFormProps::new("paint", vec![field]))

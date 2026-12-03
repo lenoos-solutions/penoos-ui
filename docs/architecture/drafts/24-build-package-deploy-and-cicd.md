@@ -56,7 +56,7 @@
 | Offline HTML file | Single HTML file with inlined assets, for demos and offline review | Opened from disk. Module loading and service workers are not supported in this mode. |
 | Desktop installer | `.dmg` (macOS), `.msi` (Windows), `.deb` and `.AppImage` (Linux) | Installed app. Code-signed and notarized where the OS requires it. |
 | Mobile packages | `.aab` and `.apk` (Android), `.ipa` (iOS) | Store or sideload distribution |
-| Crates | `penoos-*` crates | Published to crates.io in dependency order |
+| Crates | `penoos-ui-*` crates | Published to crates.io in dependency order |
 
 Package naming: `penoos-<app>-<version>-<os>-<arch>`, for example `penoos-shop-1.4.0-linux-x86_64.tar.gz`.
 

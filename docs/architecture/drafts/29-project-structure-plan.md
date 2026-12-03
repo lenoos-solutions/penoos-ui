@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.2.1      |
+| Version      | 0.2.2      |
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
@@ -10,7 +10,7 @@ This document is the agent-readable map of the repository. It refines [03-worksp
 
 ## 1. Principles
 
-1. **Predictable paths.** A crate lives at `crates/<layer>/<crate-name>/`, and the crate name is `penoos-<area>`. Agents can derive the path from the name.
+1. **Predictable paths.** A crate lives at `crates/<layer>/<crate-name>/`, and the crate name is `penoos-ui-<area>`. The `penoos-ui-` prefix is a rule: the project is about UI and frontend for modern apps, so every crate name says so. Agents can derive the path from the name.
 2. **Tests beside code.** Unit tests live in the same file under `#[cfg(test)]`. Integration tests live in `crates/<layer>/<crate>/tests/`. Cross-crate and browser tests live in the root `tests/`.
 3. **One source of truth per topic.** Architecture lives in `docs/architecture/drafts/`. Crate behavior is documented in each crate's `README.md`. Agent rules live in `AGENTS.md` and `.agents/`.
 4. **Architecture artifacts only under `docs/architecture/drafts/`.** This rule applies to design documents, ADRs, and diagrams. Tooling files (hooks, CI, agent rules) stay in their conventional root locations.
@@ -37,14 +37,14 @@ penoos-ui/
 ├── README.md                      # project overview, status, how to run checks
 ├── LICENSE
 ├── crates/
-│   ├── core/                      # penoos-reactive, penoos-runtime, penoos-platform
-│   ├── platform-api/              # penoos-web-api, penoos-json, penoos-validate, …
-│   ├── framework/                 # penoos-view, penoos-macros, penoos-router, penoos, …
-│   ├── backends/                  # penoos-backend-ssr, -gtk, -desktop, -android, -ios (penoos-backend-web is in platform-api/ for now)
+│   ├── core/                      # penoos-ui-reactive, penoos-ui-runtime, penoos-ui-platform
+│   ├── platform-api/              # penoos-ui-web-api, penoos-ui-json, penoos-ui-validate, …
+│   ├── framework/                 # penoos-ui-view, penoos-ui-macros, penoos-ui-router, penoos, …
+│   ├── backends/                  # penoos-ui-backend-ssr, -gtk, -desktop, -android, -ios (penoos-ui-backend-web is in platform-api/ for now)
 │   ├── ui/                        # penoos-ui-tokens, penoos-ui-components
-│   ├── domain/                    # penoos-pdf-*, penoos-3d-*
-│   ├── quality/                   # penoos-a11y-check, penoos-security-tests, penoos-bench
-│   └── tooling/                   # penoos-cli, penoos-devserver, penoos-hot-reload, …
+│   ├── domain/                    # penoos-ui-pdf-*, penoos-ui-3d-*
+│   ├── quality/                   # penoos-ui-a11y-check, penoos-ui-security-tests, penoos-ui-bench
+│   └── tooling/                   # penoos-ui-cli, penoos-ui-devserver, penoos-ui-hot-reload, …
 │       └── <crate>/
 │           ├── Cargo.toml
 │           ├── README.md          # purpose line, feature table, minimal example
@@ -73,14 +73,14 @@ penoos-ui/
 
 | Layer          | Crates                                              | May depend on                       | Must not depend on                 |
 |----------------|-----------------------------------------------------|-------------------------------------|------------------------------------|
-| core           | penoos-reactive, penoos-runtime, penoos-platform    | std only                            | any other layer                    |
-| platform-api   | penoos-web-api, penoos-json, penoos-validate, penoos-web-ext, penoos-ai-local | core                | framework, backends, ui            |
-| framework      | penoos-view, penoos-router, penoos-ssr, penoos-ssg, penoos-pwa, penoos-state, penoos-server-fn, penoos-macros, penoos (facade) | core, platform-api | backends, ui (except via traits)   |
-| backends       | penoos-backend-*                                    | core, framework traits              | other backends                     |
+| core           | penoos-ui-reactive, penoos-ui-runtime, penoos-ui-platform    | std only                            | any other layer                    |
+| platform-api   | penoos-ui-web-api, penoos-ui-json, penoos-ui-validate, penoos-ui-web-ext, penoos-ui-ai-local | core                | framework, backends, ui            |
+| framework      | penoos-ui-view, penoos-ui-router, penoos-ui-ssr, penoos-ui-ssg, penoos-ui-pwa, penoos-ui-state, penoos-ui-server-fn, penoos-ui-macros, penoos (facade) | core, platform-api | backends, ui (except via traits)   |
+| backends       | penoos-ui-backend-*                                    | core, framework traits              | other backends                     |
 | ui             | penoos-ui-tokens, penoos-ui-components              | framework, platform-api             | backend crates                     |
-| domain         | penoos-pdf-*, penoos-3d-*                           | core, platform-api, framework view  | backends directly                  |
-| quality        | penoos-a11y-check, penoos-security-tests, penoos-bench | any (dev and test only)           | shipped runtime crates             |
-| tooling        | penoos-cli, penoos-devserver, penoos-hot-reload, penoos-plugin-api, penoos-test-utils | any (not in runtime graph) | —                                  |
+| domain         | penoos-ui-pdf-*, penoos-ui-3d-*                           | core, platform-api, framework view  | backends directly                  |
+| quality        | penoos-ui-a11y-check, penoos-ui-security-tests, penoos-ui-bench | any (dev and test only)           | shipped runtime crates             |
+| tooling        | penoos-ui-cli, penoos-ui-devserver, penoos-ui-hot-reload, penoos-ui-plugin-api, penoos-ui-test-utils | any (not in runtime graph) | —                                  |
 
 The layer rules are enforced by `scripts/` (dependency-rule check, doc 03 §5). A violation fails CI and the `pre-push` hook.
 
@@ -114,7 +114,7 @@ Each row is a MAJOR-scale structural change for the first implementation milesto
 
 ## 6. Conventions that agents must follow
 
-- Crate names are `penoos-<area>`. Directory names inside a layer drop the `penoos-` prefix only when the folder is the layer itself.
+- Crate names are `penoos-ui-<area>`. Every crate under `crates/` and `examples/` carries the `penoos-ui-` prefix, and its folder under `crates/` has the same name. The crate's library name is the same with underscores (`penoos_ui_<area>`). CSS class names keep their own `penoos-` prefix. This is a naming rule, and a crate that does not follow it fails review.
 - Public API is only re-exported from `src/lib.rs`. Internal modules are `pub(crate)`.
 - Every public item has rustdoc. `cargo doc` runs with `-D warnings`.
 - Every implemented behavior has a test in the same change (see `AGENTS.md` §5).
@@ -135,3 +135,4 @@ Each row is a MAJOR-scale structural change for the first implementation milesto
 | 0.1.0   | 2026-11-29 | Created. Agent-readable tree, layer rules, locations table, migration from placeholders. |
 | 0.2.0   | 2026-11-29 | Phase 0/1 scaffold. The workspace contains only `crates/core/penoos-reactive`. Other crates in §2 are created in the phase that implements them (doc 10), not as empty stubs. PS-01 deferred accordingly. |
 | 0.2.1   | 2026-11-29 | Phase 3 step 5. `penoos-backend-web` lives in `crates/platform-api/` next to the other web crates, not under `backends/`. The backends row now records this. |
+| 0.2.2   | 2026-12-04 | Crate naming rule: every crate and example is named `penoos-ui-<area>`, and its folder under `crates/` matches. §1 and §6 say so. |

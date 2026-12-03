@@ -1,0 +1,31 @@
+[package]
+name = "penoos-ui-backend-web"
+description = "DOM backend for penoos-ui-view: implements the Renderer trait over web-sys so view! output runs in the browser."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3.107"
+penoos-ui-json = { path = "../penoos-ui-json", version = "0.1.0" }
+penoos-ui-providers = { path = "../../framework/penoos-ui-providers", version = "0.1.0" }
+penoos-ui-router = { path = "../../framework/penoos-ui-router", version = "0.1.0" }
+penoos-ui-ssr = { path = "../../framework/penoos-ui-ssr", version = "0.1.0" }
+penoos-ui-view = { path = "../../framework/penoos-ui-view", version = "0.1.0" }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3.107", features = [
+    "Window", "Document", "Node", "Element", "HtmlElement", "HtmlInputElement",
+    "HtmlTextAreaElement", "HtmlSelectElement", "Text", "EventTarget", "DomTokenList",
+    "CssStyleDeclaration", "MediaQueryList", "NodeList", "console", "Event", "KeyboardEvent", "AddEventListenerOptions", "History", "Location", "PopStateEvent",
+] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+penoos-ui-macros = { path = "../../framework/penoos-ui-macros", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0" }
+wasm-bindgen-test = { version = "0.3.80" }
+
+[lints]
+workspace = true

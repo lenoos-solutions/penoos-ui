@@ -22,7 +22,7 @@
 //! forced colors. Load it after the token stylesheet.
 //!
 //! Styling paths: the pure CSS path is complete. The Tailwind path is not supported yet: the
-//! components emit `penoos-*` classes only.
+//! components emit `penoos-ui-*` classes only.
 #![allow(missing_docs)]
 mod accordion;
 mod alert;

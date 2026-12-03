@@ -11,11 +11,11 @@ A form is a semantic `<form>` element that groups fields and actions. It gives a
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{
     button, form, text_field, ButtonKind, ButtonProps, InputKind, TextFieldProps,
 };
-use penoos_view::{append_child, create_element, Model, Slot};
+use penoos_ui_view::{append_child, create_element, Model, Slot};
 
 let email = Signal::new(String::new());
 let body = Slot::new(move |r| {

@@ -13,9 +13,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use penoos_platform::Timers;
-use penoos_reactive::Signal;
-use penoos_view::{Prop, Renderer, Shared, add_listener, append_child};
+use penoos_ui_platform::Timers;
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Prop, Renderer, Shared, add_listener, append_child};
 
 use crate::util::{Dismiss, classes, dismiss_after, el, text_in};
 
@@ -122,7 +122,7 @@ pub fn alert_dismissible<R: Renderer>(
 
 #[cfg(test)]
 mod tests {
-    use penoos_ssr::render_to_string;
+    use penoos_ui_ssr::render_to_string;
 
     use super::{AlertVariant, alert, alert_auto_dismiss, alert_dismissible};
 
@@ -145,8 +145,8 @@ mod tests {
 
     #[test]
     fn dismiss_button_runs_the_handler_after_the_message() {
-        use penoos_view::testing::RecordingRenderer;
-        use penoos_view::{Mounted, mount};
+        use penoos_ui_view::testing::RecordingRenderer;
+        use penoos_ui_view::{Mounted, mount};
         use std::cell::Cell;
         use std::rc::Rc;
 
@@ -173,9 +173,9 @@ mod tests {
 
     #[test]
     fn the_timer_runs_the_dismiss_handler_once_the_delay_has_passed() {
-        use penoos_platform::fake::FakeTimers;
-        use penoos_view::mount;
-        use penoos_view::testing::RecordingRenderer;
+        use penoos_ui_platform::fake::FakeTimers;
+        use penoos_ui_view::mount;
+        use penoos_ui_view::testing::RecordingRenderer;
         use std::cell::Cell;
         use std::rc::Rc;
         use std::time::Duration;
@@ -205,9 +205,9 @@ mod tests {
 
     #[test]
     fn a_click_on_dismiss_cancels_the_timer() {
-        use penoos_platform::fake::FakeTimers;
-        use penoos_view::mount;
-        use penoos_view::testing::RecordingRenderer;
+        use penoos_ui_platform::fake::FakeTimers;
+        use penoos_ui_view::mount;
+        use penoos_ui_view::testing::RecordingRenderer;
         use std::cell::Cell;
         use std::rc::Rc;
         use std::time::Duration;

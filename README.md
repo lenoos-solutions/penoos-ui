@@ -16,32 +16,32 @@ Status key: **Done** means implemented and tested. **Partial** means implemented
 
 | Area | Crate | Status | Notes |
 |------|-------|--------|-------|
-| Reactivity (signals, memos, effects, stores) | `penoos-reactive`, `penoos-runtime` | Done | No third-party dependencies. |
-| Platform ports and web APIs | `penoos-platform`, `penoos-web-api`, `penoos-backend-web` | Done | Browser tests in headless Chrome. |
-| View macro and CSR renderer | `penoos-macros`, `penoos-view`, `penoos-backend-web` | Done | Keyed lists, slots, directives, `model:` binding. |
-| Router | `penoos-router` | Partial | Nested and typed routes, guards, history modes. Hash and static modes planned. |
-| SSR and hydration | `penoos-ssr`, `penoos-server-fn` | Partial | Escaping, streaming shell, hydration mismatch report. Async loaders planned. |
-| Providers and access control | `penoos-providers`, `penoos-acl`, `penoos-i18n` | Partial | Theme, layout, ACL, and i18n catalogs. ACL timeouts and locale-aware layout planned. |
-| JSON, validation, TOML | `penoos-json`, `penoos-validate`, `penoos-toml` | Done | Bounded parsers, path-aware errors. |
+| Reactivity (signals, memos, effects, stores) | `penoos-ui-reactive`, `penoos-ui-runtime` | Done | No third-party dependencies. |
+| Platform ports and web APIs | `penoos-ui-platform`, `penoos-ui-web-api`, `penoos-ui-backend-web` | Done | Browser tests in headless Chrome. |
+| View macro and CSR renderer | `penoos-ui-macros`, `penoos-ui-view`, `penoos-ui-backend-web` | Done | Keyed lists, slots, directives, `model:` binding. |
+| Router | `penoos-ui-router` | Partial | Nested and typed routes, guards, history modes. Hash and static modes planned. |
+| SSR and hydration | `penoos-ui-ssr`, `penoos-ui-server-fn` | Partial | Escaping, streaming shell, hydration mismatch report. Async loaders planned. |
+| Providers and access control | `penoos-ui-providers`, `penoos-ui-acl`, `penoos-ui-i18n` | Partial | Theme, layout, ACL, and i18n catalogs. ACL timeouts and locale-aware layout planned. |
+| JSON, validation, TOML | `penoos-ui-json`, `penoos-ui-validate`, `penoos-ui-toml` | Done | Bounded parsers, path-aware errors. |
 | Accessible UI components | `penoos-ui-components` | Partial | More than 50 components, each with a page. Many pages list "Not yet" items. |
 | Design tokens | `penoos-ui-tokens` | Done | Semantic tokens and a generated stylesheet. |
-| PDF parsing (bounded subset) | `penoos-pdf-core` | Partial | Plain objects, page tree, text and search structures. Stream filters, fonts, and rendering planned. |
-| PDF viewer state | `penoos-pdf-viewer` | Partial | Modes, zoom, search, links, and outline state. Painting is left to a backend. |
-| 3D scene core | `penoos-3d-core` | Partial | Scene graph, transforms, cameras, and frame budgets. Materials, animation, and GPU painting planned. |
-| WebGL bindings | `penoos-webgl-api` | Partial | Context and buffer helpers. |
-| SSG, PWA, offline | `penoos-ssg`, `penoos-pwa` | Partial | Static output and service-worker helpers. |
-| Native GTK and desktop | `penoos-backend-gtk`, `penoos-backend-desktop` | Early | Scaffolding only. Phases 8 and 9 of the roadmap. |
-| Android and iOS | `penoos-backend-android`, `penoos-backend-ios` | Planned | Phase 9 of the roadmap. |
-| Local AI and speech | `penoos-local-ai`, `penoos-speech-api` | Early | Interfaces and bounded helpers. Phase 14 of the roadmap. |
+| PDF parsing (bounded subset) | `penoos-ui-pdf-core` | Partial | Plain objects, page tree, text and search structures. Stream filters, fonts, and rendering planned. |
+| PDF viewer state | `penoos-ui-pdf-viewer` | Partial | Modes, zoom, search, links, and outline state. Painting is left to a backend. |
+| 3D scene core | `penoos-ui-3d-core` | Partial | Scene graph, transforms, cameras, and frame budgets. Materials, animation, and GPU painting planned. |
+| WebGL bindings | `penoos-ui-webgl-api` | Partial | Context and buffer helpers. |
+| SSG, PWA, offline | `penoos-ui-ssg`, `penoos-ui-pwa` | Partial | Static output and service-worker helpers. |
+| Native GTK and desktop | `penoos-ui-backend-gtk`, `penoos-ui-backend-desktop` | Early | Scaffolding only. Phases 8 and 9 of the roadmap. |
+| Android and iOS | `penoos-ui-backend-android`, `penoos-ui-backend-ios` | Planned | Phase 9 of the roadmap. |
+| Local AI and speech | `penoos-ui-local-ai`, `penoos-ui-speech-api` | Early | Interfaces and bounded helpers. Phase 14 of the roadmap. |
 
 The per-phase plan and exit gates are in [10-roadmap](docs/architecture/drafts/10-roadmap.md). The feature list each phase delivers is in [16-feature-support-matrix](docs/architecture/drafts/16-feature-support-matrix.md).
 
 ## Quick start
 
-A minimal component, rendered on the server with `penoos-ssr`:
+A minimal component, rendered on the server with `penoos-ui-ssr`:
 
 ```rust
-use penoos_ssr::render_to_string;
+use penoos_ui_ssr::render_to_string;
 use penoos_ui_components::{alert, AlertVariant};
 
 let page = render_to_string(|r| alert(r, AlertVariant::Success, "Saved", "Changes stored"));
@@ -118,7 +118,7 @@ Choose your operating system below. Each path ends with the same check, `penoos 
    scripts/install-dev-tools.sh
    ```
 
-6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+6. Check the setup: `cargo run -q -p penoos-ui-cli --bin penoos -- doctor`.
 
 ### Linux (Debian or Ubuntu)
 
@@ -139,7 +139,7 @@ Choose your operating system below. Each path ends with the same check, `penoos 
    scripts/install-dev-tools.sh
    ```
 
-6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+6. Check the setup: `cargo run -q -p penoos-ui-cli --bin penoos -- doctor`.
 
 GTK 4 system libraries are not needed for the examples today. The GTK example does not forward the `gtk4` feature yet (KL-EX-GTK-01).
 
@@ -164,7 +164,7 @@ Native Windows is supported only through the manual steps below. They were not r
    git config core.hooksPath .githooks
    ```
 
-6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+6. Check the setup: `cargo run -q -p penoos-ui-cli --bin penoos -- doctor`.
 
 ### Run an example
 
@@ -172,7 +172,7 @@ The todo app renders on the server and hydrates in the browser. From the reposit
 
 ```sh
 ./examples/todo-ssr-hydrate/build.sh
-cargo run -p penoos-todo-ssr-hydrate --bin server -- --addr 127.0.0.1:8080 --static examples/todo-ssr-hydrate/dist
+cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --addr 127.0.0.1:8080 --static examples/todo-ssr-hydrate/dist
 ```
 
 Open `http://127.0.0.1:8080/`. All examples, the build and watch steps, hydration, and the current hot-reload status are in the [development guide](docs/guides/development.md). Debugging in VS Code, with launch configurations for each example and for attaching to a process or to Chrome, is in the [debugging guide](docs/guides/debugging.md).

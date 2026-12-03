@@ -1,0 +1,17 @@
+[package]
+name = "penoos-ui-providers"
+description = "App-wide providers for Penoos UI: the provider contract, theme, and layout."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+penoos-ui-reactive = { path = "../../core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-router = { path = "../penoos-ui-router", version = "0.1.0" }
+penoos-ui-view = { path = "../penoos-ui-view", version = "0.1.0" }
+
+[lints]
+workspace = true

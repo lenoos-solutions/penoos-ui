@@ -6,7 +6,7 @@
 | Status       | Draft      |
 | Last updated | 2026-11-29 |
 
-## 1. Reactive core (`penoos-reactive`)
+## 1. Reactive core (`penoos-ui-reactive`)
 
 ### 1.1 Primitives
 
@@ -45,7 +45,7 @@ The framework keeps Vue's mental model (reactive refs, computed values, props do
 | `onMounted`, `onUnmounted`  | `on_mount`, `on_cleanup`                | 10      |
 | `defineStore` (Pinia)       | `define_store`                          | 3.1     |
 | Pinia modules                | `StoreModule` and `Stores` registry     | 3.2     |
-| `pinia-plugin-persistedstate` | `persist` (`penoos-state`)            | 11      |
+| `pinia-plugin-persistedstate` | `persist` (`penoos-ui-state`)            | 11      |
 
 ### 1.2 Propagation algorithm
 
@@ -75,14 +75,14 @@ Scopes are a tree. Disposing a parent disposes all children. The router, error b
 ### 2.1 Props
 
 - Declared with `#[derive(Props)]` on a typed struct. A field is required unless it is `Option<T>` or has `#[prop(default = ...)]`.
-- Implementation status (Phase 3 step 2): `#[derive(Props)]` generates a `<Name>Builder` whose `build()` returns `PropsError` for the first missing required prop. Validation is added in step 7 with `#[prop(validate = fn)]`, where `fn(&T) -> Result<(), String>`. Step 7 also adds `Prop<T>` (read-only, `get` and `with`) and `Model<T>` (adds `set`) in `penoos-view` (`prop.rs`). A props field can be either type, and reactive updates reach it through the parent's signal. The `model:` macro syntax is still open.
-- Implementation status (Phase 3 step 3): `show`, `switch`, and `for_each` in `penoos-view`. Each branch or item is built in its own scope, and the scope is disposed when the branch or item is removed. `for_each` keys items by a unique key, rebuilds an item whose value changed, and keeps the node of an unchanged item. Reordering re-inserts retained nodes, which is O(n) per update. Macro syntax (`<Show>`, `<For>`) follows in step 6.
-- Implementation status (Phase 3 step 4): `boundary` in `penoos-view` catches a panic from the synchronous build of a subtree. The boundary disposes that subtree's scope and renders a fallback that receives the message. Panics in effects that run later are not caught here. Those errors are returned as `Result` values by the data source.
-- Implementation status (Phase 3 step 5): `penoos-backend-web` implements `Renderer` over `web-sys`. Event handlers are `FnMut()`, and the renderer stores each closure with its target and event name. When `remove_child` detaches a subtree, it calls `removeEventListener` for every listener inside that subtree and drops the closure. A browser test checks the release. Cleanup on scope disposal, which would also cover nodes removed without `remove_child`, follows in step 7.
+- Implementation status (Phase 3 step 2): `#[derive(Props)]` generates a `<Name>Builder` whose `build()` returns `PropsError` for the first missing required prop. Validation is added in step 7 with `#[prop(validate = fn)]`, where `fn(&T) -> Result<(), String>`. Step 7 also adds `Prop<T>` (read-only, `get` and `with`) and `Model<T>` (adds `set`) in `penoos-ui-view` (`prop.rs`). A props field can be either type, and reactive updates reach it through the parent's signal. The `model:` macro syntax is still open.
+- Implementation status (Phase 3 step 3): `show`, `switch`, and `for_each` in `penoos-ui-view`. Each branch or item is built in its own scope, and the scope is disposed when the branch or item is removed. `for_each` keys items by a unique key, rebuilds an item whose value changed, and keeps the node of an unchanged item. Reordering re-inserts retained nodes, which is O(n) per update. Macro syntax (`<Show>`, `<For>`) follows in step 6.
+- Implementation status (Phase 3 step 4): `boundary` in `penoos-ui-view` catches a panic from the synchronous build of a subtree. The boundary disposes that subtree's scope and renders a fallback that receives the message. Panics in effects that run later are not caught here. Those errors are returned as `Result` values by the data source.
+- Implementation status (Phase 3 step 5): `penoos-ui-backend-web` implements `Renderer` over `web-sys`. Event handlers are `FnMut()`, and the renderer stores each closure with its target and event name. When `remove_child` detaches a subtree, it calls `removeEventListener` for every listener inside that subtree and drops the closure. A browser test checks the release. Cleanup on scope disposal, which would also cover nodes removed without `remove_child`, follows in step 7.
 - Implementation status (Phase 3 step 6): `view!` accepts `<Show when={expr}>` and `<For each={items} key={|item| key} item="name">`. Both are direct children of an element and take exactly one child. They expand to `show` and `for_each`. Compile-fail `trybuild` cases and behavior tests cover them. Expansion snapshots are not used.
 - Each prop reaches the child as a read-only `Prop<T>` handle (`get`, `with`). It has no `set`, so a child cannot write a prop. This is the compile-time form of one-way data flow.
 - Props are reactive. When the parent's value changes, only the bindings that read the prop update; the child is not re-created.
-- `#[prop(validate = rule)]` uses the rules in `penoos-validate`. In dev, a failed rule logs a warning with the component name. In release, a declared default is used; without a default, the error goes to the nearest error boundary.
+- `#[prop(validate = rule)]` uses the rules in `penoos-ui-validate`. In dev, a failed rule logs a warning with the component name. In release, a declared default is used; without a default, the error goes to the nearest error boundary.
 
 ### 2.2 One-way binding (parent to child)
 
@@ -176,7 +176,7 @@ cart.subscribe(|s| log(s));   // observe every committed change
 - Each module can declare its own persistence and migration policy (section 11).
 - The registry is an explicit value. Tests create an isolated registry per test, as in section 3.
 
-Implementation (`penoos-state`, Phase 4 step 7): `Stores` is the explicit registry. A module has a namespaced id (`cart/items`, validated before the module is built), is created inside its own scope, and `remove` disposes that scope, so its signals and effects go with it. `get::<T>(id)` returns the handle only for the type it was registered with. `provide_stores` and `use_stores` follow the provider contract. `scope_to_route(router, stores, prefix, id, persist, make)` registers a module when the router enters `prefix` (by whole segments) and removes it when the router leaves, unless `persist` is set. Persistence and migration policies (§11), plugins (§3.3) and lazy loading of module code are open.
+Implementation (`penoos-ui-state`, Phase 4 step 7): `Stores` is the explicit registry. A module has a namespaced id (`cart/items`, validated before the module is built), is created inside its own scope, and `remove` disposes that scope, so its signals and effects go with it. `get::<T>(id)` returns the handle only for the type it was registered with. `provide_stores` and `use_stores` follow the provider contract. `scope_to_route(router, stores, prefix, id, persist, make)` registers a module when the router enters `prefix` (by whole segments) and removes it when the router leaves, unless `persist` is set. Persistence and migration policies (§11), plugins (§3.3) and lazy loading of module code are open.
 
 ### 3.3 Store plugins
 
@@ -184,7 +184,7 @@ Implementation (`penoos-state`, Phase 4 step 7): `Stores` is the explicit regist
 - Persistence, recovery (section 11), and devtools snapshots (P2) are plugins. A plugin cannot change state directly; it can only observe or request an action.
 - Plugins are registered on the registry, so a store gets the same plugins in the app, in SSR, and in tests unless a test opts out.
 
-## 4. Router (`penoos-router`)
+## 4. Router (`penoos-ui-router`)
 
 ### 4.1 Route definition
 
@@ -310,14 +310,14 @@ async fn acl_guard(ctx: &RouteContext) -> Result<(), Redirect> {
 
 ### 4.9 Implementation status (Phase 4 steps 1 and 2)
 
-`penoos-router` (`crates/framework/penoos-router`) implements:
+`penoos-ui-router` (`crates/framework/penoos-ui-router`) implements:
 
 - Patterns: static, `:name` and typed `:name<type>` (`str`, `u64`, `i64`, `u32`, `i32`, `f64`, `bool`), segment globs (`*`, `?`, `[abc]`, `[a-z]`, `[!a]`, `{a,b}`), and a trailing rest (`**`, `*`, `*name`). Matching is case-sensitive and decodes per segment, so `%2F` is not a separator. Glob matching is linear-time backtracking on `*` only.
 - Priority: static, then typed parameter, parameter, glob, rest, compared per segment from the left. A shorter pattern beats the same pattern with a rest. Two routes with the same shape (parameter names ignored) are a registration error, and registration of a nested spec is atomic.
 - A typed parameter that does not parse is `Resolution::BadParam` when no other route matches, so the route's error view can show it.
 - Named routes and `url_for` with percent-encoding and type checks. Round trip is tested: a built URL always resolves back to its route and params.
 - Guards (`before_each`, per-route, outermost first), `after_each`, `on_before_leave` (removed with its scope), redirects with a loop limit of 10, and `Outcome` for navigated, cancelled, no history, and loop.
-- History: the `History` trait, `MemoryHistory`, and `BrowserHistory` with `follow_popstate` in `penoos-backend-web`. An external move (back button) runs guards through `Router::handle_external`, and a cancel undoes the move.
+- History: the `History` trait, `MemoryHistory`, and `BrowserHistory` with `follow_popstate` in `penoos-ui-backend-web`. An external move (back button) runs guards through `Router::handle_external`, and a cancel undoes the move.
 - Runtime `add_route`, `add_route_under`, and `remove_route` (replaces the location with a fallback when the current route is removed).
 - `Outlet` (view per route pattern and depth, with not-found and error views; same view stays mounted when only params change) and `link` (anchor with `active` class, `aria-current`, and a click handler that prevents the default).
 
@@ -348,7 +348,7 @@ app.unregister(handle);
 ## 5. Data loading and server functions
 
 - `resource(source, fetcher)` for client-side async data. It handles loading state, cancellation on source change, and error state.
-- Server functions (`penoos-server-fn`): a function marked `#[server]` compiles to an RPC stub on the client and a handler on the server. Arguments and return values use the codec (JSON by default). Validation runs on both sides.
+- Server functions (`penoos-ui-server-fn`): a function marked `#[server]` compiles to an RPC stub on the client and a handler on the server. Arguments and return values use the codec (JSON by default). Validation runs on both sides.
 - Form handling: `action` with progressive enhancement (works without wasm when the server supports it).
 - Caching: resources have a key and optional stale-time. Duplicate requests with the same key are deduplicated.
 
@@ -455,7 +455,7 @@ app.directive("tooltip", Tooltip);            // global (registry: later)
 
 - A hook is a function named `use_*` that creates signals, registers lifecycle callbacks, reads context, or starts listeners. It returns values, not components.
 - A hook must run during setup, while an owner is active. Calling one outside setup returns a typed `NoActiveOwner` error.
-- Hooks are called at the top level of setup, never inside conditionals or loops. A `penoos-macros` lint enforces this, the same rule React uses for its hooks.
+- Hooks are called at the top level of setup, never inside conditionals or loops. A `penoos-ui-macros` lint enforces this, the same rule React uses for its hooks.
 
 ```text
 fn use_mouse() -> (Signal<f64>, Signal<f64>) {
@@ -475,9 +475,9 @@ fn use_mouse() -> (Signal<f64>, Signal<f64>) {
 | Stage | Registration | When it runs |
 |-------|--------------|--------------|
 | Setup | the component function | Once, before the first render |
-| Mounted | `on_mount(closure)` (`penoos-view`) | Once, after nodes are in the tree. `mount` hooks run when the caller calls `Mounted::run_mount_hooks` after attaching the root |
+| Mounted | `on_mount(closure)` (`penoos-ui-view`) | Once, after nodes are in the tree. `mount` hooks run when the caller calls `Mounted::run_mount_hooks` after attaching the root |
 | Updated | `watch` or `effect` on a source | After a batch that changes the source |
-| Unmounted | `on_cleanup(closure)` (`penoos-reactive`) | When the owner scope is disposed, LIFO, after child scopes |
+| Unmounted | `on_cleanup(closure)` (`penoos-ui-reactive`) | When the owner scope is disposed, LIFO, after child scopes |
 | Error | error boundary (§2.6) | When a descendant fails |
 
 ### 10.3 Watchers
@@ -497,7 +497,7 @@ State has three tiers, and each store declares one:
 | Persisted | yes | last complete write | Theme, draft form, filters |
 | Recoverable | yes | yes, by replay | Cart, offline edits, in-progress document |
 
-The engine lives in a framework crate, `penoos-state` (see [03](./03-workspace-and-scaffold.md)). It depends on `penoos-reactive` (the store API) and on the storage traits in `penoos-platform`. The reactive core stays dependency-free (rule D1 in [02](./02-architecture-overview.md)).
+The engine lives in a framework crate, `penoos-ui-state` (see [03](./03-workspace-and-scaffold.md)). It depends on `penoos-ui-reactive` (the store API) and on the storage traits in `penoos-ui-platform`. The reactive core stays dependency-free (rule D1 in [02](./02-architecture-overview.md)).
 
 ### 11.1 Persist
 
@@ -562,7 +562,7 @@ Register IDs: OQ-CORE-01 to OQ-CORE-05 in [20](./20-decisions-and-open-questions
 
 ### 11.8 Implementation status (Phase 7 step 6)
 
-`penoos-state` (`crates/framework/penoos-state`) implements the persisted and recoverable tiers through `KeyValueStore`:
+`penoos-ui-state` (`crates/framework/penoos-ui-state`) implements the persisted and recoverable tiers through `KeyValueStore`:
 
 - `Persisted<T>` holds a reactive value and writes a versioned JSON snapshot. `hydrate` reads it, runs migrations in order, backs up a bad payload, and reports `Hydrating`, `Ready`, `Recovered`, `Failed`, or `Degraded`. A storage write failure keeps the state in memory and sets `Degraded`; a later write can recover it.
 - `Migration` steps are closure functions over the JSON payload. Migration `1` to `2` runs with no later gaps; a missing step or a migration error backs up the raw snapshot and leaves the store on defaults.

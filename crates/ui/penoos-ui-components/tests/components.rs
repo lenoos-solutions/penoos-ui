@@ -4,15 +4,15 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_ssr::render_to_string;
 use penoos_ui_components::{
     AlertVariant, BadgeVariant, ButtonKind, ButtonProps, ButtonSize, ButtonVariant, CardProps,
     InputKind, Orientation, TextFieldProps, ToggleProps, alert, badge, button, card, checkbox,
     progress, separator, skeleton, spinner, switch, text_field,
 };
-use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{Model, Mounted, Shared, Slot, create_text, mount};
+use penoos_ui_reactive::Signal;
+use penoos_ui_ssr::render_to_string;
+use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+use penoos_ui_view::{Model, Mounted, Shared, Slot, create_text, mount};
 
 type R = RecordingRenderer;
 
@@ -213,7 +213,7 @@ fn typing_writes_the_model_and_the_model_writes_the_input() {
     value.set(String::from("x@y.z"));
     assert_eq!(attr(&m, input, "value").as_deref(), Some("x@y.z"));
 
-    penoos_view::Renderer::write_value(&mut *m.renderer.borrow_mut(), &input, "typed");
+    penoos_ui_view::Renderer::write_value(&mut *m.renderer.borrow_mut(), &input, "typed");
     RecordingRenderer::fire(&m.renderer, input, "input");
     assert_eq!(value.get(), "typed");
 }

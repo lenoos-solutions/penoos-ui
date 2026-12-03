@@ -1,5 +1,5 @@
 [package]
-name = "penoos-todo-ssr-hydrate"
+name = "penoos-ui-todo-ssr-hydrate"
 description = "Phase 4 exit gate: a todo app rendered on the server, hydrated in the browser, with server functions."
 version.workspace = true
 edition.workspace = true
@@ -12,20 +12,20 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-penoos-json = { path = "../../crates/platform-api/penoos-json", version = "0.1.0" }
-penoos-macros = { path = "../../crates/framework/penoos-macros", version = "0.1.0" }
-penoos-reactive = { path = "../../crates/core/penoos-reactive", version = "0.1.0" }
-penoos-view = { path = "../../crates/framework/penoos-view", version = "0.1.0" }
+penoos-ui-json = { path = "../../crates/platform-api/penoos-ui-json", version = "0.1.0" }
+penoos-ui-macros = { path = "../../crates/framework/penoos-ui-macros", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../crates/core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-penoos-server-fn = { path = "../../crates/framework/penoos-server-fn", version = "0.1.0" }
-penoos-ssr = { path = "../../crates/framework/penoos-ssr", version = "0.1.0" }
+penoos-ui-server-fn = { path = "../../crates/framework/penoos-ui-server-fn", version = "0.1.0" }
+penoos-ui-ssr = { path = "../../crates/framework/penoos-ui-ssr", version = "0.1.0" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-penoos-backend-web = { path = "../../crates/platform-api/penoos-backend-web", version = "0.1.0" }
-penoos-server-fn = { path = "../../crates/framework/penoos-server-fn", version = "0.1.0" }
-penoos-ssr = { path = "../../crates/framework/penoos-ssr", version = "0.1.0" }
-penoos-web-api = { path = "../../crates/platform-api/penoos-web-api", version = "0.1.0" }
+penoos-ui-backend-web = { path = "../../crates/platform-api/penoos-ui-backend-web", version = "0.1.0" }
+penoos-ui-server-fn = { path = "../../crates/framework/penoos-ui-server-fn", version = "0.1.0" }
+penoos-ui-ssr = { path = "../../crates/framework/penoos-ui-ssr", version = "0.1.0" }
+penoos-ui-web-api = { path = "../../crates/platform-api/penoos-ui-web-api", version = "0.1.0" }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4.80"
 web-sys = { version = "0.3.107", features = ["Document", "Element", "Window"] }

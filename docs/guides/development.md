@@ -13,7 +13,7 @@ The commands were run on macOS (Apple silicon) with Rust 1.100, Node.js 24, and 
 ## 1. Check the setup
 
 ```sh
-cargo run -q -p penoos-cli --bin penoos -- doctor
+cargo run -q -p penoos-ui-cli --bin penoos -- doctor
 ```
 
 `doctor` checks rustc, cargo, the wasm32 target, wasm-bindgen, Chrome, and Node. A missing Chrome is a warning and only blocks the browser tests. The exit status is 0 when the required tools are present. Run `scripts/install-dev-tools.sh --check` for the full list without installing anything.
@@ -24,7 +24,7 @@ cargo run -q -p penoos-cli --bin penoos -- doctor
 |------|---------|--------|
 | Whole workspace, debug | `cargo build --workspace` | `target/debug/` |
 | Whole workspace, release | `cargo build --workspace --release` | `target/release/` |
-| Same, through the CLI | `cargo run -q -p penoos-cli --bin penoos -- build` | `target/debug/` |
+| Same, through the CLI | `cargo run -q -p penoos-ui-cli --bin penoos -- build` | `target/debug/` |
 | Browser bundle, release (todo app) | `./examples/todo-ssr-hydrate/build.sh` | `examples/todo-ssr-hydrate/dist/` |
 | Browser bundle, debug with symbols | `./examples/todo-ssr-hydrate/build.sh --debug` | `examples/todo-ssr-hydrate/dist/` |
 
@@ -36,8 +36,8 @@ The release bundle is about 224 KB without debug information (`strip = true`). T
 
 ```sh
 cargo test --workspace --lib --bins --tests --examples   # native tests, no browser
-cargo run -q -p penoos-cli --bin penoos -- test          # runs cargo test --workspace
-PATH="$HOME/.local/bin:$PATH" cargo test -p penoos-counter-csr --target wasm32-unknown-unknown   # browser test
+cargo run -q -p penoos-ui-cli --bin penoos -- test          # runs cargo test --workspace
+PATH="$HOME/.local/bin:$PATH" cargo test -p penoos-ui-counter-csr --target wasm32-unknown-unknown   # browser test
 ```
 
 The browser command runs in headless Chrome through chromedriver. Put chromedriver on `PATH`, and make sure its major version matches Chrome. Any crate with browser tests uses the same command with its own package name.
@@ -49,14 +49,14 @@ Before you push, run the gates in [AGENTS.md §4](../../AGENTS.md): fmt, clippy 
 | Example | Command | What you see |
 |---------|---------|--------------|
 | Todo, server-rendered and hydrated | See section 5 | A todo list in the browser, hydrated without a second fetch |
-| Blog, static site (SSG) | `cargo run -q -p penoos-blog-ssg --bin blog-ssg -- target/blog-dist` | Writes 6 files: `index.html`, `about/`, `posts/`, `404.html`, `sitemap.xml` |
-| PWA, offline | `cargo run -q -p penoos-pwa-offline --bin pwa-offline -- --addr 127.0.0.1:8090` | Prints `listening on http://127.0.0.1:8090`. The page, `sw.js`, and the manifest load. Build output goes to `dist` by default. |
+| Blog, static site (SSG) | `cargo run -q -p penoos-ui-blog-ssg --bin blog-ssg -- target/blog-dist` | Writes 6 files: `index.html`, `about/`, `posts/`, `404.html`, `sitemap.xml` |
+| PWA, offline | `cargo run -q -p penoos-ui-pwa-offline --bin pwa-offline -- --addr 127.0.0.1:8090` | Prints `listening on http://127.0.0.1:8090`. The page, `sw.js`, and the manifest load. Build output goes to `dist` by default. |
 | Module swap spike | `node examples/module-swap-spike/swap-test.mjs` | Prints "all checks passed". It needs Node.js and the wasm32 target. |
-| Counter, client-side | `cargo test -p penoos-counter-csr --target wasm32-unknown-unknown` | A browser test. It has no page to open (see KL-EX-CSR-01). |
-| Responsive dashboard | `cargo test -p penoos-responsive-dashboard` | Host tests only (KL-DASH-02). |
-| Platform sample | `cargo test -p penoos-platform-sample` | Host tests with platform fakes. |
-| Desktop hello | `cargo run -p penoos-desktop-hello` | Exits with status 2 and a message. No window opens yet (KL-EX-DESK-01). |
-| GTK hello | `cargo run -p penoos-native-gtk-hello` | Exits with status 2 and a message. No window opens yet (KL-EX-GTK-01). |
+| Counter, client-side | `cargo test -p penoos-ui-counter-csr --target wasm32-unknown-unknown` | A browser test. It has no page to open (see KL-EX-CSR-01). |
+| Responsive dashboard | `cargo test -p penoos-ui-responsive-dashboard` | Host tests only (KL-DASH-02). |
+| Platform sample | `cargo test -p penoos-ui-platform-sample` | Host tests with platform fakes. |
+| Desktop hello | `cargo run -p penoos-ui-desktop-hello` | Exits with status 2 and a message. No window opens yet (KL-EX-DESK-01). |
+| GTK hello | `cargo run -p penoos-ui-native-gtk-hello` | Exits with status 2 and a message. No window opens yet (KL-EX-GTK-01). |
 
 The desktop and GTK examples are scaffolding. They are listed so you know the status. Their limits are in each example's `docs/known-limits.md`.
 
@@ -75,7 +75,7 @@ Step by step:
 2. Start the server. It renders the page and serves the bundle from `dist/`:
 
    ```sh
-   cargo run -p penoos-todo-ssr-hydrate --bin server -- --addr 127.0.0.1:8080 --static examples/todo-ssr-hydrate/dist
+   cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --addr 127.0.0.1:8080 --static examples/todo-ssr-hydrate/dist
    ```
 
    Wait for `listening on http://127.0.0.1:8080`. Stop it with Ctrl+C.
@@ -90,7 +90,7 @@ Step by step:
 What happens:
 
 - The server writes the page HTML and a `<script type="application/json" id="penoos-data">` element with the loader data.
-- `init.js` loads `pkg/penoos_todo_ssr_hydrate.js` and the wasm module.
+- `init.js` loads `pkg/penoos_ui_todo_ssr_hydrate.js` and the wasm module.
 - The client reads the data from the page and hydrates the view. It does not fetch the list again.
 - Add a todo: the form calls the `add_todo` server function. The list updates in place.
 
@@ -104,7 +104,7 @@ Today the loop is manual. Each step is a command you run again:
 
 ```sh
 ./examples/todo-ssr-hydrate/build.sh          # after a change in the client code
-cargo run -p penoos-todo-ssr-hydrate --bin server -- --static examples/todo-ssr-hydrate/dist   # after a change in the server code; stop the old one first
+cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --static examples/todo-ssr-hydrate/dist   # after a change in the server code; stop the old one first
 ```
 
 The `penoos serve` command serves a `dist` folder, but it does not watch files or push changes to the browser (KL-CLI-02).
@@ -115,7 +115,7 @@ You can use a third-party file watcher in the meantime, such as `cargo-watch`. T
 
 ```sh
 cargo install --locked cargo-watch
-cargo watch -w crates -w examples -x "build -p penoos-todo-ssr-hydrate --lib --target wasm32-unknown-unknown"
+cargo watch -w crates -w examples -x "build -p penoos-ui-todo-ssr-hydrate --lib --target wasm32-unknown-unknown"
 ```
 
 ## 7. Hot reload
@@ -124,7 +124,7 @@ Hot reload is not available. Changing a file does not update a running page, and
 
 What exists today:
 
-- The protocol for view hot patches and the remount and value patches are in `penoos-hot-reload`. The client runtime is missing (KL-HMR-01, P0). CSS swap and the error overlay are missing too (KL-HMR-02, KL-HMR-03).
+- The protocol for view hot patches and the remount and value patches are in `penoos-ui-hot-reload`. The client runtime is missing (KL-HMR-01, P0). CSS swap and the error overlay are missing too (KL-HMR-02, KL-HMR-03).
 - `examples/module-swap-spike` shows that a wasm logic module can be replaced at runtime while its state survives. It is a spike and not part of the framework. Run it with `node examples/module-swap-spike/swap-test.mjs`.
 
 The roadmap for these items is in [doc 08](../architecture/drafts/08-tooling-cli-devtools.md) and [doc 10](../architecture/drafts/10-roadmap.md), Phase 6.

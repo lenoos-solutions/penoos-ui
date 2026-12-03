@@ -1,14 +1,14 @@
 //! Shared code of the todo example: the model, the view, and the browser entry point.
 //!
-//! The view is written once against `Renderer`. The server renders it with `penoos-ssr`, and
-//! the browser hydrates it with `penoos-backend-web`. Adding a todo calls a server function.
+//! The view is written once against `Renderer`. The server renders it with `penoos-ui-ssr`, and
+//! the browser hydrates it with `penoos-ui-backend-web`. Adding a todo calls a server function.
 
 use std::rc::Rc;
 
-use penoos_json::{Decode, DecodeError, Encode, Value};
-use penoos_macros::view;
-use penoos_reactive::Signal;
-use penoos_view::{Model, Renderer, Shared};
+use penoos_ui_json::{Decode, DecodeError, Encode, Value};
+use penoos_ui_macros::view;
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{Model, Renderer, Shared};
 
 #[cfg(target_arch = "wasm32")]
 mod client;

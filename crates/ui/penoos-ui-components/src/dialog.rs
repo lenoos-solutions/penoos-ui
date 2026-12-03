@@ -16,9 +16,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use penoos_platform::Pointer;
-use penoos_reactive::{Signal, effect, on_cleanup};
-use penoos_view::{
+use penoos_ui_platform::Pointer;
+use penoos_ui_reactive::{Signal, effect, on_cleanup};
+use penoos_ui_view::{
     KeyEvent, Prop, Renderer, Shared, Slot, active_element, add_key_listener, add_listener,
     append_child, focus, focusable_within, same_node,
 };
@@ -171,16 +171,16 @@ pub fn dialog<R: Renderer>(r: &Shared<R>, props: DialogProps<R::Node>, body: &Sl
     );
     let heading = el(r, "h2", &[("id", &title_id)]);
     text_in(r, &heading, &title);
-    penoos_view::append_child(r, &root, &heading);
+    penoos_ui_view::append_child(r, &root, &heading);
     if let Some(body) = body.render(r) {
-        penoos_view::append_child(r, &root, &body);
+        penoos_ui_view::append_child(r, &root, &body);
     }
 
     bind_attr(r, &root, "aria-hidden", move || {
         Some(if open.get() { "false" } else { "true" }.to_owned())
     });
     bind(r, &root, move |r, node| {
-        penoos_view::set_class(r, node, "is-open", open.get());
+        penoos_ui_view::set_class(r, node, "is-open", open.get());
     });
     return_focus_on_close(r, open);
     focus_when_opened(r, &root, open);
@@ -409,8 +409,8 @@ pub(crate) fn close_on_escape_while<R: Renderer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
-    use penoos_view::{create_text, mount};
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::{create_text, mount};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -559,8 +559,8 @@ mod tests {
     }
 
     /// A trigger button, then a dialog whose body holds two buttons. Returns the mounted tree.
-    fn trigger_and_dialog(open: Signal<bool>) -> penoos_view::Mounted<RecordingRenderer> {
-        use penoos_view::{append_child, create_element};
+    fn trigger_and_dialog(open: Signal<bool>) -> penoos_ui_view::Mounted<RecordingRenderer> {
+        use penoos_ui_view::{append_child, create_element};
         mount(
             move |r| {
                 let wrap = create_element(r, "div");
@@ -584,7 +584,7 @@ mod tests {
 
     /// The dialog root and its two body buttons.
     fn dialog_parts(
-        m: &penoos_view::Mounted<RecordingRenderer>,
+        m: &penoos_ui_view::Mounted<RecordingRenderer>,
     ) -> (RecordedNode, Vec<RecordedNode>) {
         let r = m.renderer.borrow();
         let dlg = r.children(m.root)[1];
@@ -593,7 +593,7 @@ mod tests {
     }
 
     fn press_tab(
-        m: &penoos_view::Mounted<RecordingRenderer>,
+        m: &penoos_ui_view::Mounted<RecordingRenderer>,
         node: RecordedNode,
         shift: bool,
     ) -> bool {
@@ -607,7 +607,7 @@ mod tests {
     fn tab_from_the_last_control_wraps_to_the_first() {
         let m = trigger_and_dialog(Signal::new(true));
         let (dlg, buttons) = dialog_parts(&m);
-        penoos_view::focus(&m.renderer, &buttons[1]);
+        penoos_ui_view::focus(&m.renderer, &buttons[1]);
         assert!(press_tab(&m, dlg, false));
         assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
     }
@@ -616,7 +616,7 @@ mod tests {
     fn shift_tab_from_the_first_control_wraps_to_the_last() {
         let m = trigger_and_dialog(Signal::new(true));
         let (dlg, buttons) = dialog_parts(&m);
-        penoos_view::focus(&m.renderer, &buttons[0]);
+        penoos_ui_view::focus(&m.renderer, &buttons[0]);
         assert!(press_tab(&m, dlg, true));
         assert_eq!(m.renderer.borrow().focused(), Some(buttons[1]));
     }
@@ -625,7 +625,7 @@ mod tests {
     fn tab_between_controls_is_left_to_the_browser() {
         let m = trigger_and_dialog(Signal::new(true));
         let (dlg, buttons) = dialog_parts(&m);
-        penoos_view::focus(&m.renderer, &buttons[0]);
+        penoos_ui_view::focus(&m.renderer, &buttons[0]);
         assert!(!press_tab(&m, dlg, false));
         assert_eq!(m.renderer.borrow().focused(), Some(buttons[0]));
     }
@@ -635,7 +635,7 @@ mod tests {
         let open = Signal::new(false);
         let m = trigger_and_dialog(open);
         let trigger = m.renderer.borrow().children(m.root)[0];
-        penoos_view::focus(&m.renderer, &trigger);
+        penoos_ui_view::focus(&m.renderer, &trigger);
         open.set(true);
         let (dlg, _) = dialog_parts(&m);
         assert_eq!(m.renderer.borrow().focused(), Some(dlg));
@@ -645,7 +645,7 @@ mod tests {
 
     #[test]
     fn a_press_outside_closes_the_dialog_and_a_press_inside_does_not() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let open = Signal::new(true);
         let closes = Rc::new(Cell::new(0));
@@ -675,8 +675,8 @@ mod tests {
 
     #[test]
     fn focus_that_moves_outside_an_open_dialog_returns_to_it() {
-        use penoos_platform::fake::FakePointer;
-        use penoos_view::focus;
+        use penoos_ui_platform::fake::FakePointer;
+        use penoos_ui_view::focus;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
@@ -693,7 +693,7 @@ mod tests {
 
     #[test]
     fn focus_moving_outside_a_popover_closes_it_without_moving_focus() {
-        use penoos_platform::fake::FakePointer;
+        use penoos_ui_platform::fake::FakePointer;
 
         let open = Signal::new(true);
         let pointer = Rc::new(FakePointer::<RecordedNode>::new());
@@ -718,8 +718,8 @@ mod tests {
         b_open: Signal<bool>,
         a_closes: Rc<Cell<u32>>,
         b_closes: Rc<Cell<u32>>,
-    ) -> penoos_view::Mounted<RecordingRenderer> {
-        use penoos_view::{append_child, create_element};
+    ) -> penoos_ui_view::Mounted<RecordingRenderer> {
+        use penoos_ui_view::{append_child, create_element};
         let (stack_a, stack_b) = (stack.clone(), stack.clone());
         mount(
             move |r| {
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn closing_a_dialog_opened_from_another_returns_focus_through_the_stack() {
-        use penoos_view::{append_child, create_element, focus};
+        use penoos_ui_view::{append_child, create_element, focus};
         let stack = DialogStack::new();
         let (a_open, b_open) = (Signal::new(true), Signal::new(false));
         let stack_b = stack.clone();

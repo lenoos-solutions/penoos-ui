@@ -260,7 +260,7 @@ Run these steps once. The token and the account are owned by a person, so record
 2. **Owners.** Create a GitHub team, for example `lenoos-solutions/penoos-maintainers`. Add it as an owner of each crate after the first publish, so that the release does not depend on one person.
 3. **Token.** crates.io → Account Settings → API Tokens → New token.
    - Scopes: `publish-new` and `publish-update`.
-   - Crate scope: `penoos-*`, if available. Otherwise, no crate restriction.
+   - Crate scope: `penoos-ui-*`, if available. Otherwise, no crate restriction.
    - Expiry: 90 days or less. Rotate it (see §10.4).
 4. **Secret.** Store the token in the environment, not in the repository.
 
@@ -281,8 +281,8 @@ Run these steps once. The token and the account are owned by a person, so record
 7. **Owners after the first publish.** Add the team, then check it:
 
    ```sh
-   cargo owner --add github:lenoos-solutions:penoos-maintainers penoos-view
-   cargo owner --list penoos-view
+   cargo owner --add github:lenoos-solutions:penoos-maintainers penoos-ui-view
+   cargo owner --list penoos-ui-view
    ```
 
    Repeat for each crate, or script the loop over `publish_crates.py order`.

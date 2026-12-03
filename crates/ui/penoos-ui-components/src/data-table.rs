@@ -22,8 +22,8 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
-use penoos_reactive::{Signal, effect};
-use penoos_view::{
+use penoos_ui_reactive::{Signal, effect};
+use penoos_ui_view::{
     KeyEvent, Model, Renderer, Shared, add_key_listener, add_listener, append_child, create_text,
     remove_child, set_text,
 };
@@ -354,8 +354,8 @@ fn sorted_order<T>(rows: &[T], compares: &[Option<Compare<T>>], sort: Option<Sor
 #[cfg(test)]
 mod tests {
     use super::*;
-    use penoos_view::mount;
-    use penoos_view::testing::{RecordedNode, RecordingRenderer};
+    use penoos_ui_view::mount;
+    use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
 
     struct Person {
         name: &'static str,

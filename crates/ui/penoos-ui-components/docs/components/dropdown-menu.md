@@ -12,9 +12,9 @@ A dropdown menu is a button that opens a list of actions, checkbox items, and se
 ## Example
 
 ```rust
-use penoos_reactive::Signal;
+use penoos_ui_reactive::Signal;
 use penoos_ui_components::{dropdown_menu, DropdownMenuProps, MenuEntry, MenuItem};
-use penoos_view::Model;
+use penoos_ui_view::Model;
 
 let saved = Signal::new(0usize);
 let wrap = Model::new(Signal::new(false));

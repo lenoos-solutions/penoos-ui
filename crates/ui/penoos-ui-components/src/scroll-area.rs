@@ -21,8 +21,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use penoos_reactive::Signal;
-use penoos_view::{
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::{
     Renderer, ScrollMetrics, Shared, Slot, add_listener, append_child, on_mount, scroll_metrics,
     set_attribute, set_scroll_top, set_style,
 };
@@ -237,8 +237,8 @@ pub fn scroll_area<R: Renderer>(r: &Shared<R>, props: ScrollAreaProps, body: &Sl
 mod tests {
     use std::cell::Cell;
 
-    use penoos_view::testing::RecordingRenderer;
-    use penoos_view::{Mounted, create_text, mount};
+    use penoos_ui_view::testing::RecordingRenderer;
+    use penoos_ui_view::{Mounted, create_text, mount};
 
     use super::*;
 

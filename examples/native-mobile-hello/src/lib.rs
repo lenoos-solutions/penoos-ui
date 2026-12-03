@@ -1,8 +1,8 @@
 //! A renderer-agnostic mobile hello tree for Android and iOS.
 
-use penoos_backend_android::AndroidRenderer;
-use penoos_backend_ios::IosRenderer;
-use penoos_view::{Mounted, append_child, create_element, create_text, mount};
+use penoos_ui_backend_android::AndroidRenderer;
+use penoos_ui_backend_ios::IosRenderer;
+use penoos_ui_view::{Mounted, append_child, create_element, create_text, mount};
 
 /// Builds the Android native tree.
 pub fn android() -> Mounted<AndroidRenderer> {

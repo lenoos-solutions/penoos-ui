@@ -4,14 +4,14 @@
 
 use std::collections::HashSet;
 
-use penoos_reactive::Signal;
 use penoos_ui_components::{
     AlertVariant, BadgeVariant, ButtonProps, CardProps, Orientation, TextFieldProps, ToggleProps,
     alert, badge, button, card, checkbox, progress, separator, skeleton, spinner, switch,
     text_field,
 };
-use penoos_view::testing::{RecordedNode, RecordingRenderer};
-use penoos_view::{Model, Shared, Slot, append_child, create_element, create_text, mount};
+use penoos_ui_reactive::Signal;
+use penoos_ui_view::testing::{RecordedNode, RecordingRenderer};
+use penoos_ui_view::{Model, Shared, Slot, append_child, create_element, create_text, mount};
 
 type R = RecordingRenderer;
 
@@ -168,16 +168,16 @@ fn the_checker_finds_the_problems_it_claims_to() {
             let nameless = create_element(r, "button");
             let unlabelled = create_element(r, "input");
             let dangling = create_element(r, "input");
-            penoos_view::set_attribute(r, &dangling, "id", "x");
-            penoos_view::set_attribute(r, &dangling, "aria-label", "x");
-            penoos_view::set_attribute(r, &dangling, "aria-describedby", "missing");
+            penoos_ui_view::set_attribute(r, &dangling, "id", "x");
+            penoos_ui_view::set_attribute(r, &dangling, "aria-label", "x");
+            penoos_ui_view::set_attribute(r, &dangling, "aria-describedby", "missing");
             let twin_a = create_element(r, "p");
             let twin_b = create_element(r, "p");
-            penoos_view::set_attribute(r, &twin_a, "id", "same");
-            penoos_view::set_attribute(r, &twin_b, "id", "same");
+            penoos_ui_view::set_attribute(r, &twin_a, "id", "same");
+            penoos_ui_view::set_attribute(r, &twin_b, "id", "same");
             let hidden = create_element(r, "button");
-            penoos_view::set_attribute(r, &hidden, "aria-label", "h");
-            penoos_view::set_attribute(r, &hidden, "aria-hidden", "true");
+            penoos_ui_view::set_attribute(r, &hidden, "aria-label", "h");
+            penoos_ui_view::set_attribute(r, &hidden, "aria-hidden", "true");
             for n in [nameless, unlabelled, dangling, twin_a, twin_b, hidden] {
                 append_child(r, &root, &n);
             }

@@ -18,7 +18,7 @@ function startServer() {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "cargo",
-      ["run", "-q", "-p", "penoos-todo-ssr-hydrate", "--bin", "server", "--", "--addr", "127.0.0.1:0", "--static", dist],
+      ["run", "-q", "-p", "penoos-ui-todo-ssr-hydrate", "--bin", "server", "--", "--addr", "127.0.0.1:0", "--static", dist],
       { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
     );
     let output = "";
