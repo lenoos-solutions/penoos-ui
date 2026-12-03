@@ -52,6 +52,7 @@ Before you push, run the gates in [AGENTS.md §4](../../AGENTS.md): fmt, clippy 
 | Blog, static site (SSG) | `cargo run -q -p penoos-ui-blog-ssg --bin blog-ssg -- target/blog-dist` | Writes 6 files: `index.html`, `about/`, `posts/`, `404.html`, `sitemap.xml` |
 | PWA, offline | `cargo run -q -p penoos-ui-pwa-offline --bin pwa-offline -- --addr 127.0.0.1:8090` | Prints `listening on http://127.0.0.1:8090`. The page, `sw.js`, and the manifest load. Build output goes to `dist` by default. |
 | Module swap spike | `node examples/module-swap-spike/swap-test.mjs` | Prints "all checks passed". It needs Node.js and the wasm32 target. |
+| Component gallery, client-side | `./examples/component-gallery/build.sh && python3 -m http.server --directory examples/component-gallery/dist 8081` | A searchable catalog of all components, with live variants and links to their docs and sources at `http://127.0.0.1:8081/` |
 | Counter, client-side | `cargo test -p penoos-ui-counter-csr --target wasm32-unknown-unknown` | A browser test. It has no page to open (see KL-EX-CSR-01). |
 | Responsive dashboard | `cargo test -p penoos-ui-responsive-dashboard` | Host tests only (KL-DASH-02). |
 | Platform sample | `cargo test -p penoos-ui-platform-sample` | Host tests with platform fakes. |
@@ -107,7 +108,7 @@ Today the loop is manual. Each step is a command you run again:
 cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --static examples/todo-ssr-hydrate/dist   # after a change in the server code; stop the old one first
 ```
 
-The `penoos serve` command serves a `dist` folder, but it does not watch files or push changes to the browser (KL-CLI-02).
+`penoos serve --dir <dist>` only checks that the folder exists and prints the address. It does not serve files, watch them, or push changes to the browser (KL-CLI-02). To serve a bundle, use `python3 -m http.server --directory <dist> <port>`, as the gallery and the **gallery: serve (background)** task do.
 
 `penoos dev`, the command for watching files and reloading the browser, is not implemented (KL-CLI-01, P0). The file watcher and the WebSocket channel are in KL-DEV-01 and KL-DEV-02.
 

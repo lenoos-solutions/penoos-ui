@@ -12,7 +12,7 @@ first, as [AGENTS.md §3.5](../../../../AGENTS.md) requires.
 | ID | Priority | Area | Limit | Next step |
 |----|----------|------|-------|-----------|
 | KL-CLI-01 | P0 | Dev loop | `penoos dev` is not implemented. It needs the dev server, file watcher, and hot reload ([doc 08](../../../../docs/architecture/drafts/08-tooling-cli-devtools.md) command table, P0). | Add the command on `penoos-ui-devserver` and `penoos-ui-hot-reload` (KL-DEV-01, KL-HMR-01). |
-| KL-CLI-02 | P1 | Serve | `serve` has no live static serving and no watch integration. | Add live serving and watch integration ([roadmap](../../../../docs/architecture/drafts/10-roadmap.md) Phase 6, step 1). |
+| KL-CLI-02 | P1 | Serve | `serve` only validates the dist folder and prints the address. It does not serve files, and it has no watch integration. | Add live static serving and watch integration ([roadmap](../../../../docs/architecture/drafts/10-roadmap.md) Phase 6, step 1). |
 | KL-CLI-03 | P1 | Update | `penoos update` with a diff is not implemented. `add` and `list` exist. | Add `update`, using the registry checksums to refuse overwriting an edit ([roadmap](../../../../docs/architecture/drafts/10-roadmap.md) Phase 6, step 2). |
 | KL-CLI-04 | P1 | Quality | `penoos fmt` and `penoos lint` are not implemented. | Add both, with the rule set in [doc 08](../../../../docs/architecture/drafts/08-tooling-cli-devtools.md) §3.1 ([roadmap](../../../../docs/architecture/drafts/10-roadmap.md) Phase 6, step 8). |
 | KL-CLI-05 | P1 | Native | `penoos native` is not implemented: build, run, and package helpers for GTK, Android, iOS, and desktop. | Add the command ([doc 08](../../../../docs/architecture/drafts/08-tooling-cli-devtools.md) command table, P1). |

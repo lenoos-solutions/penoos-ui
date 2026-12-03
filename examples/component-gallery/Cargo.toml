@@ -1,0 +1,31 @@
+[package]
+name = "penoos-ui-component-gallery"
+description = "A searchable catalog of every penoos-ui component: a sorted list with variants, a short description, and links to the component page and source."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+penoos-ui-components = { path = "../../crates/ui/penoos-ui-components", version = "0.1.0" }
+penoos-ui-reactive = { path = "../../crates/core/penoos-ui-reactive", version = "0.1.0" }
+penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+penoos-ui-backend-web = { path = "../../crates/platform-api/penoos-ui-backend-web", version = "0.1.0" }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlElement", "Node", "NodeList", "Window"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

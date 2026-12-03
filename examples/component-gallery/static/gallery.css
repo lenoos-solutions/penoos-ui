@@ -1,0 +1,70 @@
+/* Layout for the gallery page only. Component styles come from styles/components.css. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--penoos-color-surface, #ffffff);
+  color: var(--penoos-color-text-primary, #111827);
+}
+
+.gallery {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.gallery-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.gallery-card {
+  border: 1px solid var(--penoos-color-border, #d1d5db);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gallery-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gallery-card__header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.gallery-card__summary,
+.gallery-card__links,
+.gallery-status {
+  margin: 0;
+}
+
+.gallery-card__links a {
+  margin-right: 1rem;
+}
+
+.gallery-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.gallery-variant {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 12rem;
+}
+
+.gallery-variant figcaption {
+  font-size: 0.8125rem;
+  color: var(--penoos-color-text-secondary, #4b5563);
+}

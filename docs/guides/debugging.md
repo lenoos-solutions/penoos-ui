@@ -28,7 +28,6 @@ Start a configuration with F5, or pick it in the dropdown. The native configurat
 | Name in the dropdown | Starts | Use it for |
 |----------------------|--------|------------|
 | CLI: penoos doctor | `penoos doctor` | Stepping through the tool check |
-| CLI: penoos serve examples/todo-ssr-hydrate/dist | `penoos serve` (needs the bundle from `build.sh` first) | Stepping through the static server |
 | Registry: penoos-ui-registry index | `penoos-ui-registry index` | Registry index generation |
 | Example: todo-ssr-hydrate server (native) | The todo server on 127.0.0.1:8080 | Server rendering, server functions, and the static file handler |
 | Example: blog-ssg (writes target/blog-dist) | The blog SSG | Static generation |
@@ -40,8 +39,11 @@ Start a configuration with F5, or pick it in the dropdown. The native configurat
 | Attach: running native process (LLDB) | Attaches to a process you pick | A server you started yourself |
 | Attach: Chrome on port 9222 (todo app) | Attaches to Chrome with remote debugging | Browser (wasm) debugging of the todo app |
 | Launch Chrome: todo app (debug wasm) | Builds the debug bundle, starts the server, and opens Chrome | Browser debugging in one step |
+| Attach: Chrome on port 9222 (component gallery) | Attaches to Chrome with remote debugging | Browser (wasm) debugging of the component gallery |
+| Launch Chrome: component gallery (debug wasm) | Builds the gallery bundle, serves it on 127.0.0.1:8081, and opens Chrome | Browser debugging in one step |
+| Test: component gallery (catalog and demo tests) | `cargo test -p penoos-ui-component-gallery` | Breakpoints in the catalog, search, and demo tests |
 
-The package picker lists all 53 workspace packages, so every crate can be debugged. A package with no library target has no unit-test executable. Use the binary configurations or the integration tests for those crates.
+The package picker lists all 54 workspace packages, so every crate can be debugged. A package with no library target has no unit-test executable. Use the binary configurations or the integration tests for those crates.
 
 ## 3. Debug a native example
 
@@ -107,6 +109,9 @@ Run tasks with Terminal > Run Task. The build tasks are the same commands as in 
 | todo: build wasm (debug) | `examples/todo-ssr-hydrate/build.sh --debug` | Bundle with DWARF for the browser debugger |
 | todo: serve (background) | The todo server on 127.0.0.1:8080 | Runs in the background. VS Code waits for `listening on` before it reports the task as started. |
 | todo: build and serve (debug) | The debug build, then the background server | The pre-launch task for Option A |
+| gallery: build wasm (debug) | `examples/component-gallery/build.sh --debug` | Debug bundle with DWARF |
+| gallery: serve (background) | `python3 -m http.server` on 127.0.0.1:8081 for `dist/` | Runs in the background. VS Code waits for `Serving HTTP` before it reports the task as started. |
+| gallery: build and serve (debug) | The debug build, then the background server | The pre-launch task for the gallery launch configuration |
 
 The wasm tasks run `build.sh` through bash. On Windows the task uses `bash.exe`, so install Git for Windows, or use WSL2 and open VS Code in WSL.
 

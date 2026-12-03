@@ -63,6 +63,35 @@
       "label": "todo: build and serve (debug)",
       "dependsOrder": "sequence",
       "dependsOn": ["todo: build wasm (debug)", "todo: serve (background)"]
+    },
+    {
+      "label": "gallery: build wasm (debug)",
+      "type": "shell",
+      "command": "./examples/component-gallery/build.sh",
+      "args": ["--debug"],
+      "group": "build",
+      "windows": { "options": { "shell": { "executable": "bash.exe", "args": ["-c"] } } }
+    },
+    {
+      "label": "gallery: serve (background)",
+      "type": "shell",
+      "command": "python3",
+      "args": ["-u", "-m", "http.server", "--directory", "examples/component-gallery/dist", "--bind", "127.0.0.1", "8081"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "penoos-gallery",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^.",
+          "endsPattern": "^Serving HTTP on"
+        }
+      }
+    },
+    {
+      "label": "gallery: build and serve (debug)",
+      "dependsOrder": "sequence",
+      "dependsOn": ["gallery: build wasm (debug)", "gallery: serve (background)"]
     }
   ]
 }

@@ -54,6 +54,7 @@
         "penoos-ui-state",
         "penoos-ui-todo-ssr-hydrate",
         "penoos-ui-toml",
+        "penoos-ui-component-gallery",
         "penoos-ui-components",
         "penoos-ui-tokens",
         "penoos-ui-validate",
@@ -78,17 +79,6 @@
         "filter": { "name": "penoos", "kind": "bin" }
       },
       "args": ["doctor"],
-      "cwd": "${workspaceFolder}"
-    },
-    {
-      "name": "CLI: penoos serve examples/todo-ssr-hydrate/dist",
-      "type": "lldb",
-      "request": "launch",
-      "cargo": {
-        "args": ["build", "--package=penoos-ui-cli", "--bin=penoos"],
-        "filter": { "name": "penoos", "kind": "bin" }
-      },
-      "args": ["serve", "--dir", "examples/todo-ssr-hydrate/dist"],
       "cwd": "${workspaceFolder}"
     },
     {
@@ -199,6 +189,33 @@
       "url": "http://127.0.0.1:8080/",
       "webRoot": "${workspaceFolder}/examples/todo-ssr-hydrate/dist",
       "preLaunchTask": "todo: build and serve (debug)"
+    },
+    {
+      "name": "Attach: Chrome on port 9222 (component gallery)",
+      "type": "pwa-chrome",
+      "request": "attach",
+      "port": 9222,
+      "url": "http://127.0.0.1:8081/*",
+      "webRoot": "${workspaceFolder}/examples/component-gallery/dist"
+    },
+    {
+      "name": "Launch Chrome: component gallery (debug wasm)",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8081/",
+      "webRoot": "${workspaceFolder}/examples/component-gallery/dist",
+      "preLaunchTask": "gallery: build and serve (debug)"
+    },
+    {
+      "name": "Test: component gallery (catalog and demo tests)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--package=penoos-ui-component-gallery", "--test=catalog"],
+        "filter": { "name": "catalog", "kind": "test" }
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}"
     }
   ]
 }

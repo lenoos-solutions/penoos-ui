@@ -45,6 +45,7 @@ members = [
     "crates/platform-api/penoos-ui-validate",
     "crates/platform-api/penoos-ui-web-api",
     "examples/blog-ssg",
+    "examples/component-gallery",
     "examples/native-gtk-hello",
     "examples/desktop-hello",
     "examples/native-mobile-hello",
@@ -57,7 +58,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.47"
+version = "0.1.48"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"

@@ -7,6 +7,11 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ## [Unreleased]
 
+### Added
+
+- `examples/component-gallery` (`penoos-ui-component-gallery`): a client-side catalog of 57 components with a search field, a category filter, live variant demos, and links to each component's docs and source. Host tests check that every component doc has a catalog entry and that every demo renders. A headless Chrome test checks search and filter. Known limits are in [KL-GAL-01..04](examples/component-gallery/docs/known-limits.md).
+- VS Code: gallery launch configurations (Chrome attach, Chrome launch with the debug bundle, and tests) and the tasks `gallery: build wasm (debug)`, `gallery: serve (background)`, and `gallery: build and serve (debug)`.
+
 ### Changed
 
 - Workspace: every crate under `crates/` and every example is named `penoos-ui-<area>` (was `penoos-<area>`), and each crate folder under `crates/` matches its name. The library names are `penoos_ui_<area>`. The CLI binary is still `penoos`. This is the crate naming rule in doc 29 §1 and §6. The five crates published to crates.io as `penoos-3d-core`, `penoos-a11y-check`, `penoos-bench`, `penoos-hot-reload`, and `penoos-json` at 0.1.46 keep their old names on the registry.
