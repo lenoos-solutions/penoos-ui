@@ -1,0 +1,114 @@
+# Release pipeline. Runs when a tag matching v*.*.* is pushed.
+#
+#   verify   tag format, version, tag on master, changelog section
+#   gate     prepare, lint, test, browser tests, build, package (same as master)
+#   publish  publish the crates to crates.io in dependency order (environment: crates-io)
+#   release  GitHub release with the changelog notes, the crate files, and SHA256 sums
+#
+# A failed publish is resumed by re-running the job: published versions are skipped.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tag
+        run: bash scripts/release/verify-tag.sh "$GITHUB_REF_NAME"
+
+  gate:
+    name: gate
+    needs: verify
+    uses: ./.github/workflows/gate.yml
+    with:
+      full: true
+
+  publish:
+    name: publish crates
+    needs: [verify, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    environment:
+      name: crates-io
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Publish in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: python3 scripts/release/publish_crates.py publish
+      - name: Record the published crates
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo "## Crates published to crates.io"
+            echo
+            python3 scripts/release/publish_crates.py order | while read -r name; do
+              echo "- [\`$name\` $version](https://crates.io/crates/$name/$version)"
+            done
+          } > published-crates.md
+          cat published-crates.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the crate list
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: published-crates
+          path: published-crates.md
+          retention-days: 30
+
+  release:
+    name: GitHub release
+    needs: [verify, gate, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Download the packaged crates
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: crates
+          path: release-files
+      - name: Download the crate list
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: published-crates
+          path: release-files
+      - name: Write the release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bash scripts/release/release-notes.sh "$version" > notes.md
+          printf '\n' >> notes.md
+          cat release-files/published-crates.md >> notes.md
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "Penoos UI $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            "${flags[@]}" \
+            release-files/SHA256SUMS \
+            release-files/*.crate

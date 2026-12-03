@@ -6,7 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+publish = false
 
 [dependencies]
 penoos-backend-android = { path = "../../crates/backends/penoos-backend-android", version = "0.1.0" }

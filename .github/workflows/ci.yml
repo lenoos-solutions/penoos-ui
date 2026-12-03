@@ -1,0 +1,40 @@
+# Continuous integration for branches and pull requests.
+#
+# Pull requests into develop, and pushes to develop: lint and test.
+# Pull requests into master, and pushes to master: prepare, lint, test, build, and package.
+# Required status checks (set in branch protection, see docs/architecture/drafts/31-cicd-and-release.md):
+#   develop / lint, develop / test, develop / browser tests
+#   master / prepare, master / lint, master / test, master / browser tests, master / build, master / package
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master]
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  develop:
+    name: develop
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'develop') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/develop')
+    uses: ./.github/workflows/gate.yml
+    with:
+      full: false
+
+  master:
+    name: master
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'master') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/master')
+    uses: ./.github/workflows/gate.yml
+    with:
+      full: true

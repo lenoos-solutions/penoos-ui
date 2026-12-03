@@ -3,7 +3,7 @@
 | Field        | Value                     |
 |--------------|---------------------------|
 | Status       | Draft (not yet accepted)  |
-| Version      | 0.85.0     |
+| Version      | 0.86.0     |
 | Last updated | 2026-12-02                |
 | Owner        | Architecture working group |
 
@@ -47,6 +47,7 @@ They are drafts. Nothing here is binding until a decision is recorded and the st
 | 28 | [Rich editor and onscreen keyboard](./28-rich-editor-and-onscreen-keyboard.md) | Pluggable WYSIWYG rich editor and multi-language onscreen keyboard with accessibility and security rules |
 | 29 | [Project structure plan](./29-project-structure-plan.md) | Agent-readable repository tree, layer rules, where to find tests and docs, and the migration from placeholder folders |
 | 30 | [3D feature plan](./30-3d-feature-plan.md)                           | Three.js-equivalent feature catalog, 3D crate plan, stages, example crates, effort and LOC estimate |
+| 31 | [CI/CD and release](./31-cicd-and-release.md)                        | GitHub setup, branch gates, tag releases, crates.io publishing, flowcharts, sequences, SRE runbook |
 
 Also see [CHANGELOG.md](./CHANGELOG.md) for the draft history.
 

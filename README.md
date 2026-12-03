@@ -63,6 +63,7 @@ The component catalog, with props, behavior, and accessibility notes for each co
 | Change history                | [docs/architecture/drafts/CHANGELOG.md](docs/architecture/drafts/CHANGELOG.md)                |
 | Development guide             | [docs/guides/development.md](docs/guides/development.md)                                      |
 | Debugging guide               | [docs/guides/debugging.md](docs/guides/debugging.md)                                          |
+| CI/CD and release             | [docs/architecture/drafts/31-cicd-and-release.md](docs/architecture/drafts/31-cicd-and-release.md) |
 
 ## Repository layout
 

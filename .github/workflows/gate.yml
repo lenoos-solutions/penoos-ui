@@ -1,0 +1,198 @@
+# Reusable quality gate. Called by ci.yml (develop and master) and release.yml (tags).
+#
+# full: false  lint and test only (pull requests into develop)
+# full: true   prepare, lint, test, browser tests, build, and package (master and release tags)
+#
+# Action versions are pinned to commit SHAs. Update the SHA and the comment together.
+name: Gate
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: "Also run prepare, build, and package"
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  ACTIONLINT_VERSION: "1.7.12"
+  CARGO_DENY_VERSION: "0.22.2"
+
+jobs:
+  prepare:
+    name: prepare
+    if: ${{ inputs.full }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check publish metadata and dependency graph
+        run: python3 scripts/release/publish_crates.py check
+      - name: Check the changelog has an entry to release
+        run: |
+          version="$(awk -F'"' '/^\[workspace\.package\]/{f=1; next} /^\[/{f=0} f && /^version = /{print $2; exit}' Cargo.toml)"
+          if grep -Fq "## [Unreleased]" CHANGELOG.md || grep -Fq "## [$version]" CHANGELOG.md; then
+            echo "changelog ok for $version"
+          else
+            echo "error: CHANGELOG.md has neither [Unreleased] nor [$version]" >&2
+            exit 1
+          fi
+
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # rust-toolchain.toml installs the pinned stable channel, its components, and the wasm32 target.
+      - name: Show toolchain
+        run: rustc --version && cargo --version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy (warnings are errors)
+        run: cargo clippy --workspace --lib --bins --tests --examples --locked -- -D warnings
+      - name: Rustdoc (warnings are errors)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+      - name: Install cargo-deny
+        run: |
+          if ! cargo deny --version 2>/dev/null | grep -q "$CARGO_DENY_VERSION"; then
+            cargo install --locked --version "$CARGO_DENY_VERSION" cargo-deny
+          fi
+      - name: Licenses, advisories, and sources
+        run: cargo deny check
+      - name: Install actionlint
+        run: |
+          curl -sSfL -o actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          tar -xzf actionlint.tar.gz actionlint
+      - name: Lint workflows
+        run: ./actionlint -color
+
+  test:
+    name: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-test-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Native tests
+        run: cargo test --workspace --lib --bins --tests --examples --locked
+
+  browser:
+    name: browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-browser-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      # The runner image provides Google Chrome and chromedriver on PATH.
+      - name: Install wasm-bindgen-cli at the version in Cargo.lock
+        run: |
+          version="$(awk -F'"' '/^name = "wasm-bindgen"$/{getline; print $2; exit}' Cargo.lock)"
+          echo "wasm-bindgen $version"
+          cargo install --locked --version "$version" wasm-bindgen-cli
+      - name: List crates with browser tests
+        run: |
+          cargo metadata --no-deps --format-version 1 --locked | python3 -c '
+          import json, os, sys
+          for p in json.load(sys.stdin)["packages"]:
+              if os.path.exists(os.path.join(os.path.dirname(p["manifest_path"]), "tests", "browser.rs")):
+                  print(p["name"])' > browser-packages.txt
+          cat browser-packages.txt
+      - name: Run browser tests in headless Chrome
+        run: |
+          while read -r package; do
+            cargo test -p "$package" --locked --target wasm32-unknown-unknown --test browser
+          done < browser-packages.txt
+
+  build:
+    name: build
+    if: ${{ inputs.full }}
+    needs: [lint, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-build-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Build the workspace (release)
+        run: cargo build --workspace --release --locked
+      - name: Install wasm-bindgen-cli at the version in Cargo.lock
+        run: |
+          version="$(awk -F'"' '/^name = "wasm-bindgen"$/{getline; print $2; exit}' Cargo.lock)"
+          cargo install --locked --version "$version" wasm-bindgen-cli
+      - name: Build the browser bundle of the todo app
+        run: ./examples/todo-ssr-hydrate/build.sh
+      - name: Upload the todo bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: todo-bundle
+          path: examples/todo-ssr-hydrate/dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  package:
+    name: package
+    if: ${{ inputs.full }}
+    needs: [lint, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Package every publishable crate
+        run: python3 scripts/release/publish_crates.py package
+      - name: Checksums
+        run: |
+          cd target/package
+          sha256sum ./*.crate > SHA256SUMS
+          wc -l SHA256SUMS
+      - name: Upload the packaged crates
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: crates
+          path: |
+            target/package/*.crate
+            target/package/SHA256SUMS
+          retention-days: 30
+          if-no-files-found: error

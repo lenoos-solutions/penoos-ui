@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.86.0] - 2026-12-04
+
+### Added
+
+- Doc 31 (0.1.0): CI/CD and release. Branch routing (develop: lint and test; master: prepare, lint, test, browser tests, build, package), tag releases for `v*.*.*`, crates.io publishing in dependency order, GitHub and crates.io setup steps, developer and release procedures, flowcharts and sequence diagrams, SRE runbook, and known limits KL-CI-01 to KL-CI-11.
+
 ## [0.85.0] - 2026-12-02
 
 ### Added

@@ -9,6 +9,8 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- CI/CD: `.github/workflows/ci.yml` runs lint and test on pull requests and pushes to `develop`, and the full gate (prepare, lint, test, browser tests, build, package) on `master`. `release.yml` runs on tags `v*.*.*`: it verifies the tag, runs the full gate, publishes the crates to crates.io in dependency order behind the `crates-io` environment, and creates the GitHub release with the changelog notes and checksummed crate files. Procedures, flowcharts, and the SRE runbook are in [doc 31](docs/architecture/drafts/31-cicd-and-release.md).
+- Release scripts in `scripts/release/`: `publish_crates.py` (check, order, package, and a resumable publish), `verify-tag.sh`, and `release-notes.sh`.
 - Development: `docs/guides/development.md` (setup check, build, test, examples, hydration, build and watch, hot-reload status, troubleshooting) and `docs/guides/debugging.md` (VS Code launch and attach configurations, tasks, browser debugging, notes). The README has step-by-step install paths for macOS, Linux, and Windows.
 - VS Code: shared launch configurations for every binary example and the `penoos` CLI, a package picker that debugs unit tests of any of the 53 workspace packages, an integration-test picker, native and Chrome attach, and tasks for build, test, clippy, and the todo app. Recommended extensions are in `.vscode/extensions.json`.
 - `examples/todo-ssr-hydrate/build.sh --debug` builds the browser bundle with DWARF for the browser debugger (about 15 MB, against 224 KB for release).
@@ -18,6 +20,7 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Changed
 
+- Workspace: all 43 crates that are not examples are publishable (`publish = true` in `[workspace.package]`). The 10 examples set `publish = false`.
 - Workspace: Rust edition 2024 (was 2021). `penoos new` scaffolds use edition 2024. Clippy's `collapsible_if` fixes use let-chains; the drop-order changes of the 2024 edition were reviewed and are benign.
 - Architecture: physics, WebXR, spatial audio, and device input are in the 1.x scope (docs 14 and 16). Native AR and VR stay post-1.0.
 - `penoos-pdf-services`: Web Worker binding on wasm32 (`WorkerServices`, `pdf_worker_main`, `web/worker.js`). Jobs and events cross `postMessage`; file bytes are transferred once per worker. Browser tests pass in headless Chrome.
