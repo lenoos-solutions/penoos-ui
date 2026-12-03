@@ -1,7 +1,7 @@
 # Release pipeline. Runs when a tag matching v*.*.* is pushed.
 #
-#   verify   tag format, version, tag on master, changelog section
-#   gate     prepare, lint, test, browser tests, build, package (same as master)
+#   verify   tag format, version, tag on main, changelog section
+#   gate     prepare, lint, test, browser tests, build, package (same as main)
 #   publish  publish the crates to crates.io in dependency order (environment: crates-io)
 #   release  GitHub release with the changelog notes, the crate files, and SHA256 sums
 #

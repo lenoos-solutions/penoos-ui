@@ -1,7 +1,7 @@
-# Reusable quality gate. Called by ci.yml (develop and master) and release.yml (tags).
+# Reusable quality gate. Called by ci.yml (develop and main) and release.yml (tags).
 #
 # full: false  lint and test only (pull requests into develop)
-# full: true   prepare, lint, test, browser tests, build, and package (master and release tags)
+# full: true   prepare, lint, test, browser tests, build, and package (main and release tags)
 #
 # Action versions are pinned to commit SHAs. Update the SHA and the comment together.
 name: Gate

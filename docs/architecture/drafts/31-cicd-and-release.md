@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.2      |
+| Version      | 0.1.3      |
 | Status       | Draft      |
 | Last updated | 2026-12-04 |
 
@@ -12,11 +12,11 @@ This document is the developer and operations guide for continuous integration, 
 
 | Area | Decision | Why |
 |------|----------|-----|
-| Branch model | `develop` is the integration branch. `master` is the release branch. | Matches the request. Feature work goes to `develop` through pull requests. |
+| Branch model | `develop` is the integration branch. `main` is the release branch. | Matches the request. Feature work goes to `develop` through pull requests. |
 | Gate for `develop` | Lint and test on pull requests and pushes. | Fast feedback for daily work. |
-| Gate for `master` | Prepare, lint, test, browser tests, build, and package on pull requests and pushes. | `master` is always releasable. |
-| Release trigger | A tag matching `v*.*.*` on a commit that is on `master`. | The tag is the release decision. The pipeline refuses a tag that is off `master`. |
-| Release steps | Verify the tag, run the full gate, publish the crates, create the GitHub release. | A release runs the same checks as `master`, then publishes. |
+| Gate for `main` | Prepare, lint, test, browser tests, build, and package on pull requests and pushes. | `main` is always releasable. |
+| Release trigger | A tag matching `v*.*.*` on a commit that is on `main`. | The tag is the release decision. The pipeline refuses a tag that is off `main`. |
+| Release steps | Verify the tag, run the full gate, publish the crates, create the GitHub release. | A release runs the same checks as `main`, then publishes. |
 | Crates published | All 43 workspace crates that are not examples. | The request says "all crates". Examples are sample apps, so `publish = false`. |
 | Publish order | Dependencies first, computed from `cargo metadata`. | crates.io rejects a crate whose dependencies are not yet published. |
 | Publish safety | Environment `crates-io` with required reviewers. Versions already on crates.io are skipped. | A human approves each publish. A rerun resumes a partial publish. |
@@ -30,15 +30,15 @@ The pipeline has three entry points, all in `.github/workflows/`:
 
 | File | Runs on | Purpose |
 |------|---------|---------|
-| `ci.yml` | Pull requests and pushes to `develop` and `master` | Routes each event to the right gate |
-| `gate.yml` | Called by `ci.yml` and `release.yml` (reusable workflow) | The quality gate: `full: false` for develop, `full: true` for master and releases |
+| `ci.yml` | Pull requests and pushes to `develop` and `main` | Routes each event to the right gate |
+| `gate.yml` | Called by `ci.yml` and `release.yml` (reusable workflow) | The quality gate: `full: false` for develop, `full: true` for main and releases |
 | `release.yml` | Tags matching `v*.*.*` | Verify, gate, publish, release |
 
 Helper scripts in `scripts/release/`:
 
 | Script | Purpose |
 |--------|---------|
-| `verify-tag.sh <tag>` | Checks the tag format, the workspace version, the master ancestry, and the changelog section |
+| `verify-tag.sh <tag>` | Checks the tag format, the workspace version, the main ancestry, and the changelog section |
 | `publish_crates.py check` | Checks the crate metadata and the dependency graph, with no build and no network |
 | `publish_crates.py order` | Prints the publish order |
 | `publish_crates.py package` | Packages the 43 crates with `cargo package --no-verify` |
@@ -54,7 +54,7 @@ flowchart TD
     Dev --> DL[lint]
     Dev --> DT[test]
     Dev --> DB[browser tests]
-    Target -->|PR into master, or push to master| Mas[ci.yml: master gate, full = true]
+    Target -->|PR into main, or push to main| Mas[ci.yml: main gate, full = true]
     Mas --> MP[prepare]
     Mas --> ML[lint]
     Mas --> MT[test]
@@ -84,8 +84,8 @@ sequenceDiagram
     participant Run as Actions runner
     participant Env as Environment crates-io
     participant CIO as crates.io
-    Dev->>GH: merge the release pull request into master
-    Dev->>GH: push tag vX.Y.Z on the master commit
+    Dev->>GH: merge the release pull request into main
+    Dev->>GH: push tag vX.Y.Z on the main commit
     GH->>Run: start release.yml
     Run->>Run: verify-tag.sh (format, version, ancestry, changelog)
     Run->>Run: gate: prepare, lint, test, browser, build, package
@@ -124,7 +124,7 @@ flowchart TD
 | Item | Requirement |
 |------|-------------|
 | Repository | `lenoos-solutions/penoos-ui` |
-| Branches | `develop` (exists), `master` (**does not exist yet**, see §4.1) |
+| Branches | `develop` and `main` (both exist) |
 | Actions | Enabled for the repository. Workflow permissions default to read. |
 | Owner access | Admin on the repository, to configure branch protection, rulesets, and environments |
 | Environment | `crates-io`, with required reviewers and a tag deployment rule |
@@ -160,50 +160,45 @@ The versions are set in `gate.yml` (`env`) and must change together with `Cargo.
 
 Run these steps once, as a repository admin. The `gh` commands need the GitHub CLI logged in with admin scope (`gh auth login`). Each step can also be done in the web UI at the path shown.
 
-### 4.1 Create the `master` branch
+### 4.1 Confirm the `main` branch
 
-The repository has `main` (the default branch) and `develop`. The request names `master`, so the release gate needs a `master` branch. Choose one:
+The repository has `main` (the default branch) and `develop`. The release line is `main`, so no branch needs to be created. Confirm it exists on the remote:
 
-- **Option A (used in this document):** create `master` from the commit that should be released first.
+```sh
+git ls-remote --heads origin main develop
+```
 
-  ```sh
-  git fetch origin
-  git push origin origin/develop:refs/heads/master
-  ```
-
-- **Option B:** use `main` instead. Replace `master` with `main` in `ci.yml`, `release.yml`, `verify-tag.sh`, and this document. This is the less disruptive option if `main` is already the release line.
-
-Until one of these is done, `verify-tag.sh` fails with `branch 'master' does not exist on origin`, and `ci.yml` runs only for `develop`.
+`verify-tag.sh` fails with `branch 'main' does not exist on origin` if it is missing.
 
 ### 4.2 Protect the branches
 
 Settings → Rules → Rulesets → New branch ruleset. Create one ruleset for each branch.
 
-| Setting | `develop` | `master` |
+| Setting | `develop` | `main` |
 |---------|-----------|----------|
-| Target branches | `develop` | `master` |
+| Target branches | `develop` | `main` |
 | Require a pull request before merging | On. Approvals: 1. | On. Approvals: 1. |
 | Require status checks to pass | On. Require branches to be up to date. | On. Require branches to be up to date. |
-| Required checks | `develop / lint`, `develop / test`, `develop / browser tests` | `master / prepare`, `master / lint`, `master / test`, `master / browser tests`, `master / build`, `master / package` |
+| Required checks | `develop / lint`, `develop / test`, `develop / browser tests` | `main / prepare`, `main / lint`, `main / test`, `main / browser tests`, `main / build`, `main / package` |
 | Block force pushes | On | On |
 | Restrict deletions | On | On |
 
-The check names are `<caller job> / <job name>`. The caller jobs are `develop` and `master` in `ci.yml`. A check name appears only after the workflow has run once, so run the workflow on a test pull request before you add the required checks.
+The check names are `<caller job> / <job name>`. The caller jobs are `develop` and `main` in `ci.yml`. A check name appears only after the workflow has run once. The `develop` checks have run, so they can be added now. Add the `main` checks after the first pull request into `main` has run.
 
-CLI equivalent for `master` (adjust the JSON for `develop`):
+CLI equivalent for `main` (adjust the JSON for `develop`):
 
 ```sh
 gh api -X POST repos/lenoos-solutions/penoos-ui/rulesets --input - <<'JSON'
 {
-  "name": "protect master",
+  "name": "protect main",
   "target": "branch",
   "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["refs/heads/master"], "exclude": [] } },
+  "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
   "rules": [
     { "type": "pull_request", "parameters": { "required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_last_push_approval": false, "required_review_thread_resolution": true } },
     { "type": "required_status_checks", "parameters": { "strict_required_status_checks_policy": true, "required_status_checks": [
-      { "context": "master / prepare" }, { "context": "master / lint" }, { "context": "master / test" },
-      { "context": "master / browser tests" }, { "context": "master / build" }, { "context": "master / package" } ] } },
+      { "context": "main / prepare" }, { "context": "main / lint" }, { "context": "main / test" },
+      { "context": "main / browser tests" }, { "context": "main / build" }, { "context": "main / package" } ] } },
     { "type": "non_fast_forward" },
     { "type": "deletion" }
   ]
@@ -274,7 +269,7 @@ Run these steps once. The token and the account are owned by a person, so record
    # paste the token when prompted
    ```
 
-5. **Local check before the first release.** Run these from a clean checkout of `master`, with the same toolchain as CI:
+5. **Local check before the first release.** Run these from a clean checkout of `main`, with the same toolchain as CI:
 
    ```sh
    python3 scripts/release/publish_crates.py check
@@ -308,7 +303,7 @@ Run these steps once. The token and the account are owned by a person, so record
    - Set `[workspace.package] version` in `Cargo.toml` to the new version (for example `1.0.1`).
    - Run `cargo check --workspace` (without `--locked`) to update `Cargo.lock`, then `cargo check --workspace --locked` to confirm, and commit both files.
    - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.0.1] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it.
-2. **Run the gate locally.** These are the same checks as `master`:
+2. **Run the gate locally.** These are the same checks as `main`:
 
    ```sh
    cargo fmt --all -- --check
@@ -319,27 +314,27 @@ Run these steps once. The token and the account are owned by a person, so record
    python3 scripts/release/publish_crates.py check
    ```
 
-3. **Open a release pull request** from `develop` into `master`. The required checks are the six `master /` checks. Merge after they pass and a reviewer approves.
-4. **Tag the merge commit on `master`.** The tag must be annotated and must point at a commit on `master`.
+3. **Open a release pull request** from `develop` into `main`. The required checks are the six `main /` checks. Merge after they pass and a reviewer approves.
+4. **Tag the merge commit on `main`.** The tag must be annotated and must point at a commit on `main`.
 
    ```sh
-   git switch master && git pull
+   git switch main && git pull
    git tag -a v1.0.1 -m "Penoos UI 1.0.1"
    git push origin v1.0.1
    ```
 
 5. **Approve the release.** The `release` run waits at the `crates-io` environment. A reviewer other than the tagger approves it in the Actions run.
 6. **Check the result.** The run ends with the GitHub release, which lists the crates and links each one on crates.io. Check that each crate page shows the new version.
-7. **Bring `master` back into `develop`.** Open a pull request from `master` to `develop`, so that the changelog and version match on both branches.
+7. **Bring `main` back into `develop`.** Open a pull request from `main` to `develop`, so that the changelog and version match on both branches.
 
 ### 6.3 Hotfix
 
-A hotfix is a fix on `master` for a released version.
+A hotfix is a fix on `main` for a released version.
 
-1. Branch from `master`, with the fix and a test, and update `CHANGELOG.md` under `[Unreleased]`.
-2. Open a pull request into `master`. The full gate runs.
+1. Branch from `main`, with the fix and a test, and update `CHANGELOG.md` under `[Unreleased]`.
+2. Open a pull request into `main`. The full gate runs.
 3. Bump the PATCH version, then follow §6.2 steps 1 to 7.
-4. Merge `master` into `develop` afterwards, so that the fix is not lost.
+4. Merge `main` into `develop` afterwards, so that the fix is not lost.
 
 ## 7. Versioning and tags
 
@@ -381,7 +376,7 @@ Each run also writes the crate list to the job summary.
 |-----------|--------|
 | Gate failed on a pull request | Read the first failing step. Reproduce it with the command in §6.2 step 2. Push the fix. |
 | `verify tag` failed: version mismatch | The tag does not match `Cargo.toml`. Delete the tag if it was not published (`git push --delete origin vX.Y.Z`, then `git tag -d`). Fix `Cargo.toml`, then tag again. |
-| `verify tag` failed: not on master | The tag is on a commit that is not in `master`. Delete the unpublished tag, merge the commit into `master`, and tag again. |
+| `verify tag` failed: not on main | The tag is on a commit that is not in `main`. Delete the unpublished tag, merge the commit into `main`, and tag again. |
 | `verify tag` failed: no changelog section | Rename `[Unreleased]` in `CHANGELOG.md` as §6.2 step 1 says. Delete the unpublished tag, commit, merge, and tag again. |
 | Publish failed part way | Read the failing crate in the log. Fix the cause (for example, a missing description or a rate limit). Rerun the `publish crates` job. Versions already on crates.io are skipped. |
 | Publish waited too long for the index | Crates.io indexing can be slow. Rerun the job after a few minutes. The published crates are skipped. |
@@ -443,8 +438,7 @@ Each limit has an ID, a priority, and the next step, as [AGENTS.md](../../../AGE
 
 | ID | Priority | Area | Limit | Next step |
 |----|----------|------|-------|-----------|
-| KL-CI-01 | P0 | Branches | The `master` branch does not exist. The release gate and the `master` checks cannot run until it exists (§4.1). | Choose option A or B in §4.1, create the branch, then run the `ci.yml` workflow once on a test pull request. |
-| KL-CI-02 | P1 | Verification | The develop path has run on GitHub: the first `ci.yml` run on `develop` (run 47209915073) passed lint, test, and browser tests on `ubuntu-24.04`, and skipped the master jobs. Its Node 20 warning led to the Node 24 action versions now pinned. Not yet verified on GitHub: the master gate (prepare, build, package), the release path, the crates-io approval, and the required check names in §4.2. | Open a pull request into `master` after KL-CI-01. Then publish a prerelease tag `vX.Y.Z-rc.1` on `master` with a version nobody has used, and record the result here. |
+| KL-CI-02 | P1 | Verification | The develop path has run on GitHub: the first `ci.yml` run on `develop` (run 47209915073) passed lint, test, and browser tests on `ubuntu-24.04`, and skipped the main jobs. Its Node 20 warning led to the Node 24 action versions now pinned. Not yet verified on GitHub: the main gate (prepare, build, package), the release path, the crates-io approval, and the required check names in §4.2. | Open a pull request into `main`, then publish a prerelease tag `vX.Y.Z-rc.1` on `main` with a version nobody has used, and record the result here. |
 | KL-CI-03 | P1 | Browser tests | The browser job passed on the GitHub runner (run 47209915073), so the runner image provides Chrome and chromedriver. The image changes over time, and a change can break the job without any change in this repository. | Pin the runner image when it is available as a fixed label, and check the Chrome and chromedriver versions in the job log. Add a step that installs a matching chromedriver if the image lacks one. |
 | KL-CI-04 | P1 | Publishing | The publish job is sequential, and each crate waits for the index. 43 crates can take about an hour, more if the index is slow. | Measure the first release. If it is too slow, publish independent crates in parallel. Compute the layers from the dependency graph in `publish_crates.py order`. |
 | KL-CI-05 | P1 | Credentials | Publishing uses a long-lived API token. | Set up trusted publishing for each crate after its first publish, and remove the token (§10.4). |
@@ -460,6 +454,7 @@ Last reviewed: 2026-12-04.
 
 ## 13. Change log for this document
 
+- 0.1.3 (2026-12-04): the release branch is `main`, not `master`. Workflows, the tag script, and the rulesets use `main`. KL-CI-01 closed and removed from the register.
 - 0.1.2 (2026-12-04): local package run of the 43 crates verified (checksums OK). KL-CI-12 added for the yanked `pin-project-lite` in the lockfile.
 - 0.1.1 (2026-12-04): first run results recorded (KL-CI-02, KL-CI-03). Action pins moved to Node 24 versions after the Node 20 deprecation warning on the first run.
 - 0.1.0 (2026-12-04): first version. Branch routing, release sequence, publish loop, GitHub and crates.io setup, developer and release procedures, runbook, and known limits KL-CI-01 to KL-CI-11.

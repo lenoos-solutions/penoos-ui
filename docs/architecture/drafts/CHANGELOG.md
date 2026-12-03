@@ -3,6 +3,13 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.86.3] - 2026-12-04
+
+### Changed
+
+- Doc 31 (0.1.3): the release branch is `main`. KL-CI-01 (missing `master`) is closed and removed from the register.
+- Doc 31 (0.1.3): the workflows, the tag script, and the ruleset examples use `main`.
+
 ## [0.86.2] - 2026-12-04
 
 ### Changed

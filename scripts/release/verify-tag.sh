@@ -3,7 +3,7 @@
 # Usage: scripts/release/verify-tag.sh <tag>
 #   1. The tag is vMAJOR.MINOR.PATCH with an optional -prerelease part.
 #   2. The workspace version in Cargo.toml is the tag without the v.
-#   3. The tagged commit is on master.
+#   3. The tagged commit is on main.
 #   4. CHANGELOG.md has a section for the version.
 set -euo pipefail
 
@@ -21,13 +21,13 @@ if [ "$cargo_version" != "$version" ]; then
   exit 1
 fi
 
-if ! git ls-remote --exit-code --heads origin master >/dev/null 2>&1; then
-  echo "error: branch 'master' does not exist on origin; the release gate needs it" >&2
+if ! git ls-remote --exit-code --heads origin main >/dev/null 2>&1; then
+  echo "error: branch 'main' does not exist on origin; the release gate needs it" >&2
   exit 1
 fi
-git fetch --no-tags --quiet origin "+refs/heads/master:refs/remotes/origin/master"
-if ! git merge-base --is-ancestor HEAD origin/master; then
-  echo "error: $tag points to a commit that is not on master" >&2
+git fetch --no-tags --quiet origin "+refs/heads/main:refs/remotes/origin/main"
+if ! git merge-base --is-ancestor HEAD origin/main; then
+  echo "error: $tag points to a commit that is not on main" >&2
   exit 1
 fi
 
@@ -36,4 +36,4 @@ if ! grep -Fq "## [$version]" CHANGELOG.md; then
   exit 1
 fi
 
-echo "ok: $tag is version $version, on master, with a changelog section"
+echo "ok: $tag is version $version, on main, with a changelog section"
