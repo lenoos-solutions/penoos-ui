@@ -9,7 +9,11 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
-- Architecture: 3D feature plan ([doc 30](docs/architecture/drafts/30-3d-feature-plan.md)) with a feature catalog, a 17-crate plan, stages A to E, three example crates, and an estimate of about 63,500 lines and 78 person-weeks. ADR-005 (Proposed) covers the GPU device layer.
+- Development: `docs/guides/development.md` (setup check, build, test, examples, hydration, build and watch, hot-reload status, troubleshooting) and `docs/guides/debugging.md` (VS Code launch and attach configurations, tasks, browser debugging, notes). The README has step-by-step install paths for macOS, Linux, and Windows.
+- VS Code: shared launch configurations for every binary example and the `penoos` CLI, a package picker that debugs unit tests of any of the 53 workspace packages, an integration-test picker, native and Chrome attach, and tasks for build, test, clippy, and the todo app. Recommended extensions are in `.vscode/extensions.json`.
+- `examples/todo-ssr-hydrate/build.sh --debug` builds the browser bundle with DWARF for the browser debugger (about 15 MB, against 224 KB for release).
+- Known limits: `examples/counter-csr`, `examples/desktop-hello`, `examples/native-gtk-hello` (KL-EX-*), and `examples/responsive-dashboard` KL-DASH-02. `penoos-cli` KL-CLI-09 (unpinned wasm-bindgen-cli) and KL-CLI-10 (no native Windows installer).
+- Architecture: 3D feature plan ([doc 30](docs/architecture/drafts/30-3d-feature-plan.md)) with a feature catalog, a 17-crate plan, stages A to E, three example crates, and an estimate of about 63,500 lines and 78 person-weeks. ADR-005 (Proposed) covers the GPU device layer. ([doc 30](docs/architecture/drafts/30-3d-feature-plan.md)) with a feature catalog, a 17-crate plan, stages A to E, three example crates, and an estimate of about 63,500 lines and 78 person-weeks. ADR-005 (Proposed) covers the GPU device layer.
 - `penoos-3d-core`: known limits KL-3D-09 to KL-3D-14 record the planned input, debug, physics, audio, XR, and scene gaps.
 
 ### Changed

@@ -61,6 +61,8 @@ The component catalog, with props, behavior, and accessibility notes for each co
 | Decisions and open questions  | [20-decisions-and-open-questions](docs/architecture/drafts/20-decisions-and-open-questions.md) |
 | Architecture decision records | [docs/architecture/drafts/adr/](docs/architecture/drafts/adr/)                                |
 | Change history                | [docs/architecture/drafts/CHANGELOG.md](docs/architecture/drafts/CHANGELOG.md)                |
+| Development guide             | [docs/guides/development.md](docs/guides/development.md)                                      |
+| Debugging guide               | [docs/guides/debugging.md](docs/guides/debugging.md)                                          |
 
 ## Repository layout
 
@@ -68,26 +70,120 @@ The component catalog, with props, behavior, and accessibility notes for each co
 crates/     Rust crates, grouped by layer (core, platform-api, framework, backends, ui, domain, quality, tooling)
 examples/   Runnable examples, built by `cargo build --workspace`
 tests/      Cross-crate, end-to-end, and browser tests
-scripts/    Helper scripts, including install-hooks.sh
+scripts/    Helper scripts, including install-dev-tools.sh and install-hooks.sh
 .githooks/  Git hooks: pre-commit, commit-msg, pre-push
+.vscode/    Shared VS Code settings, launch configurations, and tasks
 .agents/    AI agent roles and skills
-docs/       Architecture drafts and decision records
+docs/       Architecture drafts, decision records, and guides (docs/guides/)
 ```
 
 The full tree and layer rules are in [29-project-structure-plan](docs/architecture/drafts/29-project-structure-plan.md).
 
 ## Getting started
 
-Prerequisites: git, curl, a C linker, and a Rust toolchain from [rustup](https://rustup.rs). The project targets stable Rust 1.100 or newer. `rust-toolchain.toml` pins the stable channel, the `rustfmt`, `clippy`, and `rust-src` components, and the `wasm32-unknown-unknown` target.
+Choose your operating system below. Each path ends with the same check, `penoos doctor`. The full development guide is in [docs/guides/development.md](docs/guides/development.md), and the debugging guide is in [docs/guides/debugging.md](docs/guides/debugging.md).
 
-```bash
-git clone git@github.com:lenoos-solutions/penoos-ui.git
-cd penoos-ui
-scripts/install-dev-tools.sh          # installs or checks everything below
-scripts/install-dev-tools.sh --check  # report only, changes nothing
+| Tool | Needed for | Version |
+|------|------------|---------|
+| Rust (rustup, stable) | Everything | Stable, 1.100 or newer. `rust-toolchain.toml` installs the components and the wasm32 target. |
+| git | Cloning and the git hooks | Any recent version |
+| C linker | Building Rust | Xcode command line tools on macOS, `build-essential` on Debian or Ubuntu, Visual Studio Build Tools on Windows |
+| wasm-bindgen-cli | Browser bundles | 0.2.130, the version in `Cargo.lock` |
+| Chrome and chromedriver | Browser tests | Matching major versions |
+| Node.js | The e2e tests and the module swap spike | Tested with 24 |
+
+### macOS
+
+1. Install the Xcode command line tools: `xcode-select --install`.
+2. Install Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`. Accept the defaults, then run `source "$HOME/.cargo/env"`.
+3. Clone the repository and enter it:
+
+   ```sh
+   git clone git@github.com:lenoos-solutions/penoos-ui.git
+   cd penoos-ui
+   ```
+
+4. Install the browser tools with [Homebrew](https://brew.sh), or download them yourself. Keep the chromedriver major version the same as Chrome:
+
+   ```sh
+   brew install --cask google-chrome chromedriver
+   brew install node                   # optional, for the e2e tests
+   ```
+
+5. Install the wasm-bindgen version the project uses, then the project tools and git hooks:
+
+   ```sh
+   cargo install --locked wasm-bindgen-cli --version 0.2.130
+   scripts/install-dev-tools.sh
+   ```
+
+6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+
+### Linux (Debian or Ubuntu)
+
+1. Install the build tools and git:
+
+   ```sh
+   sudo apt update
+   sudo apt install -y build-essential git curl ca-certificates pkg-config
+   ```
+
+2. Install Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`. Accept the defaults, then run `source "$HOME/.cargo/env"`.
+3. Clone the repository and enter it: `git clone git@github.com:lenoos-solutions/penoos-ui.git && cd penoos-ui`.
+4. Install Chromium and chromedriver from your distribution. On Debian the packages are `chromium` and `chromium-driver`. On Ubuntu, Chromium may be a snap package. If so, set `CHROME_PATH` to its binary. Keep the two versions matching.
+5. Install the wasm-bindgen version the project uses, then the project tools and git hooks:
+
+   ```sh
+   cargo install --locked wasm-bindgen-cli --version 0.2.130
+   scripts/install-dev-tools.sh
+   ```
+
+6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+
+GTK 4 system libraries are not needed for the examples today. The GTK example does not forward the `gtk4` feature yet (KL-EX-GTK-01).
+
+### Windows
+
+The recommended path is WSL2 with Ubuntu. Install WSL2 (`wsl --install` in an administrator PowerShell), open the Ubuntu shell, and follow the Linux steps above inside it. The install script and `build.sh` need bash and a `cc` compiler, and the MSVC toolchain does not provide `cc`.
+
+Native Windows is supported only through the manual steps below. They were not run on Windows while this README was written. Run them from Git Bash, which comes with Git for Windows.
+
+1. Install **Visual Studio Build Tools 2022** with the "Desktop development with C++" workload. The MSVC linker is required by rustup's default host.
+2. Install **Git for Windows**. It includes Git Bash.
+3. Download `rustup-init.exe` from [win.rustup.rs](https://win.rustup.rs/x86_64), accept the defaults, and open a new terminal.
+4. Install Chrome, and download a chromedriver with the same major version. Add chromedriver to your `PATH`.
+5. Clone the repository in Git Bash, then install the tools and hooks:
+
+   ```sh
+   git clone git@github.com:lenoos-solutions/penoos-ui.git
+   cd penoos-ui
+   rustup target add wasm32-unknown-unknown
+   cargo install --locked wasm-bindgen-cli --version 0.2.130
+   cargo install --locked cargo-deny
+   git config core.hooksPath .githooks
+   ```
+
+6. Check the setup: `cargo run -q -p penoos-cli --bin penoos -- doctor`.
+
+### Run an example
+
+The todo app renders on the server and hydrates in the browser. From the repository root:
+
+```sh
+./examples/todo-ssr-hydrate/build.sh
+cargo run -p penoos-todo-ssr-hydrate --bin server -- --addr 127.0.0.1:8080 --static examples/todo-ssr-hydrate/dist
 ```
 
-`scripts/install-dev-tools.sh` is idempotent. It installs the mobile targets (`aarch64-linux-android`, `aarch64-apple-ios`), `cargo-deny`, and `wasm-bindgen-cli`, then runs `scripts/install-hooks.sh`, which points git at `.githooks/`.
+Open `http://127.0.0.1:8080/`. All examples, the build and watch steps, hydration, and the current hot-reload status are in the [development guide](docs/guides/development.md). Debugging in VS Code, with launch configurations for each example and for attaching to a process or to Chrome, is in the [debugging guide](docs/guides/debugging.md).
+
+The build and the workspace checks are:
+
+```sh
+cargo build --workspace                  # or: penoos build
+cargo test --workspace --lib --bins --tests --examples
+```
+
+`penoos dev` (file watching and hot reload) is not implemented yet (KL-CLI-01).
 
 Benchmarks are not run by the hooks. Run them with `cargo bench -p <crate>`.
 

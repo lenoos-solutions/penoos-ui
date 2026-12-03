@@ -1,0 +1,204 @@
+{
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "package",
+      "type": "pickString",
+      "description": "Workspace package (cargo -p name)",
+      "default": "penoos-todo-ssr-hydrate",
+      "options": [
+        "penoos-3d-core",
+        "penoos-a11y-check",
+        "penoos-acl",
+        "penoos-backend-android",
+        "penoos-backend-desktop",
+        "penoos-backend-gtk",
+        "penoos-backend-ios",
+        "penoos-backend-web",
+        "penoos-bench",
+        "penoos-blog-ssg",
+        "penoos-cli",
+        "penoos-counter-csr",
+        "penoos-desktop-hello",
+        "penoos-devserver",
+        "penoos-hot-reload",
+        "penoos-i18n",
+        "penoos-json",
+        "penoos-local-ai",
+        "penoos-macros",
+        "penoos-module-swap-spike",
+        "penoos-native-gtk-hello",
+        "penoos-native-mobile-hello",
+        "penoos-onscreen-keyboard",
+        "penoos-pdf-core",
+        "penoos-pdf-render",
+        "penoos-pdf-services",
+        "penoos-pdf-viewer",
+        "penoos-platform",
+        "penoos-platform-sample",
+        "penoos-plugin-api",
+        "penoos-providers",
+        "penoos-pwa",
+        "penoos-pwa-offline",
+        "penoos-reactive",
+        "penoos-registry",
+        "penoos-responsive-dashboard",
+        "penoos-rich-editor",
+        "penoos-router",
+        "penoos-runtime",
+        "penoos-security-tests",
+        "penoos-server-fn",
+        "penoos-speech-api",
+        "penoos-ssg",
+        "penoos-ssr",
+        "penoos-state",
+        "penoos-todo-ssr-hydrate",
+        "penoos-toml",
+        "penoos-ui-components",
+        "penoos-ui-tokens",
+        "penoos-validate",
+        "penoos-view",
+        "penoos-web-api",
+        "penoos-webgl-api"
+      ]
+    },
+    {
+      "id": "testName",
+      "type": "promptString",
+      "description": "Integration test target name (the file name in tests/, without .rs)"
+    }
+  ],
+  "configurations": [
+    {
+      "name": "CLI: penoos doctor",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-cli", "--bin=penoos"],
+        "filter": { "name": "penoos", "kind": "bin" }
+      },
+      "args": ["doctor"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "CLI: penoos serve examples/todo-ssr-hydrate/dist",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-cli", "--bin=penoos"],
+        "filter": { "name": "penoos", "kind": "bin" }
+      },
+      "args": ["serve", "--dir", "examples/todo-ssr-hydrate/dist"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Registry: penoos-registry index",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-registry", "--bin=penoos-registry"],
+        "filter": { "name": "penoos-registry", "kind": "bin" }
+      },
+      "args": ["index"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Example: todo-ssr-hydrate server (native)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-todo-ssr-hydrate", "--bin=server"],
+        "filter": { "name": "server", "kind": "bin" }
+      },
+      "args": ["--addr", "127.0.0.1:8080", "--static", "${workspaceFolder}/examples/todo-ssr-hydrate/dist"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Example: blog-ssg (writes target/blog-dist)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-blog-ssg", "--bin=blog-ssg"],
+        "filter": { "name": "blog-ssg", "kind": "bin" }
+      },
+      "args": ["${workspaceFolder}/target/blog-dist"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Example: pwa-offline server",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-pwa-offline", "--bin=pwa-offline"],
+        "filter": { "name": "pwa-offline", "kind": "bin" }
+      },
+      "args": ["--addr", "127.0.0.1:8090", "--dist", "${workspaceFolder}/target/pwa-dist"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Example: desktop-hello (native mode)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-desktop-hello", "--bin=penoos-desktop-hello"],
+        "filter": { "name": "penoos-desktop-hello", "kind": "bin" }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Example: native-gtk-hello",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--package=penoos-native-gtk-hello", "--bin=penoos-native-gtk-hello"],
+        "filter": { "name": "penoos-native-gtk-hello", "kind": "bin" }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Test: unit tests of a package (pick one)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--lib", "--package=${input:package}"],
+        "filter": { "kind": "lib" }
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Test: integration test of a package (pick package and name)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--package=${input:package}", "--test=${input:testName}"],
+        "filter": { "name": "${input:testName}", "kind": "test" }
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Attach: running native process (LLDB)",
+      "type": "lldb",
+      "request": "attach",
+      "pid": "${command:pickMyProcess}",
+      "sourceLanguages": ["rust"]
+    },
+    {
+      "name": "Attach: Chrome on port 9222 (todo app)",
+      "type": "pwa-chrome",
+      "request": "attach",
+      "port": 9222,
+      "url": "http://127.0.0.1:8080/*",
+      "webRoot": "${workspaceFolder}/examples/todo-ssr-hydrate/dist"
+    },
+    {
+      "name": "Launch Chrome: todo app (debug wasm)",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8080/",
+      "webRoot": "${workspaceFolder}/examples/todo-ssr-hydrate/dist",
+      "preLaunchTask": "todo: build and serve (debug)"
+    }
+  ]
+}

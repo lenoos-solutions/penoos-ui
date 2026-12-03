@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "workspace: build",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["build", "--workspace"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "workspace: test",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["test", "--workspace", "--lib", "--bins", "--tests", "--examples"],
+      "group": "test",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "workspace: clippy",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["clippy", "--workspace", "--lib", "--bins", "--tests", "--examples", "--", "-D", "warnings"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "todo: build wasm (release)",
+      "type": "shell",
+      "command": "./examples/todo-ssr-hydrate/build.sh",
+      "group": "build",
+      "windows": { "options": { "shell": { "executable": "bash.exe", "args": ["-c"] } } }
+    },
+    {
+      "label": "todo: build wasm (debug)",
+      "type": "shell",
+      "command": "./examples/todo-ssr-hydrate/build.sh",
+      "args": ["--debug"],
+      "group": "build",
+      "windows": { "options": { "shell": { "executable": "bash.exe", "args": ["-c"] } } }
+    },
+    {
+      "label": "todo: serve (background)",
+      "type": "shell",
+      "command": "cargo",
+      "args": [
+        "run", "-q", "-p", "penoos-todo-ssr-hydrate", "--bin", "server", "--",
+        "--addr", "127.0.0.1:8080", "--static", "examples/todo-ssr-hydrate/dist"
+      ],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "penoos-todo",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^\\s*(Compiling|Finished|Running)\\b",
+          "endsPattern": "^listening on"
+        }
+      }
+    },
+    {
+      "label": "todo: build and serve (debug)",
+      "dependsOrder": "sequence",
+      "dependsOn": ["todo: build wasm (debug)", "todo: serve (background)"]
+    }
+  ]
+}
