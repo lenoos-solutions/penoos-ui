@@ -3,6 +3,12 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.86.2] - 2026-12-04
+
+### Changed
+
+- Doc 31 (0.1.2): KL-CI-12 added for the yanked `pin-project-lite` in `Cargo.lock`, found while packaging the 43 crates.
+
 ## [0.86.1] - 2026-12-04
 
 ### Changed

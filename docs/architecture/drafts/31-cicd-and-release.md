@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.1      |
+| Version      | 0.1.2      |
 | Status       | Draft      |
 | Last updated | 2026-12-04 |
 
@@ -454,10 +454,12 @@ Each limit has an ID, a priority, and the next step, as [AGENTS.md](../../../AGE
 | KL-CI-09 | P2 | Dependencies | Action SHAs and tool versions are updated by hand. | Add Dependabot for `github-actions`, and a check that `ACTIONLINT_VERSION` and `CARGO_DENY_VERSION` match the release notes. |
 | KL-CI-10 | P2 | Platforms | CI runs on Linux only. macOS and Windows are not built or tested by CI. | Add a macOS and a Windows job to `gate.yml` for the native crates, once the native backends have tests that run there. |
 | KL-CI-11 | P2 | Metrics | The SLO targets in §9.1 are estimates. | Measure the first month of runs and replace the estimates. |
+| KL-CI-12 | P2 | Dependencies | `Cargo.lock` pins `pin-project-lite` 0.2.18, which crates.io has yanked. Every package and publish run prints a yank warning. It does not block the release. | Run `cargo update -p pin-project-lite`, check the tests, and record the change in the changelog. |
 
 Last reviewed: 2026-12-04.
 
 ## 13. Change log for this document
 
+- 0.1.2 (2026-12-04): local package run of the 43 crates verified (checksums OK). KL-CI-12 added for the yanked `pin-project-lite` in the lockfile.
 - 0.1.1 (2026-12-04): first run results recorded (KL-CI-02, KL-CI-03). Action pins moved to Node 24 versions after the Node 20 deprecation warning on the first run.
 - 0.1.0 (2026-12-04): first version. Branch routing, release sequence, publish loop, GitHub and crates.io setup, developer and release procedures, runbook, and known limits KL-CI-01 to KL-CI-11.
