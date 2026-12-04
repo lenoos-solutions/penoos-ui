@@ -3,6 +3,18 @@
 All notable changes to the architecture drafts in this directory are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.88.0] - 2026-12-04
+
+### Changed
+
+- Doc 10 (0.72.0): Phase 6 step 3 is done for `penoos dev` (first pass): a polling watcher, a build command, and server-sent reload events. The WebSocket patch channel and the native watcher are follow-ups (KL-DEV-02 to KL-DEV-04).
+
+## [0.87.0] - 2026-12-04
+
+### Changed
+
+- Doc 31 (0.2.0): `Cargo.lock` is not committed (`*.lock` is ignored). CI and publish commands drop `--locked`. `wasm-bindgen` is pinned exactly (`=0.2.130`) in every manifest, and `WASM_BINDGEN_VERSION` in `gate.yml` replaces the value read from the lockfile. KL-CI-12 reworded.
+
 ## [0.86.4] - 2026-12-04
 
 ### Changed

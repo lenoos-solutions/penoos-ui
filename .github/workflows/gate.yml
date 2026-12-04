@@ -22,6 +22,8 @@ env:
   CARGO_INCREMENTAL: "0"
   ACTIONLINT_VERSION: "1.7.12"
   CARGO_DENY_VERSION: "0.22.2"
+  # Must equal the exact wasm-bindgen pin in every Cargo.toml (checked in the lint job).
+  WASM_BINDGEN_VERSION: "0.2.130"
 
 jobs:
   prepare:
@@ -62,13 +64,19 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-lint-${{ hashFiles('**/Cargo.toml', 'rust-toolchain.toml') }}
       - name: Format
         run: cargo fmt --all -- --check
+      - name: Check wasm-bindgen pins match WASM_BINDGEN_VERSION
+        run: |
+          if grep -rn --include=Cargo.toml '^wasm-bindgen = ' crates examples | grep -vF "=$WASM_BINDGEN_VERSION\""; then
+            echo "error: every wasm-bindgen pin must be =$WASM_BINDGEN_VERSION" >&2
+            exit 1
+          fi
       - name: Clippy (warnings are errors)
-        run: cargo clippy --workspace --lib --bins --tests --examples --locked -- -D warnings
+        run: cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
       - name: Rustdoc (warnings are errors)
-        run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
       - name: Install cargo-deny
         run: |
           if ! cargo deny --version 2>/dev/null | grep -q "$CARGO_DENY_VERSION"; then
@@ -98,9 +106,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-test-${{ hashFiles('**/Cargo.toml', 'rust-toolchain.toml') }}
       - name: Native tests
-        run: cargo test --workspace --lib --bins --tests --examples --locked
+        run: cargo test --workspace --lib --bins --tests --examples
 
   browser:
     name: browser tests
@@ -116,16 +124,13 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-browser-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-browser-${{ hashFiles('**/Cargo.toml', 'rust-toolchain.toml') }}
       # The runner image provides Google Chrome and chromedriver on PATH.
-      - name: Install wasm-bindgen-cli at the version in Cargo.lock
-        run: |
-          version="$(awk -F'"' '/^name = "wasm-bindgen"$/{getline; print $2; exit}' Cargo.lock)"
-          echo "wasm-bindgen $version"
-          cargo install --locked --version "$version" wasm-bindgen-cli
+      - name: Install wasm-bindgen-cli at WASM_BINDGEN_VERSION
+        run: cargo install --locked --version "$WASM_BINDGEN_VERSION" wasm-bindgen-cli
       - name: List crates with browser tests
         run: |
-          cargo metadata --no-deps --format-version 1 --locked | python3 -c '
+          cargo metadata --no-deps --format-version 1 | python3 -c '
           import json, os, sys
           for p in json.load(sys.stdin)["packages"]:
               if os.path.exists(os.path.join(os.path.dirname(p["manifest_path"]), "tests", "browser.rs")):
@@ -134,7 +139,7 @@ jobs:
       - name: Run browser tests in headless Chrome
         run: |
           while read -r package; do
-            cargo test -p "$package" --locked --target wasm32-unknown-unknown --test browser
+            cargo test -p "$package" --target wasm32-unknown-unknown --test browser
           done < browser-packages.txt
 
   build:
@@ -153,13 +158,11 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-build-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.toml', 'rust-toolchain.toml') }}
       - name: Build the workspace (release)
-        run: cargo build --workspace --release --locked
-      - name: Install wasm-bindgen-cli at the version in Cargo.lock
-        run: |
-          version="$(awk -F'"' '/^name = "wasm-bindgen"$/{getline; print $2; exit}' Cargo.lock)"
-          cargo install --locked --version "$version" wasm-bindgen-cli
+        run: cargo build --workspace --release
+      - name: Install wasm-bindgen-cli at WASM_BINDGEN_VERSION
+        run: cargo install --locked --version "$WASM_BINDGEN_VERSION" wasm-bindgen-cli
       - name: Build the browser bundle of the todo app
         run: ./examples/todo-ssr-hydrate/build.sh
       - name: Upload the todo bundle

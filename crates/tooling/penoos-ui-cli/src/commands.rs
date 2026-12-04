@@ -3,8 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::thread;
+use std::time::Duration;
 
+use penoos_ui_devserver::hub::Hub;
+use penoos_ui_devserver::server;
+use penoos_ui_devserver::watch::{self, Snapshot};
 use penoos_ui_i18n::Catalog;
 use penoos_ui_i18n::check::{Issue, check};
 use penoos_ui_registry::{Index, sha256_hex};
@@ -47,6 +54,8 @@ COMMANDS:
     doctor                                           Check the tools the framework needs
     build [--release] [--ssg]                        Build the workspace or an SSG project
     serve [--dir dist] [--addr 127.0.0.1:8080]       Serve a static dist folder
+    dev [--dir dist] [--addr 127.0.0.1:8080] [--watch <dir>] [--build <cmd>]
+                                                     Serve, watch, rebuild, and reload the browser
     test                                            Run the workspace test suite
     tokens [<theme.toml>] [--out <dir>] [--allow-contrast-warnings]
                                                      Build CSS, Rust, and Tailwind output from a theme
@@ -94,6 +103,16 @@ pub fn run(argv: &[String], env: &mut Env<'_>) -> i32 {
             },
         ) {
             Ok(args) => build_project(&args, env),
+            Err(e) => usage_error(env, &e.to_string()),
+        },
+        "dev" => match Args::parse(
+            rest,
+            &Spec {
+                valued: &["dir", "addr", "watch", "build"],
+                flags: &[],
+            },
+        ) {
+            Ok(args) => dev_project(&args, env),
             Err(e) => usage_error(env, &e.to_string()),
         },
         "serve" => match Args::parse(
@@ -217,6 +236,105 @@ fn serve_project(args: &Args, env: &mut Env<'_>) -> i32 {
         "static serving is ready; use `penoos-ui-server-fn` or a host server for production",
     );
     0
+}
+
+/// How often the watcher scans the watched folders.
+const POLL_INTERVAL: Duration = Duration::from_millis(500);
+/// Quiet time after a change before the build runs, so one save causes one build.
+const SETTLE: Duration = Duration::from_millis(300);
+
+/// Serves `--dir`, watches `--watch` (default: the working directory), runs `--build` after each
+/// change, and reloads the browsers when the build succeeds. It runs until it is stopped.
+fn dev_project(args: &Args, env: &mut Env<'_>) -> i32 {
+    let dir = env.cwd.join(args.value("dir").unwrap_or("dist"));
+    if !dir.is_dir() {
+        return fail(
+            env,
+            &format!(
+                "`{}` is not a dist directory; run the build first",
+                dir.display()
+            ),
+        );
+    }
+    let addr = args.value("addr").unwrap_or("127.0.0.1:8080").to_owned();
+    let roots = vec![env.cwd.join(args.value("watch").unwrap_or("."))];
+    let build = args.value("build").map(str::to_owned);
+    let listener = match TcpListener::bind(&addr) {
+        Ok(listener) => listener,
+        Err(error) => return fail(env, &format!("cannot listen on {addr}: {error}")),
+    };
+    let hub = Hub::new();
+    {
+        let (serve_root, hub) = (dir.clone(), hub.clone());
+        thread::spawn(move || server::serve(listener, serve_root, hub));
+    }
+    say(
+        env,
+        &format!("dev server at http://{addr} serving {}", dir.display()),
+    );
+    say(env, "watching for changes; press Ctrl+C to stop");
+
+    let mut snapshot = Snapshot::scan(&roots);
+    loop {
+        thread::sleep(POLL_INTERVAL);
+        let mut current = Snapshot::scan(&roots);
+        let mut changed = watch::changed(&snapshot, &current);
+        if changed.is_empty() {
+            continue;
+        }
+        loop {
+            thread::sleep(SETTLE);
+            let next = Snapshot::scan(&roots);
+            let more = watch::changed(&current, &next);
+            if more.is_empty() {
+                break;
+            }
+            changed.extend(more);
+            current = next;
+        }
+        snapshot = current;
+        changed.sort();
+        changed.dedup();
+        say(
+            env,
+            &format!(
+                "changed: {} file(s), first {}",
+                changed.len(),
+                changed[0].display()
+            ),
+        );
+        if let Some(command) = &build {
+            if let Err(message) = run_build(command, &env.cwd) {
+                let _ = writeln!(env.err, "build failed: {message}");
+                continue;
+            }
+            say(env, "build ok");
+        }
+        let reached = hub.send(&server::reload_frame());
+        say(env, &format!("reloaded {reached} browser(s)"));
+    }
+}
+
+/// Runs a build command through the shell in `cwd`.
+fn run_build(command: &str, cwd: &Path) -> Result<(), String> {
+    let mut process = if cfg!(windows) {
+        let mut process = Command::new("cmd");
+        process.args(["/C", command]);
+        process
+    } else {
+        let mut process = Command::new("sh");
+        process.args(["-c", command]);
+        process
+    };
+    let status = process
+        .current_dir(cwd)
+        .status()
+        .map_err(|error| format!("cannot start `{command}`: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("`{command}` exited with {status}"))
+    }
 }
 
 fn test_project(env: &mut Env<'_>) -> i32 {

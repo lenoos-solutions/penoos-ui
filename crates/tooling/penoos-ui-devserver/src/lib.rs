@@ -1,4 +1,9 @@
-//! Development server state and change classifier.
+//! Development server for `penoos dev`: a static file server with reload events, a file watcher,
+//! and the change classifier for hot reload.
+
+pub mod hub;
+pub mod server;
+pub mod watch;
 
 use penoos_ui_hot_reload::{ChangeKind, Debouncer, Patch, TemplateId};
 

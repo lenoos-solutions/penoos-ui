@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.1.3      |
+| Version      | 0.2.0      |
 | Status       | Draft      |
 | Last updated | 2026-12-04 |
 
@@ -109,7 +109,7 @@ flowchart TD
     Next -->|no| Done[Done: GitHub release job runs]
     Next -->|yes| Exists{Version on crates.io index?}
     Exists -->|yes| Skip[Skip: already published] --> Next
-    Exists -->|no| Pub[cargo publish -p crate --locked]
+    Exists -->|no| Pub[cargo publish -p crate]
     Pub -->|fails| Fail[Job fails. Fix the cause, then rerun the job]
     Pub -->|succeeds| Wait{Visible in index within 15 min?}
     Wait -->|no| Fail
@@ -139,7 +139,7 @@ flowchart TD
 | Metadata | Each published crate has `description`, `license`, and `repository`. | `publish_crates.py check` |
 | Path dependencies | Each workspace path dependency has a `version`. The version must match the workspace version. | `publish_crates.py check` |
 | Dependency graph | Publishable crates depend only on publishable crates, with no cycle. | `publish_crates.py check` |
-| Lockfile | `Cargo.lock` is committed. CI builds with `--locked`. | `gate.yml` |
+| Lockfile | `Cargo.lock` is not committed (`*.lock` is ignored). CI resolves dependencies on each run. The wasm-bindgen version is exact in every manifest and must equal `WASM_BINDGEN_VERSION`. | `gate.yml` lint job |
 | Version | `[workspace.package] version` equals the tag without `v`. | `verify-tag.sh` |
 | Changelog | `CHANGELOG.md` has a `## [X.Y.Z]` section for the tag. | `verify-tag.sh`, `release-notes.sh` |
 | Name | The crate name is free on crates.io. The first publish claims it. | All 53 workspace names (43 publishable) were checked on 2026-12-04, and all were free. |
@@ -150,11 +150,11 @@ flowchart TD
 |------|---------|--------------|
 | Rust | The channel in `rust-toolchain.toml` (stable), with rustfmt, clippy, rust-src, and the wasm32 target | rustup, on first `cargo` use |
 | cargo-deny | 0.22.2 | `cargo install --locked --version` in the lint job |
-| wasm-bindgen-cli | The version in `Cargo.lock` (0.2.130) | `cargo install --locked --version` read from `Cargo.lock` |
+| wasm-bindgen-cli | `WASM_BINDGEN_VERSION` (0.2.130) | `cargo install --locked --version "$WASM_BINDGEN_VERSION"` |
 | actionlint | 1.7.12 | Release binary, in the lint job |
 | Python | 3 (on the runner) | The publish script uses the standard library only |
 
-The versions are set in `gate.yml` (`env`) and must change together with `Cargo.lock`.
+The versions are set in `gate.yml` (`env`). The `wasm-bindgen` pins in every `Cargo.toml` must change together with `WASM_BINDGEN_VERSION`; the lint job fails if they differ.
 
 ## 4. GitHub setup procedure
 
@@ -301,16 +301,16 @@ Run these steps once. The token and the account are owned by a person, so record
 
 1. **Prepare the version and the changelog on `develop`.**
    - Set `[workspace.package] version` in `Cargo.toml` to the new version (for example `1.0.1`).
-   - Run `cargo check --workspace` (without `--locked`) to update `Cargo.lock`, then `cargo check --workspace --locked` to confirm, and commit both files.
+   - Run `cargo check --workspace` to confirm the workspace resolves. Do not commit `Cargo.lock`.
    - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.0.1] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it.
 2. **Run the gate locally.** These are the same checks as `main`:
 
    ```sh
    cargo fmt --all -- --check
-   cargo clippy --workspace --lib --bins --tests --examples --locked -- -D warnings
-   RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+   cargo clippy --workspace --lib --bins --tests --examples -- -D warnings
+   RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
    cargo deny check
-   cargo test --workspace --lib --bins --tests --examples --locked
+   cargo test --workspace --lib --bins --tests --examples
    python3 scripts/release/publish_crates.py check
    ```
 
@@ -396,7 +396,7 @@ crates.io does not allow a version to be deleted. The rollback is a yank plus a 
 
 - Every third-party action is pinned to a commit SHA. The comment on each line gives the version.
 - The gate runs `cargo deny check` for licenses, advisories, and sources.
-- `Cargo.lock` is committed, and CI builds with `--locked`.
+- `Cargo.lock` is not committed. CI resolves dependencies on each run and uses no `--locked` flag.
 - The `crates-io` secret is available only to the publish job, after approval, and only for tags `v*.*.*`.
 
 ### 10.2 Least privilege
@@ -422,10 +422,10 @@ crates.io does not allow a version to be deleted. The rollback is a yank plus a 
 | CI job | Local command |
 |--------|---------------|
 | prepare | `python3 scripts/release/publish_crates.py check` |
-| lint | `cargo fmt --all -- --check`, `cargo clippy --workspace --lib --bins --tests --examples --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`, `cargo deny check` |
-| test | `cargo test --workspace --lib --bins --tests --examples --locked` |
-| browser tests | `cargo test -p <package> --locked --target wasm32-unknown-unknown --test browser` for each package with `tests/browser.rs` |
-| build | `cargo build --workspace --release --locked`, then `./examples/todo-ssr-hydrate/build.sh` |
+| lint | `cargo fmt --all -- --check`, `cargo clippy --workspace --lib --bins --tests --examples -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`, `cargo deny check` |
+| test | `cargo test --workspace --lib --bins --tests --examples` |
+| browser tests | `cargo test -p <package> --target wasm32-unknown-unknown --test browser` for each package with `tests/browser.rs` |
+| build | `cargo build --workspace --release`, then `./examples/todo-ssr-hydrate/build.sh` |
 | package | `python3 scripts/release/publish_crates.py package` |
 | verify tag | `bash scripts/release/verify-tag.sh vX.Y.Z` |
 | release notes | `bash scripts/release/release-notes.sh X.Y.Z` |
@@ -448,12 +448,13 @@ Each limit has an ID, a priority, and the next step, as [AGENTS.md](../../../AGE
 | KL-CI-09 | P2 | Dependencies | Action SHAs and tool versions are updated by hand. | Add Dependabot for `github-actions`, and a check that `ACTIONLINT_VERSION` and `CARGO_DENY_VERSION` match the release notes. |
 | KL-CI-10 | P2 | Platforms | CI runs on Linux only. macOS and Windows are not built or tested by CI. | Add a macOS and a Windows job to `gate.yml` for the native crates, once the native backends have tests that run there. |
 | KL-CI-11 | P2 | Metrics | The SLO targets in §9.1 are estimates. | Measure the first month of runs and replace the estimates. |
-| KL-CI-12 | P2 | Dependencies | `Cargo.lock` pins `pin-project-lite` 0.2.18, which crates.io has yanked. Every package and publish run prints a yank warning. It does not block the release. | Run `cargo update -p pin-project-lite`, check the tests, and record the change in the changelog. |
+| KL-CI-12 | P2 | Dependencies | Without a committed lockfile, CI resolves the latest compatible versions. A yanked version can appear in a run. The gate does not pin versions. | Add a scheduled CI job that runs `cargo update` and the gate, or pin critical crates in the manifests. |
 
 Last reviewed: 2026-12-04.
 
 ## 13. Change log for this document
 
+- 0.2.0 (2026-12-04): `Cargo.lock` is not committed (`*.lock` rule). CI and publish commands drop `--locked`. `wasm-bindgen` is pinned exactly (`=0.2.130`) in every manifest, and `WASM_BINDGEN_VERSION` in `gate.yml` replaces the value read from the lockfile. KL-CI-12 reworded.
 - 0.1.3 (2026-12-04): the release branch is `main`, not `master`. Workflows, the tag script, and the rulesets use `main`. KL-CI-01 closed and removed from the register.
 - 0.1.2 (2026-12-04): local package run of the 43 crates verified (checksums OK). KL-CI-12 added for the yanked `pin-project-lite` in the lockfile.
 - 0.1.1 (2026-12-04): first run results recorded (KL-CI-02, KL-CI-03). Action pins moved to Node 24 versions after the Node 20 deprecation warning on the first run.

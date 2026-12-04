@@ -12,10 +12,11 @@
 //! | `add`, `list` | Copy components from the registry, with checksums and edit detection. |
 //! | `build` | Runs `cargo build --workspace`, with `--release` and `--ssg` flags. |
 //! | `serve` | Validates a dist folder and prints the static address. |
+//! | `dev` | Serves a dist folder, watches sources, runs `--build`, and reloads the browsers. |
 //! | `test` | Runs `cargo test --workspace`. |
 //!
-//! Not yet: live static serving and watch integration, `update`, `fmt`, `lint`, `native`,
-//! `pwa`, `plugin`, and `bench`.
+//! Not yet: live static serving in `serve`, `update`, `fmt`, `lint`, `native`, `pwa`, `plugin`,
+//! and `bench`.
 
 mod args;
 mod commands;

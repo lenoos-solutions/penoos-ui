@@ -134,4 +134,4 @@ The wasm tasks run `build.sh` through bash. On Windows the task uses `bash.exe`,
 - **Debug bundles are large.** The debug wasm is about 15 MB with DWARF, and the release bundle is about 224 KB. Use the debug bundle only for debugging, and the release bundle for performance measurements.
 - **Logging is `println!` and `eprintln!`.** No logging framework exists yet. Remove temporary prints before you commit (see [development guide §8](./development.md)).
 - **Wasm tests are not debugged by these configurations.** Use Chrome DevTools for them. The browser test output names the assertion that failed.
-- **Limits.** The `penoos dev` command, file watching, and hot reload are not implemented. See the [development guide §6 and §7](./development.md) for the current manual loop and KL-CLI-01 and KL-HMR-01 for the plan.
+- **Limits.** `penoos dev` reloads whole pages. View hot patches, CSS swap, and the error overlay are not implemented. See [development guide §7](./development.md) and KL-HMR-01 for the plan.

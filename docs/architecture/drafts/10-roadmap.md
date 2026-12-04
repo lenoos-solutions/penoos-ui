@@ -2,7 +2,7 @@
 
 | Field        | Value      |
 |--------------|------------|
-| Version      | 0.71.0      |
+| Version      | 0.72.0      |
 | Status       | Draft      |
 | Last updated | 2026-11-30 |
 
@@ -146,7 +146,7 @@ Exit gate: all P0 component code is present: all 25 P0 entries are represented i
 Steps:
 1. `penoos new`, `build`, `serve`, `doctor`, `test` with golden tests. Done for first pass: `new`, `doctor`, `build`, `serve`, and `test` are in `penoos-ui-cli` (08 §1.1). Live static serving and watch integration remain follow-ups.
 2. `penoos add` and `update` with checksums. Partly done: `add` and `list` with checksums, edit detection, and `penoos.lock`. `update` with a diff is open.
-3. Dev server with file watcher, debouncer, and WebSocket channel. First pass: `penoos-ui-hot-reload` and `penoos-ui-devserver` implement snapshots, patches, change classes and coalescing; WebSocket I/O and the file watcher are follow-ups.
+3. Dev server with file watcher, debouncer, and WebSocket channel. Done for `penoos dev` (first pass): `penoos-ui-devserver` serves the bundle, polls the watched folders, runs the build command, and reloads the browsers with server-sent events (KL-DEV-02 to KL-DEV-04). The WebSocket patch channel and the native file watcher are follow-ups.
 4. View hot patch protocol and client runtime support. Partly done: the protocol and remount/value patches exist in `penoos-ui-hot-reload`; client runtime support is pending.
 5. CSS hot swap and component remount.
 6. Error overlay.

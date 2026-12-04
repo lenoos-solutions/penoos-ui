@@ -15,7 +15,7 @@ penoos-ui-pdf-viewer = { path = "../penoos-ui-pdf-viewer", version = "0.1.37" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3.107"
-wasm-bindgen = "0.2"
+wasm-bindgen = "=0.2.130"
 web-sys = { version = "0.3.107", features = ["DedicatedWorkerGlobalScope", "ErrorEvent", "MessageEvent", "Worker", "WorkerGlobalScope", "WorkerOptions", "WorkerType"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

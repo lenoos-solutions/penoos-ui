@@ -16,7 +16,7 @@ penoos-ui-backend-web = { path = "../../crates/platform-api/penoos-ui-backend-we
 penoos-ui-macros = { path = "../../crates/framework/penoos-ui-macros", version = "0.1.0" }
 penoos-ui-reactive = { path = "../../crates/core/penoos-ui-reactive", version = "0.1.0" }
 penoos-ui-view = { path = "../../crates/framework/penoos-ui-view", version = "0.1.0" }
-wasm-bindgen = "0.2"
+wasm-bindgen = "=0.2.130"
 web-sys = { version = "0.3", features = ["Element"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

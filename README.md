@@ -184,7 +184,7 @@ cargo build --workspace                  # or: penoos build
 cargo test --workspace --lib --bins --tests --examples
 ```
 
-`penoos dev` (file watching and hot reload) is not implemented yet (KL-CLI-01).
+`penoos dev` serves a dist folder, watches sources, runs a build command, and reloads the browser. It reloads whole pages (see [development guide §7](docs/guides/development.md)).
 
 Benchmarks are not run by the hooks. Run them with `cargo bench -p <crate>`.
 

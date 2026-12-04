@@ -59,6 +59,7 @@ These principles apply to every change, human or agent. A review rejects code th
 - Comment only code that needs clarification. Do not add comments that restate the code.
 - Do not add `unsafe` without a `// SAFETY:` note and a test.
 - Never commit secrets, tokens, or personal data. Never log them.
+- Never commit lock files (`*.lock`, including `Cargo.lock`), logs (`*.log`), backups (`*.bak`), or `.DS_Store`. They are in `.gitignore`. Pin dependency versions in the manifests, not through a committed lock file. Cargo commands in CI do not use `--locked`.
 
 ### 3.2.1 Component files
 

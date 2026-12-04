@@ -110,7 +110,7 @@ cargo run -p penoos-ui-todo-ssr-hydrate --bin server -- --static examples/todo-s
 
 `penoos serve --dir <dist>` only checks that the folder exists and prints the address. It does not serve files, watch them, or push changes to the browser (KL-CLI-02). To serve a bundle, use `python3 -m http.server --directory <dist> <port>`, as the gallery and the **gallery: serve (background)** task do.
 
-`penoos dev`, the command for watching files and reloading the browser, is not implemented (KL-CLI-01, P0). The file watcher and the WebSocket channel are in KL-DEV-01 and KL-DEV-02.
+`penoos dev` serves a dist folder, watches the source tree, runs a build command after each change, and reloads the open pages. Section 7 describes it.
 
 You can use a third-party file watcher in the meantime, such as `cargo-watch`. This is not part of the project, and this guide has not verified it in this repository:
 
@@ -121,11 +121,33 @@ cargo watch -w crates -w examples -x "build -p penoos-ui-todo-ssr-hydrate --lib 
 
 ## 7. Hot reload
 
-Hot reload is not available. Changing a file does not update a running page, and the server does not restart by itself.
+`penoos dev` runs the loop for you: it serves the bundle, watches the sources, runs a build command after each change, and reloads every open page when the build succeeds.
 
-What exists today:
+```sh
+./examples/component-gallery/build.sh --debug            # first build, so dist/ exists
+cargo run -q -p penoos-ui-cli --bin penoos -- dev \
+  --dir examples/component-gallery/dist \
+  --watch examples/component-gallery \
+  --build "examples/component-gallery/build.sh --debug"
+```
 
-- The protocol for view hot patches and the remount and value patches are in `penoos-ui-hot-reload`. The client runtime is missing (KL-HMR-01, P0). CSS swap and the error overlay are missing too (KL-HMR-02, KL-HMR-03).
+Open `http://127.0.0.1:8080/`. The options are:
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--dir` | `dist` | The folder to serve. It must exist. |
+| `--addr` | `127.0.0.1:8080` | The address to listen on. The server answers only local requests. |
+| `--watch` | `.` | The folder to watch. `target`, `dist`, `node_modules`, and hidden folders are skipped. |
+| `--build` | none | A shell command run after each change. A reload happens only when it succeeds. |
+
+The page reloads from the start. Its state is not kept until view hot patches exist (KL-HMR-01). Stop the command with Ctrl+C.
+
+What is missing, with the limit that tracks it:
+
+- View hot patches and the client runtime that applies them (KL-HMR-01, P0). Changes reload the whole page.
+- CSS swap without a reload and the error overlay (KL-HMR-02, KL-HMR-03). A failed build prints its error in the terminal and does not reload the page.
+- The WebSocket patch channel (KL-DEV-02). Reloads use server-sent events.
+- Native event-based watching (KL-DEV-03). The watcher polls.
 - `examples/module-swap-spike` shows that a wasm logic module can be replaced at runtime while its state survives. It is a spike and not part of the framework. Run it with `node examples/module-swap-spike/swap-test.mjs`.
 
 The roadmap for these items is in [doc 08](../architecture/drafts/08-tooling-cli-devtools.md) and [doc 10](../architecture/drafts/10-roadmap.md), Phase 6.
@@ -138,7 +160,7 @@ There is no logging framework yet. The examples print to standard output and to 
 
 | Symptom | Cause and fix |
 |---------|---------------|
-| `wasm-bindgen` fails with a version error | The CLI and the `wasm-bindgen` crate must match. `Cargo.lock` pins 0.2.130. Run `cargo install --locked wasm-bindgen-cli --version 0.2.130`. The install script does not pin the version yet (KL-CLI-09). |
+| `wasm-bindgen` fails with a version error | The CLI and the `wasm-bindgen` crate must match. Every `Cargo.toml` pins `=0.2.130`, so run `cargo install --locked wasm-bindgen-cli --version 0.2.130`. The install script does not pin the version yet (KL-CLI-09). |
 | `Address already in use` | Another process has the port. Use `--addr 127.0.0.1:8081` or stop the old server. |
 | Browser tests fail to start chromedriver | The chromedriver major version differs from Chrome. Install the matching one and put it on `PATH`. |
 | Browser test cannot find Chrome | Set `CHROME_PATH` to the Chrome binary. |

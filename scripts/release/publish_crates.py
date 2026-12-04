@@ -143,7 +143,7 @@ def version_of(meta, name):
 
 def package(meta, allow_dirty):
     names = publish_order(meta)
-    args = ["cargo", "package", "--no-verify", "--locked"]
+    args = ["cargo", "package", "--no-verify"]
     if allow_dirty:
         args.append("--allow-dirty")
     for name in names:
@@ -159,7 +159,7 @@ def publish(meta):
             print(f"skip {name} {version}: already on crates.io", flush=True)
             continue
         print(f"publish {name} {version}", flush=True)
-        result = subprocess.run(["cargo", "publish", "--locked", "-p", name])
+        result = subprocess.run(["cargo", "publish", "-p", name])
         if result.returncode != 0:
             print(f"error: cargo publish failed for {name} {version}; rerun to resume", file=sys.stderr)
             return result.returncode

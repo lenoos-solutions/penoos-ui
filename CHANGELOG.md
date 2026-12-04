@@ -9,6 +9,15 @@ logged separately in [docs/architecture/drafts/CHANGELOG.md](docs/architecture/d
 
 ### Added
 
+- `penoos dev` (KL-CLI-01 closed): serves a dist folder, polls the watched sources every 500 ms, runs an optional `--build` command after each change (after the saves settle), and reloads every open page when the build succeeds. Options: `--dir`, `--addr`, `--watch`, `--build`. The server answers only local requests, refuses paths outside its folder, and injects the reload client into HTML pages. Limits KL-DEV-02 to KL-DEV-05 are in [penoos-ui-devserver](crates/tooling/penoos-ui-devserver/docs/known-limits.md). Reloads use server-sent events; the WebSocket patch channel is still open.
+
+### Changed
+
+- Repository: `Cargo.lock` and every `*.lock`, `*.log`, `*.bak`, and `.DS_Store` file are ignored and no longer tracked. CI and the publish script drop `--locked`. Every `wasm-bindgen` pin is exact (`=0.2.130`), and `WASM_BINDGEN_VERSION` in `gate.yml` replaces the version that CI read from the lockfile. The lint job fails if a pin differs. Doc 31 is 0.2.0.
+- `penoos serve` help and docs now say it validates a dist folder only. `penoos dev` serves files.
+
+### Added
+
 - `examples/component-gallery` (`penoos-ui-component-gallery`): a client-side catalog of 57 components with a search field, a category filter, live variant demos, and links to each component's docs and source. Host tests check that every component doc has a catalog entry and that every demo renders. A headless Chrome test checks search and filter. Known limits are in [KL-GAL-01..04](examples/component-gallery/docs/known-limits.md).
 - VS Code: gallery launch configurations (Chrome attach, Chrome launch with the debug bundle, and tests) and the tasks `gallery: build wasm (debug)`, `gallery: serve (background)`, and `gallery: build and serve (debug)`.
 

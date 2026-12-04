@@ -124,6 +124,20 @@ fn help_unknown_commands_and_bad_options_are_clear() {
     }
 }
 
+// ---- dev ----
+
+#[test]
+fn dev_refuses_a_missing_dist_folder_and_unknown_options() {
+    let dir = Scratch::new("dev");
+    let (code, _, err) = cli(&["dev"], &dir.0, &Fake::all());
+    assert_eq!(code, 1);
+    assert!(err.contains("is not a dist directory"), "{err}");
+
+    let (code, _, err) = cli(&["dev", "--poll-fast"], &dir.0, &Fake::all());
+    assert_eq!(code, 1);
+    assert!(err.contains("unknown option `--poll-fast`"), "{err}");
+}
+
 // ---- doctor ----
 
 #[test]
